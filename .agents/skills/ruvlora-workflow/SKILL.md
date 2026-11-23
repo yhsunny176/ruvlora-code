@@ -24,7 +24,7 @@ This skill contains the standing project-specific rules and development procedur
 
 ## 3. Frontend UI Protocol
 
-- For frontend tasks (`apps/web` and `apps/admin`), the agent must check for user design screenshots.
+- For frontend tasks (`frontend/web` and `frontend/admin`), the agent must check for user design screenshots.
 - If screenshots are provided, the implementation must strictly match the visual layout, spacing, and styling.
 - If no screenshots exist, the agent must ask for permission to use an autonomous luxury fragrance design.
 

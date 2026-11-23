@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-> Scope: shared product record for the whole monorepo — storefront (`apps/web`) and admin panel (`apps/admin`). App-specific surface briefs live under `.impeccable/surfaces/`.
+> Scope: shared product record for the whole monorepo — storefront (`frontend/web`) and admin panel (`frontend/admin`). App-specific surface briefs live under `.impeccable/surfaces/`.
 
 ## Platform
 
@@ -36,8 +36,11 @@ Authenticity and trust are the core differentiator against grey-market and unver
 - Delivery zones: Inside Dhaka, Sub-Dhaka / Suburban Metro, Outside Dhaka, with admin-editable charges.
 - Anti-fraud: Cloudflare Turnstile, rate limiting, phone/IP blocklist, duplicate-order suspicion flags.
 - Admin security: mandatory TOTP MFA, invite-only accounts, role-based permissions (see `spec/SPEC-architecture.md` §5.2), immutable audit logs.
-- Marketing/CMS: banners, homepage sections, Tiptap-based CMS pages, coupons, reviews; DB-driven site settings, SEO, and 301 redirects.
-- Deferred to v1.1: courier API integration, SMS OTP, decants/travel sprays.
+- **v1.0 MVP Scope:**
+  - Storefront: Home, `/shop` catalog with multi-attribute filters, `/product/[slug]` with fragrance note pyramid & bottle variant picker, persistent cart drawer, guest COD checkout with Turnstile & delivery zones, `/order-success/[orderNumber]`, SEO metadata / JSON-LD / sitemap / robots.
+  - Admin: TOTP MFA auth & RBAC (`owner`, `manager`, `staff`), COD order verification queue & lifecycle transitions, A4 + 80mm thermal print CSS, catalog CRUD (brands, notes, products, variants, images, Tiptap descriptions), inventory ledger, customer directory & phone/IP blocklist, banners, site settings, delivery zones, and 301 redirects.
+- **Deferred to v1.1 Post-Launch:**
+  - Optional customer accounts (magic link/OTP), collections & gift sets, homepage sections & Tiptap CMS pages, coupons & promotions, customer reviews & moderation, audit-log viewer, admin user invitations, courier API integration, SMS OTP, and decants/travel sprays.
 
 ## Brand Commitments
 

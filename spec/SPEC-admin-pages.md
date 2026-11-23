@@ -1,4 +1,4 @@
-# Spec: Admin Panel — Page Plan (`apps/admin`)
+# Spec: Admin Panel — Page Plan (`frontend/admin`)
 
 > Status: **Approved 2026-11-23** · Mode: **Operate** (task tools for a small team) · Source of truth for product facts: [`PRODUCT.md`](../PRODUCT.md), [`SPEC-architecture.md`](SPEC-architecture.md) §5–7.
 > This spec covers pages, jobs, features, states, and roles. It deliberately sets **no visual direction**; that's decided later (Impeccable new-work → `DESIGN.md`) when Task 4.1a starts.

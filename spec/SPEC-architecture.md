@@ -1,11 +1,13 @@
 # Spec: Multi-Brand Perfume E-Commerce Platform — V1 (Architecture & System Design)
 
 ## 1. Objective & Vision
-Build a lean, secure, ultra-fast (Lighthouse 95+, mobile LCP < 2s) multi-brand fragrance e-commerce platform tailored for the Bangladesh market. 
+
+Build a lean, secure, ultra-fast (Lighthouse 95+, mobile LCP < 2s) multi-brand fragrance e-commerce platform tailored for the Bangladesh market.
+
 - **Currency:** Bangladeshi Taka (BDT).
 - **Payment:** Cash on Delivery (COD) only (no payment gateway overhead at launch).
 - **Checkout:** Streamlined guest checkout by default with optional customer account registration.
-- **Admin Control:** Dedicated administrative web app (`apps/admin`) with full control over catalog, inventory, order processing, COD fraud mitigations, media, CMS, SEO, and site configuration.
+- **Admin Control:** Dedicated administrative web app (`frontend/admin`) with full control over catalog, inventory, order processing, COD fraud mitigations, media, CMS, SEO, and site configuration.
 - **Delivery Workflow:** Manual courier booking and status transitions by admin staff at launch (no third-party courier APIs for MVP).
 - **Deployment Target:** Dokploy on self-hosted Linux VPS via multi-stage Docker Compose containers.
 
@@ -18,8 +20,8 @@ The architecture decouples the customer-facing storefront from the back-office a
 ```mermaid
 flowchart TD
     subgraph Clients["Clients & Edge Tier"]
-        Storefront["Storefront (Next.js 16 RSC)<br/>apps/web - yourperfume.com"]
-        AdminApp["Admin Panel (Next.js 16)<br/>apps/admin - admin.yourperfume.com"]
+        Storefront["Storefront (Next.js 16 RSC)<br/>frontend/web - yourperfume.com"]
+        AdminApp["Admin Panel (Next.js 16)<br/>frontend/admin - admin.yourperfume.com"]
         CFEdge["Cloudflare Edge & Turnstile<br/>(DDoS, WAF, SSL, Bot Mitigation)"]
     end
 
@@ -29,7 +31,7 @@ flowchart TD
     end
 
     subgraph AppCluster["Application Tier (Dokploy / Docker)"]
-        NestAPI["NestJS 12 + Fastify Engine<br/>apps/api - api.yourperfume.com"]
+        NestAPI["NestJS 12 + Fastify Engine<br/>backend/api - api.yourperfume.com"]
         ZodPipe["Zod Strict Validation Pipe"]
         RBAC["Jose JWKS + RBAC Guards"]
         Throttler["Fastify Rate Limiter / Throttler"]
@@ -73,25 +75,8 @@ ruvlora-code/
 ├── .husky/
 │   ├── pre-commit                 # lint-staged (eslint, prettier)
 │   └── commit-msg                 # commitlint --edit $1
-├── apps/
-│   ├── web/                       # Next.js 16.4.6 Storefront (App Router, RSC)
-│   │   ├── src/
-│   │   │   ├── app/               # Routes: (shop), product/[slug], checkout, etc.
-│   │   │   ├── components/        # Storefront UI (shadcn, vaul drawer, embla)
-│   │   │   ├── stores/            # Zustand cart store (persisted in localStorage)
-│   │   │   └── lib/               # RSC fetch clients, cache tag handlers
-│   │   ├── public/
-│   │   ├── Dockerfile             # Multi-stage standalone runner
-│   │   ├── next.config.ts
-│   │   └── package.json
-│   ├── admin/                     # Next.js 16.4.6 Admin Panel (admin.subdomain)
-│   │   ├── src/
-│   │   │   ├── app/               # Admin routes: /orders, /products, /settings
-│   │   │   ├── components/        # TanStack Table, Recharts, Tiptap editor
-│   │   │   └── lib/               # TanStack Query client, Supabase client
-│   │   ├── Dockerfile
-│   │   ├── next.config.ts
-│   │   └── package.json
+├── frontend/
+│   ├── web/│   └── admin/├── backend/
 │   └── api/                       # NestJS 12.6.0 on Fastify (@nestjs/platform-fastify)
 │       ├── src/
 │       │   ├── modules/           # auth, products, orders, inventory, media, cms
@@ -129,6 +114,7 @@ ruvlora-code/
 ### 4.1 Tables & Key Columns
 
 #### Catalog & Perfume Specifics
+
 - `brands`
   - `id`: `uuid primary key default gen_random_uuid()`
   - `name`: `varchar(150) not null`
@@ -168,7 +154,7 @@ ruvlora-code/
   - `product_id`: `uuid references products(id) on delete cascade`
   - `note_id`: `uuid references fragrance_notes(id) on delete cascade`
   - `note_type`: `varchar(20) not null` (`top`, `heart`, `base`)
-  - *Primary Key:* `(product_id, note_id, note_type)`
+  - _Primary Key:_ `(product_id, note_id, note_type)`
 
 - `product_variants`
   - `id`: `uuid primary key default gen_random_uuid()`
@@ -196,6 +182,7 @@ ruvlora-code/
   - `collection_products`: `collection_id`, `product_id`, `sort_order`
 
 #### Customers, Delivery & Checkout
+
 - `customers`
   - `id`: `uuid primary key default gen_random_uuid()`
   - `auth_user_id`: `uuid references auth.users(id) on delete set null` (null for guests)
@@ -231,6 +218,7 @@ ruvlora-code/
   - `is_active`: `boolean not null default true`
 
 #### Orders & COD Management
+
 - `orders`
   - `id`: `uuid primary key default gen_random_uuid()`
   - `order_number`: `varchar(50) not null unique` (Format: `RL-YYYYMMDD-XXXX`)
@@ -288,6 +276,7 @@ ruvlora-code/
   - `created_at`: `timestamptz not null default now()`
 
 #### Marketing, Content, Settings & System
+
 - `reviews`: `id`, `product_id`, `customer_name`, `customer_phone`, `rating` (1-5), `comment`, `is_verified_purchase`, `status` (`pending`, `approved`, `rejected`), `created_at`
 - `wishlist`: `id`, `customer_id`, `product_id`, `created_at`
 - `banners`: `id`, `title`, `subtitle`, `link_url`, `desktop_image_url`, `mobile_image_url`, `button_text`, `display_location` (`hero`, `promo`, `mid_page`), `sort_order`, `is_active`, `valid_from`, `valid_until`
@@ -300,6 +289,7 @@ ruvlora-code/
 - `jobs`: `id`, `job_type`, `payload_json`, `status` (`pending`, `processing`, `completed`, `failed`), `attempts`, `error_message`, `scheduled_at`, `created_at`
 
 ### 4.2 Indexes & Extensions
+
 - Extensions enabled: `pg_trgm`, `unaccent`.
 - Trigram Indexes:
   - `CREATE INDEX idx_products_name_trgm ON products USING gin (name gin_trgm_ops);`
@@ -315,6 +305,7 @@ ruvlora-code/
   - `CREATE INDEX idx_blocked_entities_val ON blocked_entities(type, value);`
 
 ### 4.3 Row Level Security (RLS) Approach
+
 1. **Catalog (Products, Brands, Notes, Banners, CMS, Zones):**
    - Public read policy enabled where `is_active = true` (or `is_published = true`).
    - Mutations strictly disabled for public role.
@@ -329,37 +320,38 @@ ruvlora-code/
 
 ## 5. API & Admin Module Maps
 
-### 5.1 NestJS API Modules (`apps/api`)
-| Module Name | Public Endpoints | Admin Endpoints | Security & Middleware |
-|---|---|---|---|
-| `AuthModule` | — | `/admin/auth/login`, `/admin/auth/mfa/verify`, `/admin/auth/me` | Supabase JWKS, TOTP MFA validation, `jose` |
-| `CatalogModule` | `GET /catalog/products`, `GET /catalog/products/:slug`, `GET /catalog/brands`, `GET /catalog/notes` | `POST/PATCH/DELETE` for products, brands, notes, variants | Public cached with Next.js tags; Admin mutations emit `revalidateTag` |
-| `OrdersModule` | `POST /checkout/cod` (Create atomic COD order) | `GET /admin/orders`, `PATCH /admin/orders/:id/status`, `POST /admin/orders/:id/notes` | Strict Zod pipe, Turnstile verify, phone/IP blocklist check, rate limiter |
-| `InventoryModule`| — | `GET /admin/inventory`, `PATCH /admin/inventory/adjust`, `GET /admin/inventory/logs` | Requires `manager` or `owner` role, writes `inventory_logs` |
-| `MediaModule` | — | `POST /admin/media/upload` (Multipart) | Sharp image re-encoding (WebP/AVIF, 3 sizes), aws4fetch upload to Cloudflare R2 |
-| `MarketingModule`| `POST /coupons/validate` | CRUD `/admin/coupons`, `/admin/banners`, `/admin/homepage-sections` | Throttled coupon validator; admin drag-and-drop sort order |
-| `SettingsModule` | `GET /settings/public`, `GET /settings/redirects` | CRUD `/admin/settings`, `/admin/redirects`, `/admin/delivery-zones` | Cached site settings; restricted to `owner` |
-| `AuditModule` | — | `GET /admin/audit-logs` | Restricted to `owner`, auto-logs mutations |
-| `JobsModule` | — | Internal `@nestjs/schedule` cron workers | Cleans expired reservations, checks orphaned uploads |
-| `HealthModule` | `GET /health` | — | `@nestjs/terminus` DB ping, memory check |
+### 5.1 NestJS API Modules (`backend/api`)
+
+| Module Name       | Public Endpoints                                                                                    | Admin Endpoints                                                                       | Security & Middleware                                                           |
+| ----------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `AuthModule`      | —                                                                                                   | `/admin/auth/login`, `/admin/auth/mfa/verify`, `/admin/auth/me`                       | Supabase JWKS, TOTP MFA validation, `jose`                                      |
+| `CatalogModule`   | `GET /catalog/products`, `GET /catalog/products/:slug`, `GET /catalog/brands`, `GET /catalog/notes` | `POST/PATCH/DELETE` for products, brands, notes, variants                             | Public cached with Next.js tags; Admin mutations emit `revalidateTag`           |
+| `OrdersModule`    | `POST /checkout/cod` (Create atomic COD order)                                                      | `GET /admin/orders`, `PATCH /admin/orders/:id/status`, `POST /admin/orders/:id/notes` | Strict Zod pipe, Turnstile verify, phone/IP blocklist check, rate limiter       |
+| `InventoryModule` | —                                                                                                   | `GET /admin/inventory`, `PATCH /admin/inventory/adjust`, `GET /admin/inventory/logs`  | Requires `manager` or `owner` role, writes `inventory_logs`                     |
+| `MediaModule`     | —                                                                                                   | `POST /admin/media/upload` (Multipart)                                                | Sharp image re-encoding (WebP/AVIF, 3 sizes), aws4fetch upload to Cloudflare R2 |
+| `MarketingModule` | `POST /coupons/validate`                                                                            | CRUD `/admin/coupons`, `/admin/banners`, `/admin/homepage-sections`                   | Throttled coupon validator; admin drag-and-drop sort order                      |
+| `SettingsModule`  | `GET /settings/public`, `GET /settings/redirects`                                                   | CRUD `/admin/settings`, `/admin/redirects`, `/admin/delivery-zones`                   | Cached site settings; restricted to `owner`                                     |
+| `AuditModule`     | —                                                                                                   | `GET /admin/audit-logs`                                                               | Restricted to `owner`, auto-logs mutations                                      |
+| `JobsModule`      | —                                                                                                   | Internal `@nestjs/schedule` cron workers                                              | Cleans expired reservations, checks orphaned uploads                            |
+| `HealthModule`    | `GET /health`                                                                                       | —                                                                                     | `@nestjs/terminus` DB ping, memory check                                        |
 
 ### 5.2 Admin Module & RBAC Permission Matrix
 
-| Feature / Action | Owner | Manager | Staff |
-|---|:---:|:---:|:---:|
-| View Dashboard (Sales, Orders, Revenue) | ✅ | ✅ | ⚠️ (Orders count only, no revenue) |
-| Order Processing (Pending → Confirmed → Shipped) | ✅ | ✅ | ✅ |
-| Order Cancellation / Return Processing | ✅ | ✅ | ❌ |
-| Print Packing Slip / Invoice CSS | ✅ | ✅ | ✅ |
-| Catalog Management (Products, Brands, Notes) | ✅ | ✅ | ❌ (View only) |
-| Inventory Adjustment (Manual restock, stock edit) | ✅ | ✅ | ❌ (View stock levels only) |
-| Banner & Homepage Section Drag-and-Drop | ✅ | ✅ | ❌ |
-| Customer Directory & Blocklist Toggle | ✅ | ✅ | ❌ |
-| Coupon & Promotion Creation | ✅ | ❌ | ❌ |
-| Delivery Zones & Charges Configuration | ✅ | ❌ | ❌ |
-| Site Settings, SEO Defaults & 301 Redirects | ✅ | ❌ | ❌ |
-| View Audit Logs | ✅ | ❌ | ❌ |
-| Manage Admin Users & Roles | ✅ | ❌ | ❌ |
+| Feature / Action                                  | Owner | Manager |               Staff                |
+| ------------------------------------------------- | :---: | :-----: | :--------------------------------: |
+| View Dashboard (Sales, Orders, Revenue)           |  ✅   |   ✅    | ⚠️ (Orders count only, no revenue) |
+| Order Processing (Pending → Confirmed → Shipped)  |  ✅   |   ✅    |                 ✅                 |
+| Order Cancellation / Return Processing            |  ✅   |   ✅    |                 ❌                 |
+| Print Packing Slip / Invoice CSS                  |  ✅   |   ✅    |                 ✅                 |
+| Catalog Management (Products, Brands, Notes)      |  ✅   |   ✅    |           ❌ (View only)           |
+| Inventory Adjustment (Manual restock, stock edit) |  ✅   |   ✅    |    ❌ (View stock levels only)     |
+| Banner & Homepage Section Drag-and-Drop           |  ✅   |   ✅    |                 ❌                 |
+| Customer Directory & Blocklist Toggle             |  ✅   |   ✅    |                 ❌                 |
+| Coupon & Promotion Creation                       |  ✅   |   ❌    |                 ❌                 |
+| Delivery Zones & Charges Configuration            |  ✅   |   ❌    |                 ❌                 |
+| Site Settings, SEO Defaults & 301 Redirects       |  ✅   |   ❌    |                 ❌                 |
+| View Audit Logs                                   |  ✅   |   ❌    |                 ❌                 |
+| Manage Admin Users & Roles                        |  ✅   |   ❌    |                 ❌                 |
 
 ---
 
@@ -379,32 +371,33 @@ stateDiagram-v2
 
     PENDING --> CONFIRMED: Admin calls customer to verify
     PENDING --> CANCELLED: Fake/unreachable within 24h
-    
+
     CONFIRMED --> SHIPPED: Packed & handed to courier (notes updated)
     CONFIRMED --> CANCELLED: Customer requests cancellation before dispatch
-    
+
     SHIPPED --> DELIVERED: Cash collected at doorstep by courier
     SHIPPED --> RETURNED: Customer rejected / delivery failed
-    
+
     CANCELLED --> [*]: Stock RESTORED atomically
     RETURNED --> [*]: Stock RESTORED atomically (upon return inspection)
     DELIVERED --> [*]: Stock PERMANENTLY consumed
 ```
 
 ### 6.2 Atomic Concurrency & Stock Reservation
+
 In high-demand fragrance releases, overselling must be physically prevented at the database engine level.
 
 1. **Transaction Isolation:** NestJS executes checkout via Drizzle ORM inside a PostgreSQL `SERIALIZABLE` or `READ COMMITTED` transaction using row locks:
    ```sql
-   SELECT id, stock_quantity FROM product_variants 
-   WHERE id = ANY($variant_ids) 
+   SELECT id, stock_quantity FROM product_variants
+   WHERE id = ANY($variant_ids)
    FOR UPDATE;
    ```
 2. **Stock Validation:**
    - If `stock_quantity < requested_quantity`, abort immediately with `409 Conflict: Insufficient stock for [Product Name]`.
 3. **Atomic Decrement:**
    ```sql
-   UPDATE product_variants 
+   UPDATE product_variants
    SET stock_quantity = stock_quantity - $requested_qty,
        updated_at = NOW()
    WHERE id = $variant_id;
@@ -414,6 +407,7 @@ In high-demand fragrance releases, overselling must be physically prevented at t
 6. **Commit:** All operations succeed together or roll back cleanly.
 
 ### 6.3 Restoration Rules
+
 - If status transitions to `CANCELLED` or `RETURNED`:
   - A transaction increments `product_variants.stock_quantity` by the returned quantities.
   - An entry is appended to `inventory_logs` with `change_type: 'order_cancelled_restock'` or `'order_returned_restock'`.
@@ -423,11 +417,13 @@ In high-demand fragrance releases, overselling must be physically prevented at t
 ## 7. Auth, RBAC & Security Checklist
 
 ### 7.1 Authentication Architecture
+
 - **Storefront Customers:** Guest checkout requires no password. Email/phone accounts are optional; login uses Supabase magic link or OTP.
 - **Admin Users:** Stored in Supabase Auth with **Mandatory TOTP MFA**. Direct signup is disabled; admin accounts are invited solely by the `owner`.
 - **API JWT Verification:** Fastify handles token verification locally using `jose` against Supabase JWKS (`https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json`), caching public keys in memory for high performance.
 
 ### 7.2 Anti-Fraud & COD Security Controls
+
 1. **Cloudflare Turnstile:** Embedded on checkout form and admin login. The backend verifies the token with Cloudflare's API (`https://challenges.cloudflare.com/turnstile/v0/siteverify`) before processing.
 2. **Rate Limiting (`@nestjs/throttler` on Fastify):**
    - Checkout: Max 3 orders per 15 minutes per IP and phone number.
@@ -438,13 +434,14 @@ In high-demand fragrance releases, overselling must be physically prevented at t
 5. **Fastify Helmet & CSP:**
    - Strict `Content-Security-Policy`: Scripts restricted to self, Cloudflare Turnstile, GA4/GTM.
    - `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`.
-6. **Zero Secrets in Client Code:** Only public keys (`NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`) reside in frontend builds. The `SUPABASE_SERVICE_ROLE_KEY` and R2 credentials exist only inside `apps/api`.
+6. **Zero Secrets in Client Code:** Only public keys (`NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`) reside in frontend builds. The `SUPABASE_SERVICE_ROLE_KEY` and R2 credentials exist only inside `backend/api`.
 
 ---
 
 ## 8. Performance Budget & Caching Strategy
 
 ### 8.1 Performance Budget
+
 - **Lighthouse Performance Score:** ≥ 95 on mobile (Moto G Power / 4G throttled simulation).
 - **Core Web Vitals:**
   - Largest Contentful Paint (LCP): < 2.0s
@@ -455,6 +452,7 @@ In high-demand fragrance releases, overselling must be physically prevented at t
   - Zero heavy third-party tracking scripts loaded synchronously.
 
 ### 8.2 Frontend Architectural Levers (Next.js 16)
+
 - **100% React Server Components (RSC):** Product detail pages, category listings, and homepage render completely on the server. No client-side React hydration cost for static content.
 - **Client Islands (`'use client'`):** Restricted to interactive leaf components:
   - Mini-cart drawer (`vaul` + `zustand`)
@@ -464,28 +462,29 @@ In high-demand fragrance releases, overselling must be physically prevented at t
 - **Font Optimization:** `next/font/google` for system-like fallback display (`display: swap`).
 
 ### 8.3 Caching & Revalidation Flow
+
 - **Next.js Cache Tags:**
   - Tag `products`: Invalidated when any product is added/edited/deleted.
   - Tag `product-[slug]`: Invalidated on single product update.
   - Tag `site-settings`: Invalidated when admin updates store metadata, delivery charges, or banners.
 - **Admin Revalidation Webhook:**
-  When an admin modifies catalog data via `apps/admin`, the NestJS API triggers:
+  When an admin modifies catalog data via `frontend/admin`, the NestJS API triggers:
   `POST https://yourperfume.com/api/revalidate?tag=[tag]&secret=[REVALIDATE_SECRET]`.
-- **Media CDN:** Cloudflare R2 images served behind a custom domain with `Cache-Control: public, max-age=31536000, immutable`. Images are converted to WebP/AVIF in 3 sizes (150px thumbnail, 600px card, 1200px zoom) via Sharp in `apps/api`.
+- **Media CDN:** Cloudflare R2 images served behind a custom domain with `Cache-Control: public, max-age=31536000, immutable`. Images are converted to WebP/AVIF in 3 sizes (150px thumbnail, 600px card, 1200px zoom) via Sharp in `backend/api`.
 
 ---
 
 ## 9. Phased Roadmap (MVP → v1.1)
 
-| Phase | Scope & Modules | Deliverables | Est. Timeline |
-|---|---|---|:---:|
-| **Phase 1: Foundation & Data** | Monorepo scaffolding, Supabase Postgres schema, Drizzle ORM, Zod shared contracts, Dockerfiles | Monorepo builds cleanly; DB migrations run; test harnesses green | 1.5 Weeks |
-| **Phase 2: Core API & Media** | NestJS Fastify core, Auth JWKS + MFA, Sharp R2 media upload, Product & Brand CRUD endpoints | Admin can authenticate with MFA and upload perfume photos | 2.0 Weeks |
-| **Phase 3: Admin Management App** | Admin UI (`apps/admin`), TanStack Table for products/brands/notes, Tiptap description editor, order table | Admin can manage catalog, view orders, and toggle blocklists | 2.0 Weeks |
-| **Phase 4: Storefront Catalog** | Next.js 16 RSC storefront (`apps/web`), category & product pages, perfume note pyramid visualizer, search FTS | Ultra-fast mobile browsing, 95+ Lighthouse score verified | 2.0 Weeks |
-| **Phase 5: Cart, COD Checkout & Invoicing** | Zustand cart, Turnstile integration, atomic checkout transaction, order status transitions, print CSS invoice | Complete end-to-end COD checkout and admin fulfillment cycle | 1.5 Weeks |
-| **Phase 6: Hardening & Launch** | Playwright E2E tests, Sentry instrumentation, Dokploy VPS deployment via Docker Compose, DNS cutover | **MVP Production Launch** | 1.0 Week |
-| **v1.1: Automation Upgrades** | Bangladesh Courier API integration (Steadfast/Pathao), SMS OTP Gateway (Greenweb), Decant/Sample inventory | Automated parcel booking, SMS notifications, decants | Backlog (Post-Launch) |
+| Phase                                       | Scope & Modules                                                                                                   | Deliverables                                                     |     Est. Timeline     |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | :-------------------: |
+| **Phase 1: Foundation & Data**              | Monorepo scaffolding, Supabase Postgres schema, Drizzle ORM, Zod shared contracts, Dockerfiles                    | Monorepo builds cleanly; DB migrations run; test harnesses green |       1.5 Weeks       |
+| **Phase 2: Core API & Media**               | NestJS Fastify core, Auth JWKS + MFA, Sharp R2 media upload, Product & Brand CRUD endpoints                       | Admin can authenticate with MFA and upload perfume photos        |       2.0 Weeks       |
+| **Phase 3: Admin Management App**           | Admin UI (`frontend/admin`), TanStack Table for products/brands/notes, Tiptap description editor, order table     | Admin can manage catalog, view orders, and toggle blocklists     |       2.0 Weeks       |
+| **Phase 4: Storefront Catalog**             | Next.js 16 RSC storefront (`frontend/web`), category & product pages, perfume note pyramid visualizer, search FTS | Ultra-fast mobile browsing, 95+ Lighthouse score verified        |       2.0 Weeks       |
+| **Phase 5: Cart, COD Checkout & Invoicing** | Zustand cart, Turnstile integration, atomic checkout transaction, order status transitions, print CSS invoice     | Complete end-to-end COD checkout and admin fulfillment cycle     |       1.5 Weeks       |
+| **Phase 6: Hardening & Launch**             | Playwright E2E tests, Sentry instrumentation, Dokploy VPS deployment via Docker Compose, DNS cutover              | **MVP Production Launch**                                        |       1.0 Week        |
+| **v1.1: Automation Upgrades**               | Bangladesh Courier API integration (Steadfast/Pathao), SMS OTP Gateway (Greenweb), Decant/Sample inventory        | Automated parcel booking, SMS notifications, decants             | Backlog (Post-Launch) |
 
 ---
 
@@ -493,15 +492,16 @@ In high-demand fragrance releases, overselling must be physically prevented at t
 
 ### 10.1 Key Risks & Mitigation
 
-| # | Risk | Impact | Concrete Architectural Mitigation |
-|---|---|---|---|
-| 1 | **High Return-to-Origin (RTO) in BD COD** | Financial loss on courier fees when customers refuse deliveries | Mandatory phone call verification gate: Order stays in `PENDING` until admin speaks to customer and manually advances to `CONFIRMED`. Blocklist engine flags repeat offenders. |
-| 2 | **Flash Sale Concurrency Overbooking** | Two customers buy the last bottle at the same millisecond | Row-level locking (`SELECT ... FOR UPDATE`) in PostgreSQL inside atomic Drizzle transactions. |
-| 3 | **Image Bloat / Mobile Performance Degradation** | Slow LCP on Bangladeshi 4G networks due to perfume bottle photos | Sharp pipeline generates AVIF/WebP in 3 responsive sizes at upload time; `next/image` with strict sizes attribute and high compression. |
-| 4 | **Admin Credential Hijacking** | Malicious access to customer addresses, phone numbers, and pricing | Mandatory TOTP MFA on Supabase Auth for all admin accounts; JWT short expiration (1h) + refresh token rotation; immutable audit logs. |
+| #   | Risk                                             | Impact                                                             | Concrete Architectural Mitigation                                                                                                                                              |
+| --- | ------------------------------------------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | **High Return-to-Origin (RTO) in BD COD**        | Financial loss on courier fees when customers refuse deliveries    | Mandatory phone call verification gate: Order stays in `PENDING` until admin speaks to customer and manually advances to `CONFIRMED`. Blocklist engine flags repeat offenders. |
+| 2   | **Flash Sale Concurrency Overbooking**           | Two customers buy the last bottle at the same millisecond          | Row-level locking (`SELECT ... FOR UPDATE`) in PostgreSQL inside atomic Drizzle transactions.                                                                                  |
+| 3   | **Image Bloat / Mobile Performance Degradation** | Slow LCP on Bangladeshi 4G networks due to perfume bottle photos   | Sharp pipeline generates AVIF/WebP in 3 responsive sizes at upload time; `next/image` with strict sizes attribute and high compression.                                        |
+| 4   | **Admin Credential Hijacking**                   | Malicious access to customer addresses, phone numbers, and pricing | Mandatory TOTP MFA on Supabase Auth for all admin accounts; JWT short expiration (1h) + refresh token rotation; immutable audit logs.                                          |
 
 ### 10.2 Resolved Architectural Decisions
-1. **Tiered Delivery Zones (Resolved):** 
+
+1. **Tiered Delivery Zones (Resolved):**
    - 3 default tiers configured in `delivery_zones`: Inside Dhaka (80 BDT), Sub-Dhaka / Suburban Metro (Savar, Gazipur, Keraniganj at 120 BDT), and Outside Dhaka (150 BDT). The admin panel allows modifying these charges, names, and coverage notes dynamically.
 2. **Dual Print Layout (Resolved):**
    - The print system provides a dual-layout switch: Standard A4 Invoice/Packing Slip for standard office printers, and an 80mm POS Thermal Receipt layout for compact receipt printers. Both use pure print CSS (`@media print`) without external PDF/binary library dependencies.
@@ -513,6 +513,7 @@ In high-demand fragrance releases, overselling must be physically prevented at t
 ## 11. Testing & Code Style Standards
 
 ### 11.1 Standard Commands
+
 - **Dev:** `pnpm dev`
 - **Build:** `pnpm turbo run build`
 - **Lint:** `pnpm turbo run lint`
@@ -520,6 +521,7 @@ In high-demand fragrance releases, overselling must be physically prevented at t
 - **E2E:** `pnpm --filter web exec playwright test`
 
 ### 11.2 Boundaries & Conventions
+
 - **Always:** Use Zod validation schemas at every API boundary; wrap stock changes in transactions; log status changes in `order_status_history`.
 - **Ask First:** Database schema modifications, adding dependencies outside the approved stack, altering order state machine definitions.
 - **Never:** Expose `SUPABASE_SERVICE_ROLE_KEY` to frontend applications; commit `.env` secrets; allow raw unparsed HTML rendering.
