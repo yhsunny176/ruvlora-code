@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
-- **Branch:** `dev` (synced with `main`)
-- **Last Completed:** Tasks 4.1a & 4.1b — Scaffolded `frontend/web` (`@ruvlora/web`) and built **Landing Page Section 1: Menu Header** (`StorefrontHeader` matching `ruvlora-design/menu.jpg`) + base `StorefrontFooter`. Recorded page-by-page Phase 4 frontend plan in `docs/decisions/ADR-001-page-by-page-section-driven-storefront-plan.md`, `tasks/plan.md`, and `tasks/todo.md`.
+- **Branch:** `dev`
+- **Last Completed:** Updated primary Ruvlora SVG logo (`assets/logo/ruvlora-logo-primary.svg`, `frontend/web/public/logo/ruvlora-logo-primary.svg`, `frontend/admin/public/logo/ruvlora-logo-primary.svg`) following Tasks 4.1a & 4.1b (**Landing Page Section 1: Menu Header** `StorefrontHeader` matching `ruvlora-design/menu.jpg` + base `StorefrontFooter`).
 - **Progress:** Phases 1–3 complete (`backend/api` + `packages/shared`); Phase 4 Landing Page Section 1 (`Task 4.1a` & `4.1b`) complete.
 
 ## Next Task (Landing Page — First 4 Sections Plan)
