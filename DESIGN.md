@@ -1,8 +1,9 @@
 # Design System: Ruvlora Storefront & Platform
 
 > **Source of Truth:** Owner-supplied UI design screenshots in `ruvlora-design/` (starting with `ruvlora-design/menu.jpg`).
-> **Brand Asset:** `assets/logo/ruvlora-logo-primary.svg` (`192 × 41` viewBox, `#26150E` deep espresso ink).
+> **Brand Asset:** `assets/logo/ruvlora-logo-primary.svg` (`1000 × 321` viewBox rendered at `192 × 41` layout box, `#26150E` deep espresso ink).
 > **Icon Package:** `@deemlol/next-icons` across `frontend/web` and `frontend/admin`, paired with exact-match SVG primitives where screenshot iconography requires custom geometry (such as the folded-collar shopping bag in `menu.jpg`).
+> **Motion & Scroll Stack:** `gsap` + `@gsap/react` (strictly restrained editorial motion) + `lenis` (smooth wheel scroll synced with GSAP ticker). See **§5** and [ADR-002](docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md).
 
 ---
 
@@ -66,3 +67,42 @@ Measured directly from the `2880 × 182` (`1440 × 91` CSS px @ 2x) reference:
   - **Cart Trigger:** Displays `{count} Items` (`15px`, `#343430`) separated by `14px` (`gap-3.5`) from the custom folded-top shopping bag icon (`20 × 22` px, `1.75px` stroke).
   - **Wishlist Trigger:** Heart outline icon (`22 × 20` px, `1.75px` stroke, `#343430`), `26px` to the right of the shopping bag.
   - **Account Trigger:** User profile outline icon (`18 × 20` px, `1.75px` stroke, `#343430`), `28px` to the right of the wishlist icon.
+
+---
+
+## 5. Motion & Smooth Scroll System (GSAP + Lenis — "Not Too Much")
+
+Ruvlora uses **Lenis** (`lenis`) for smooth page scrolling and **GSAP** (`gsap` + `@gsap/react`) for subtle, quiet-luxury editorial motion. **Restraint is mandatory** — motion must feel effortless and refined, never loud, bouncy, or intrusive.
+
+### 5.1 Motion Tokens & Defaults (`MOTION_CONFIG`)
+
+Defined in `frontend/web/src/components/providers/smooth-scroll-provider.tsx` and `frontend/web/src/app/globals.css`:
+
+| Parameter                | Value                                              | Rule                                                                                |
+| :----------------------- | :------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| **Reveal Duration**      | `0.6s` (`500ms–750ms` max)                         | Short, composed transitions that never block user reading or clicking               |
+| **Reveal Y-Offset**      | `16px` (`y: 16` → `0`)                             | Subtle vertical lift; never exceed `24px` travel distance                           |
+| **Easing Curve**         | `power2.out` / `cubic-bezier(0.22, 1, 0.36, 1)`    | Smooth editorial deceleration; **never** use `bounce`, `elastic`, or `back` easings |
+| **Sibling Stagger**      | `0.07s` (`60ms–80ms`)                              | Gentle cascade across cards or navigation pills (max 4–6 items per stagger group)   |
+| **Lenis Wheel Inertia**  | `duration: 1.05`, `lerp: 0.1`, `smoothWheel: true` | Composed desktop smooth wheel scrolling synced to `gsap.ticker`                     |
+| **Lenis Touch Behavior** | `syncTouch: false`                                 | Preserves native zero-latency touch scrolling on mobile 4G devices                  |
+
+### 5.2 Approved GSAP Use Cases (Where to Use GSAP)
+
+1. **Below-the-Fold Section Reveals:**
+   - One-time (`once: true`) `ScrollTrigger` fade-and-lift (`opacity: 0 → 1`, `y: 16 → 0`) on section headings and product card grids.
+2. **Brand Logo Marquee (`Task 4.1e`):**
+   - Seamless horizontal GSAP ticker loop with smooth timeScale deceleration/pause on hover or focus.
+3. **Hero Editorial Copy Accent (`Task 4.1d`):**
+   - Subtle staggered entrance on hero text/CTA only (while the hero LCP background/image renders immediately at full opacity).
+4. **Fragrance Note Pyramid (`Task 4.3a`):**
+   - Gentle sequential reveal of Top, Heart, and Base note tiers when scrolled into view on `/product/[slug]`.
+
+### 5.3 Strict Guardrails for AI Agents (What NOT to Do)
+
+- **NEVER animate the primary LCP Hero image from `opacity: 0`:** Hiding the above-the-fold hero visual until JS hydrates destroys Mobile LCP (< 2.0s budget).
+- **NEVER use scroll-jacking or pinned horizontal sections:** The shopper must always remain in natural control of page scroll speed and direction.
+- **NEVER use GSAP for basic UI hover/focus states or form controls:** Search inputs, buttons, filter checkboxes, cart steppers, and COD checkout fields must use instant CSS transitions (`150ms`).
+- **ALWAYS isolate GSAP in small `'use client'` leaf components:** Use `useGSAP(() => { ... }, { scope: containerRef })` from `@gsap/react` for automatic cleanup, keeping page layouts and static markup as React Server Components (RSC).
+- **ALWAYS add `data-lenis-prevent` to scrollable overlays:** Any modal, `vaul` drawer (cart drawer, mobile filter drawer), or scrollable dropdown must include `data-lenis-prevent` so inner scrolling does not scroll the background page.
+- **ALWAYS respect `prefers-reduced-motion: reduce`:** Wrap scroll animations in `gsap.matchMedia()` (`(prefers-reduced-motion: no-preference)`) so users who prefer reduced motion see all content immediately in its final state.

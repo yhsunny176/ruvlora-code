@@ -455,8 +455,9 @@ In high-demand fragrance releases, overselling must be physically prevented at t
 
 - **100% React Server Components (RSC):** Product detail pages, category listings, and homepage render completely on the server. No client-side React hydration cost for static content.
 - **Client Islands (`'use client'`):** Restricted to interactive leaf components:
-  - Mini-cart drawer (`vaul` + `zustand`)
-  - Filter drawer & URL sync (`nuqs`)
+  - Smooth scroll & restrained editorial motion (`lenis` + `gsap` / `@gsap/react` via `SmoothScrollProvider` — see `DESIGN.md` §5 and `ADR-002`; strictly no scroll-jacking or LCP hero opacity blocking)
+  - Mini-cart drawer (`vaul` + `zustand`, with `data-lenis-prevent`)
+  - Filter drawer & URL sync (`nuqs`, with `data-lenis-prevent`)
   - Image gallery modal (`shadcn Dialog` replacing heavy lightbox libraries)
   - Search trigger dialog
 - **Font Optimization:** `next/font/google` for system-like fallback display (`display: swap`).

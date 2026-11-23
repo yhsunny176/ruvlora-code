@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
+import { SmoothScrollProvider } from '@/components/providers/smooth-scroll-provider';
 import './globals.css';
 
 const storefrontSans = Plus_Jakarta_Sans({
@@ -26,7 +27,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={storefrontSans.variable}>
       <body className="flex min-h-screen flex-col bg-[var(--color-surface-background)] font-sans text-[var(--color-ink-primary)] antialiased">
-        {children}
+        <SmoothScrollProvider>{children}</SmoothScrollProvider>
       </body>
     </html>
   );

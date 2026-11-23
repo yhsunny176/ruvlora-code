@@ -28,11 +28,19 @@ This skill contains the standing project-specific rules and development procedur
 - If screenshots are provided, the implementation must strictly match the visual layout, spacing, and styling.
 - If no screenshots exist, the agent must ask for permission to use an autonomous luxury fragrance design.
 
-## 4. Cash on Delivery (COD) Invariant
+## 4. Motion & Smooth Scroll Rule (GSAP + Lenis)
+
+- `frontend/web` uses **Lenis** (`lenis` via `SmoothScrollProvider`) synced with the **GSAP** ticker (`gsap` + `@gsap/react`), governed by `DESIGN.md` §5 and `docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md`.
+- **Keep GSAP subtle and restrained ("not too much"):**
+  - Use `useGSAP()` with scoped refs for subtle section reveals (`y: 16 → 0`, `opacity: 0 → 1`, `duration: 0.6s`, `ease: 'power2.out'`, `once: true`), the Brand Logo Marquee loop, and the Fragrance Note Pyramid reveal.
+  - **NEVER** animate above-the-fold LCP Hero images from `opacity: 0`, **NEVER** use scroll-jacking/pinning or bounce/elastic easings, and **NEVER** replace simple CSS `:hover`/`:focus` (`150ms`) on inputs/buttons/checkout forms with GSAP.
+  - **ALWAYS** add `data-lenis-prevent` to scrollable modals/drawers (`vaul` cart & filter drawers) and honor `prefers-reduced-motion: reduce`.
+
+## 5. Cash on Delivery (COD) Invariant
 
 - The platform uses BDT currency and Cash on Delivery ONLY.
 - Stock must be decremented atomically using PostgreSQL `SELECT ... FOR UPDATE` inside Drizzle transactions to prevent overselling.
 
-## 5. Session Handoff Rule
+## 6. Session Handoff Rule
 
 - Before committing and pushing a completed task, overwrite `tasks/HANDOFF.md` (keep it under 40 lines) with the last completed task/commit, the next task ID and `tasks/todo.md` line range, files likely touched, relevant skills, and any environment quirks.

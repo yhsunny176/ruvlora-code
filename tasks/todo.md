@@ -370,18 +370,18 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Phase 4: Customer Storefront Application (`frontend/web`)
 
-> **Planning Strategy ([ADR-001](../docs/decisions/ADR-001-page-by-page-section-driven-storefront-plan.md)):** Phase 4 is built **page by page, section by section**, starting with the **Landing Page (`/`)**. Every section must match the owner's reference design screenshot in `ruvlora-design/` (or owner-approved visual specification) and record new tokens in `DESIGN.md`.
+> **Planning Strategy ([ADR-001](../docs/decisions/ADR-001-page-by-page-section-driven-storefront-plan.md)) & Motion Architecture ([ADR-002](../docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md)):** Phase 4 is built **page by page, section by section**, starting with the **Landing Page (`/`)**. Every section must match the owner's reference design screenshot in `ruvlora-design/` (or owner-approved visual specification) and record new tokens in `DESIGN.md`. Smooth scroll is powered by **Lenis** (`SmoothScrollProvider` synced with `gsap.ticker`), and **GSAP** (`gsap` + `@gsap/react`) is used with strict editorial restraint ("not too much") per `DESIGN.md` §5.
 
 ### Page 1: Landing Page (`/`) — First Four Sections
 
-### Task 4.1a: Scaffold Storefront shell, Next.js 16 App Router & Google Fonts
+### Task 4.1a: Scaffold Storefront shell, Next.js 16 App Router, Google Fonts & Lenis + GSAP Motion Foundation
 
-**Description:** Initialize `frontend/web` on Next.js 16 App Router with Tailwind CSS 4, Google Font optimization (`display: swap`), and homepage shell.
+**Description:** Initialize `frontend/web` on Next.js 16 App Router with Tailwind CSS 4, Google Font optimization (`display: swap`), `SmoothScrollProvider` (`lenis` synced with `gsap.ticker`), and homepage shell.
 
 **Acceptance criteria:**
 
-- [x] Root layout with optimized font subsets (`display: swap`).
-- [x] Storefront home page renders cleanly.
+- [x] Root layout with optimized font subsets (`display: swap`) and `SmoothScrollProvider` (`lenis` + `gsap`).
+- [x] Storefront home page renders cleanly with restrained `MOTION_CONFIG` defaults.
 
 **Verification:**
 
@@ -456,7 +456,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 **Acceptance criteria:**
 
 - [ ] Matches owner's Banner / Hero screenshot dimensions, grid/overlay alignment, typography scale, and CTA button styling (documented in `DESIGN.md`).
-- [ ] Hero visual uses LCP-priority loading (`fetchPriority="high"` / eager loading, explicit dimensions to prevent CLS = 0).
+- [ ] Hero visual uses LCP-priority loading (`fetchPriority="high"` / eager loading, explicit dimensions to prevent CLS = 0) and is NEVER hidden at `opacity: 0` on initial paint; any GSAP entrance animation is strictly limited to subtle editorial copy/CTA reveal (`DESIGN.md` §5).
 - [ ] Integrated into `frontend/web/src/app/page.tsx` as Section 3 directly below the Menu Navigation Buttons bar.
 
 **Verification:**
@@ -483,7 +483,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 **Acceptance criteria:**
 
 - [ ] Displays fragrance brand logos with exact spacing, container borders/background, monochrome/ink treatment, and sizing from the owner's design reference (documented in `DESIGN.md`).
-- [ ] Marquee animation pauses on hover/focus and respects `prefers-reduced-motion: reduce` (falls back to static or scrollable track without layout shift).
+- [ ] Marquee animation uses a restrained GSAP horizontal loop (or CSS/GSAP hybrid) that pauses/decelerates smoothly on hover/focus and respects `prefers-reduced-motion: reduce` (falls back to static or scrollable track without layout shift).
 - [ ] Duplicate marquee tracks (if animated) mark cloned nodes `aria-hidden="true"` so screen readers announce each brand once.
 - [ ] Integrated into `frontend/web/src/app/page.tsx` as Section 4 below `HeroBanner`.
 

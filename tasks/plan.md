@@ -33,9 +33,9 @@ Decompose and orchestrate the full engineering lifecycle for a lean, ultra-fast 
    - Invoicing and packing slips avoid heavy server-side PDF engines (Puppeteer/PDFKit).
    - Implemented via pure print CSS (`@media print`) supporting a dynamic toggle between **Standard A4** format and **80mm POS Thermal Receipt** format.
 
-6. **Next.js 16 React Server Components (RSC):**
+6. **Next.js 16 React Server Components (RSC) + Restrained GSAP & Lenis Motion ([ADR-002](../docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md)):**
    - Storefront catalog and product pages render 100% on the server.
-   - Client-side JavaScript is strictly isolated to interactive leaf nodes (cart drawer, filter drawer, search modal), ensuring first-load JS remains < 80 KB.
+   - Client-side JavaScript is strictly isolated to interactive leaf nodes (cart drawer, filter drawer, search modal, `SmoothScrollProvider` with `lenis`, and restrained `@gsap/react` reveal/marquee islands), ensuring first-load JS remains within budget and LCP images are never delayed by initial `opacity: 0` animations.
 
 7. **Media Optimization Pipeline:**
    - Multi-part uploads stream through `backend/api` where Sharp re-encodes images to WebP/AVIF in 3 responsive widths (150px, 600px, 1200px) and uploads to Cloudflare R2 via `aws4fetch`.
@@ -76,11 +76,11 @@ The work is sequentially decomposed into 6 phases with strict quality checkpoint
 Storefront development proceeds **page by page, section by section**, matching owner-provided design screenshots in `ruvlora-design/`:
 
 - **Task 4.1 — Page 1: Landing Page (`/`) — First Four Sections:**
-  - **Task 4.1a _(Completed)_:** Scaffold `frontend/web` (Next.js 16 App Router, Tailwind CSS 4, `Plus Jakarta Sans`) and establish `DESIGN.md`
+  - **Task 4.1a _(Completed)_:** Scaffold `frontend/web` (Next.js 16 App Router, Tailwind CSS 4, `Plus Jakarta Sans`, `lenis` + restrained `gsap`/`@gsap/react` motion foundation via `SmoothScrollProvider`) and establish `DESIGN.md`
   - **Task 4.1b _(Completed)_:** **Section 1 — Menu Header** (`StorefrontHeader` matching `ruvlora-design/menu.jpg`) & base `StorefrontFooter`
   - **Task 4.1c _(Next)_:** **Section 2 — Menu Navigation Buttons** (category & collection navigation bar below the main header)
-  - **Task 4.1d:** **Section 3 — Banner / Hero Section** (editorial hero showcase, typography, CTA, and LCP-priority media)
-  - **Task 4.1e:** **Section 4 — Brand Logo Marquee Section** (fragrance house logo strip / accessible marquee section)
+  - **Task 4.1d:** **Section 3 — Banner / Hero Section** (editorial hero showcase, typography, subtle GSAP copy reveal without delaying LCP-priority hero media)
+  - **Task 4.1e:** **Section 4 — Brand Logo Marquee Section** (fragrance house logo strip with smooth GSAP ticker loop / hover pause & `prefers-reduced-motion` fallback)
   - _(Subsequent Landing Page sections to be planned sequentially with the owner before advancing to Page 2)_
 - **Task 4.2 — Page 2: Shop & Catalog Page (`/shop`):** Multi-attribute filters (`nuqs` + desktop filter sidebar + mobile `vaul` drawer) and responsive product grid
 - **Task 4.3 — Page 3: Product Detail Page (`/product/[slug]`):** RSC Fragrance Note Pyramid, Image Gallery & interactive Bottle Variant Picker
@@ -125,8 +125,9 @@ Page spec: [spec/SPEC-admin-pages.md](../spec/SPEC-admin-pages.md) (UI design to
 1. **User Design Screenshots (Primary):**
    - For every frontend UI screen and component (in `frontend/web` and `frontend/admin`), the user will provide design screenshots.
    - The implementation must strictly match the user's provided visual design, layout, spacing, typography, and styling.
-2. **Design System Reset & Documentation:**
-   - The previous admin-only `DESIGN.md` has been retired. A new `DESIGN.md` will be authored from the user's storefront screenshots before building `frontend/web`.
+2. **Design System & Restrained Motion Protocol:**
+   - `DESIGN.md` is authored from the user's storefront screenshots before building `frontend/web` sections.
+   - **GSAP + Lenis ([ADR-002](../docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md) & `DESIGN.md` §5):** Lenis provides global smooth scrolling (`SmoothScrollProvider` synced with `gsap.ticker`). GSAP animations (`gsap` + `@gsap/react`) must remain subtle and restrained ("not too much"): gentle `16px` fade-up reveals (`0.6s`, `power2.out`), smooth marquee loops, and note pyramid reveals — never scroll-jacking, never bounce/elastic easings, and never hiding LCP hero images at `opacity: 0`.
    - Frontend tasks use `frontend-ui-engineering` + `impeccable` and `accessibility-engineering` at checkpoints.
 
 ---
