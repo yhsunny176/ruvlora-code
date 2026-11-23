@@ -1,20 +1,18 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** Task 3.4 — Delivery Zones, 301 Redirects & Site Settings (`apps/api/src/modules/settings/`)
-- **Progress:** Phase 1, 2 & 3 complete; Phase 4 ready to start (0/4)
+- **Last Completed:** Task 3.4 — Delivery Zones, 301 Redirects & Site Settings (`166a4c3`)
+- **Progress:** Phase 1, 2 & 3 complete; Phase 4 ready to start (0/17 subtasks)
 
 ## Next Task
 
-- **Task 4.1:** Scaffold Admin shell, Supabase TOTP MFA login & RBAC layout
-- **Spec / Acceptance Criteria:** Read `tasks/todo.md` lines `371-398` only.
+- **Task 4.1a:** Scaffold Admin shell, Tailwind CSS 4, shadcn/ui & TanStack Query provider
+- **Spec / Acceptance Criteria:** Read `tasks/todo.md` lines `371-395` only.
 - **Files Likely Touched:**
   - `apps/admin/package.json`
-  - `apps/admin/src/app/(auth)/login/page.tsx`
-  - `apps/admin/src/app/(dashboard)/layout.tsx`
-  - `apps/admin/src/lib/supabase-client.ts`
-  - `apps/admin/src/middleware.ts`
-- **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `test-driven-development`
+  - `apps/admin/src/app/layout.tsx`
+  - `apps/admin/src/lib/query-client.tsx`
+- **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `incremental-implementation`
 - **UI Rule Reminder:** Per `ruvlora-workflow`, check for user design screenshots first; if none exist, ask for permission to use an autonomous luxury fragrance design before building UI.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
@@ -28,7 +26,7 @@
 
 ## End-of-Task Checklist
 
-1. Verify `pnpm --filter admin test` & `pnpm --filter admin build`.
-2. Check off Task 4.1 in `tasks/todo.md`.
-3. Overwrite this `tasks/HANDOFF.md` for **Task 4.2**.
+1. Verify `pnpm --filter admin build` completes cleanly.
+2. Check off Task 4.1a in `tasks/todo.md`.
+3. Overwrite this `tasks/HANDOFF.md` for **Task 4.1b**.
 4. Commit with Conventional Commits (`feat(admin): ...`) and push to `dev`.

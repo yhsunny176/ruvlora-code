@@ -370,176 +370,381 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Phase 4: Admin Management Panel (`apps/admin`)
 
-### Task 4.1: Scaffold Admin shell, Supabase TOTP MFA login & RBAC layout
+### Task 4.1a: Scaffold Admin shell, Tailwind CSS 4, shadcn/ui & TanStack Query provider
 
-**Description:** Bootstrap `apps/admin` with Next.js 16, Tailwind CSS 4, shadcn/ui, Supabase TOTP MFA authentication flow, and role-based route protection.
+**Description:** Bootstrap `apps/admin` with Next.js 16, Tailwind CSS 4, shadcn/ui base setup, and TanStack Query client configured with automatic token refresh.
 
 **Acceptance criteria:**
 
-- [ ] Admin login interface with mandatory TOTP MFA verification code step.
-- [ ] Sidebar navigation dynamic based on role (`owner`, `manager`, `staff`).
+- [ ] `apps/admin` initialized with Next.js 16, Tailwind CSS 4, and shadcn/ui utilities.
 - [ ] TanStack Query client configured with automatic token refresh.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter admin test` verifies auth state transitions.
 - [ ] Build succeeds: `pnpm --filter admin build` completes cleanly.
 
 **Dependencies:** Task 3.4  
 **Files likely touched:**
 
 - `apps/admin/package.json`
-- `apps/admin/src/app/(auth)/login/page.tsx`
-- `apps/admin/src/app/(dashboard)/layout.tsx`
-- `apps/admin/src/lib/supabase-client.ts`
-- `apps/admin/src/middleware.ts`
+- `apps/admin/src/app/layout.tsx`
+- `apps/admin/src/lib/query-client.tsx`
 
-**Estimated scope:** Medium (5 files)
+**Estimated scope:** Small (3 files)
 
 ---
 
-### Task 4.2: Build Products and Fragrance Notes management UI
+### Task 4.1b: Implement Supabase TOTP MFA login page & middleware auth guard
 
-**Description:** Create data tables (`@tanstack/react-table`) for products and brands, with variant modal (ml, stock, SKU, price BDT), note pyramid selector, and image uploader.
+**Description:** Implement Supabase client, Next.js middleware route protection, and admin login interface with mandatory TOTP MFA verification code step.
 
 **Acceptance criteria:**
 
-- [ ] Products table with pagination, sorting, search, and stock level badges.
-- [ ] Variant editor allows adding/editing bottle sizes and stock counts.
+- [ ] Admin login interface with email/password + mandatory TOTP MFA verification code step.
+- [ ] Middleware redirects unauthenticated or non-MFA sessions to `/login`.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter admin test` verifies auth & MFA state transitions.
+
+**Dependencies:** Task 4.1a  
+**Files likely touched:**
+
+- `apps/admin/src/lib/supabase-client.ts`
+- `apps/admin/src/middleware.ts`
+- `apps/admin/src/app/(auth)/login/page.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 4.1c: Build RBAC dashboard layout & role-based sidebar navigation
+
+**Description:** Create the `(dashboard)` shell layout with dynamic sidebar navigation filtered by admin role (`owner`, `manager`, `staff`).
+
+**Acceptance criteria:**
+
+- [ ] Sidebar navigation renders links dynamically based on role (`owner`, `manager`, `staff`).
+- [ ] Unauthorized role routes are guarded cleanly.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter admin test` verifies role-based sidebar visibility.
+- [ ] Build succeeds: `pnpm --filter admin build` completes cleanly.
+
+**Dependencies:** Task 4.1b  
+**Files likely touched:**
+
+- `apps/admin/src/app/(dashboard)/layout.tsx`
+- `apps/admin/src/components/layout/admin-sidebar.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 4.2a: Build Products & Brands `@tanstack/react-table` listing page
+
+**Description:** Create data tables (`@tanstack/react-table`) for products and brands with pagination, sorting, search, and stock level badges.
+
+**Acceptance criteria:**
+
+- [ ] Products table supports pagination, sorting, search, and stock level badges.
+- [ ] Brands listing/management accessible from catalog view.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter admin build` compiles cleanly.
+
+**Dependencies:** Task 4.1c  
+**Files likely touched:**
+
+- `apps/admin/src/app/(dashboard)/products/page.tsx`
+- `apps/admin/src/components/products/products-table.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 4.2b: Build Variant editor modal & Image uploader component
+
+**Description:** Build the bottle variant modal (ml, stock, SKU, price BDT) and R2/media image uploader component for products.
+
+**Acceptance criteria:**
+
+- [ ] Variant editor allows adding/editing bottle sizes (ml), SKU, BDT price, and stock counts.
+- [ ] Image uploader uploads product photography via `/media/upload` with preview.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter admin build` compiles cleanly.
+
+**Dependencies:** Task 4.2a  
+**Files likely touched:**
+
+- `apps/admin/src/components/products/variant-form.tsx`
+- `apps/admin/src/components/products/image-upload.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 4.2c: Build Fragrance Note pyramid selector & Product detail/edit page
+
+**Description:** Build the fragrance note pyramid selector (top, heart, base) and wire it with variant form and image uploader on `/products/[id]`.
+
+**Acceptance criteria:**
+
 - [ ] Fragrance note selector groups notes into top, heart, and base categories.
+- [ ] Creating/editing a perfume with 3 bottle sizes saves and reflects accurately in the products table.
 
 **Verification:**
 
 - [ ] Manual check: Create perfume with 3 bottle sizes and verify table displays accurate stock.
-- [ ] Build succeeds: Next.js admin build compiles cleanly.
+- [ ] Build succeeds: `pnpm --filter admin build` compiles cleanly.
 
-**Dependencies:** Task 4.1  
+**Dependencies:** Task 4.2b  
 **Files likely touched:**
 
-- `apps/admin/src/app/(dashboard)/products/page.tsx`
-- `apps/admin/src/app/(dashboard)/products/[id]/page.tsx`
-- `apps/admin/src/components/products/variant-form.tsx`
 - `apps/admin/src/components/products/notes-selector.tsx`
-- `apps/admin/src/components/products/image-upload.tsx`
+- `apps/admin/src/app/(dashboard)/products/[id]/page.tsx`
 
-**Estimated scope:** Medium (5 files)
+**Estimated scope:** Small (2 files)
 
 ---
 
-### Task 4.3: Build Tiptap structured JSON description editor
+### Task 4.3a: Configure Tiptap 3.35 ProseMirror JSON schema & toolbar
 
-**Description:** Integrate Tiptap 3.35 rich-text editor for product descriptions, storing structured JSON documents without raw HTML injection risks.
+**Description:** Configure Tiptap 3.35 schema restricting allowed nodes/marks (preventing script tags and arbitrary attributes) and build the formatting toolbar.
 
 **Acceptance criteria:**
 
 - [ ] Supports headings, bold, italic, bullet lists, ordered lists, and blockquotes.
-- [ ] Outputs and reads pure ProseMirror JSON structure.
 - [ ] Custom schema prevents script tags and arbitrary attribute injection.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter admin build` compiles cleanly.
+
+**Dependencies:** Task 4.2c  
+**Files likely touched:**
+
+- `apps/admin/src/components/editor/schema-config.ts`
+- `apps/admin/src/components/editor/editor-toolbar.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 4.3b: Build Tiptap JSON editor component & Vitest verification
+
+**Description:** Assemble the Tiptap rich-text editor reading/emitting pure ProseMirror JSON and add Vitest unit tests.
+
+**Acceptance criteria:**
+
+- [ ] Outputs and reads pure ProseMirror JSON structure without raw HTML injection risks.
 
 **Verification:**
 
 - [ ] Tests pass: Vitest test confirms editor parses and outputs valid JSON.
 - [ ] Manual check: Format description in admin and verify stored JSON structure.
 
-**Dependencies:** Task 4.2  
+**Dependencies:** Task 4.3a  
 **Files likely touched:**
 
 - `apps/admin/src/components/editor/tiptap-editor.tsx`
-- `apps/admin/src/components/editor/editor-toolbar.tsx`
-- `apps/admin/src/components/editor/schema-config.ts`
+- `apps/admin/test/tiptap-editor.spec.ts`
 
-**Estimated scope:** Small (3 files)
+**Estimated scope:** Small (2 files)
 
 ---
 
-### Task 4.4: Build Orders Management table and status transition modal
+### Task 4.4a: Build Orders Management table with status filter & quick phone action
 
-**Description:** Build orders administration table with status filtering (`pending`, `confirmed`, `shipped`, `delivered`), customer search, order drawer, and confirmation/cancellation dialog.
+**Description:** Build orders administration table with status filtering (`pending`, `confirmed`, `shipped`, `delivered`, `cancelled`, `returned`), customer search, and quick phone call action.
 
 **Acceptance criteria:**
 
-- [ ] Real-time order listing with status badges and quick phone call action.
-- [ ] Status transition modal allows advancing order state with mandatory note/reason.
+- [ ] Real-time order listing with status badges, search, and quick `tel:` phone call action.
+- [ ] Filter tabs by order status.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter admin build` passes.
+
+**Dependencies:** Task 4.3b  
+**Files likely touched:**
+
+- `apps/admin/src/app/(dashboard)/orders/page.tsx`
+- `apps/admin/src/components/orders/status-badge.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 4.4b: Build Order detail drawer & status transition dialog
+
+**Description:** Build the order detail drawer showing item breakdown, BDT pricing, and delivery zone, plus the status transition dialog with mandatory note/reason.
+
+**Acceptance criteria:**
+
 - [ ] Shows complete order item breakdown, BDT pricing, and delivery zone.
+- [ ] Status transition modal allows advancing order state with mandatory note/reason.
 
 **Verification:**
 
 - [ ] Manual check: Advance order from `PENDING` to `CONFIRMED` and verify history log entry.
-- [ ] Build succeeds: Admin compilation passes.
+- [ ] Build succeeds: `pnpm --filter admin build` passes.
 
-**Dependencies:** Task 4.3  
+**Dependencies:** Task 4.4a  
 **Files likely touched:**
 
-- `apps/admin/src/app/(dashboard)/orders/page.tsx`
 - `apps/admin/src/components/orders/order-detail-sheet.tsx`
-- `apps/admin/src/components/orders/status-badge.tsx`
 - `apps/admin/src/components/orders/status-dialog.tsx`
 
-**Estimated scope:** Medium (4 files)
+**Estimated scope:** Small (2 files)
 
 ---
 
-### Task 4.5: Implement Dual-Layout Print Invoice & Packing Slip (A4 & 80mm Thermal)
+### Task 4.5a: Create Dual-Layout print CSS (`A4` & `80mm Thermal`) & layout toggle
 
-**Description:** Implement dedicated print view with a layout toggle supporting both **Standard A4** format and **80mm POS Thermal Receipt** format using pure print CSS (`@media print`).
+**Description:** Create `@media print` CSS supporting Standard A4 and 80mm POS Thermal Receipt formats, plus the layout toggle component.
 
 **Acceptance criteria:**
 
-- [ ] Print preview page displays store header, order number, customer phone/address, item list, and BDT total.
 - [ ] Toggle switch between "Standard A4 Invoice" and "80mm Thermal Receipt".
 - [ ] `@media print` CSS formats each layout accurately without page clipping or horizontal scrollbars.
 
 **Verification:**
 
-- [ ] Manual check: Open print dialog in browser; verify A4 fits single page and 80mm formats into receipt width.
 - [ ] Tests pass: CSS print styles validate without syntax errors.
 
-**Dependencies:** Task 4.4  
+**Dependencies:** Task 4.4b  
 **Files likely touched:**
 
-- `apps/admin/src/app/(dashboard)/orders/[id]/print/page.tsx`
 - `apps/admin/src/styles/print-invoice.css`
 - `apps/admin/src/components/orders/print-layout-toggle.tsx`
 
-**Estimated scope:** Small (3 files)
+**Estimated scope:** Small (2 files)
 
 ---
 
-### Task 4.6: Build Dashboard Analytics widgets & Inventory Audit log
+### Task 4.5b: Build Print Invoice & Packing Slip page (`/orders/[id]/print`)
 
-**Description:** Build dashboard with lazy-loaded Recharts widgets for sales trends, orders by status, low-stock warnings, and inventory change log table.
+**Description:** Build the dedicated print preview page displaying store header, order number, customer phone/address, item list, and BDT total.
+
+**Acceptance criteria:**
+
+- [ ] Print preview page displays store header, order number, customer phone/address, item list, and BDT total.
+
+**Verification:**
+
+- [ ] Manual check: Open print dialog in browser; verify A4 fits single page and 80mm formats into receipt width.
+- [ ] Build succeeds: `pnpm --filter admin build` passes.
+
+**Dependencies:** Task 4.5a  
+**Files likely touched:**
+
+- `apps/admin/src/app/(dashboard)/orders/[id]/print/page.tsx`
+
+**Estimated scope:** XS (1 file)
+
+---
+
+### Task 4.6a: Build Dashboard summary cards & lazy-loaded Recharts widgets
+
+**Description:** Build admin dashboard with summary cards (Total Sales BDT, Pending Orders, Low Stock Alerts) and lazy-loaded Recharts line/pie charts.
 
 **Acceptance criteria:**
 
 - [ ] Summary cards: Total Sales (BDT), Pending Orders, Low Stock Alerts.
 - [ ] Recharts line chart of sales over time and status distribution pie chart (lazy-loaded).
-- [ ] Inventory logs table displays every stock increment/decrement with reference ID.
 
 **Verification:**
 
 - [ ] Build succeeds: Charts bundle is split and lazy-loaded.
-- [ ] Manual check: Dashboard loads smoothly and displays accurate figures.
 
-**Dependencies:** Task 4.5  
+**Dependencies:** Task 4.5b  
 **Files likely touched:**
 
 - `apps/admin/src/app/(dashboard)/page.tsx`
 - `apps/admin/src/components/dashboard/sales-chart.tsx`
 - `apps/admin/src/components/dashboard/low-stock-alert.tsx`
-- `apps/admin/src/app/(dashboard)/inventory/logs/page.tsx`
 
-**Estimated scope:** Medium (4 files)
+**Estimated scope:** Small (3 files)
 
 ---
 
-### Task 4.7: Build Site Settings, Homepage Banners & Fraud Blocklist UI
+### Task 4.6b: Build Inventory Audit Log table (`/inventory/logs`)
 
-**Description:** Build management pages for store settings, delivery zones/charges (3 tiers), drag-and-drop homepage banners (`@dnd-kit`), and customer phone/IP blocklist.
+**Description:** Build inventory change log page displaying every stock increment/decrement with variant SKU, change type, and reference ID.
+
+**Acceptance criteria:**
+
+- [ ] Inventory logs table displays every stock increment/decrement with reference ID.
+
+**Verification:**
+
+- [ ] Manual check: Dashboard and inventory logs load smoothly and display accurate figures.
+- [ ] Build succeeds: `pnpm --filter admin build` passes.
+
+**Dependencies:** Task 4.6a  
+**Files likely touched:**
+
+- `apps/admin/src/app/(dashboard)/inventory/logs/page.tsx`
+
+**Estimated scope:** XS (1 file)
+
+---
+
+### Task 4.7a: Build Site Settings & 3-tier Delivery Zones admin page
+
+**Description:** Build `/settings` page for editing store branding, SEO meta templates, tracking IDs, and 3-tier delivery zone charges (Inside Dhaka, Sub-Dhaka, Outside Dhaka).
 
 **Acceptance criteria:**
 
 - [ ] Admin can edit delivery charges for Inside Dhaka, Sub-Dhaka, and Outside Dhaka.
+- [ ] Admin can update store branding, title templates, and tracking IDs.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter admin build` passes.
+
+**Dependencies:** Task 4.6b  
+**Files likely touched:**
+
+- `apps/admin/src/app/(dashboard)/settings/page.tsx`
+
+**Estimated scope:** XS (1 file)
+
+---
+
+### Task 4.7b: Build Drag-and-Drop Homepage Banners (`@dnd-kit`) page
+
+**Description:** Build `/banners` management page with `@dnd-kit` drag-and-drop reordering and active/inactive toggles.
+
+**Acceptance criteria:**
+
 - [ ] Banners can be reordered using drag-and-drop and activated/deactivated.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter admin build` passes.
+
+**Dependencies:** Task 4.7a  
+**Files likely touched:**
+
+- `apps/admin/src/app/(dashboard)/banners/page.tsx`
+
+**Estimated scope:** XS (1 file)
+
+---
+
+### Task 4.7c: Build Customer Phone/IP Fraud Blocklist admin page
+
+**Description:** Build `/customers/blocklist` page for adding and removing customer phone numbers and IPs from the COD fraud blocklist.
+
+**Acceptance criteria:**
+
 - [ ] Phone numbers and IPs can be added/removed from the COD blocklist.
 
 **Verification:**
@@ -547,14 +752,12 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [ ] Manual check: Add test phone to blocklist; verify entry appears in table.
 - [ ] Build succeeds: Full admin build completes without errors.
 
-**Dependencies:** Task 4.6  
+**Dependencies:** Task 4.7b  
 **Files likely touched:**
 
-- `apps/admin/src/app/(dashboard)/settings/page.tsx`
-- `apps/admin/src/app/(dashboard)/banners/page.tsx`
 - `apps/admin/src/app/(dashboard)/customers/blocklist/page.tsx`
 
-**Estimated scope:** Small (3 files)
+**Estimated scope:** XS (1 file)
 
 ---
 
@@ -570,19 +773,17 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Phase 5: Customer Storefront Application (`apps/web`)
 
-### Task 5.1: Scaffold Storefront shell, layout & Next.js 16 RSC setup
+### Task 5.1a: Scaffold Storefront shell, Next.js 16 App Router & Google Fonts
 
-**Description:** Initialize `apps/web` on Next.js 16 App Router with Tailwind CSS 4, Google Font optimization, header with mini-cart trigger, and footer with BDT currency indicator.
+**Description:** Initialize `apps/web` on Next.js 16 App Router with Tailwind CSS 4, Google Font optimization (`display: swap`), and homepage shell.
 
 **Acceptance criteria:**
 
 - [ ] Root layout with optimized font subsets (`display: swap`).
-- [ ] Header includes search trigger, brand logo, and cart drawer icon with item count badge.
-- [ ] Footer contains delivery terms, customer service phone, and copyright.
+- [ ] Storefront home page renders cleanly.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter web test` passes component tests.
 - [ ] Build succeeds: `pnpm --filter web build` compiles cleanly.
 
 **Dependencies:** Task 3.4  
@@ -591,21 +792,65 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - `apps/web/package.json`
 - `apps/web/src/app/layout.tsx`
 - `apps/web/src/app/page.tsx`
-- `apps/web/src/components/layout/header.tsx`
-- `apps/web/src/components/layout/footer.tsx`
 
-**Estimated scope:** Medium (5 files)
+**Estimated scope:** Small (3 files)
 
 ---
 
-### Task 5.2: Build RSC Product Detail Page with Fragrance Note Pyramid
+### Task 5.1b: Build Storefront Header & Footer
 
-**Description:** Create 100% React Server Component for `/product/[slug]` displaying perfume photography, brand details, concentration badge, fragrance note pyramid visualizer (top/heart/base), and variant picker.
+**Description:** Build responsive storefront Header (search trigger, brand logo, cart drawer icon with item count badge) and Footer (delivery terms, customer service phone, BDT currency indicator, copyright).
+
+**Acceptance criteria:**
+
+- [ ] Header includes search trigger, brand logo, and cart drawer icon with item count badge.
+- [ ] Footer contains delivery terms, customer service phone, BDT indicator, and copyright.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter web test` passes header/footer component tests.
+- [ ] Build succeeds: `pnpm --filter web build` compiles cleanly.
+
+**Dependencies:** Task 5.1a  
+**Files likely touched:**
+
+- `apps/web/src/components/layout/header.tsx`
+- `apps/web/src/components/layout/footer.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 5.2a: Build RSC Fragrance Note Pyramid & Image Gallery components
+
+**Description:** Create server-rendered Fragrance Note Pyramid visualizer (top, heart, base notes with category badges) and responsive product image gallery.
+
+**Acceptance criteria:**
+
+- [ ] Visual fragrance note pyramid clearly displays top, heart, and base notes with category badges.
+- [ ] Image gallery displays perfume photography with WebP/AVIF support.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter web build` compiles cleanly.
+
+**Dependencies:** Task 5.1b  
+**Files likely touched:**
+
+- `apps/web/src/components/product/note-pyramid.tsx`
+- `apps/web/src/components/product/image-gallery.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 5.2b: Build Variant Picker & RSC Product Detail Page (`/product/[slug]`)
+
+**Description:** Create interactive bottle variant picker (ml, BDT price, stock availability) and 100% RSC `/product/[slug]` page with zero client JS hydration for static description.
 
 **Acceptance criteria:**
 
 - [ ] Server-rendered product detail page with zero client JS hydration for static description.
-- [ ] Visual fragrance note pyramid clearly displays top, heart, and base notes with category badges.
 - [ ] Variant selector switches bottle sizes (e.g. 50ml, 100ml) and dynamically updates BDT price and stock availability.
 
 **Verification:**
@@ -613,26 +858,46 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [ ] Manual check: Inspect page source in browser; verify note pyramid is pre-rendered in HTML.
 - [ ] Build succeeds: Next.js RSC compilation succeeds.
 
-**Dependencies:** Task 5.1  
+**Dependencies:** Task 5.2a  
 **Files likely touched:**
 
-- `apps/web/src/app/product/[slug]/page.tsx`
-- `apps/web/src/components/product/note-pyramid.tsx`
 - `apps/web/src/components/product/variant-picker.tsx`
-- `apps/web/src/components/product/image-gallery.tsx`
+- `apps/web/src/app/product/[slug]/page.tsx`
 
-**Estimated scope:** Medium (4 files)
+**Estimated scope:** Small (2 files)
 
 ---
 
-### Task 5.3: Build Shop catalog browsing & multi-attribute filters with `nuqs`
+### Task 5.3a: Configure `nuqs` search params & Desktop Filter Sidebar
 
-**Description:** Build `/shop` catalog page with multi-attribute filtering (brand, concentration, fragrance notes, gender, price range) synchronized with URL search params via `nuqs`.
+**Description:** Define `nuqs` URL search param parsers (brand, concentration, fragrance notes, gender, price range) and build the desktop filter sidebar.
 
 **Acceptance criteria:**
 
-- [ ] Multi-filter sidebar (desktop) and bottom sheet filter drawer (`vaul` on mobile).
 - [ ] Filter selections update URL query parameters seamlessly via `nuqs`.
+- [ ] Multi-filter sidebar works on desktop viewports.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter web build` compiles cleanly.
+
+**Dependencies:** Task 5.2b  
+**Files likely touched:**
+
+- `apps/web/src/lib/search-params.ts`
+- `apps/web/src/components/shop/filter-sidebar.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 5.3b: Build Mobile `vaul` Filter Drawer & `/shop` catalog grid page
+
+**Description:** Build mobile bottom-sheet filter drawer (`vaul`) and `/shop` responsive product grid with WebP/AVIF images, concentration badge, and BDT pricing.
+
+**Acceptance criteria:**
+
+- [ ] Bottom sheet filter drawer (`vaul`) works on mobile.
 - [ ] Product grid renders responsive cards with WebP/AVIF images, concentration badge, and price in BDT.
 
 **Verification:**
@@ -640,95 +905,154 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [ ] Manual check: Filter by "Woody" notes and "EDP"; verify URL reflects params and products update.
 - [ ] Build succeeds: Next.js page build completes cleanly.
 
-**Dependencies:** Task 5.2  
+**Dependencies:** Task 5.3a  
 **Files likely touched:**
 
-- `apps/web/src/app/shop/page.tsx`
-- `apps/web/src/components/shop/filter-sidebar.tsx`
 - `apps/web/src/components/shop/filter-drawer.tsx`
-- `apps/web/src/lib/search-params.ts`
+- `apps/web/src/app/shop/page.tsx`
 
-**Estimated scope:** Medium (4 files)
+**Estimated scope:** Small (2 files)
 
 ---
 
-### Task 5.4: Build Persistent Zustand Cart sliding drawer with `vaul`
+### Task 5.4a: Build Persistent Zustand 5.1 Cart Store with stock cap & Vitest tests
 
-**Description:** Build mobile-friendly sliding cart drawer using `vaul` and Zustand 5.1, persisting cart state to `localStorage` with quantity controls and BDT subtotal.
+**Description:** Implement Zustand 5.1 cart store persisted to `localStorage` with add, remove, quantity update, stock cap enforcement, and BDT subtotal calculation.
 
 **Acceptance criteria:**
 
-- [ ] Drawer slides smoothly from bottom on mobile and from right on desktop.
 - [ ] Supports quantity adjustments, variant removal, and stock cap enforcement.
 - [ ] Cart state persists across page reloads.
 
 **Verification:**
 
 - [ ] Tests pass: Vitest test verifies Zustand cart actions (add, remove, cap at stock).
-- [ ] Manual check: Add 100ml perfume to cart, refresh page, confirm cart retains item.
 
-**Dependencies:** Task 5.3  
+**Dependencies:** Task 5.3b  
 **Files likely touched:**
 
 - `apps/web/src/stores/cart-store.ts`
-- `apps/web/src/components/cart/cart-drawer.tsx`
-- `apps/web/src/components/cart/cart-item.tsx`
+- `apps/web/test/cart-store.spec.ts`
 
-**Estimated scope:** Small (3 files)
+**Estimated scope:** Small (2 files)
 
 ---
 
-### Task 5.5: Build Streamlined COD Checkout page with Cloudflare Turnstile
+### Task 5.4b: Build `vaul` Sliding Cart Drawer & Cart Item controls
 
-**Description:** Build `/checkout` page collecting customer details, phone number (+880 format), city, delivery zone (updating delivery fee), Cloudflare Turnstile widget, and placing atomic COD order.
+**Description:** Build mobile-friendly sliding cart drawer (`vaul`) sliding from bottom on mobile and right on desktop, wired to the Zustand cart store.
 
 **Acceptance criteria:**
 
-- [ ] Single-page checkout with guest default; validates phone format (`+8801XXXXXXXXX`).
+- [ ] Drawer slides smoothly from bottom on mobile and from right on desktop.
+- [ ] Displays cart items, quantity controls, and BDT subtotal.
+
+**Verification:**
+
+- [ ] Manual check: Add 100ml perfume to cart, refresh page, confirm cart retains item.
+- [ ] Build succeeds: `pnpm --filter web build` compiles cleanly.
+
+**Dependencies:** Task 5.4a  
+**Files likely touched:**
+
+- `apps/web/src/components/cart/cart-drawer.tsx`
+- `apps/web/src/components/cart/cart-item.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 5.5a: Build Cloudflare Turnstile widget & COD Checkout Form
+
+**Description:** Build Cloudflare Turnstile widget wrapper and COD checkout form collecting customer details, `+880` phone validation, and dynamic delivery zone fee calculation.
+
+**Acceptance criteria:**
+
+- [ ] Validates Bangladeshi phone format (`+8801XXXXXXXXX`).
 - [ ] Delivery zone selector dynamically recalculates total BDT amount (Inside Dhaka 80 BDT, Sub-Dhaka 120 BDT, Outside Dhaka 150 BDT).
-- [ ] Cloudflare Turnstile widget verifies user interaction; calls `POST /checkout/cod` and redirects to `/order-success/[orderNumber]`.
+- [ ] Cloudflare Turnstile widget verifies user interaction.
 
 **Verification:**
 
 - [ ] Tests pass: Component test verifies form validation on malformed phone number.
-- [ ] Manual check: Place test COD order and verify redirect to success page.
 
-**Dependencies:** Task 5.4  
+**Dependencies:** Task 5.4b  
 **Files likely touched:**
 
-- `apps/web/src/app/checkout/page.tsx`
-- `apps/web/src/components/checkout/checkout-form.tsx`
 - `apps/web/src/components/checkout/turnstile-widget.tsx`
-- `apps/web/src/app/order-success/[orderNumber]/page.tsx`
+- `apps/web/src/components/checkout/checkout-form.tsx`
 
-**Estimated scope:** Medium (4 files)
+**Estimated scope:** Small (2 files)
 
 ---
 
-### Task 5.6: Implement Dynamic SEO metadata, JSON-LD schemas, sitemap.ts & robots.ts
+### Task 5.5b: Build `/checkout` page & `/order-success/[orderNumber]` confirmation page
 
-**Description:** Configure dynamic SEO metadata, Open Graph images, JSON-LD structured data (`Product`, `Offer`, `BreadcrumbList`, `Organization`), and DB-driven `sitemap.ts` and `robots.ts`.
+**Description:** Assemble `/checkout` page calling `POST /checkout/cod` and redirecting to `/order-success/[orderNumber]` confirmation page.
+
+**Acceptance criteria:**
+
+- [ ] Single-page checkout with guest default calls `POST /checkout/cod` and redirects to `/order-success/[orderNumber]`.
+
+**Verification:**
+
+- [ ] Manual check: Place test COD order and verify redirect to success page.
+- [ ] Build succeeds: `pnpm --filter web build` compiles cleanly.
+
+**Dependencies:** Task 5.5a  
+**Files likely touched:**
+
+- `apps/web/src/app/checkout/page.tsx`
+- `apps/web/src/app/order-success/[orderNumber]/page.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 5.6a: Build JSON-LD schemas & SEO metadata helper
+
+**Description:** Build JSON-LD structured data components (`Product`, `Offer`, `BreadcrumbList`, `Organization`) with BDT currency and Open Graph / Twitter card metadata helper.
 
 **Acceptance criteria:**
 
 - [ ] Product pages output valid `Product` and `Offer` JSON-LD schemas with BDT currency.
-- [ ] `/sitemap.xml` dynamically queries active products, brands, and CMS pages.
 - [ ] Open Graph and Twitter card meta tags injected cleanly.
 
 **Verification:**
 
 - [ ] Tests pass: Rich Results test schema validation passes on generated JSON-LD.
-- [ ] Manual check: Inspect `http://localhost:3000/sitemap.xml` and verify valid XML structure.
 
-**Dependencies:** Task 5.5  
+**Dependencies:** Task 5.5b  
+**Files likely touched:**
+
+- `apps/web/src/components/seo/json-ld.tsx`
+- `apps/web/src/lib/seo-metadata.ts`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 5.6b: Implement DB-driven `sitemap.ts` & `robots.ts`
+
+**Description:** Configure dynamic `sitemap.ts` querying active products, brands, and CMS pages, plus `robots.ts`.
+
+**Acceptance criteria:**
+
+- [ ] `/sitemap.xml` dynamically queries active products, brands, and CMS pages.
+- [ ] `/robots.txt` configured cleanly.
+
+**Verification:**
+
+- [ ] Manual check: Inspect `http://localhost:3000/sitemap.xml` and verify valid XML structure.
+- [ ] Build succeeds: `pnpm --filter web build` compiles cleanly.
+
+**Dependencies:** Task 5.6a  
 **Files likely touched:**
 
 - `apps/web/src/app/sitemap.ts`
 - `apps/web/src/app/robots.ts`
-- `apps/web/src/components/seo/json-ld.tsx`
-- `apps/web/src/lib/seo-metadata.ts`
 
-**Estimated scope:** Medium (4 files)
+**Estimated scope:** Small (2 files)
 
 ---
 
@@ -743,13 +1067,33 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Phase 6: System Verification, E2E Testing & Dokploy Production Packaging
 
-### Task 6.1: Implement Playwright E2E full fulfillment test suite
+### Task 6.1a: Configure Playwright 1.65 & E2E test environment
 
-**Description:** Build automated E2E test suite with Playwright 1.65 simulating the end-to-end customer and admin journey: browse catalog → add variant to cart → COD checkout → admin logs in with MFA → admin confirms order → admin prints invoice → stock ledger verified.
+**Description:** Set up `apps/web/playwright.config.ts` and test environment configuration for headless E2E execution.
 
 **Acceptance criteria:**
 
-- [ ] Playwright test suite executes headless against staging/preview environment.
+- [ ] Playwright 1.65 configured for headless execution against staging/preview environment.
+
+**Verification:**
+
+- [ ] `pnpm --filter web exec playwright --version` executes cleanly.
+
+**Dependencies:** Task 4.7c, Task 5.6b  
+**Files likely touched:**
+
+- `apps/web/playwright.config.ts`
+
+**Estimated scope:** XS (1 file)
+
+---
+
+### Task 6.1b: Implement full COD fulfillment E2E test (`cod-fulfillment-flow.spec.ts`)
+
+**Description:** Build Playwright E2E test simulating: browse catalog → add variant to cart → COD checkout → admin MFA login → confirm order → print invoice → stock ledger verified.
+
+**Acceptance criteria:**
+
 - [ ] Validates that stock decrements by exactly the purchased quantity after checkout.
 - [ ] Verifies order status transition in admin and invoice print view.
 
@@ -757,13 +1101,12 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - [ ] Tests pass: Run `pnpm --filter web exec playwright test` with all specs green.
 
-**Dependencies:** Task 4.7, Task 5.6  
+**Dependencies:** Task 6.1a  
 **Files likely touched:**
 
 - `apps/web/e2e/cod-fulfillment-flow.spec.ts`
-- `apps/web/playwright.config.ts`
 
-**Estimated scope:** Small (2 files)
+**Estimated scope:** XS (1 file)
 
 ---
 
@@ -781,7 +1124,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - [ ] Manual check: Run Lighthouse audit on production build and confirm green metrics.
 
-**Dependencies:** Task 6.1  
+**Dependencies:** Task 6.1b  
 **Files likely touched:**
 
 - `apps/web/next.config.ts`
@@ -790,20 +1133,17 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 6.3: Build and verify production Docker containers via `docker-compose.prod.yml`
+### Task 6.3a: Verify multi-stage Dockerfiles (`web`, `admin`, `api`)
 
-**Description:** Verify multi-stage Dockerfiles for `apps/web`, `apps/admin`, and `apps/api` using `turbo prune`, and test container orchestration via `docker-compose.prod.yml` for Dokploy VPS deployment.
+**Description:** Verify multi-stage Dockerfiles for `apps/web`, `apps/admin`, and `apps/api` using `turbo prune`, ensuring image sizes < 150MB each.
 
 **Acceptance criteria:**
 
 - [ ] Multi-stage Docker builds pass for all 3 apps with image sizes < 150MB each.
-- [ ] `docker compose -f docker-compose.prod.yml up` starts all 3 services cleanly on `dokploy-network`.
-- [ ] API healthcheck and frontend pages respond through container ports.
 
 **Verification:**
 
-- [ ] Tests pass: `docker compose -f docker-compose.prod.yml build` succeeds without layer caching errors.
-- [ ] Manual check: Dokploy deployment documentation in `docs/docker-dokploy-deployment-guide.md` matches compose configuration.
+- [ ] Build succeeds for all 3 Dockerfiles without layer caching errors.
 
 **Dependencies:** Task 6.2  
 **Files likely touched:**
@@ -811,9 +1151,32 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - `apps/web/Dockerfile`
 - `apps/admin/Dockerfile`
 - `apps/api/Dockerfile`
-- `docker-compose.prod.yml`
 
-**Estimated scope:** Medium (4 files)
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 6.3b: Verify `docker-compose.prod.yml` orchestration & Dokploy deployment docs
+
+**Description:** Test container orchestration via `docker-compose.prod.yml` on `dokploy-network` and verify `docs/docker-dokploy-deployment-guide.md` accuracy.
+
+**Acceptance criteria:**
+
+- [ ] `docker compose -f docker-compose.prod.yml up` starts all 3 services cleanly on `dokploy-network`.
+- [ ] API healthcheck and frontend pages respond through container ports.
+
+**Verification:**
+
+- [ ] Tests pass: `docker compose -f docker-compose.prod.yml build` succeeds.
+- [ ] Manual check: Dokploy deployment documentation in `docs/docker-dokploy-deployment-guide.md` matches compose configuration.
+
+**Dependencies:** Task 6.3a  
+**Files likely touched:**
+
+- `docker-compose.prod.yml`
+- `docs/docker-dokploy-deployment-guide.md`
+
+**Estimated scope:** Small (2 files)
 
 ---
 
