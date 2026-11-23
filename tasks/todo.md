@@ -338,14 +338,14 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] `GET /settings/delivery-zones` returns active delivery zones with charges.
-- [ ] `GET /settings/public` returns store branding, title templates, and validated tracking IDs.
-- [ ] 301 redirect engine matches requested paths and returns target URL and HTTP status.
+- [x] `GET /settings/delivery-zones` returns active delivery zones with charges.
+- [x] `GET /settings/public` returns store branding, title templates, and validated tracking IDs.
+- [x] 301 redirect engine matches requested paths and returns target URL and HTTP status.
 
 **Verification:**
 
-- [ ] Tests pass: Integration tests for delivery zone update and redirect lookup.
-- [ ] Build succeeds: API builds cleanly.
+- [x] Tests pass: Integration tests for delivery zone update and redirect lookup.
+- [x] Build succeeds: API builds cleanly.
 
 **Dependencies:** Task 3.3  
 **Files likely touched:**
@@ -361,10 +361,10 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Checkpoint: Catalog & Order Concurrency (Phase 3)
 
-- [ ] Catalog CRUD and FTS search operational.
-- [ ] Atomic COD checkout passes concurrency stress test without race conditions or overselling.
-- [ ] State transitions update inventory ledger accurately on cancel/return.
-- [ ] 3 delivery zones, site settings, and 301 redirects active.
+- [x] Catalog CRUD and FTS search operational.
+- [x] Atomic COD checkout passes concurrency stress test without race conditions or overselling.
+- [x] State transitions update inventory ledger accurately on cancel/return.
+- [x] 3 delivery zones, site settings, and 301 redirects active.
 
 ---
 
