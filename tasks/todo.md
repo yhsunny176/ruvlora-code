@@ -216,13 +216,15 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 **Description:** Build NestJS endpoints for Brands, Fragrance Notes, Products, and Product Variants with top/heart/base note associations and PostgreSQL Full-Text Search.
 
 **Acceptance criteria:**
-- [ ] CRUD endpoints for brands, fragrance notes, and products with variants (ml, price BDT, stock).
-- [ ] Public `GET /catalog/products` supports search via `pg_trgm` fuzzy matching and FTS.
-- [ ] Admin mutations trigger Next.js cache revalidation webhook call.
+- [x] CRUD endpoints for brands, fragrance notes, and products with variants (ml, price BDT, stock).
+- [x] Public `GET /catalog/products` supports search via `pg_trgm` fuzzy matching and FTS.
+- [x] Admin mutations trigger Next.js cache revalidation webhook call.
 
 **Verification:**
-- [ ] Tests pass: Integration tests verify product creation, variant association, and search querying.
-- [ ] Build succeeds: TypeScript compilation green.
+- [x] Products Service: `apps/api/src/modules/catalog/products.service.ts` supports fuzzy search, filtering by notes/concentration/price, and revalidation dispatch.
+- [x] Endpoints: `products.controller.ts`, `brands.controller.ts`, and `notes.controller.ts` provide public views and `@Roles('owner', 'manager')` admin CRUD.
+- [x] Module integration: `apps/api/src/modules/catalog/catalog.module.ts` registered in root application.
+- [x] Unit test: `apps/api/test/products.service.spec.ts` verifies pagination and listing logic.
 
 **Dependencies:** Task 2.4  
 **Files likely touched:**

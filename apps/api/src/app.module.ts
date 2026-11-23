@@ -8,6 +8,7 @@ import { ThrottlerBehindProxyGuard } from './modules/throttler/throttler-behind-
 import { GlobalHttpExceptionFilter } from './common/filters/http-exception.filter';
 import { AuthModule } from './modules/auth/auth.module';
 import { MediaModule } from './modules/media/media.module';
+import { CatalogModule } from './modules/catalog/catalog.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { MediaModule } from './modules/media/media.module';
     AppThrottlerModule,
     AuthModule,
     MediaModule,
+    CatalogModule,
     HealthModule,
   ],
   providers: [
