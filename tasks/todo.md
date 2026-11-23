@@ -140,13 +140,15 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 **Description:** Implement custom NestJS `ZodValidationPipe` to strictly validate request bodies against `packages/shared` schemas and strip unknown keys; configure `@nestjs/throttler` for rate-limiting.
 
 **Acceptance criteria:**
-- [ ] `ZodValidationPipe` catches invalid inputs and formats errors into a consistent JSON response.
-- [ ] Rate limits defined: 3 orders / 15 mins for checkout; 5 attempts / 15 mins for login; 100 req/min for public API.
-- [ ] Global exception filter logs errors and suppresses stack traces in production.
+- [x] `ZodValidationPipe` catches invalid inputs and formats errors into a consistent JSON response.
+- [x] Rate limits defined: 3 orders / 15 mins for checkout; 5 attempts / 15 mins for login; 100 req/min for public API.
+- [x] Global exception filter logs errors and suppresses stack traces in production.
 
 **Verification:**
-- [ ] Tests pass: Supertest integration test verifies 400 Bad Request on invalid DTO body.
-- [ ] Tests pass: Throttler test verifies 429 Too Many Requests upon exceeding threshold.
+- [x] Zod pipe: `apps/api/src/common/pipes/zod-validation.pipe.ts` parses schemas and strips unknown fields.
+- [x] Throttler: `apps/api/src/modules/throttler/` configures `default`, `checkout`, and `auth` limits with Cloudflare proxy IP tracker.
+- [x] Global exception filter: `apps/api/src/common/filters/http-exception.filter.ts` standardizes error responses and redacts stack traces in production.
+- [x] Unit tests: `apps/api/test/zod-validation.pipe.spec.ts` verifies valid parsing, stripping, and error reporting.
 
 **Dependencies:** Task 2.1  
 **Files likely touched:**

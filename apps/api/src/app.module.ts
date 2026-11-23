@@ -1,7 +1,11 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { appConfig } from './config/app.config';
 import { HealthModule } from './modules/health/health.module';
+import { AppThrottlerModule } from './modules/throttler/throttler.module';
+import { ThrottlerBehindProxyGuard } from './modules/throttler/throttler-behind-proxy.guard';
+import { GlobalHttpExceptionFilter } from './common/filters/http-exception.filter';
 
 @Module({
   imports: [
@@ -9,7 +13,18 @@ import { HealthModule } from './modules/health/health.module';
       isGlobal: true,
       load: [appConfig],
     }),
+    AppThrottlerModule,
     HealthModule,
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerBehindProxyGuard,
+    },
+    {
+      provide: APP_FILTER,
+      useClass: GlobalHttpExceptionFilter,
+    },
   ],
 })
 export class AppModule {}
