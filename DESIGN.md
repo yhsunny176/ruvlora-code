@@ -3,7 +3,7 @@
 > **Source of Truth:** Owner-supplied UI design screenshots in `ruvlora-design/` (starting with `ruvlora-design/menu.jpg`).
 > **Brand Asset:** `assets/logo/ruvlora-logo-primary.svg` (`1000 × 321` viewBox rendered at `192 × 41` layout box, `#26150E` deep espresso ink).
 > **Icon Package:** `@deemlol/next-icons` across `frontend/web` and `frontend/admin`, paired with exact-match SVG primitives where screenshot iconography requires custom geometry (such as the folded-collar shopping bag in `menu.jpg`).
-> **Motion & Scroll Stack:** `gsap` + `@gsap/react` (strictly restrained editorial motion) + `lenis` (smooth wheel scroll synced with GSAP ticker). See **§5** and [ADR-002](docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md).
+> **Motion & Scroll Stack:** `gsap` + `@gsap/react` (strictly restrained editorial motion) + `lenis` (smooth wheel scroll synced with GSAP ticker). Official GreenSock agent skills are installed under `.agents/skills/gsap-*` (`gsap-react`, `gsap-scrolltrigger`, `gsap-performance`, `gsap-core`, `gsap-timeline`, `gsap-utils`, `gsap-plugins`, `gsap-frameworks`). See **§5** and [ADR-002](docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md).
 
 ---
 

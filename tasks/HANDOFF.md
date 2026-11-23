@@ -1,8 +1,8 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** Installed and configured **Lenis smooth scroll** (`lenis`) + **restrained GSAP motion foundation** (`gsap`, `@gsap/react`) via `SmoothScrollProvider` (`frontend/web/src/components/providers/smooth-scroll-provider.tsx`) and documented AI motion guardrails ("not too much") in `DESIGN.md` §5, `docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md`, `.agents/skills/ruvlora-workflow/SKILL.md`, `spec/SPEC-architecture.md`, `tasks/plan.md`, and `tasks/todo.md`.
-- **Progress:** Phases 1–3 complete (`backend/api` + `packages/shared`); Phase 4 Landing Page Section 1 (`Task 4.1a` & `4.1b`) + GSAP/Lenis foundation complete.
+- **Last Completed:** Installed official GreenSock GSAP agent skills (`npx skills add https://github.com/greensock/gsap-skills` → `.agents/skills/gsap-core`, `gsap-react`, `gsap-scrolltrigger`, `gsap-performance`, `gsap-timeline`, `gsap-utils`, `gsap-plugins`, `gsap-frameworks`) following the **Lenis smooth scroll** (`lenis`) + **restrained GSAP motion foundation** (`SmoothScrollProvider`, `ADR-002`, `DESIGN.md` §5).
+- **Progress:** Phases 1–3 complete (`backend/api` + `packages/shared`); Phase 4 Landing Page Section 1 (`Task 4.1a` & `4.1b`) + GSAP/Lenis foundation & skills complete.
 
 ## Next Task (Landing Page — First 4 Sections Plan)
 
@@ -13,7 +13,7 @@
 
 - **Motion Context (`ADR-002` & `DESIGN.md` §5):** Lenis runs globally via `SmoothScrollProvider` synced with `gsap.ticker`. Keep GSAP subtle (`y: 16 → 0`, `0.6s`, `power2.out`, `once: true`); never hide LCP hero images at `opacity: 0`; add `data-lenis-prevent` to scrollable drawers/modals.
 - **Prerequisite:** Owner to provide design screenshots (or visual spec) in `ruvlora-design/` for Section 2 (Menu Navigation Buttons), Section 3 (Banner/Hero), and Section 4 (Brand Logo Marquee) per `ruvlora-workflow`.
-- **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`
+- **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`, `gsap-react`, `gsap-scrolltrigger`, `gsap-performance`
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 
