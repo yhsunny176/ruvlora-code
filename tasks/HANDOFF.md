@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
-- **Branch:** `dev`
-- **Last Completed:** Monorepo restructure (`frontend/web`, `frontend/admin`, `backend/api`, `packages/*`), UI design system reset (`DESIGN.md`), `.gitignore` update for local agent files, and task plan reordered to build Customer Storefront first.
+- **Branch:** `dev` (synced with `main`)
+- **Last Completed:** Monorepo restructure (`frontend/web`, `frontend/admin`, `backend/api`, `packages/*`), UI design system reset (`DESIGN.md`), `.gitignore` update, `pnpm-lock.yaml` tracked, and `dev` synced to `main`.
 - **Progress:** Phases 1–3 complete (`backend/api` + `packages/shared`); Phase 4 (`frontend/web`) ready to start.
 
 ## Next Task
@@ -25,4 +25,3 @@
 - Admin checks: `pnpm --filter @ruvlora/admin test`, `pnpm --filter @ruvlora/admin lint`, `pnpm --filter @ruvlora/admin typecheck`, `pnpm --filter @ruvlora/admin build`.
 - API typecheck: `pnpm --filter @ruvlora/api exec tsc --noEmit` (1 pre-existing `TS2375` in `src/modules/auth/auth.service.ts:55`, unrelated).
 - PowerShell 5.1: chain with `; if ($?) { ... }`, not `&&`.
-- `pnpm-lock.yaml` is untracked at repo root (pre-existing).
