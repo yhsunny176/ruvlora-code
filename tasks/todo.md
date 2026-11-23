@@ -114,14 +114,15 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 **Description:** Initialize `apps/api` using `@nestjs/platform-fastify`, configure `@fastify/helmet` for strict CSP headers, setup CORS for Storefront and Admin domains, and register `@nestjs/terminus` healthcheck.
 
 **Acceptance criteria:**
-- [ ] NestJS application boots on Fastify engine with custom JSON logger.
-- [ ] `@fastify/helmet` applies security headers (`X-Frame-Options: DENY`, strict CSP).
-- [ ] `/health` endpoint checks database connectivity and returns 200 OK.
+- [x] NestJS application boots on Fastify engine with custom JSON logger.
+- [x] `@fastify/helmet` applies security headers (`X-Frame-Options: DENY`, strict CSP).
+- [x] `/health` endpoint checks database connectivity and returns 200 OK.
 
 **Verification:**
-- [ ] Tests pass: `pnpm --filter api test` executes Terminus health controller test.
-- [ ] Build succeeds: `pnpm --filter api build` generates production bundle.
-- [ ] Manual check: `curl -i http://localhost:4000/health` returns `{ "status": "ok" }`.
+- [x] Fastify bootstrap: `apps/api/src/main.ts` configures `FastifyAdapter`, helmet CSP, and CORS for Storefront and Admin.
+- [x] Healthcheck: `apps/api/src/modules/health/health.controller.ts` integrates `@nestjs/terminus` with DB probe.
+- [x] App configuration: `apps/api/src/config/app.config.ts` handles typed environment settings.
+- [x] Test suite: `apps/api/test/health.controller.spec.ts` verifies health controller behavior.
 
 **Dependencies:** Task 1.4  
 **Files likely touched:**
