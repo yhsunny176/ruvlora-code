@@ -1,14 +1,10 @@
-import {
-  Injectable,
-  ConflictException,
-  NotFoundException,
-  Logger,
-} from '@nestjs/common';
-import { eq, and, sql, inArray } from 'drizzle-orm';
+import { Injectable, ConflictException, NotFoundException, Logger } from '@nestjs/common';
+import { eq, and, sql, inArray, desc, ilike, or } from 'drizzle-orm';
 import { db } from '../../database';
 import {
   orders,
   orderItems,
+  orderStatusHistory,
   inventoryLogs,
   productVariants,
   products,
@@ -16,7 +12,7 @@ import {
   deliveryZones,
   coupons,
 } from '../../database/schema';
-import type { CreateOrderDto } from '@ruvlora/shared';
+import type { CreateOrderDto, UpdateOrderStatusDto } from '@ruvlora/shared';
 
 @Injectable()
 export class OrdersRepository {
@@ -40,16 +36,13 @@ export class OrdersRepository {
         })
         .from(productVariants)
         .innerJoin(products, eq(productVariants.productId, products.id))
-        .where(
-          and(
-            inArray(productVariants.id, variantIds),
-            eq(productVariants.isActive, true),
-          ),
-        )
+        .where(and(inArray(productVariants.id, variantIds), eq(productVariants.isActive, true)))
         .for('update');
 
       if (lockedVariants.length !== variantIds.length) {
-        throw new NotFoundException('One or more selected fragrance variants are no longer available');
+        throw new NotFoundException(
+          'One or more selected fragrance variants are no longer available',
+        );
       }
 
       const variantMap = new Map(lockedVariants.map((v) => [v.id, v]));
@@ -256,7 +249,9 @@ export class OrdersRepository {
         });
       }
 
-      this.logger.log(`Created atomic COD order ${orderNumber} for ${dto.customerPhone} (Total: ${totalAmount} BDT)`);
+      this.logger.log(
+        `Created atomic COD order ${orderNumber} for ${dto.customerPhone} (Total: ${totalAmount} BDT)`,
+      );
 
       return {
         orderId: newOrder.id,
@@ -266,6 +261,180 @@ export class OrdersRepository {
         discountAmount,
         deliveryCharge,
         totalAmount,
+      };
+    });
+  }
+
+  async listOrders(filters: {
+    status?: string | undefined;
+    search?: string | undefined;
+    page?: number | undefined;
+    limit?: number | undefined;
+  }) {
+    const page = Math.max(1, Number(filters.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(filters.limit) || 20));
+    const offset = (page - 1) * limit;
+
+    const conditions = [];
+    if (filters.status) {
+      conditions.push(eq(orders.status, filters.status));
+    }
+    if (filters.search) {
+      const pattern = `%${filters.search.trim()}%`;
+      conditions.push(
+        or(
+          ilike(orders.orderNumber, pattern),
+          ilike(orders.customerPhone, pattern),
+          ilike(orders.customerName, pattern),
+        ),
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const [items, countRows] = await Promise.all([
+      db
+        .select()
+        .from(orders)
+        .where(whereClause)
+        .orderBy(desc(orders.createdAt))
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(orders)
+        .where(whereClause),
+    ]);
+
+    const total = countRows[0]?.count ?? 0;
+
+    return {
+      items,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  async findOrderById(orderId: string) {
+    const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+
+    if (!order) {
+      throw new NotFoundException(`Order not found: ${orderId}`);
+    }
+
+    const [items, statusHistory] = await Promise.all([
+      db.select().from(orderItems).where(eq(orderItems.orderId, orderId)),
+      db
+        .select()
+        .from(orderStatusHistory)
+        .where(eq(orderStatusHistory.orderId, orderId))
+        .orderBy(desc(orderStatusHistory.createdAt)),
+    ]);
+
+    return {
+      ...order,
+      items,
+      statusHistory,
+    };
+  }
+
+  async transitionOrderStatusAtomic(
+    orderId: string,
+    dto: UpdateOrderStatusDto,
+    adminUserId: string,
+    validateTransition: (fromStatus: string, toStatus: string) => void,
+  ) {
+    return db.transaction(async (tx) => {
+      const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update');
+
+      if (!order) {
+        throw new NotFoundException(`Order not found: ${orderId}`);
+      }
+
+      validateTransition(order.status, dto.status);
+
+      let restockedItemsCount = 0;
+
+      if (dto.status === 'cancelled' || dto.status === 'returned') {
+        const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, order.id));
+
+        if (items.length > 0) {
+          const variantIds = items.map((item) => item.variantId);
+          const lockedVariants = await tx
+            .select()
+            .from(productVariants)
+            .where(inArray(productVariants.id, variantIds))
+            .for('update');
+
+          const variantMap = new Map(lockedVariants.map((v) => [v.id, v]));
+          const changeType =
+            dto.status === 'cancelled' ? 'order_cancelled_restock' : 'order_returned_restock';
+
+          for (const item of items) {
+            const variant = variantMap.get(item.variantId);
+            if (!variant) {
+              continue;
+            }
+
+            const previousStock = variant.stockQuantity;
+            const newStock = previousStock + item.quantity;
+            variant.stockQuantity = newStock;
+
+            await tx
+              .update(productVariants)
+              .set({
+                stockQuantity: newStock,
+                updatedAt: new Date(),
+              })
+              .where(eq(productVariants.id, variant.id));
+
+            await tx.insert(inventoryLogs).values({
+              variantId: variant.id,
+              changeType,
+              quantityChange: item.quantity,
+              previousStock,
+              newStock,
+              referenceId: order.id,
+              note: `Order ${order.orderNumber} ${dto.status}: ${dto.note}`,
+            });
+
+            restockedItemsCount += 1;
+          }
+        }
+      }
+
+      await tx
+        .update(orders)
+        .set({
+          status: dto.status,
+          ...(dto.status === 'cancelled' ? { cancelReason: dto.note } : {}),
+          ...(dto.courierNotes !== undefined ? { courierNotes: dto.courierNotes } : {}),
+          updatedAt: new Date(),
+        })
+        .where(eq(orders.id, order.id));
+
+      await tx.insert(orderStatusHistory).values({
+        orderId: order.id,
+        fromStatus: order.status,
+        toStatus: dto.status,
+        changedByAdminId: adminUserId,
+        note: dto.note,
+      });
+
+      this.logger.log(
+        `Order ${order.orderNumber} transitioned ${order.status} -> ${dto.status} by admin ${adminUserId} (restocked: ${restockedItemsCount})`,
+      );
+
+      return {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        fromStatus: order.status,
+        toStatus: dto.status,
+        restockedItemsCount,
       };
     });
   }
