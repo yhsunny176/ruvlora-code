@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev` (synced with `main`)
-- **Last Completed:** Monorepo restructure (`frontend/web`, `frontend/admin`, `backend/api`, `packages/*`), UI design system reset (`DESIGN.md`), `.gitignore` update, `pnpm-lock.yaml` tracked, and `dev` synced to `main`.
+- **Last Completed:** Installed `@deemlol/next-icons` in `@ruvlora/admin` and recorded it as the standard icon package for `frontend/web` and `frontend/admin` in `DESIGN.md`.
 - **Progress:** Phases 1–3 complete (`backend/api` + `packages/shared`); Phase 4 (`frontend/web`) ready to start.
 
 ## Next Task
@@ -15,6 +15,7 @@
 ## Resolved Decisions & Brand Assets
 
 - Official logo placed at `assets/logo/ruvlora-logo-primary.svg` (and `frontend/admin/public/logo/ruvlora-logo-primary.svg`); primary ink is `#26150E`.
+- Standard icon package: `@deemlol/next-icons` across `frontend/web` and `frontend/admin`.
 - Build order: **Customer Storefront (`frontend/web`) first** (Phase 4) → **Admin Panel (`frontend/admin`) second** (Phase 5).
 - `frontend/admin` Task 5.1a scaffold exists, but its UI/design system will be refreshed to match the new screenshot-driven design system.
 
