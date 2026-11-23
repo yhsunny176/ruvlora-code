@@ -370,6 +370,10 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Phase 4: Customer Storefront Application (`frontend/web`)
 
+> **Planning Strategy ([ADR-001](../docs/decisions/ADR-001-page-by-page-section-driven-storefront-plan.md)):** Phase 4 is built **page by page, section by section**, starting with the **Landing Page (`/`)**. Every section must match the owner's reference design screenshot in `ruvlora-design/` (or owner-approved visual specification) and record new tokens in `DESIGN.md`.
+
+### Page 1: Landing Page (`/`) — First Four Sections
+
 ### Task 4.1a: Scaffold Storefront shell, Next.js 16 App Router & Google Fonts
 
 **Description:** Initialize `frontend/web` on Next.js 16 App Router with Tailwind CSS 4, Google Font optimization (`display: swap`), and homepage shell.
@@ -394,13 +398,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 4.1b: Build Storefront Header & Footer
+### Task 4.1b: Build Landing Page Section 1 — Storefront Menu Header (& Base Footer)
 
-**Description:** Build responsive storefront Header (search trigger, brand logo, cart drawer icon with item count badge) and Footer (delivery terms, customer service phone, BDT currency indicator, copyright).
+**Description:** Build responsive storefront Menu Header matching `ruvlora-design/menu.jpg` (brand logo, centered search box `Try Searching “liquid brun”`, `3 Items` + folded-top shopping bag, wishlist heart, user profile icon) and base Storefront Footer.
 
 **Acceptance criteria:**
 
-- [x] Header includes search trigger, brand logo, and cart drawer icon with item count badge.
+- [x] Header matches `ruvlora-design/menu.jpg` layout, typography, colors, and iconography (`1440×91` desktop bar, `#FDFDFD` background, `#EEEDE9` bottom hairline, `384×42` search input).
 - [x] Footer contains delivery terms, customer service phone, BDT indicator, and copyright.
 
 **Verification:**
@@ -418,56 +422,103 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 4.2a: Build RSC Fragrance Note Pyramid & Image Gallery components
+### Task 4.1c: Build Landing Page Section 2 — Menu Navigation Buttons Bar
 
-**Description:** Create server-rendered Fragrance Note Pyramid visualizer (top, heart, base notes with category badges) and responsive product image gallery.
+**Description:** Build the storefront Menu Navigation Buttons section positioned directly beneath the top Menu Header (`StorefrontHeader`), rendering primary storefront category/collection navigation buttons and active/hover states matching the owner's design reference, and document its layout/typography tokens in `DESIGN.md`.
 
 **Acceptance criteria:**
 
-- [ ] Visual fragrance note pyramid clearly displays top, heart, and base notes with category badges.
-- [ ] Image gallery displays perfume photography with WebP/AVIF support.
+- [ ] Renders accessible navigation landmark (`<nav aria-label="Primary">`) with category/menu buttons matching owner's screenshot layout, spacing, border/pill styling, and typography.
+- [ ] Supports responsive behavior across desktop (`1440px`) and mobile viewports (clean horizontal scroll or collapsible trigger without horizontal page overflow).
+- [ ] Integrated into the Landing Page (`frontend/web/src/app/page.tsx`) directly below `StorefrontHeader` and documented in `DESIGN.md`.
 
 **Verification:**
 
+- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies navigation links/buttons, active state, and accessibility attributes.
 - [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
 **Dependencies:** Task 4.1b  
 **Files likely touched:**
 
-- `frontend/web/src/components/product/note-pyramid.tsx`
-- `frontend/web/src/components/product/image-gallery.tsx`
+- `DESIGN.md`
+- `frontend/web/src/components/layout/menu-nav-bar.tsx`
+- `frontend/web/src/app/page.tsx`
+- `frontend/web/test/menu-nav-bar.spec.tsx`
 
-**Estimated scope:** Small (2 files)
+**Estimated scope:** Small (4 files)
 
 ---
 
-### Task 4.2b: Build Variant Picker & RSC Product Detail Page (`/product/[slug]`)
+### Task 4.1d: Build Landing Page Section 3 — Banner / Hero Section
 
-**Description:** Create interactive bottle variant picker (ml, BDT price, stock availability) and 100% RSC `/product/[slug]` page with zero client JS hydration for static description.
+**Description:** Build the above-the-fold Landing Page Banner / Hero Section featuring editorial fragrance imagery, headline/subheadline hierarchy, and primary call-to-action button(s) matching the owner's design reference, optimized for Mobile LCP < 2.0s.
 
 **Acceptance criteria:**
 
-- [ ] Server-rendered product detail page with zero client JS hydration for static description.
-- [ ] Variant selector switches bottle sizes (e.g. 50ml, 100ml) and dynamically updates BDT price and stock availability.
+- [ ] Matches owner's Banner / Hero screenshot dimensions, grid/overlay alignment, typography scale, and CTA button styling (documented in `DESIGN.md`).
+- [ ] Hero visual uses LCP-priority loading (`fetchPriority="high"` / eager loading, explicit dimensions to prevent CLS = 0).
+- [ ] Integrated into `frontend/web/src/app/page.tsx` as Section 3 directly below the Menu Navigation Buttons bar.
 
 **Verification:**
 
-- [ ] Manual check: Inspect page source in browser; verify note pyramid is pre-rendered in HTML.
-- [ ] Build succeeds: Next.js RSC compilation succeeds.
+- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies hero heading, CTA link(s), and image attributes.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
-**Dependencies:** Task 4.2a  
+**Dependencies:** Task 4.1c  
 **Files likely touched:**
 
-- `frontend/web/src/components/product/variant-picker.tsx`
-- `frontend/web/src/app/product/[slug]/page.tsx`
+- `DESIGN.md`
+- `frontend/web/src/components/home/hero-banner.tsx`
+- `frontend/web/src/app/page.tsx`
+- `frontend/web/test/hero-banner.spec.tsx`
 
-**Estimated scope:** Small (2 files)
+**Estimated scope:** Small (4 files)
 
 ---
 
-### Task 4.3a: Configure `nuqs` search params & Desktop Filter Sidebar
+### Task 4.1e: Build Landing Page Section 4 — Brand Logo Marquee Section
 
-**Description:** Define `nuqs` URL search param parsers (brand, concentration, fragrance notes, gender, price range) and build the desktop filter sidebar.
+**Description:** Build the Brand Logo Marquee section showcasing partner/featured perfume house logos directly below the Hero Banner, matching the owner's design reference with smooth, accessible motion (`prefers-reduced-motion` compliant).
+
+**Acceptance criteria:**
+
+- [ ] Displays fragrance brand logos with exact spacing, container borders/background, monochrome/ink treatment, and sizing from the owner's design reference (documented in `DESIGN.md`).
+- [ ] Marquee animation pauses on hover/focus and respects `prefers-reduced-motion: reduce` (falls back to static or scrollable track without layout shift).
+- [ ] Duplicate marquee tracks (if animated) mark cloned nodes `aria-hidden="true"` so screen readers announce each brand once.
+- [ ] Integrated into `frontend/web/src/app/page.tsx` as Section 4 below `HeroBanner`.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies brand logo rendering, links/labels, and accessible duplicate track handling.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+
+**Dependencies:** Task 4.1d  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/brand-logo-marquee.tsx`
+- `frontend/web/src/app/page.tsx`
+- `frontend/web/test/brand-logo-marquee.spec.tsx`
+
+**Estimated scope:** Small (4 files)
+
+---
+
+## Checkpoint: Landing Page First 4 Sections (4.1)
+
+- [x] Section 1: Menu Header (`StorefrontHeader`) matches `ruvlora-design/menu.jpg`.
+- [ ] Section 2: Menu Navigation Buttons (`MenuNavBar`) matches owner design and passes tests.
+- [ ] Section 3: Banner / Hero Section (`HeroBanner`) matches owner design with zero CLS and high-priority LCP image.
+- [ ] Section 4: Brand Logo Marquee (`BrandLogoMarquee`) matches owner design and honours `prefers-reduced-motion`.
+- [ ] Next Landing Page sections planned with owner before advancing to Page 2 (`/shop`).
+
+---
+
+### Page 2: Shop & Catalog Page (`/shop`)
+
+### Task 4.2a: Configure `nuqs` search params & Desktop Filter Sidebar
+
+**Description:** Define `nuqs` URL search param parsers (brand, concentration, fragrance notes, gender, price range) and build the desktop filter sidebar for `/shop`.
 
 **Acceptance criteria:**
 
@@ -478,7 +529,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
-**Dependencies:** Task 4.2b  
+**Dependencies:** Checkpoint 4.1  
 **Files likely touched:**
 
 - `frontend/web/src/lib/search-params.ts`
@@ -488,7 +539,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 4.3b: Build Mobile `vaul` Filter Drawer & `/shop` catalog grid page
+### Task 4.2b: Build Mobile `vaul` Filter Drawer & `/shop` catalog grid page
 
 **Description:** Build mobile bottom-sheet filter drawer (`vaul`) and `/shop` responsive product grid with WebP/AVIF images, concentration badge, and BDT pricing.
 
@@ -502,7 +553,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [ ] Manual check: Filter by "Woody" notes and "EDP"; verify URL reflects params and products update.
 - [ ] Build succeeds: Next.js page build completes cleanly.
 
-**Dependencies:** Task 4.3a  
+**Dependencies:** Task 4.2a  
 **Files likely touched:**
 
 - `frontend/web/src/components/shop/filter-drawer.tsx`
@@ -511,6 +562,57 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 **Estimated scope:** Small (2 files)
 
 ---
+
+### Page 3: Product Detail Page (`/product/[slug]`)
+
+### Task 4.3a: Build RSC Fragrance Note Pyramid & Image Gallery components
+
+**Description:** Create server-rendered Fragrance Note Pyramid visualizer (top, heart, base notes with category badges) and responsive product image gallery.
+
+**Acceptance criteria:**
+
+- [ ] Visual fragrance note pyramid clearly displays top, heart, and base notes with category badges.
+- [ ] Image gallery displays perfume photography with WebP/AVIF support.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+
+**Dependencies:** Task 4.2b  
+**Files likely touched:**
+
+- `frontend/web/src/components/product/note-pyramid.tsx`
+- `frontend/web/src/components/product/image-gallery.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 4.3b: Build Variant Picker & RSC Product Detail Page (`/product/[slug]`)
+
+**Description:** Create interactive bottle variant picker (ml, BDT price, stock availability) and 100% RSC `/product/[slug]` page with zero client JS hydration for static description.
+
+**Acceptance criteria:**
+
+- [ ] Server-rendered product detail page with zero client JS hydration for static description.
+- [ ] Variant selector switches bottle sizes (e.g. 50ml, 100ml) and dynamically updates BDT price and stock availability.
+
+**Verification:**
+
+- [ ] Manual check: Inspect page source in browser; verify note pyramid is pre-rendered in HTML.
+- [ ] Build succeeds: Next.js RSC compilation succeeds.
+
+**Dependencies:** Task 4.3a  
+**Files likely touched:**
+
+- `frontend/web/src/components/product/variant-picker.tsx`
+- `frontend/web/src/app/product/[slug]/page.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Cart Drawer & Page 4: Guest COD Checkout (`/checkout`)
 
 ### Task 4.4a: Build Persistent Zustand 5.1 Cart Store with stock cap & Vitest tests
 

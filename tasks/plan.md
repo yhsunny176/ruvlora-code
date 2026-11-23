@@ -71,14 +71,22 @@ The work is sequentially decomposed into 6 phases with strict quality checkpoint
 - **Task 3.3:** Implement Order Lifecycle transitions and stock restoration engine
 - **Task 3.4:** Implement Delivery Zones (3 tiers), 301 Redirects & Site Settings
 
-### Phase 4: Customer Storefront Application (`frontend/web`) — **NEXT**
+### Phase 4: Customer Storefront Application (`frontend/web`) — **IN PROGRESS (Page-by-Page Plan, see [ADR-001](../docs/decisions/ADR-001-page-by-page-section-driven-storefront-plan.md))**
 
-- **Task 4.1:** Establish new UI design system from owner screenshots (`DESIGN.md`), scaffold `frontend/web` (Next.js 16, Tailwind CSS 4, fonts), Header & Footer
-- **Task 4.2:** Build RSC Product Detail Page (`/product/[slug]`) with Fragrance Note Pyramid, Image Gallery & Variant Picker
-- **Task 4.3:** Build `/shop` catalog browsing & multi-attribute filters (`nuqs` + mobile `vaul` drawer)
-- **Task 4.4:** Build Persistent Zustand Cart store & sliding drawer (`vaul`)
-- **Task 4.5:** Build Streamlined Guest COD Checkout (`/checkout`) with Cloudflare Turnstile & `/order-success/[orderNumber]`
-- **Task 4.6:** Implement Dynamic SEO metadata, JSON-LD schemas, `sitemap.ts` & `robots.ts`
+Storefront development proceeds **page by page, section by section**, matching owner-provided design screenshots in `ruvlora-design/`:
+
+- **Task 4.1 — Page 1: Landing Page (`/`) — First Four Sections:**
+  - **Task 4.1a _(Completed)_:** Scaffold `frontend/web` (Next.js 16 App Router, Tailwind CSS 4, `Plus Jakarta Sans`) and establish `DESIGN.md`
+  - **Task 4.1b _(Completed)_:** **Section 1 — Menu Header** (`StorefrontHeader` matching `ruvlora-design/menu.jpg`) & base `StorefrontFooter`
+  - **Task 4.1c _(Next)_:** **Section 2 — Menu Navigation Buttons** (category & collection navigation bar below the main header)
+  - **Task 4.1d:** **Section 3 — Banner / Hero Section** (editorial hero showcase, typography, CTA, and LCP-priority media)
+  - **Task 4.1e:** **Section 4 — Brand Logo Marquee Section** (fragrance house logo strip / accessible marquee section)
+  - _(Subsequent Landing Page sections to be planned sequentially with the owner before advancing to Page 2)_
+- **Task 4.2 — Page 2: Shop & Catalog Page (`/shop`):** Multi-attribute filters (`nuqs` + desktop filter sidebar + mobile `vaul` drawer) and responsive product grid
+- **Task 4.3 — Page 3: Product Detail Page (`/product/[slug]`):** RSC Fragrance Note Pyramid, Image Gallery & interactive Bottle Variant Picker
+- **Task 4.4 — Cart Drawer & State:** Persistent Zustand Cart store & sliding cart drawer (`vaul`)
+- **Task 4.5 — Page 4: Guest COD Checkout (`/checkout` & `/order-success/[orderNumber]`):** Cloudflare Turnstile widget, BD phone validation & dynamic delivery zone fee calculation
+- **Task 4.6 — Storefront SEO & Discovery:** Dynamic SEO metadata, JSON-LD schemas, `sitemap.ts` & `robots.ts`
 
 #### Checkpoint 4: Storefront Verified
 

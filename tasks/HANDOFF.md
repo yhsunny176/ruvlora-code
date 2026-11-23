@@ -1,21 +1,18 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev` (synced with `main`)
-- **Last Completed:** Tasks 4.1a & 4.1b — Established Storefront UI design system in `DESIGN.md` from `ruvlora-design/menu.jpg`, scaffolded `frontend/web` (`@ruvlora/web`, Next.js 16 App Router, Tailwind CSS 4, `Plus Jakarta Sans`), and built `StorefrontHeader` & `StorefrontFooter` with Vitest verification.
-- **Progress:** Phases 1–3 complete (`backend/api` + `packages/shared`); Phase 4 Tasks 4.1a & 4.1b complete.
+- **Last Completed:** Tasks 4.1a & 4.1b — Scaffolded `frontend/web` (`@ruvlora/web`) and built **Landing Page Section 1: Menu Header** (`StorefrontHeader` matching `ruvlora-design/menu.jpg`) + base `StorefrontFooter`. Recorded page-by-page Phase 4 frontend plan in `docs/decisions/ADR-001-page-by-page-section-driven-storefront-plan.md`, `tasks/plan.md`, and `tasks/todo.md`.
+- **Progress:** Phases 1–3 complete (`backend/api` + `packages/shared`); Phase 4 Landing Page Section 1 (`Task 4.1a` & `4.1b`) complete.
 
-## Next Task
+## Next Task (Landing Page — First 4 Sections Plan)
 
-- **Task 4.2a:** Build RSC Fragrance Note Pyramid & Image Gallery components (`tasks/todo.md` L421–L441)
-- **Prerequisite:** Owner to provide Storefront design screenshots for the next section/page (or confirm visual reference) per `ruvlora-workflow`.
-- **Files Likely Touched:** `frontend/web/src/components/product/note-pyramid.tsx`, `frontend/web/src/components/product/image-gallery.tsx`
+1. **[x] Section 1 — Menu Header (`Task 4.1b`):** Completed (`frontend/web/src/components/layout/header.tsx`).
+2. **[ ] Section 2 — Menu Navigation Buttons (`Task 4.1c`, NEXT):** `tasks/todo.md` L425–L452 (`frontend/web/src/components/layout/menu-nav-bar.tsx`).
+3. **[ ] Section 3 — Banner / Hero Section (`Task 4.1d`):** `tasks/todo.md` L456–L482 (`frontend/web/src/components/home/hero-banner.tsx`).
+4. **[ ] Section 4 — Brand Logo Marquee Section (`Task 4.1e`):** `tasks/todo.md` L486–L513 (`frontend/web/src/components/home/brand-logo-marquee.tsx`).
+
+- **Prerequisite:** Owner to provide design screenshots (or visual spec) in `ruvlora-design/` for Section 2 (Menu Navigation Buttons), Section 3 (Banner/Hero), and Section 4 (Brand Logo Marquee) per `ruvlora-workflow`.
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`
-
-## Resolved Decisions & Brand Assets
-
-- Official logo placed at `assets/logo/ruvlora-logo-primary.svg`, `frontend/web/public/logo/ruvlora-logo-primary.svg`, and `frontend/admin/public/logo/ruvlora-logo-primary.svg` (`#26150E`).
-- Storefront Header built to exact pixel measurements from `ruvlora-design/menu.jpg` (`1440×91` @ 1x, `#FDFDFD` canvas, `#EEEDE9` bottom hairline, `384×42` search box with `#A1A09C` border and `Try Searching “liquid brun”`, `3 Items` + folded-top shopping bag, wishlist heart, user profile icon).
-- Build order: **Customer Storefront (`frontend/web`) first** (Phase 4) → **Admin Panel (`frontend/admin`) second** (Phase 5).
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 
