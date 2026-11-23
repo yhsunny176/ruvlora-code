@@ -370,14 +370,19 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Phase 4: Admin Management Panel (`apps/admin`)
 
+> Page-level spec: [spec/SPEC-admin-pages.md](../spec/SPEC-admin-pages.md) (decisions D1–D4 resolved 2026-11-23).
+> Missing API endpoints get their own `api` sub-task, placed just before the page that uses them (D4).
+> Admin tests: `pnpm --filter admin test` (Vitest). API tests: `pnpm --filter @ruvlora/api exec jest test/<spec>.spec.ts`.
+
 ### Task 4.1a: Scaffold Admin shell, Tailwind CSS 4, shadcn/ui & TanStack Query provider
 
-**Description:** Bootstrap `apps/admin` with Next.js 16, Tailwind CSS 4, shadcn/ui base setup, and TanStack Query client configured with automatic token refresh.
+**Description:** Bootstrap `apps/admin` with Next.js 16, Tailwind CSS 4, shadcn/ui base setup, and TanStack Query client configured with automatic token refresh. Establish the admin visual direction (Impeccable new-work, Operate mode) and record it in `DESIGN.md`.
 
 **Acceptance criteria:**
 
 - [ ] `apps/admin` initialized with Next.js 16, Tailwind CSS 4, and shadcn/ui utilities.
-- [ ] TanStack Query client configured with automatic token refresh.
+- [ ] TanStack Query client configured with automatic token refresh (single retry after silent refresh on 401).
+- [ ] Admin design tokens (colour, type, spacing, radius, states) defined and documented in `DESIGN.md`.
 
 **Verification:**
 
@@ -389,236 +394,262 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - `apps/admin/package.json`
 - `apps/admin/src/app/layout.tsx`
 - `apps/admin/src/lib/query-client.tsx`
+- `apps/admin/src/app/globals.css`, `DESIGN.md`
+
+**Estimated scope:** Medium (4-5 files)
+
+---
+
+### Task 4.1b: API — `GET /admin/auth/me` & owner-only settings guards
+
+**Description:** Add an endpoint returning the current admin's id, email, role, and MFA status. Restrict settings, delivery-zone, and redirect admin endpoints to `owner` only (D1).
+
+**Acceptance criteria:**
+
+- [ ] `GET /admin/auth/me` returns `{ id, email, role, mfaVerified }` for any authenticated admin.
+- [ ] `settings/admin*`, delivery-zone, and redirect admin routes return 403 for `manager` and `staff`.
+
+**Verification:**
+
+- [ ] Tests pass: auth-me and settings RBAC specs via focused Jest.
+
+**Dependencies:** Task 4.1a  
+**Files likely touched:**
+
+- `apps/api/src/modules/auth/auth.controller.ts`
+- `apps/api/src/modules/settings/settings.controller.ts`
+- `apps/api/test/auth-me.spec.ts`
 
 **Estimated scope:** Small (3 files)
 
 ---
 
-### Task 4.1b: Implement Supabase TOTP MFA login page & middleware auth guard
+### Task 4.1c: Supabase TOTP MFA login, enrolment & middleware auth guard
 
-**Description:** Implement Supabase client, Next.js middleware route protection, and admin login interface with mandatory TOTP MFA verification code step.
+**Description:** Implement the Supabase client, Next.js middleware route protection, the email/password login page, the mandatory TOTP verify step, and first-login MFA enrolment (QR + manual secret).
 
 **Acceptance criteria:**
 
-- [ ] Admin login interface with email/password + mandatory TOTP MFA verification code step.
-- [ ] Middleware redirects unauthenticated or non-MFA sessions to `/login`.
+- [ ] Login → TOTP step → redirect to `next`. Admins without MFA enrolled are forced through enrolment.
+- [ ] Middleware sends unauthenticated sessions to `/login` and sessions that aren't MFA-verified to `/login/mfa`.
+- [ ] Generic error messages; wrong code, rate-limited, and network-error states shown.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter admin test` verifies auth & MFA state transitions.
+- [ ] Tests pass: `pnpm --filter admin test` covers auth and MFA state transitions.
 
-**Dependencies:** Task 4.1a  
+**Dependencies:** Task 4.1b  
 **Files likely touched:**
 
 - `apps/admin/src/lib/supabase-client.ts`
 - `apps/admin/src/middleware.ts`
 - `apps/admin/src/app/(auth)/login/page.tsx`
+- `apps/admin/src/app/(auth)/login/mfa/page.tsx`
+
+**Estimated scope:** Medium (4 files)
+
+---
+
+### Task 4.1d: RBAC dashboard layout, role-based navigation, system pages & Account
+
+**Description:** Create the `(dashboard)` shell: a sidebar on desktop and a bottom bar on mobile, with nav items hidden by role (`owner`, `manager`, `staff`), plus 403/404/error pages and the `/account` page (profile, role, MFA status, sign out).
+
+**Acceptance criteria:**
+
+- [ ] Navigation matches the role matrix in SPEC-admin-pages §2.
+- [ ] Forbidden routes render a 403 page (no silent redirect); 404 and error boundary with Retry exist.
+- [ ] `/account` shows name, email, role, and MFA status, and signs out.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter admin test` verifies role-based nav visibility.
+- [ ] Build succeeds: `pnpm --filter admin build`.
+
+**Dependencies:** Task 4.1c  
+**Files likely touched:**
+
+- `apps/admin/src/app/(dashboard)/layout.tsx`
+- `apps/admin/src/components/layout/admin-nav.tsx`
+- `apps/admin/src/app/(dashboard)/account/page.tsx`
+- `apps/admin/src/app/forbidden/page.tsx`
+
+**Estimated scope:** Medium (4-5 files)
+
+---
+
+## Checkpoint: Admin Foundation (4.1)
+
+- [ ] An admin can sign in with MFA and sees only role-permitted navigation.
+- [ ] Build and tests green; `DESIGN.md` reviewed with the user.
+
+---
+
+### Task 4.2a: API — order search/filters, notes endpoint & per-phone history
+
+**Description:** Extend `GET /admin/orders` with search (order no., phone, name), status/date/zone/duplicate filters and status counts. Add `POST /admin/orders/:id/notes` (admin/courier notes) and a per-phone order history summary.
+
+**Acceptance criteria:**
+
+- [ ] List supports `q`, `status`, `from`, `to`, `zoneId`, `flag`, pagination, and returns per-status counts.
+- [ ] Notes endpoint updates `admin_notes` / `courier_notes` (all roles).
+- [ ] Order detail includes the phone's history: delivered / returned / cancelled counts.
+
+**Verification:**
+
+- [ ] Tests pass: focused Jest spec for orders admin filters and notes.
+
+**Dependencies:** Checkpoint 4.1  
+**Files likely touched:**
+
+- `apps/api/src/modules/orders/orders-admin.controller.ts`
+- `apps/api/src/modules/orders/orders-admin.service.ts`
+- `packages/shared/src/schemas/order.ts`
+- `apps/api/test/orders-admin.spec.ts`
+
+**Estimated scope:** Medium (4 files)
+
+---
+
+### Task 4.2b: Orders list page with status tabs, search & tap-to-call
+
+**Description:** Build `/orders`: status tabs with counts, search, filters (date, zone, duplicate flag), status badges (text + icon), `tel:` action, URL-synced state. Uses a table on desktop and a card list on mobile.
+
+**Acceptance criteria:**
+
+- [ ] Tabs, search, and filters work and are kept in the URL.
+- [ ] Mobile card layout is fully usable at 360px width.
+- [ ] Skeleton, empty-per-tab, no-results, and error states.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter admin build`.
+- [ ] Manual check: filter by Pending on a 360px viewport and call a customer via `tel:`.
+
+**Dependencies:** Task 4.2a  
+**Files likely touched:**
+
+- `apps/admin/src/app/(dashboard)/orders/page.tsx`
+- `apps/admin/src/components/orders/orders-table.tsx`
+- `apps/admin/src/components/orders/status-badge.tsx`
 
 **Estimated scope:** Small (3 files)
 
 ---
 
-### Task 4.1c: Build RBAC dashboard layout & role-based sidebar navigation
+### Task 4.2c: Order detail page & status transition dialog
 
-**Description:** Create the `(dashboard)` shell layout with dynamic sidebar navigation filtered by admin role (`owner`, `manager`, `staff`).
-
-**Acceptance criteria:**
-
-- [ ] Sidebar navigation renders links dynamically based on role (`owner`, `manager`, `staff`).
-- [ ] Unauthorized role routes are guarded cleanly.
-
-**Verification:**
-
-- [ ] Tests pass: `pnpm --filter admin test` verifies role-based sidebar visibility.
-- [ ] Build succeeds: `pnpm --filter admin build` completes cleanly.
-
-**Dependencies:** Task 4.1b  
-**Files likely touched:**
-
-- `apps/admin/src/app/(dashboard)/layout.tsx`
-- `apps/admin/src/components/layout/admin-sidebar.tsx`
-
-**Estimated scope:** Small (2 files)
-
----
-
-### Task 4.2a: Build Products & Brands `@tanstack/react-table` listing page
-
-**Description:** Create data tables (`@tanstack/react-table`) for products and brands with pagination, sorting, search, and stock level badges.
+**Description:** Build the full page `/orders/[id]` (D2): customer block, items, BDT totals, zone, status timeline, notes, fraud panel (Turnstile, IP, duplicate flag, phone history), and a transition dialog offering only valid next states, with a required note/reason.
 
 **Acceptance criteria:**
 
-- [ ] Products table supports pagination, sorting, search, and stock level badges.
-- [ ] Brands listing/management accessible from catalog view.
+- [ ] Shows the full item breakdown, BDT pricing, delivery zone, and status history.
+- [ ] Transition dialog offers only valid next states; reason required for cancel/return; role-limited (staff can't cancel or return).
+- [ ] Admin and courier notes are editable.
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter admin build` compiles cleanly.
-
-**Dependencies:** Task 4.1c  
-**Files likely touched:**
-
-- `apps/admin/src/app/(dashboard)/products/page.tsx`
-- `apps/admin/src/components/products/products-table.tsx`
-
-**Estimated scope:** Small (2 files)
-
----
-
-### Task 4.2b: Build Variant editor modal & Image uploader component
-
-**Description:** Build the bottle variant modal (ml, stock, SKU, price BDT) and R2/media image uploader component for products.
-
-**Acceptance criteria:**
-
-- [ ] Variant editor allows adding/editing bottle sizes (ml), SKU, BDT price, and stock counts.
-- [ ] Image uploader uploads product photography via `/media/upload` with preview.
-
-**Verification:**
-
-- [ ] Build succeeds: `pnpm --filter admin build` compiles cleanly.
-
-**Dependencies:** Task 4.2a  
-**Files likely touched:**
-
-- `apps/admin/src/components/products/variant-form.tsx`
-- `apps/admin/src/components/products/image-upload.tsx`
-
-**Estimated scope:** Small (2 files)
-
----
-
-### Task 4.2c: Build Fragrance Note pyramid selector & Product detail/edit page
-
-**Description:** Build the fragrance note pyramid selector (top, heart, base) and wire it with variant form and image uploader on `/products/[id]`.
-
-**Acceptance criteria:**
-
-- [ ] Fragrance note selector groups notes into top, heart, and base categories.
-- [ ] Creating/editing a perfume with 3 bottle sizes saves and reflects accurately in the products table.
-
-**Verification:**
-
-- [ ] Manual check: Create perfume with 3 bottle sizes and verify table displays accurate stock.
-- [ ] Build succeeds: `pnpm --filter admin build` compiles cleanly.
+- [ ] Manual check: advance an order PENDING → CONFIRMED and verify the history entry.
+- [ ] Build succeeds: `pnpm --filter admin build`.
 
 **Dependencies:** Task 4.2b  
 **Files likely touched:**
 
-- `apps/admin/src/components/products/notes-selector.tsx`
-- `apps/admin/src/app/(dashboard)/products/[id]/page.tsx`
+- `apps/admin/src/app/(dashboard)/orders/[id]/page.tsx`
+- `apps/admin/src/components/orders/status-dialog.tsx`
+- `apps/admin/src/components/orders/order-timeline.tsx`
 
-**Estimated scope:** Small (2 files)
+**Estimated scope:** Small (3 files)
 
 ---
 
-### Task 4.3a: Configure Tiptap 3.35 ProseMirror JSON schema & toolbar
+### Task 4.2d: DB + API — call attempt tracking for COD verification
 
-**Description:** Configure Tiptap 3.35 schema restricting allowed nodes/marks (preventing script tags and arbitrary attributes) and build the formatting toolbar.
+**Description:** Add `orders.call_attempts int not null default 0` and `orders.last_call_attempt_at timestamptz` (D3, schema change approved 2026-11-23) via a Drizzle migration. Add `POST /admin/orders/:id/call-attempts`, which increments the count and appends a note to the status history.
 
 **Acceptance criteria:**
 
-- [ ] Supports headings, bold, italic, bullet lists, ordered lists, and blockquotes.
-- [ ] Custom schema prevents script tags and arbitrary attribute injection.
+- [ ] Migration generated and applies cleanly; shared order schema updated.
+- [ ] Endpoint increments attempts atomically for `pending` orders only (409 otherwise).
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter admin build` compiles cleanly.
+- [ ] Tests pass: focused Jest spec for call attempts.
+- [ ] `pnpm --filter @ruvlora/api db:check` passes.
 
 **Dependencies:** Task 4.2c  
 **Files likely touched:**
 
-- `apps/admin/src/components/editor/schema-config.ts`
-- `apps/admin/src/components/editor/editor-toolbar.tsx`
+- `apps/api/src/database/schema/orders.ts`
+- `apps/api/drizzle/<migration>.sql`
+- `apps/api/src/modules/orders/orders-admin.controller.ts`
+- `apps/api/test/order-call-attempts.spec.ts`
 
-**Estimated scope:** Small (2 files)
+**Estimated scope:** Medium (4 files)
 
 ---
 
-### Task 4.3b: Build Tiptap JSON editor component & Vitest verification
+### Task 4.2e: Call queue page (`/orders/queue`)
 
-**Description:** Assemble the Tiptap rich-text editor reading/emitting pure ProseMirror JSON and add Vitest unit tests.
+**Description:** Focused, oldest-first view of pending orders: big tap-to-call button, address, items, total, flags, and phone history. Outcome actions: Confirmed, No answer, Cancel (reason), and Block & cancel (owner/manager). Keyboard shortcuts on desktop; overdue (>24h) highlight.
 
 **Acceptance criteria:**
 
-- [ ] Outputs and reads pure ProseMirror JSON structure without raw HTML injection risks.
+- [ ] Outcomes call the status / call-attempt endpoints and move to the next order.
+- [ ] A concurrent change by another admin shows a refresh notice instead of failing silently.
+- [ ] Fully usable on a 360px phone; shortcuts C / N / X / J / K on desktop.
 
 **Verification:**
 
-- [ ] Tests pass: Vitest test confirms editor parses and outputs valid JSON.
-- [ ] Manual check: Format description in admin and verify stored JSON structure.
+- [ ] Tests pass: `pnpm --filter admin test` covers the queue outcome reducer.
+- [ ] Manual check: work 3 pending orders end to end on a phone viewport.
 
-**Dependencies:** Task 4.3a  
+**Dependencies:** Task 4.2d  
 **Files likely touched:**
 
-- `apps/admin/src/components/editor/tiptap-editor.tsx`
-- `apps/admin/test/tiptap-editor.spec.ts`
+- `apps/admin/src/app/(dashboard)/orders/queue/page.tsx`
+- `apps/admin/src/components/orders/call-queue.tsx`
+- `apps/admin/test/call-queue.spec.ts`
 
-**Estimated scope:** Small (2 files)
+**Estimated scope:** Small (3 files)
 
 ---
 
-### Task 4.4a: Build Orders Management table with status filter & quick phone action
+### Task 4.2f: Realtime new-order notice
 
-**Description:** Build orders administration table with status filtering (`pending`, `confirmed`, `shipped`, `delivered`, `cancelled`, `returned`), customer search, and quick phone call action.
+**Description:** Subscribe to Supabase Realtime order inserts. Show a non-blocking "N new orders" notice on Orders and the Queue, plus a badge on the Orders nav item.
 
 **Acceptance criteria:**
 
-- [ ] Real-time order listing with status badges, search, and quick `tel:` phone call action.
-- [ ] Filter tabs by order status.
+- [ ] New orders appear as a notice without disrupting the current view; clicking refreshes the list.
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter admin build` passes.
+- [ ] Manual check: place a test COD order and see the notice within seconds.
 
-**Dependencies:** Task 4.3b  
+**Dependencies:** Task 4.2e  
 **Files likely touched:**
 
-- `apps/admin/src/app/(dashboard)/orders/page.tsx`
-- `apps/admin/src/components/orders/status-badge.tsx`
+- `apps/admin/src/lib/realtime-orders.ts`
+- `apps/admin/src/components/orders/new-orders-notice.tsx`
 
 **Estimated scope:** Small (2 files)
 
 ---
 
-### Task 4.4b: Build Order detail drawer & status transition dialog
+### Task 4.2g: Dual-layout print CSS (A4 & 80mm thermal) & layout toggle
 
-**Description:** Build the order detail drawer showing item breakdown, BDT pricing, and delivery zone, plus the status transition dialog with mandatory note/reason.
-
-**Acceptance criteria:**
-
-- [ ] Shows complete order item breakdown, BDT pricing, and delivery zone.
-- [ ] Status transition modal allows advancing order state with mandatory note/reason.
-
-**Verification:**
-
-- [ ] Manual check: Advance order from `PENDING` to `CONFIRMED` and verify history log entry.
-- [ ] Build succeeds: `pnpm --filter admin build` passes.
-
-**Dependencies:** Task 4.4a  
-**Files likely touched:**
-
-- `apps/admin/src/components/orders/order-detail-sheet.tsx`
-- `apps/admin/src/components/orders/status-dialog.tsx`
-
-**Estimated scope:** Small (2 files)
-
----
-
-### Task 4.5a: Create Dual-Layout print CSS (`A4` & `80mm Thermal`) & layout toggle
-
-**Description:** Create `@media print` CSS supporting Standard A4 and 80mm POS Thermal Receipt formats, plus the layout toggle component.
+**Description:** Create `@media print` CSS for Standard A4 and 80mm POS thermal receipts, plus a layout toggle remembered per device.
 
 **Acceptance criteria:**
 
-- [ ] Toggle switch between "Standard A4 Invoice" and "80mm Thermal Receipt".
-- [ ] `@media print` CSS formats each layout accurately without page clipping or horizontal scrollbars.
+- [ ] Toggle between "Standard A4 Invoice" and "80mm Thermal Receipt".
+- [ ] Each layout prints without clipping or horizontal overflow.
 
 **Verification:**
 
-- [ ] Tests pass: CSS print styles validate without syntax errors.
+- [ ] Tests pass: print CSS validates without syntax errors.
 
-**Dependencies:** Task 4.4b  
+**Dependencies:** Task 4.2c  
 **Files likely touched:**
 
 - `apps/admin/src/styles/print-invoice.css`
@@ -628,66 +659,289 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 4.5b: Build Print Invoice & Packing Slip page (`/orders/[id]/print`)
+### Task 4.2h: Print invoice & packing slip page (single + bulk)
 
-**Description:** Build the dedicated print preview page displaying store header, order number, customer phone/address, item list, and BDT total.
+**Description:** Build `/orders/[id]/print` and bulk `/orders/print?ids=` showing the store header (from settings), order number, customer phone/address, items, BDT total, and "Cash on Delivery: collect ৳X".
 
 **Acceptance criteria:**
 
-- [ ] Print preview page displays store header, order number, customer phone/address, item list, and BDT total.
+- [ ] Single and bulk print previews render all required fields.
 
 **Verification:**
 
-- [ ] Manual check: Open print dialog in browser; verify A4 fits single page and 80mm formats into receipt width.
-- [ ] Build succeeds: `pnpm --filter admin build` passes.
+- [ ] Manual check: A4 fits on one page; 80mm fits the receipt width.
+- [ ] Build succeeds: `pnpm --filter admin build`.
 
-**Dependencies:** Task 4.5a  
+**Dependencies:** Task 4.2g  
 **Files likely touched:**
 
 - `apps/admin/src/app/(dashboard)/orders/[id]/print/page.tsx`
+- `apps/admin/src/app/(dashboard)/orders/print/page.tsx`
 
-**Estimated scope:** XS (1 file)
+**Estimated scope:** Small (2 files)
 
 ---
 
-### Task 4.6a: Build Dashboard summary cards & lazy-loaded Recharts widgets
+## Checkpoint: Order Operations (4.2)
 
-**Description:** Build admin dashboard with summary cards (Total Sales BDT, Pending Orders, Low Stock Alerts) and lazy-loaded Recharts line/pie charts.
+- [ ] Pending → confirmed → shipped flow works end to end from list, queue, and detail, including on a phone.
+- [ ] Call attempts persist; print layouts verified in browser print preview.
+
+---
+
+### Task 4.3a: API — admin product list, product update/delete & variant CRUD
+
+**Description:** Add an admin product list (includes inactive, stock totals, filters), `PATCH/DELETE` for products, and variant create/update/deactivate. Mutations trigger storefront cache revalidation.
 
 **Acceptance criteria:**
 
-- [ ] Summary cards: Total Sales (BDT), Pending Orders, Low Stock Alerts.
-- [ ] Recharts line chart of sales over time and status distribution pie chart (lazy-loaded).
+- [ ] Admin list returns inactive products with aggregate stock and low/out flags.
+- [ ] Product and variant updates are validated by shared Zod schemas; delete is blocked or soft when orders reference the product.
 
 **Verification:**
 
-- [ ] Build succeeds: Charts bundle is split and lazy-loaded.
+- [ ] Tests pass: focused Jest spec for product admin endpoints.
 
-**Dependencies:** Task 4.5b  
+**Dependencies:** Checkpoint 4.2  
 **Files likely touched:**
 
-- `apps/admin/src/app/(dashboard)/page.tsx`
-- `apps/admin/src/components/dashboard/sales-chart.tsx`
-- `apps/admin/src/components/dashboard/low-stock-alert.tsx`
+- `apps/api/src/modules/catalog/products.controller.ts`
+- `apps/api/src/modules/catalog/products.service.ts`
+- `packages/shared/src/schemas/product.ts`
+- `apps/api/test/products-admin.spec.ts`
+
+**Estimated scope:** Medium (4 files)
+
+---
+
+### Task 4.3b: API — brands & notes update/delete
+
+**Description:** Add `PATCH/DELETE` for brands and fragrance notes, with delete blocked while they are in use.
+
+**Acceptance criteria:**
+
+- [ ] Update works for owner/manager; deleting an in-use brand or note returns 409 with a clear message.
+
+**Verification:**
+
+- [ ] Tests pass: focused Jest spec.
+
+**Dependencies:** Task 4.3a  
+**Files likely touched:**
+
+- `apps/api/src/modules/catalog/brands.controller.ts`
+- `apps/api/src/modules/catalog/notes.controller.ts`
+- `apps/api/test/brands-notes-admin.spec.ts`
 
 **Estimated scope:** Small (3 files)
 
 ---
 
-### Task 4.6b: Build Inventory Audit Log table (`/inventory/logs`)
+### Task 4.3c: Products listing page
 
-**Description:** Build inventory change log page displaying every stock increment/decrement with variant SKU, change type, and reference ID.
+**Description:** Build `/products` with `@tanstack/react-table`: search (name/brand/SKU), filters (brand, concentration, gender, active, featured, stock), variant sizes, price range ৳, stock badges, and active toggle. Staff get a read-only view.
 
 **Acceptance criteria:**
 
-- [ ] Inventory logs table displays every stock increment/decrement with reference ID.
+- [ ] Pagination, sorting, search, filters, and stock badges work; state is kept in the URL.
+- [ ] First-run empty state guides "add a brand, then a product".
 
 **Verification:**
 
-- [ ] Manual check: Dashboard and inventory logs load smoothly and display accurate figures.
-- [ ] Build succeeds: `pnpm --filter admin build` passes.
+- [ ] Build succeeds: `pnpm --filter admin build`.
 
-**Dependencies:** Task 4.6a  
+**Dependencies:** Task 4.3b  
+**Files likely touched:**
+
+- `apps/admin/src/app/(dashboard)/products/page.tsx`
+- `apps/admin/src/components/products/products-table.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 4.3d: Brands & Notes management pages
+
+**Description:** Build `/catalog/brands` (list + side-sheet editor with logo upload and SEO fields) and `/catalog/notes` (grouped by category, inline create/edit, usage count).
+
+**Acceptance criteria:**
+
+- [ ] Brands and notes can be created, edited, and (when unused) deleted; staff view only.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter admin build`.
+
+**Dependencies:** Task 4.3c  
+**Files likely touched:**
+
+- `apps/admin/src/app/(dashboard)/catalog/brands/page.tsx`
+- `apps/admin/src/app/(dashboard)/catalog/notes/page.tsx`
+- `apps/admin/src/components/catalog/brand-sheet.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 4.3e: Tiptap ProseMirror JSON schema & toolbar
+
+**Description:** Configure a restricted Tiptap schema (headings, bold, italic, lists, blockquote; no scripts or arbitrary attributes) and build the formatting toolbar.
+
+**Acceptance criteria:**
+
+- [ ] Supports headings, bold, italic, bullet/ordered lists, and blockquotes.
+- [ ] Schema rejects script tags and arbitrary attributes.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter admin build`.
+
+**Dependencies:** Task 4.3d  
+**Files likely touched:**
+
+- `apps/admin/src/components/editor/schema-config.ts`
+- `apps/admin/src/components/editor/editor-toolbar.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 4.3f: Tiptap JSON editor component & Vitest verification
+
+**Description:** Assemble the editor reading and emitting pure ProseMirror JSON, with unit tests.
+
+**Acceptance criteria:**
+
+- [ ] Reads and outputs pure ProseMirror JSON with no raw HTML path.
+
+**Verification:**
+
+- [ ] Tests pass: Vitest confirms the editor parses and outputs valid JSON.
+
+**Dependencies:** Task 4.3e  
+**Files likely touched:**
+
+- `apps/admin/src/components/editor/tiptap-editor.tsx`
+- `apps/admin/test/tiptap-editor.spec.ts`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 4.3g: Variant editor & image uploader
+
+**Description:** Variant rows (ml, auto-suggested SKU, price ৳, compare-at ৳, initial stock, low-stock threshold, active) and an image uploader (preview, reorder, primary, alt text, optional variant link) via `/admin/media/upload`.
+
+**Acceptance criteria:**
+
+- [ ] Variants can be added and edited with inline Zod validation; stock is editable only on create.
+- [ ] Images upload with preview, reorder, and set primary.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter admin build`.
+
+**Dependencies:** Task 4.3f  
+**Files likely touched:**
+
+- `apps/admin/src/components/products/variant-form.tsx`
+- `apps/admin/src/components/products/image-upload.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 4.3h: Notes pyramid selector & product editor page
+
+**Description:** Build the top/heart/base note selector and the `/products/new` and `/products/[id]` editor (Basics, Description, Notes, Variants, Images, SEO with search preview), with a sticky save bar and an unsaved-changes guard.
+
+**Acceptance criteria:**
+
+- [ ] Notes grouped into top, heart, and base, with search and inline create.
+- [ ] Creating or editing a perfume with 3 bottle sizes saves and shows accurately in the products table.
+- [ ] Server validation errors map to fields; navigating away with unsaved changes warns.
+
+**Verification:**
+
+- [ ] Manual check: create a perfume with 3 sizes and verify stock in the table.
+- [ ] Build succeeds: `pnpm --filter admin build`.
+
+**Dependencies:** Task 4.3g  
+**Files likely touched:**
+
+- `apps/admin/src/components/products/notes-selector.tsx`
+- `apps/admin/src/app/(dashboard)/products/[id]/page.tsx`
+- `apps/admin/src/components/products/product-form.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+## Checkpoint: Catalog Management (4.3)
+
+- [ ] Full perfume CRUD (brands, notes, variants, images, Tiptap description, SEO) works and is role-limited.
+
+---
+
+### Task 4.4a: API — inventory stock list & dashboard summary
+
+**Description:** Add `GET /admin/inventory` (variant stock with low/out status and filters) and `GET /admin/dashboard/summary?range=` (order counts, pending age, low-stock count, cancel/return rate; revenue only for owner/manager).
+
+**Acceptance criteria:**
+
+- [ ] Both endpoints are role-guarded; staff responses omit revenue fields.
+
+**Verification:**
+
+- [ ] Tests pass: focused Jest specs.
+
+**Dependencies:** Checkpoint 4.3  
+**Files likely touched:**
+
+- `apps/api/src/modules/inventory/inventory.controller.ts`
+- `apps/api/src/modules/dashboard/dashboard.controller.ts`
+- `apps/api/src/modules/dashboard/dashboard.service.ts`
+- `apps/api/test/dashboard-inventory.spec.ts`
+
+**Estimated scope:** Medium (4 files)
+
+---
+
+### Task 4.4b: Inventory stock page & adjust dialog
+
+**Description:** Build `/inventory`: per-variant stock list defaulting to low/out, with an Adjust dialog (+/- quantity, type, required note). Staff view only.
+
+**Acceptance criteria:**
+
+- [ ] Adjustments go through `POST /admin/inventory/adjust` and update the list; the note is required.
+
+**Verification:**
+
+- [ ] Manual check: restock a variant and see the new log entry.
+
+**Dependencies:** Task 4.4a  
+**Files likely touched:**
+
+- `apps/admin/src/app/(dashboard)/inventory/page.tsx`
+- `apps/admin/src/components/inventory/adjust-dialog.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 4.4c: Inventory audit log page (`/inventory/logs`)
+
+**Description:** Log table showing time, SKU, change type, change, previous → new stock, a linked reference (order/admin), and note, with filters.
+
+**Acceptance criteria:**
+
+- [ ] Every stock increment and decrement is shown with its reference ID linked.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter admin build`.
+
+**Dependencies:** Task 4.4b  
 **Files likely touched:**
 
 - `apps/admin/src/app/(dashboard)/inventory/logs/page.tsx`
@@ -696,63 +950,90 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 4.7a: Build Site Settings & 3-tier Delivery Zones admin page
+### Task 4.4d: Dashboard (action strip, KPIs & lazy charts)
 
-**Description:** Build `/settings` page for editing store branding, SEO meta templates, tracking IDs, and 3-tier delivery zone charges (Inside Dhaka, Sub-Dhaka, Outside Dhaka).
+**Description:** Build `/`: action strip (pending to call + oldest age, confirmed awaiting shipment, low stock), KPIs by range, lazy-loaded Recharts (orders/revenue over time, status mix), and recent orders. Staff see no revenue.
 
 **Acceptance criteria:**
 
-- [ ] Admin can edit delivery charges for Inside Dhaka, Sub-Dhaka, and Outside Dhaka.
-- [ ] Admin can update store branding, title templates, and tracking IDs.
+- [ ] Action strip links to Queue, Orders, and Inventory; first-run state explains the order flow.
+- [ ] Charts bundle is split and lazy-loaded.
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter admin build` passes.
+- [ ] Build succeeds; chart chunk loads separately.
 
-**Dependencies:** Task 4.6b  
+**Dependencies:** Task 4.4c  
 **Files likely touched:**
 
-- `apps/admin/src/app/(dashboard)/settings/page.tsx`
+- `apps/admin/src/app/(dashboard)/page.tsx`
+- `apps/admin/src/components/dashboard/action-strip.tsx`
+- `apps/admin/src/components/dashboard/sales-chart.tsx`
 
-**Estimated scope:** XS (1 file)
+**Estimated scope:** Small (3 files)
 
 ---
 
-### Task 4.7b: Build Drag-and-Drop Homepage Banners (`@dnd-kit`) page
+### Task 4.5a: API — customers directory & blocklist CRUD
 
-**Description:** Build `/banners` management page with `@dnd-kit` drag-and-drop reordering and active/inactive toggles.
+**Description:** Add customer list/detail (order outcomes, total spent) with block/unblock, plus blocklist CRUD (`phone` | `ip`) with normalized phones. Owner/manager only.
 
 **Acceptance criteria:**
 
-- [ ] Banners can be reordered using drag-and-drop and activated/deactivated.
+- [ ] Customer search by phone/name; detail includes order history outcomes.
+- [ ] Blocklist add/remove records `blocked_by` and reason; duplicates rejected.
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter admin build` passes.
+- [ ] Tests pass: focused Jest spec.
 
-**Dependencies:** Task 4.7a  
+**Dependencies:** Task 4.4d  
 **Files likely touched:**
 
-- `apps/admin/src/app/(dashboard)/banners/page.tsx`
+- `apps/api/src/modules/customers/customers.controller.ts`
+- `apps/api/src/modules/customers/customers.service.ts`
+- `apps/api/src/modules/customers/blocklist.controller.ts`
+- `apps/api/test/customers-blocklist.spec.ts`
 
-**Estimated scope:** XS (1 file)
+**Estimated scope:** Medium (4 files)
 
 ---
 
-### Task 4.7c: Build Customer Phone/IP Fraud Blocklist admin page
+### Task 4.5b: Customers directory & detail pages
 
-**Description:** Build `/customers/blocklist` page for adding and removing customer phone numbers and IPs from the COD fraud blocklist.
+**Description:** Build `/customers` (search, outcomes columns) and `/customers/[id]` (profile, order history, block/unblock with reason).
 
 **Acceptance criteria:**
 
-- [ ] Phone numbers and IPs can be added/removed from the COD blocklist.
+- [ ] Return/cancel history is visible at a glance; block action requires a reason.
 
 **Verification:**
 
-- [ ] Manual check: Add test phone to blocklist; verify entry appears in table.
-- [ ] Build succeeds: Full admin build completes without errors.
+- [ ] Build succeeds: `pnpm --filter admin build`.
 
-**Dependencies:** Task 4.7b  
+**Dependencies:** Task 4.5a  
+**Files likely touched:**
+
+- `apps/admin/src/app/(dashboard)/customers/page.tsx`
+- `apps/admin/src/app/(dashboard)/customers/[id]/page.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 4.5c: Phone/IP fraud blocklist page
+
+**Description:** Build `/customers/blocklist` with Phone / IP tabs, add (validated + normalized), remove with confirmation, and search.
+
+**Acceptance criteria:**
+
+- [ ] Phone numbers and IPs can be added and removed from the COD blocklist.
+
+**Verification:**
+
+- [ ] Manual check: add a test phone; checkout with it is rejected.
+
+**Dependencies:** Task 4.5b  
 **Files likely touched:**
 
 - `apps/admin/src/app/(dashboard)/customers/blocklist/page.tsx`
@@ -761,13 +1042,105 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
+### Task 4.6a: API — banners CRUD & reorder
+
+**Description:** Add banners CRUD, bulk reorder, and active/schedule fields; mutations revalidate `site-settings`.
+
+**Acceptance criteria:**
+
+- [ ] Reorder persists `sort_order` atomically per display location.
+
+**Verification:**
+
+- [ ] Tests pass: focused Jest spec.
+
+**Dependencies:** Task 4.5c  
+**Files likely touched:**
+
+- `apps/api/src/modules/marketing/banners.controller.ts`
+- `apps/api/src/modules/marketing/banners.service.ts`
+- `apps/api/test/banners.spec.ts`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 4.6b: Banners page with drag-and-drop (`@dnd-kit`)
+
+**Description:** Build `/banners` grouped by location, with keyboard-accessible drag reorder, active toggle, schedule status (Scheduled/Live/Expired), and a sheet editor with desktop + mobile images.
+
+**Acceptance criteria:**
+
+- [ ] Banners can be reordered (mouse and keyboard) and activated or deactivated.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter admin build`.
+
+**Dependencies:** Task 4.6a  
+**Files likely touched:**
+
+- `apps/admin/src/app/(dashboard)/banners/page.tsx`
+- `apps/admin/src/components/banners/banner-sheet.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 4.6c: Settings page — General, SEO & Delivery zones (owner)
+
+**Description:** Build `/settings` tabs: General (store name, logo, contact, invoice address), SEO (title template, default meta, OG image, GA4/GTM), and Delivery zones (3 tiers: charge ৳, coverage, days, active).
+
+**Acceptance criteria:**
+
+- [ ] Owner can edit delivery charges for Inside Dhaka, Sub-Dhaka, and Outside Dhaka.
+- [ ] Owner can update branding, title templates, and tracking IDs.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter admin build`.
+
+**Dependencies:** Task 4.6b  
+**Files likely touched:**
+
+- `apps/admin/src/app/(dashboard)/settings/page.tsx`
+- `apps/admin/src/components/settings/delivery-zones-form.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 4.6d: Settings — 301 Redirects tab
+
+**Description:** Redirects list (source → target, 301/302, active, hit count) with add/edit/delete and validation (source starts with `/`, no loops).
+
+**Acceptance criteria:**
+
+- [ ] Redirects can be created, edited, toggled, and deleted; loops are rejected.
+
+**Verification:**
+
+- [ ] Manual check: create a redirect and confirm `GET /settings/redirects/resolve` returns it.
+
+**Dependencies:** Task 4.6c  
+**Files likely touched:**
+
+- `apps/admin/src/components/settings/redirects-table.tsx`
+
+**Estimated scope:** XS (1 file)
+
+---
+
 ## Checkpoint: Admin Panel Ready (Phase 4)
 
 - [ ] Admin authentication with TOTP MFA functional.
+- [ ] Orders list, call queue, detail, status transitions, and dual print verified (including on a phone).
 - [ ] Catalog CRUD, Tiptap JSON editor, and image uploads operational.
-- [ ] Orders table and status transitions working.
-- [ ] Dual print invoice (A4 and 80mm thermal) verified in print preview.
-- [ ] Blocklist and delivery zone configurations fully manageable.
+- [ ] Inventory stock and logs, dashboard, customers, blocklist, banners, settings, and redirects manageable.
+
+### Deferred: v1.1 Admin Backlog
+
+- Coupons & promotions · Reviews moderation · CMS pages (Tiptap) · Homepage sections · Audit-log viewer · Admin users & invitations
 
 ---
 
