@@ -1,0 +1,86 @@
+import { BadRequestException, ForbiddenException, ConflictException } from '@nestjs/common';
+import { CheckoutService } from '../src/modules/orders/checkout.service';
+import { AntiFraudService } from '../src/modules/orders/anti-fraud.service';
+import { OrdersRepository } from '../src/modules/orders/orders.repository';
+import type { CreateOrderDto } from '@ruvlora/shared';
+
+describe('CheckoutService', () => {
+  let service: CheckoutService;
+  let mockAntiFraudService: jest.Mocked<AntiFraudService>;
+  let mockOrdersRepository: jest.Mocked<OrdersRepository>;
+
+  const validDto: CreateOrderDto = {
+    customerName: 'Rahim Khan',
+    customerPhone: '01712345678',
+    deliveryAddress: 'House 5, Road 2, Dhanmondi',
+    deliveryCity: 'Dhaka',
+    deliveryZoneId: '123e4567-e89b-12d3-a456-426614174000',
+    items: [{ variantId: '123e4567-e89b-12d3-a456-426614174001', quantity: 1 }],
+    turnstileToken: 'test-valid-turnstile-token',
+  };
+
+  beforeEach(() => {
+    mockAntiFraudService = {
+      verifyTurnstileToken: jest.fn().mockResolvedValue(true),
+      checkBlocklist: jest.fn().mockResolvedValue(undefined),
+    } as any;
+
+    mockOrdersRepository = {
+      createAtomicOrder: jest.fn().mockResolvedValue({
+        orderId: 'order-123',
+        orderNumber: 'RL-20261123-ABCD',
+        status: 'pending',
+        subtotalAmount: 14500,
+        discountAmount: 0,
+        deliveryCharge: 80,
+        totalAmount: 14580,
+      }),
+    } as any;
+
+    service = new CheckoutService(mockAntiFraudService, mockOrdersRepository);
+  });
+
+  it('should throw BadRequestException if Turnstile verification fails', async () => {
+    mockAntiFraudService.verifyTurnstileToken.mockResolvedValue(false);
+
+    await expect(
+      service.processCodCheckout(validDto, '127.0.0.1'),
+    ).rejects.toThrow(BadRequestException);
+
+    expect(mockOrdersRepository.createAtomicOrder).not.toHaveBeenCalled();
+  });
+
+  it('should throw ForbiddenException if phone or IP is on the blocklist', async () => {
+    mockAntiFraudService.checkBlocklist.mockRejectedValue(
+      new ForbiddenException('Order cannot be placed: Phone blocklisted for repeated COD non-collection'),
+    );
+
+    await expect(
+      service.processCodCheckout(validDto, '127.0.0.1'),
+    ).rejects.toThrow(ForbiddenException);
+
+    expect(mockOrdersRepository.createAtomicOrder).not.toHaveBeenCalled();
+  });
+
+  it('should propagate ConflictException if stock is insufficient during transaction', async () => {
+    mockOrdersRepository.createAtomicOrder.mockRejectedValue(
+      new ConflictException('Insufficient stock for requested variant'),
+    );
+
+    await expect(
+      service.processCodCheckout(validDto, '127.0.0.1'),
+    ).rejects.toThrow(ConflictException);
+  });
+
+  it('should complete checkout successfully and return order breakdown', async () => {
+    const result = await service.processCodCheckout(validDto, '127.0.0.1');
+
+    expect(result.success).toBe(true);
+    expect(result.orderNumber).toBe('RL-20261123-ABCD');
+    expect(result.status).toBe('pending');
+    expect(result.currency).toBe('BDT');
+    expect(result.paymentMethod).toBe('COD');
+    expect(result.breakdown.total).toBe(14580);
+    expect(mockOrdersRepository.createAtomicOrder).toHaveBeenCalledTimes(1);
+  });
+});

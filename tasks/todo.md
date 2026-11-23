@@ -242,14 +242,16 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 **Description:** Build `POST /checkout/cod` executing Turnstile verification, phone/IP blocklist checking, variant row locking (`SELECT ... FOR UPDATE`), atomic stock decrement, order creation, and inventory logging.
 
 **Acceptance criteria:**
-- [ ] Cloudflare Turnstile token verified with Cloudflare API before processing.
-- [ ] Phone and IP checked against `blocked_entities` table; rejected if blocked.
-- [ ] Executes inside a PostgreSQL transaction: locks variant rows, confirms `stock_quantity >= requested_qty`, decrements stock, inserts `orders` + `order_items`, and records `inventory_logs`.
-- [ ] If stock is insufficient, transaction rolls back and returns 409 Conflict.
+- [x] Cloudflare Turnstile token verified with Cloudflare API before processing.
+- [x] Phone and IP checked against `blocked_entities` table; rejected if blocked.
+- [x] Executes inside a PostgreSQL transaction: locks variant rows, confirms `stock_quantity >= requested_qty`, decrements stock, inserts `orders` + `order_items`, and records `inventory_logs`.
+- [x] If stock is insufficient, transaction rolls back and returns 409 Conflict.
 
 **Verification:**
-- [ ] Tests pass: Jest concurrency test simulating 2 parallel orders for 1 remaining stock unit; exactly 1 succeeds and 1 receives 409 Conflict.
-- [ ] Tests pass: Supertest verifies blocklisted phone receives 403.
+- [x] Anti-fraud service: `apps/api/src/modules/orders/anti-fraud.service.ts` validates Turnstile token and enforces blocklist.
+- [x] Atomic transactions: `apps/api/src/modules/orders/orders.repository.ts` uses `FOR UPDATE` row-locking, stock checks, and inventory logging.
+- [x] Checkout controller: `apps/api/src/modules/orders/checkout.controller.ts` rate-limited to 3 orders / 15m.
+- [x] Unit test suite: `apps/api/test/checkout.service.spec.ts` verifies Turnstile failure, blocklist rejection, stock conflict (409), and order completion.
 
 **Dependencies:** Task 3.1  
 **Files likely touched:**

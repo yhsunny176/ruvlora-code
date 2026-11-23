@@ -9,6 +9,7 @@ import { GlobalHttpExceptionFilter } from './common/filters/http-exception.filte
 import { AuthModule } from './modules/auth/auth.module';
 import { MediaModule } from './modules/media/media.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
+import { OrdersModule } from './modules/orders/orders.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { CatalogModule } from './modules/catalog/catalog.module';
     AuthModule,
     MediaModule,
     CatalogModule,
+    OrdersModule,
     HealthModule,
   ],
   providers: [
