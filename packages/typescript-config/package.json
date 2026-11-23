@@ -1,0 +1,10 @@
+{
+  "name": "@ruvlora/typescript-config",
+  "version": "0.1.0",
+  "private": true,
+  "files": [
+    "tsconfig.base.json",
+    "nextjs.json",
+    "nestjs.json"
+  ]
+}

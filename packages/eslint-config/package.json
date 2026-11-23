@@ -1,0 +1,16 @@
+{
+  "name": "@ruvlora/eslint-config",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "next.js",
+    "nest.js"
+  ],
+  "dependencies": {
+    "@eslint/js": "^9.20.0",
+    "eslint-config-prettier": "^10.0.1",
+    "typescript-eslint": "8.73.0"
+  }
+}

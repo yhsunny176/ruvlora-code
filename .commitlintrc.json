@@ -1,0 +1,44 @@
+{
+  "extends": ["@commitlint/config-conventional"],
+  "rules": {
+    "type-enum": [
+      2,
+      "always",
+      [
+        "feat",
+        "fix",
+        "perf",
+        "refactor",
+        "docs",
+        "test",
+        "build",
+        "ci",
+        "chore",
+        "revert",
+        "style"
+      ]
+    ],
+    "scope-enum": [
+      2,
+      "always",
+      [
+        "web",
+        "admin",
+        "api",
+        "db",
+        "shared",
+        "infra",
+        "deps",
+        "seo"
+      ]
+    ],
+    "scope-case": [2, "always", "lower-case"],
+    "subject-case": [
+      2,
+      "never",
+      ["sentence-case", "start-case", "pascal-case", "upper-case"]
+    ],
+    "subject-empty": [2, "never"],
+    "subject-full-stop": [2, "never", "."]
+  }
+}
