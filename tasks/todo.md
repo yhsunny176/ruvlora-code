@@ -164,13 +164,15 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 **Description:** Implement JWT authentication guard using `jose` to verify Supabase Auth tokens via in-memory cached JWKS public keys, and implement `RolesGuard` to enforce `owner`, `manager`, and `staff` permissions.
 
 **Acceptance criteria:**
-- [ ] `AuthGuard` extracts Bearer token, validates against Supabase JWKS, and injects user profile into Fastify request.
-- [ ] `@Roles('owner', 'manager')` decorator restricts sensitive endpoints.
-- [ ] Unauthorized or expired tokens return 401 Unauthorized; insufficient role returns 403 Forbidden.
+- [x] `AuthGuard` extracts Bearer token, validates against Supabase JWKS, and injects user profile into Fastify request.
+- [x] `@Roles('owner', 'manager')` decorator restricts sensitive endpoints.
+- [x] Unauthorized or expired tokens return 401 Unauthorized; insufficient role returns 403 Forbidden.
 
 **Verification:**
-- [ ] Tests pass: Unit tests with mock valid/expired JWT tokens verify guard behavior.
-- [ ] Tests pass: RBAC test verifies role rejection for staff on manager-only routes.
+- [x] JWKS auth service: `apps/api/src/modules/auth/auth.service.ts` caches keys with 1-hour TTL and verifies claims.
+- [x] Auth guard: `apps/api/src/modules/auth/auth.guard.ts` extracts bearer token and handles `@Public()` exemptions.
+- [x] RBAC guard & decorators: `apps/api/src/modules/auth/roles.guard.ts` enforces role hierarchy (`owner` > `manager` > `staff`).
+- [x] Unit test suites: `test/auth.guard.spec.ts` and `test/roles.guard.spec.ts` pass token validation and permission checks.
 
 **Dependencies:** Task 2.2  
 **Files likely touched:**

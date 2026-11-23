@@ -6,6 +6,7 @@ import { HealthModule } from './modules/health/health.module';
 import { AppThrottlerModule } from './modules/throttler/throttler.module';
 import { ThrottlerBehindProxyGuard } from './modules/throttler/throttler-behind-proxy.guard';
 import { GlobalHttpExceptionFilter } from './common/filters/http-exception.filter';
+import { AuthModule } from './modules/auth/auth.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { GlobalHttpExceptionFilter } from './common/filters/http-exception.filte
       load: [appConfig],
     }),
     AppThrottlerModule,
+    AuthModule,
     HealthModule,
   ],
   providers: [
