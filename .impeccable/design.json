@@ -1,0 +1,305 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-23T19:35:00+06:00",
+  "title": "Design System: Ruvlora Admin — Apothecary Formulation Dossier",
+  "extensions": {
+    "colorMeta": {
+      "surface-canvas": {
+        "role": "neutral",
+        "displayName": "Unbleached Cotton Canvas",
+        "canonical": "#f8f5f0",
+        "tonalRamp": [
+          "#241f18",
+          "#3f372c",
+          "#5e5343",
+          "#81735f",
+          "#a79983",
+          "#cfc3af",
+          "#ebe4d8",
+          "#f8f5f0"
+        ]
+      },
+      "surface-linen": {
+        "role": "neutral",
+        "displayName": "Warm Linen Rail",
+        "canonical": "#f1ece2",
+        "tonalRamp": [
+          "#262018",
+          "#42382b",
+          "#615442",
+          "#84745d",
+          "#aa997f",
+          "#d0c2ac",
+          "#e5ddd0",
+          "#f1ece2"
+        ]
+      },
+      "surface-paper": {
+        "role": "neutral",
+        "displayName": "Crisp Parchment Sheet",
+        "canonical": "#fcfbf8",
+        "tonalRamp": [
+          "#231e18",
+          "#3e362c",
+          "#5c5143",
+          "#7e705e",
+          "#a49681",
+          "#cbc0ae",
+          "#ebe5da",
+          "#fcfbf8"
+        ]
+      },
+      "ink-espresso": {
+        "role": "secondary",
+        "displayName": "Ruvlora Espresso Ink",
+        "canonical": "#26150e",
+        "tonalRamp": [
+          "#180c08",
+          "#26150e",
+          "#42271c",
+          "#633d2e",
+          "#875946",
+          "#ad7c68",
+          "#d2a998",
+          "#eed8cf"
+        ]
+      },
+      "ink-walnut": {
+        "role": "secondary",
+        "displayName": "Roast Walnut Ink",
+        "canonical": "#5e4d44",
+        "tonalRamp": [
+          "#221b17",
+          "#3d312b",
+          "#5e4d44",
+          "#7d685d",
+          "#9f887c",
+          "#c1aea3",
+          "#dfd3cc",
+          "#f4efec"
+        ]
+      },
+      "accent-amber": {
+        "role": "primary",
+        "displayName": "Amber Resin",
+        "canonical": "#9a5b13",
+        "tonalRamp": [
+          "#2d1903",
+          "#522e07",
+          "#7d470c",
+          "#9a5b13",
+          "#bd7625",
+          "#da984c",
+          "#ecc18d",
+          "#f6ead8"
+        ]
+      },
+      "border-ledger": {
+        "role": "neutral",
+        "displayName": "Ruled Ledger Hairline",
+        "canonical": "#ded5c5",
+        "tonalRamp": [
+          "#28231b",
+          "#463e30",
+          "#685c48",
+          "#8c7d63",
+          "#b1a287",
+          "#c6b9a3",
+          "#ded5c5",
+          "#f2ede4"
+        ]
+      },
+      "status-warning-ink": {
+        "role": "tertiary",
+        "displayName": "Pending Verification Amber",
+        "canonical": "#7c4306",
+        "tonalRamp": [
+          "#2b1601",
+          "#512b03",
+          "#7c4306",
+          "#a45c10",
+          "#c87b28",
+          "#e29f56",
+          "#f0c896",
+          "#faeed7"
+        ]
+      },
+      "status-success-ink": {
+        "role": "tertiary",
+        "displayName": "Confirmed Emerald Ink",
+        "canonical": "#135c37",
+        "tonalRamp": [
+          "#072616",
+          "#0d4026",
+          "#135c37",
+          "#1e7c4c",
+          "#329e67",
+          "#5bbf8b",
+          "#99dbb8",
+          "#e3f3ea"
+        ]
+      },
+      "status-danger-ink": {
+        "role": "tertiary",
+        "displayName": "RTO & Low-Stock Crimson",
+        "canonical": "#8f1d18",
+        "tonalRamp": [
+          "#300806",
+          "#5c110d",
+          "#8f1d18",
+          "#b82c26",
+          "#d64d47",
+          "#e87c77",
+          "#f3b3b0",
+          "#fae6e4"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Workspace Headline (h1)",
+        "purpose": "Single primary screen title in the top workspace bar."
+      },
+      "title": {
+        "displayName": "Ledger Section Title (h2/h3)",
+        "purpose": "Section headers inside operational ledger sheets and dialogs."
+      },
+      "body": {
+        "displayName": "Operational Body",
+        "purpose": "Table cell text, customer names, delivery addresses, and form controls."
+      },
+      "label": {
+        "displayName": "Column & Control Label",
+        "purpose": "Table headers, navigation groups, and compact action buttons."
+      },
+      "mono": {
+        "displayName": "Tabular Identifier & BDT Mono",
+        "purpose": "Order numbers (RL-YYYYMMDD-XXXX), SKUs, +880 phone numbers, and ৳ BDT currency amounts."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-sheet",
+        "value": "0 2px 8px rgba(38, 21, 14, 0.06)",
+        "purpose": "Subtle warm elevation for primary parchment ledger sheets and active nav pills."
+      },
+      {
+        "name": "shadow-popover",
+        "value": "0 8px 24px rgba(38, 21, 14, 0.12)",
+        "purpose": "Floating elevation for status transition dialogs, side sheets, and menus."
+      }
+    ],
+    "motion": [
+      {
+        "name": "duration-fast",
+        "value": "150ms",
+        "purpose": "Immediate state feedback on buttons, row hovers, and focus rings."
+      },
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Exponential ease-out for sheets and drawers."
+      }
+    ],
+    "breakpoints": [
+      { "name": "xs", "value": "360px" },
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1400px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary COD operational trigger (Start Call Queue, Confirm Order).",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z\"/></svg><span>Start Call Queue (3)</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 6px 14px; border-radius: 6px; background: #9a5b13; color: #fcfbf8; border: 1px solid #7d470c; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms ease; } .ds-btn-primary:hover { background: #7d470c; } .ds-btn-primary:focus-visible { outline: 2px solid #9a5b13; outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Tap-to-Call Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Row-level one-tap phone call action for Bangladeshi +880 numbers.",
+      "html": "<a class=\"ds-btn-outline\" href=\"tel:+8801712345678\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z\"/></svg><span>+880 1712-345678</span></a>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 4px 12px; border-radius: 6px; background: #fcfbf8; color: #26150e; border: 1px solid #c6b9a3; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; text-decoration: none; font-variant-numeric: tabular-nums; transition: background-color 150ms ease; } .ds-btn-outline:hover { background: #f1ece2; } .ds-btn-outline:focus-visible { outline: 2px solid #9a5b13; outline-offset: 2px; }"
+    },
+    {
+      "name": "Pending Verification Status Badge",
+      "kind": "chip",
+      "refersTo": "badge-pending",
+      "description": "Non-color-dependent status badge pairing amber tint, clock icon, and call count.",
+      "html": "<span class=\"ds-badge-pending\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/></svg><span>Pending (1 call)</span></span>",
+      "css": ".ds-badge-pending { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 4px; background: #faeed7; color: #7c4306; border: 1px solid #dfb97c; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Tabular SKU Code Pill",
+      "kind": "chip",
+      "refersTo": "badge-code",
+      "description": "Monospace batch and fragrance variant SKU identifier badge.",
+      "html": "<span class=\"ds-badge-code\">DIOR-SAV-EDP-100</span>",
+      "css": ".ds-badge-code { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; background: #f1ece2; color: #26150e; border: 1px solid #ded5c5; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Ledger Search Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "High-contrast search field for order numbers (RL-...), +880 phones, and SKUs.",
+      "html": "<input class=\"ds-input\" type=\"search\" placeholder=\"RL-2026..., +8801..., or SKU\" />",
+      "css": ".ds-input { height: 36px; width: 240px; padding: 6px 12px; border-radius: 6px; border: 1px solid #c6b9a3; background: #fcfbf8; color: #26150e; font-family: 'JetBrains Mono', monospace; font-size: 12px; transition: border-color 150ms ease; } .ds-input::placeholder { color: #7c6a5e; } .ds-input:focus-visible { outline: 2px solid #9a5b13; outline-offset: 1px; border-color: #9a5b13; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Apothecary Formulation Dossier",
+    "overview": "Ruvlora's administrative surface (apps/admin) operates as a precision fragrance compounding ledger and Cash-on-Delivery (COD) verification desk for a small Bangladeshi operations team (owner, manager, staff). Drawing from traditional fragrance house batch-control dossiers and bonded stock ledgers, the interface pairs warm unbleached cotton and linen grounds with the deep espresso rosewood ink (#26150e) of the official Ruvlora crest and wordmark (/logo/ruvlora-logo-primary.svg).",
+    "keyCharacteristics": [
+      "Warm unbleached cotton canvas (#f8f5f0) and linen rail (#f1ece2) that eliminate white-screen glare while keeping contrast above WCAG 2.2 AA thresholds.",
+      "Ruvlora Espresso Rosewood (#26150e) as the authoritative primary ink, taken directly from the official brand SVG mark.",
+      "Burnished Amber Resin (#9a5b13) reserved strictly for primary interactive actions, active queue triggers, and keyboard focus rings.",
+      "Ruled 1px ledger borders (#ded5c5 and #c6b9a3) that divide work areas cleanly without nested cards or heavy drop shadows.",
+      "Dual-format operational responsiveness: dense ruled tables on desktop viewports and thumb-reachable tap-to-call cards with a persistent 4-item bottom bar on 360px phones."
+    ],
+    "rules": [
+      {
+        "name": "The Action-Only Amber Rule",
+        "body": "Amber Resin (#9a5b13) appears only on elements the admin can press or focus (primary buttons, tel: links, active nav indicators, focus rings). Never spend it on decorative backgrounds or static headings.",
+        "section": "colors"
+      },
+      {
+        "name": "The Non-Color State Rule",
+        "body": "Every status badge pairs its semantic tint (pending, confirmed, shipped, danger) with an explicit text label and a leading vector icon so order state is unmistakable under glare or color-vision deficiency.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Taka & SKU Rule",
+        "body": "All BDT prices (৳1,250), stock counts, call attempt counters, timestamps, phone numbers, and SKUs must render with font-variant-numeric: tabular-nums (and JetBrains Mono for identifiers and currency totals) so vertical columns align digit-for-digit.",
+        "section": "typography"
+      },
+      {
+        "name": "The Self-Sufficient Heading Rule",
+        "body": "Headings never carry an uppercase eyebrow or kicker label above them. The section heading (h1, h2, h3) states the operational job directly.",
+        "section": "typography"
+      },
+      {
+        "name": "The Ruled Ledger Over Floating Cards Rule",
+        "body": "Group related metrics or queue gates inside a single bordered sheet divided by 1px internal hairlines rather than spawning separate drop-shadowed cards.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do render the official Ruvlora logo from /logo/ruvlora-logo-primary.svg in #26150e on light parchment or linen surfaces.",
+      "Do format every Bangladeshi Taka amount with formatBdt() (৳1,250, no .00 decimals unless non-zero) and every customer phone number with formatBdPhone() (+880 1XXX-XXXXXX) wrapped in a clickable tel: link.",
+      "Do pair every order or stock status badge with both a text label and a vector icon (Clock, CheckCircle2, Truck, AlertTriangle).",
+      "Do keep Orders, Order Detail, and the Call Queue 100% operable on a 360px mobile viewport via the responsive card list and bottom navigation bar.",
+      "Do theme browser defaults (::selection, caret-color, scrollbars, :focus-visible, and tabular-nums) using the CSS custom properties in apps/admin/src/app/globals.css."
+    ],
+    "donts": [
+      "Don't place uppercase kicker or eyebrow labels above headings (h1, h2, h3).",
+      "Don't use one-sided colored border stripes (border-l-4) on rounded containers, hard offset shadows (4px 4px 0), or nested cards.",
+      "Don't use optimistic UI updates for order status transitions or inventory stock adjustments; always wait for the NestJS transactional response.",
+      "Don't expose revenue totals to staff role sessions or show navigation links for routes the current role cannot access."
+    ]
+  }
+}

@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+:root {
+  /* Apothecary Formulation Dossier — Surface & Ground Tokens */
+  --color-surface-canvas: #f8f5f0;
+  --color-surface-linen: #f1ece2;
+  --color-surface-paper: #fcfbf8;
+  --color-surface-elevated: #ffffff;
+
+  /* Ink & Typography Tokens (anchored on Ruvlora logo #26150E) */
+  --color-ink-espresso: #26150e;
+  --color-ink-walnut: #5e4d44;
+  --color-ink-muted: #7c6a5e;
+
+  /* Primary Action & Focus Tokens */
+  --color-accent-amber: #9a5b13;
+  --color-accent-amber-deep: #7d470c;
+  --color-accent-amber-wash: #f6ead8;
+  --color-focus-ring: #9a5b13;
+
+  /* Ruled Ledger Border Tokens */
+  --color-border-ledger: #ded5c5;
+  --color-border-strong: #c6b9a3;
+
+  /* Semantic Operational State Tokens (WCAG AA compliant on warm ground) */
+  --color-status-warning-bg: #faeed7;
+  --color-status-warning-ink: #7c4306;
+  --color-status-warning-border: #dfb97c;
+
+  --color-status-success-bg: #e3f3ea;
+  --color-status-success-ink: #135c37;
+  --color-status-success-border: #8fc8a9;
+
+  --color-status-info-bg: #e6eef7;
+  --color-status-info-ink: #1c4a7e;
+  --color-status-info-border: #9dbbe0;
+
+  --color-status-danger-bg: #fae6e4;
+  --color-status-danger-ink: #8f1d18;
+  --color-status-danger-border: #e09c98;
+
+  /* Spacing & Shape Scale */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+
+  /* Elevation & Motion */
+  --shadow-sheet: 0 2px 8px rgba(38, 21, 14, 0.06);
+  --shadow-popover: 0 8px 24px rgba(38, 21, 14, 0.12);
+  --duration-fast: 150ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --color-canvas: var(--color-surface-canvas);
+  --color-linen: var(--color-surface-linen);
+  --color-paper: var(--color-surface-paper);
+  --color-espresso: var(--color-ink-espresso);
+  --color-walnut: var(--color-ink-walnut);
+  --color-amber: var(--color-accent-amber);
+  --color-ledger: var(--color-border-ledger);
+  --font-sans: var(--font-admin-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-admin-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Browser Surface Theming */
+::selection {
+  background-color: var(--color-accent-amber-wash);
+  color: var(--color-ink-espresso);
+}
+
+html {
+  background-color: var(--color-surface-canvas);
+  color: var(--color-ink-espresso);
+  caret-color: var(--color-accent-amber);
+  text-underline-offset: 0.22em;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: var(--color-surface-canvas);
+  color: var(--color-ink-espresso);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.tabular-data,
+table,
+td,
+th,
+time,
+data {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Custom Scrollbar Styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-surface-linen);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-ink-muted);
+}

@@ -380,13 +380,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] `apps/admin` initialized with Next.js 16, Tailwind CSS 4, and shadcn/ui utilities.
-- [ ] TanStack Query client configured with automatic token refresh (single retry after silent refresh on 401).
-- [ ] Admin design tokens (colour, type, spacing, radius, states) defined and documented in `DESIGN.md`.
+- [x] `apps/admin` initialized with Next.js 16, Tailwind CSS 4, and shadcn/ui utilities.
+- [x] TanStack Query client configured with automatic token refresh (single retry after silent refresh on 401).
+- [x] Admin design tokens (colour, type, spacing, radius, states) defined and documented in `DESIGN.md`.
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter admin build` completes cleanly.
+- [x] Build succeeds: `pnpm --filter admin build` completes cleanly.
 
 **Dependencies:** Task 3.4  
 **Files likely touched:**
