@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import fastifyHelmet from '@fastify/helmet';
+import fastifyMultipart from '@fastify/multipart';
 import { Logger } from '@nestjs/common';
 import { AppModule } from './app.module';
 
@@ -15,6 +16,14 @@ async function bootstrap() {
     AppModule,
     fastifyAdapter,
   );
+
+  // Register Multipart for Sharp media uploads
+  await app.register(fastifyMultipart, {
+    limits: {
+      fileSize: 10 * 1024 * 1024, // 10MB limit
+      files: 1,
+    },
+  });
 
   // Security Headers via Fastify Helmet
   await app.register(fastifyHelmet, {
