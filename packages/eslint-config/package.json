@@ -9,7 +9,7 @@
     "nest.js"
   ],
   "dependencies": {
-    "@eslint/js": "^9.20.0",
+    "@eslint/js": "^10.0.1",
     "eslint-config-prettier": "^10.0.1",
     "typescript-eslint": "8.73.0"
   }
