@@ -376,12 +376,12 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Root layout with optimized font subsets (`display: swap`).
-- [ ] Storefront home page renders cleanly.
+- [x] Root layout with optimized font subsets (`display: swap`).
+- [x] Storefront home page renders cleanly.
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
 **Dependencies:** Task 3.4  
 **Files likely touched:**
@@ -400,13 +400,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Header includes search trigger, brand logo, and cart drawer icon with item count badge.
-- [ ] Footer contains delivery terms, customer service phone, BDT indicator, and copyright.
+- [x] Header includes search trigger, brand logo, and cart drawer icon with item count badge.
+- [x] Footer contains delivery terms, customer service phone, BDT indicator, and copyright.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` passes header/footer component tests.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` passes header/footer component tests.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
 **Dependencies:** Task 4.1a  
 **Files likely touched:**

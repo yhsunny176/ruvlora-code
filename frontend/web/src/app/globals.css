@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  /* Ruvlora Storefront Tokens (extracted from ruvlora-design/menu.jpg) */
+  --color-surface-background: #fdfdfd;
+  --color-surface-elevated: #ffffff;
+  --color-surface-subtle: #f7f6f2;
+
+  /* Ink & Brand Typography Tokens */
+  --color-ink-brand: #26150e;
+  --color-ink-primary: #343430;
+  --color-ink-secondary: #6e6d68;
+  --color-ink-muted: #86837c;
+  --color-ink-placeholder: #9e9d99;
+
+  /* Border & Focus Tokens */
+  --color-border-hairline: #eeede9;
+  --color-border-input: #a1a09c;
+  --color-border-focus: #26150e;
+
+  /* Shape & Motion */
+  --radius-input: 4px;
+  --duration-fast: 150ms;
+}
+
+@theme inline {
+  --color-surface: var(--color-surface-background);
+  --color-brand: var(--color-ink-brand);
+  --color-primary: var(--color-ink-primary);
+  --color-secondary: var(--color-ink-secondary);
+  --color-muted: var(--color-ink-muted);
+  --color-placeholder: var(--color-ink-placeholder);
+  --color-hairline: var(--color-border-hairline);
+  --color-input-border: var(--color-border-input);
+  --font-sans: var(--font-storefront-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+::selection {
+  background-color: #f1ece2;
+  color: var(--color-ink-brand);
+}
+
+html {
+  background-color: var(--color-surface-background);
+  color: var(--color-ink-primary);
+  caret-color: var(--color-ink-brand);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: var(--color-surface-background);
+  color: var(--color-ink-primary);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}

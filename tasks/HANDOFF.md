@@ -1,28 +1,24 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev` (synced with `main`)
-- **Last Completed:** Installed `@deemlol/next-icons` in `@ruvlora/admin` and recorded it as the standard icon package for `frontend/web` and `frontend/admin` in `DESIGN.md`.
-- **Progress:** Phases 1–3 complete (`backend/api` + `packages/shared`); Phase 4 (`frontend/web`) ready to start.
+- **Last Completed:** Tasks 4.1a & 4.1b — Established Storefront UI design system in `DESIGN.md` from `ruvlora-design/menu.jpg`, scaffolded `frontend/web` (`@ruvlora/web`, Next.js 16 App Router, Tailwind CSS 4, `Plus Jakarta Sans`), and built `StorefrontHeader` & `StorefrontFooter` with Vitest verification.
+- **Progress:** Phases 1–3 complete (`backend/api` + `packages/shared`); Phase 4 Tasks 4.1a & 4.1b complete.
 
 ## Next Task
 
-- **Task 4.1a:** Establish new Storefront UI design system from owner screenshots & scaffold `frontend/web` (Next.js 16 App Router, Tailwind CSS 4, Google Fonts)
-- **Prerequisite:** Owner to provide Storefront design screenshots so `DESIGN.md` and `frontend/web` match the exact visual system.
-- **Spec / Acceptance Criteria:** `tasks/todo.md` (Phase 4)
-- **Files Likely Touched:** `DESIGN.md`, `frontend/web/package.json`, `frontend/web/src/app/layout.tsx`, `frontend/web/src/app/globals.css`, `frontend/web/src/app/page.tsx`
+- **Task 4.2a:** Build RSC Fragrance Note Pyramid & Image Gallery components (`tasks/todo.md` L421–L441)
+- **Prerequisite:** Owner to provide Storefront design screenshots for the next section/page (or confirm visual reference) per `ruvlora-workflow`.
+- **Files Likely Touched:** `frontend/web/src/components/product/note-pyramid.tsx`, `frontend/web/src/components/product/image-gallery.tsx`
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`
 
 ## Resolved Decisions & Brand Assets
 
-- Official logo placed at `assets/logo/ruvlora-logo-primary.svg` (and `frontend/admin/public/logo/ruvlora-logo-primary.svg`); primary ink is `#26150E`.
-- Standard icon package: `@deemlol/next-icons` across `frontend/web` and `frontend/admin`.
+- Official logo placed at `assets/logo/ruvlora-logo-primary.svg`, `frontend/web/public/logo/ruvlora-logo-primary.svg`, and `frontend/admin/public/logo/ruvlora-logo-primary.svg` (`#26150E`).
+- Storefront Header built to exact pixel measurements from `ruvlora-design/menu.jpg` (`1440×91` @ 1x, `#FDFDFD` canvas, `#EEEDE9` bottom hairline, `384×42` search box with `#A1A09C` border and `Try Searching “liquid brun”`, `3 Items` + folded-top shopping bag, wishlist heart, user profile icon).
 - Build order: **Customer Storefront (`frontend/web`) first** (Phase 4) → **Admin Panel (`frontend/admin`) second** (Phase 5).
-- `frontend/admin` Task 5.1a scaffold exists, but its UI/design system will be refreshed to match the new screenshot-driven design system.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 
 - Local Node is `23.5.0` (warnings about `>=26.0.0` are expected).
-- Focused API tests: `pnpm --filter @ruvlora/api exec jest test/<spec>.spec.ts`
-- Admin checks: `pnpm --filter @ruvlora/admin test`, `pnpm --filter @ruvlora/admin lint`, `pnpm --filter @ruvlora/admin typecheck`, `pnpm --filter @ruvlora/admin build`.
-- API typecheck: `pnpm --filter @ruvlora/api exec tsc --noEmit` (1 pre-existing `TS2375` in `src/modules/auth/auth.service.ts:55`, unrelated).
+- Storefront checks: `pnpm --filter @ruvlora/web lint`, `pnpm --filter @ruvlora/web typecheck`, `pnpm --filter @ruvlora/web test`, `pnpm --filter @ruvlora/web build`.
 - PowerShell 5.1: chain with `; if ($?) { ... }`, not `&&`.

@@ -1,0 +1,15 @@
+import * as React from 'react';
+import { StorefrontHeader } from '@/components/layout/header';
+import { StorefrontFooter } from '@/components/layout/footer';
+
+export default function StorefrontHomePage(): React.JSX.Element {
+  return (
+    <div className="flex min-h-screen flex-col bg-[var(--color-surface-background)]">
+      <StorefrontHeader cartItemCount={3} />
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-12 sm:px-8 lg:px-20">
+        <h1 className="sr-only">Ruvlora Fragrance Storefront</h1>
+      </main>
+      <StorefrontFooter />
+    </div>
+  );
+}
