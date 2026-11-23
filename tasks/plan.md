@@ -110,6 +110,16 @@ Once Checkpoint 3 is reached (API contracts, catalog, and checkout endpoints ver
 
 ---
 
+## Standing Frontend UI Implementation Protocol
+1. **User Design Screenshots (Primary):**
+   - For every frontend UI screen and component (in `apps/web` and `apps/admin`), the user will provide design screenshots.
+   - The implementation must strictly match the user's provided visual design, layout, spacing, typography, and styling.
+2. **Autonomous Design Fallback:**
+   - If the user does not have screenshots for a particular view or component, the user will explicitly instruct the agent to design it.
+   - The autonomous design will follow modern luxury fragrance e-commerce aesthetics (minimalist, high contrast, clean typography, Tailwind CSS 4, and shadcn/ui primitives).
+
+---
+
 ## Risks and Mitigations
 
 | Risk | Impact | Mitigation Strategy |
