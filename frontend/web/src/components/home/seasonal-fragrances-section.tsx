@@ -156,7 +156,7 @@ export function SeasonalFragrancesSection({
   title = 'Winter’s Most Wanted Scents',
   subtitle = 'Rich vanilla, smoky oud & warm amber — the fragrances everyone is reaching for this winter.',
   products = WINTER_FRAGRANCES,
-  ctaLabel = 'Explore Winter Collection',
+  ctaLabel = 'View All Winter Collection',
   ctaHref = '/shop?season=winter',
   onAddToCart,
   onToggleFavorite,
@@ -312,13 +312,17 @@ export function SeasonalFragrancesSection({
           ) : null}
         </div>
 
-        {/* Normal Editorial Grid: 2 Columns on Mobile/Tablet, 4 Columns on Desktop */}
+        {/* Normal Editorial Grid: 1 Column (first 4 cards) on Mobile, 2 Columns on sm, 4 Columns on Desktop */}
         <div
           data-seasonal-grid="true"
-          className="mt-10 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 md:mt-12 md:gap-6 lg:grid-cols-4 xl:mt-14 xl:gap-[24px]"
+          className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-6 md:mt-12 lg:grid-cols-4 xl:mt-14 xl:gap-[24px]"
         >
-          {products.map((product) => (
-            <div key={product.id} data-seasonal-card="true">
+          {products.map((product, index) => (
+            <div
+              key={product.id}
+              data-seasonal-card="true"
+              className={index >= 4 ? 'hidden sm:block' : undefined}
+            >
               <ProductCard
                 product={product}
                 isFavorite={favoriteIds.has(product.id)}

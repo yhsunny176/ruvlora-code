@@ -16,7 +16,7 @@ describe('SeasonalFragrancesSection (Section 6 — Winter’s Most Wanted Scents
     }
   });
 
-  it('renders warm ivory #FEF9EF section background, engaging Winter title, and 2-col mobile / 4-col desktop grid', () => {
+  it('renders warm ivory #FEF9EF section background, engaging Winter title, 1-col mobile (capped to 4) / 2-col sm / 4-col lg grid, and View All CTA', () => {
     const html = renderToStaticMarkup(<SeasonalFragrancesSection />);
 
     expect(html).toContain('<section');
@@ -32,17 +32,21 @@ describe('SeasonalFragrancesSection (Section 6 — Winter’s Most Wanted Scents
       'Rich vanilla, smoky oud &amp; warm amber — the fragrances everyone is reaching for this winter.',
     );
 
-    // Normal responsive editorial card grid: 2 columns on mobile, 4 columns on desktop (no concave design)
+    // Normal responsive editorial card grid: 1-col mobile (cards 5-12 hidden below sm), 2-col sm, 4-col lg
     expect(html).toContain('data-seasonal-grid="true"');
-    expect(html).toContain('grid-cols-2');
-    expect(html).not.toContain('grid-cols-1');
+    expect(html).toContain('grid-cols-1');
+    expect(html).toContain('sm:grid-cols-2');
     expect(html).toContain('lg:grid-cols-4');
+    expect(html).toContain('hidden sm:block');
     expect(html).not.toContain('data-concave-card');
     expect(html).not.toContain('data-bestseller-viewport');
 
     // Verify 12 product cards with standard quick actions & editorial transitions
     const cardCount = (html.match(/data-seasonal-card="true"/g) ?? []).length;
     expect(cardCount).toBe(12);
+    const mobileHiddenCount = (html.match(/hidden sm:block/g) ?? []).length;
+    expect(mobileHiddenCount).toBe(8);
+
     expect(html).toContain('French Avenue Liquid Brun');
     expect(html).toContain('Rayhaan Lion');
     expect(html).toContain('French Avenue Spiced Vanilla Reserve');
@@ -54,10 +58,10 @@ describe('SeasonalFragrancesSection (Section 6 — Winter’s Most Wanted Scents
     expect(html).toContain('lg:opacity-0');
     expect(html).toContain('lg:group-hover:opacity-100');
 
-    // Bottom outline-to-solid CTA
+    // Bottom outline-to-solid View All CTA
     expect(html).toContain('data-seasonal-cta-link="true"');
     expect(html).toContain('href="/shop?season=winter"');
-    expect(html).toContain('Explore Winter Collection');
+    expect(html).toContain('View All Winter Collection');
     expect(html).toContain('border-[1.5px]');
     expect(html).toContain('hover:bg-[var(--color-ink-brand)]');
     expect(html).toContain('hover:text-white');
@@ -69,7 +73,7 @@ describe('SeasonalFragrancesSection (Section 6 — Winter’s Most Wanted Scents
         season="summer"
         title="Summer’s Signature Scents"
         subtitle="Crisp citrus & aquatic scents for warm days"
-        ctaLabel="Explore Summer Collection"
+        ctaLabel="View All Summer Collection"
         ctaHref="/shop?season=summer"
       />,
     );
@@ -79,6 +83,6 @@ describe('SeasonalFragrancesSection (Section 6 — Winter’s Most Wanted Scents
     expect(html).toContain('Summer’s Signature Scents');
     expect(html).toContain('Crisp citrus &amp; aquatic scents for warm days');
     expect(html).toContain('href="/shop?season=summer"');
-    expect(html).toContain('Explore Summer Collection');
+    expect(html).toContain('View All Summer Collection');
   });
 });
