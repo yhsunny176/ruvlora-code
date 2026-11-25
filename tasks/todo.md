@@ -370,7 +370,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Phase 4: Customer Storefront Application (`frontend/web`)
 
-> **Planning Strategy ([ADR-001](../docs/decisions/ADR-001-page-by-page-section-driven-storefront-plan.md)) & Motion Architecture ([ADR-002](../docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md)):** Phase 4 is built **page by page, section by section**, starting with the **Landing Page (`/`)**. Every section must match the owner's reference design screenshot in `ruvlora-design/` (or owner-approved visual specification) and record new tokens in `DESIGN.md`. Smooth scroll is powered by **Lenis** (`SmoothScrollProvider` synced with `gsap.ticker`), and **GSAP** (`gsap` + `@gsap/react`) is used with strict editorial restraint ("not too much") per `DESIGN.md` §5.
+> **Planning Strategy ([ADR-001](../docs/decisions/ADR-001-page-by-page-section-driven-storefront-plan.md)) & Motion Architecture ([ADR-002](../docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md)):** Phase 4 is built **page by page, section by section**, starting with the **Landing Page (`/`)**. Every section must match the owner's reference design screenshot in `ruvlora-design/` (or owner-approved visual specification), pair with a suitable GSAP animation via `.agents/skills/gsap-*`, and record new tokens in `DESIGN.md`. **Desktop → Responsive Paired Rule:** Immediately after each desktop section task is completed, the very next task (`-r`) converts that section into a fully responsive layout across Tailwind CSS breakpoints (`320px`, `sm`, `md`, `lg`, `xl`, `1440px`) using `frontend-ui-engineering`. Smooth scroll is powered by **Lenis** (`SmoothScrollProvider` synced with `gsap.ticker`), and **GSAP** (`gsap` + `@gsap/react`) is used with strict editorial restraint ("not too much") per `DESIGN.md` §5.
 
 ### Page 1: Landing Page (`/`) — First Four Sections
 
@@ -449,7 +449,36 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 4.1d: Build Landing Page Section 3 — Banner / Hero Section
+### Task 4.1c-r: Responsive Conversion — Sections 1–2 & Storefront Shell (Tailwind Breakpoints)
+
+**Description:** Convert the existing customer storefront (`StorefrontHeader`, `MenuNavBar`, `StorefrontFooter`, `StorefrontHomePage`) into a fully responsive layout across all Tailwind CSS breakpoints (`320px` base, `sm: 640px`, `md: 768px`, `lg: 1024px`, `xl: 1280px`, `1440px` max container) while keeping `1440px` desktop 100% compliant with `menu.jpg` and `navbar.jpg`.
+
+**Acceptance criteria:**
+
+- [x] Unified container gutter scale (`px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`) applied across Header, Primary Navbar, Main shell (`overflow-x-clip`), and Footer.
+- [x] Header scales cleanly down to `320px` with compact mobile cart label (`{count}` `< 380px`, `{count} Items` `380px+`), responsive logo/search widths (`260px`/`360px`/`384px`), and `40px` mobile icon tap targets.
+- [x] `MenuNavBar` uses `snap-x snap-mandatory` + right-edge fade cue on mobile (`< md`), guards GSAP hover underline against `touch` taps, and scales font size smoothly across `md` (`12px`), `lg` (`14px`), and `xl`/`1440px` (`16px`).
+- [x] Desktop → Responsive paired task workflow documented in `.agents/skills/ruvlora-workflow/SKILL.md`, `DESIGN.md`, `SKILLS.md`, `tasks/plan.md`, `tasks/todo.md`, and `tasks/HANDOFF.md`.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive breakpoint classes in `header.spec.ts` and `menu-nav-bar.spec.tsx`.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1c  
+**Files likely touched:**
+
+- `frontend/web/src/components/layout/header.tsx`
+- `frontend/web/src/components/layout/menu-nav-bar.tsx`
+- `frontend/web/src/components/layout/footer.tsx`
+- `frontend/web/src/app/page.tsx`
+- `DESIGN.md`, `SKILLS.md`, `.agents/skills/ruvlora-workflow/SKILL.md`
+
+**Estimated scope:** Medium (6–8 files)
+
+---
+
+### Task 4.1d: Build Landing Page Section 3 — Banner / Hero Section (Desktop + GSAP)
 
 **Description:** Build the above-the-fold Landing Page Banner / Hero Section featuring editorial fragrance imagery, headline/subheadline hierarchy, and primary call-to-action button(s) matching the owner's design reference, optimized for Mobile LCP < 2.0s.
 
@@ -464,7 +493,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies hero heading, CTA link(s), and image attributes.
 - [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
-**Dependencies:** Task 4.1c  
+**Dependencies:** Task 4.1c-r  
 **Files likely touched:**
 
 - `DESIGN.md`
@@ -476,7 +505,32 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 4.1e: Build Landing Page Section 4 — Brand Logo Marquee Section
+### Task 4.1d-r: Responsive Conversion — Section 3 Banner / Hero (Tailwind Breakpoints)
+
+**Description:** Convert `HeroBanner` into a responsive layout across `320px`, `sm`, `md`, `lg`, `xl`, and `1440px` using Tailwind CSS breakpoints while preserving `1440px` desktop alignment, zero CLS, and Mobile LCP < 2.0s.
+
+**Acceptance criteria:**
+
+- [ ] Hero height, focal framing, typography scale, and CTA touch targets adapt cleanly across `320px`, `768px`, `1024px`, and `1440px` with zero horizontal overflow.
+- [ ] GSAP copy reveal and responsive media sizing respect `prefers-reduced-motion` and keep `1440px` desktop layout compliant.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive Tailwind classes and accessible CTA/image markup.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1d  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/hero-banner.tsx`
+- `frontend/web/test/hero-banner.spec.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 4.1e: Build Landing Page Section 4 — Brand Logo Marquee Section (Desktop + GSAP)
 
 **Description:** Build the Brand Logo Marquee section showcasing partner/featured perfume house logos directly below the Hero Banner, matching the owner's design reference with smooth, accessible motion (`prefers-reduced-motion` compliant).
 
@@ -492,7 +546,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies brand logo rendering, links/labels, and accessible duplicate track handling.
 - [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
-**Dependencies:** Task 4.1d  
+**Dependencies:** Task 4.1d-r  
 **Files likely touched:**
 
 - `DESIGN.md`
@@ -504,13 +558,38 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
+### Task 4.1e-r: Responsive Conversion — Section 4 Brand Logo Marquee (Tailwind Breakpoints)
+
+**Description:** Convert `BrandLogoMarquee` into a responsive layout across `320px`, `sm`, `md`, `lg`, `xl`, and `1440px` using Tailwind CSS breakpoints while preserving `1440px` desktop layout and accessible `prefers-reduced-motion` behavior.
+
+**Acceptance criteria:**
+
+- [ ] Logo sizing, inter-item gaps, edge masks, and marquee container padding adapt cleanly across `320px`, `768px`, `1024px`, and `1440px` with zero horizontal page overflow.
+- [ ] Touch/reduced-motion fallback remains usable and accessible on mobile devices.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive Tailwind classes and accessible marquee markup.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1e  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/brand-logo-marquee.tsx`
+- `frontend/web/test/brand-logo-marquee.spec.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
 ## Checkpoint: Landing Page First 4 Sections (4.1)
 
-- [x] Section 1: Menu Header (`StorefrontHeader`) matches `ruvlora-design/menu.jpg`.
-- [x] Section 2: Menu Navigation Buttons (`MenuNavBar`) matches owner design and passes tests.
-- [ ] Section 3: Banner / Hero Section (`HeroBanner`) matches owner design with zero CLS and high-priority LCP image.
-- [ ] Section 4: Brand Logo Marquee (`BrandLogoMarquee`) matches owner design and honours `prefers-reduced-motion`.
-- [ ] Next Landing Page sections planned with owner before advancing to Page 2 (`/shop`).
+- [x] Section 1: Menu Header (`StorefrontHeader`) matches `ruvlora-design/menu.jpg` and is responsive across `320px–1440px`.
+- [x] Section 2: Menu Navigation Buttons (`MenuNavBar`) matches `ruvlora-design/navbar.jpg`, uses GSAP entrance + hover-only gliding underline, and is responsive across `320px–1440px`.
+- [ ] Section 3: Banner / Hero Section (`HeroBanner`) matches owner design (`4.1d`) and passes responsive breakpoints (`4.1d-r`) with zero CLS and high-priority LCP image.
+- [ ] Section 4: Brand Logo Marquee (`BrandLogoMarquee`) matches owner design (`4.1e`) and passes responsive breakpoints (`4.1e-r`) while honouring `prefers-reduced-motion`.
+- [ ] Next Landing Page sections planned with owner (following Desktop → Responsive `-r` paired tasks) before advancing to Page 2 (`/shop`).
 
 ---
 

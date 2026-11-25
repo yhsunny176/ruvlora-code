@@ -19,6 +19,8 @@ The following skills are actively utilized for this multi-brand fragrance e-comm
 | **Test-Driven Development**        | `/agent-skills:test-driven-development`                                                                                                              | Drives development of critical backend checkout and inventory concurrency via Jest & Vitest tests first.                                                                       |
 
 > **Standing Storefront Motion Rule:** Whenever building any `frontend/web` section, agents MUST load the relevant installed `.agents/skills/gsap-*` skill(s) (`gsap-react`, `gsap-core`, `gsap-scrolltrigger`, `gsap-timeline`, `gsap-performance`, `gsap-plugins`, `gsap-utils`) and pair the section with a suitable, restrained GSAP animation governed by `DESIGN.md` §5 and `ruvlora-workflow` §4.
+>
+> **Standing Responsive Paired-Task Rule:** Every desktop `frontend/web` section task MUST be followed immediately by a dedicated responsive conversion task (`-r`, using `/agent-skills:frontend-ui-engineering`) that adapts the section across all Tailwind CSS breakpoints (`320px`, `sm`, `md`, `lg`, `xl`, `1440px`) while keeping `1440px` desktop fidelity intact.
 
 ---
 

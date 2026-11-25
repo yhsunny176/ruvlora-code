@@ -49,43 +49,51 @@ Ruvlora's customer storefront uses a **minimal, quiet-luxury editorial aesthetic
 
 ## 4. Layout, Spacing & Component Specs
 
+### 4.0 Responsive Breakpoint & Container Grid Contract
+
+Every `frontend/web` section is delivered as a **Desktop → Responsive (`-r`) task pair** per `ruvlora-workflow` §3 and verified across Tailwind CSS breakpoints (`320px`, `768px`, `1024px`, `1440px`):
+
+- **Unified Page Gutter Scale:** `max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20` (`12px` mobile → `24px` `sm` → `32px` `md` → `48px` `lg` → `80px` `xl`/`1440px`).
+- **Desktop Fidelity:** At `xl` / `1440px`, layout, padding, typography, and spacing match the owner's screenshots pixel-for-pixel.
+- **Mobile & Tablet Guarantees:** Zero horizontal page overflow (`overflow-x-clip` shell + contained scroll strips where needed), `≥ 40–44px` tap targets on mobile interactive controls, and non-wrapping typography scales at intermediate `md` (`768px`) and `lg` (`1024px`) viewports.
+
 ### 4.1 Storefront Menu Header (`ruvlora-design/menu.jpg`)
 
 Measured directly from the `2880 × 182` (`1440 × 91` CSS px @ 2x) reference:
 
 - **Header Bar:**
-  - Height: `91px` on desktop (`h-[91px]`), `72px` on mobile, full-width `bg-[#FDFDFD]` with `1px solid #EEEDE9` bottom border.
-  - Inner Container: `max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-20` (`80px` horizontal padding at `1440px`).
-  - Layout: 3-column balanced alignment (`grid-cols-[auto_1fr_auto]` or flex with centered search).
+  - Height: `64px` (`< 640px`), `72px` (`sm`), `91px` (`md+`), full-width `bg-[#FDFDFD]` with `1px solid #EEEDE9` bottom border.
+  - Inner Container: `max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20` (`80px` horizontal padding at `xl`/`1440px`).
+  - Layout: Flex row on mobile (`< md`), 3-column balanced alignment (`md:grid md:grid-cols-[1fr_auto_1fr]`) on `md+`.
 - **Left — Brand Identity:**
-  - Official `ruvlora-logo-primary.svg` rendered at `192 × 41` px on desktop (`154 × 33` px on mobile), linking to `/`.
+  - Official `ruvlora-logo-primary.svg` scaling cleanly (`26px` at `320px`, `30px` at `375px+`, `36px` at `sm`/`md`, `41px` at `lg+` / `192 × 41` px desktop), linking to `/`.
 - **Center — Search Box:**
-  - Width: `384px` (`w-full max-w-[384px]`), height: `42px` (`h-[42px]`).
+  - Width: `260px` (`md`) → `360px` (`lg`) → `384px` (`xl`/`1440px`), height `42px` (`h-[42px]`), plus collapsible full-width mobile search drawer below `md`.
   - Border & Radius: `1px solid #A1A09C`, `rounded-[4px]` (`4px` corner radius), background `#FDFDFD`.
-  - Search Icon: `19px` magnifying glass positioned `19px` from the left edge, stroke `#86837C` (`1.6px` stroke width).
-  - Input Padding: `pl-[45px] pr-3.5`, placeholder `Try Searching “liquid brun”`.
+  - Search Icon: `20px` magnifying glass positioned `18px` from the left edge, stroke `#86837C` (`1.6px` stroke width).
+  - Input Padding: `pl-[46px] pr-3.5`, placeholder `Try Searching “liquid brun”`.
 - **Right — Customer Actions:**
-  - Aligned to the right edge (`80px` inset at `1440px`).
-  - **Cart Trigger:** Displays `{count} Items` (`15px`, `#343430`) separated by `14px` (`gap-3.5`) from the custom folded-top shopping bag icon (`20 × 22` px, `1.75px` stroke).
-  - **Wishlist Trigger:** Heart outline icon (`22 × 20` px, `1.75px` stroke, `#343430`), `26px` to the right of the shopping bag.
-  - **Account Trigger:** User profile outline icon (`18 × 20` px, `1.75px` stroke, `#343430`), `28px` to the right of the wishlist icon.
+  - Aligned to the right edge (`80px` inset at `xl`/`1440px`) with `h-10 w-10` mobile touch targets below `md`.
+  - **Cart Trigger:** Displays `{count}` on `< 380px` and `{count} Items` on `380px+` (`15px`, `#343430`) paired with the folded-top shopping bag icon (`20 × 22` px, `1.65px` stroke).
+  - **Wishlist Trigger:** Heart outline icon (`22 × 20` px, `1.65px` stroke, `#343430`).
+  - **Account Trigger:** User profile outline icon (`18 × 20` px, `1.65px` stroke, `#343430`).
 
 ### 4.2 Primary Menu Navigation Bar (`ruvlora-design/navbar.jpg`)
 
 Measured directly from the `1440 × 93` CSS px reference:
 
 - **Navigation Bar:**
-  - Dimensions: `1440 × 93` px desktop (`92px` bar interior + `1px solid #C3C2C0` bottom divider), full-width `bg-[#FDFDFD]` (`--color-surface-background`).
-  - Inner Container: `max-w-[1440px] mx-auto lg:px-20` (`80px` horizontal inset at `1440px`, matching `StorefrontHeader`).
+  - Dimensions: `52px` (`< 640px`), `60px` (`sm`), `76px` (`md`), `92px` (`lg+`) bar interior + `1px solid #C3C2C0` bottom divider (`93px` total on desktop), full-width `bg-[#FDFDFD]` (`--color-surface-background`).
+  - Inner Container: `max-w-[1440px] mx-auto lg:px-12 xl:px-20` (`80px` horizontal inset at `xl`/`1440px`, matching `StorefrontHeader`).
   - Desktop Grid: `md:grid md:grid-cols-7` creating 7 equal-width columns (`~183px` per column at `1440px`).
 - **Navigation Items (in order, uppercase, single line, centered):**
   - `HOME` (`/`), `ALL PERFUMES` (`/shop`), `NEW ARRIVALS` (`/shop?sort=newest`), `BRANDS` (`/shop?view=brands`), `MEN` (`/shop?gender=male`), `WOMEN` (`/shop?gender=female`), `SALE` (`/shop?sale=true`).
 - **Typography:**
-  - `Plus Jakarta Sans`, `16px` on `lg+` (`13px` at `md` `768px–1023px` to prevent multi-word wrapping; `13px`/`14px` on mobile), weight `400`, `leading-none`, `tracking-[0.02em]`, `uppercase`, ink `--color-ink-primary` (`#343430`), hover ink `--color-ink-brand` (`#26150E`).
+  - `Plus Jakarta Sans`, `13px` (`< 640px`), `14px` (`sm`), `12px` (`md`), `14px` (`lg`), `16px` (`xl`/`1440px`), weight `400`, `leading-none`, `tracking-[0.02em]`, `uppercase`, ink `--color-ink-primary` (`#343430`), hover ink `--color-ink-brand` (`#26150E`).
 - **Hover Indicator:**
-  - `6px` tall (`4px` on mobile) `#CE9933` (`--color-accent-gold`) square-edge bar spanning `100%` of the hovered column (`183px` at `1440px`), positioned flush above the bottom hairline; hidden at rest (`opacity-0`) and driven on hover via a single shared GPU-composited GSAP bar (`x`, `scaleX`, `opacity`) alongside a subtle staggered item entrance (`y: 8 → 0`, `0.45s`, `0.045s` stagger, `prefers-reduced-motion` compliant).
+  - `6px` tall (`4px` on `< md`) `#CE9933` (`--color-accent-gold`) square-edge bar spanning `100%` of the hovered column (`183px` at `1440px`), positioned flush above the bottom hairline; hidden at rest (`opacity-0`) and driven on hover (pointer/mouse only, ignoring `touch` taps) via a single shared GPU-composited GSAP bar (`x`, `scaleX`, `opacity`) alongside a subtle staggered item entrance (`y: 8 → 0`, `0.45s`, `0.045s` stagger, `prefers-reduced-motion` compliant).
 - **Mobile (`320px–767px`):**
-  - Horizontally scrollable single-row strip (`overflow-x-auto`, hidden scrollbar, `overscroll-x-contain`, `56px`/`64px` height) preventing horizontal page overflow.
+  - Horizontally scrollable single-row strip (`overflow-x-auto`, `snap-x snap-mandatory`, hidden scrollbar, `overscroll-x-contain`) with a subtle right-edge gradient fade cue (`md:hidden`) and zero horizontal page overflow.
 
 ---
 

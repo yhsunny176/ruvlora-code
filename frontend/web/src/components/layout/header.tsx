@@ -150,7 +150,7 @@ export function StorefrontHeader({
         className,
       )}
     >
-      <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-8 md:grid md:h-[91px] md:grid-cols-[1fr_auto_1fr] md:items-center lg:px-20">
+      <div className="mx-auto flex h-[64px] w-full max-w-[1440px] items-center justify-between gap-2 px-3 sm:h-[72px] sm:gap-4 sm:px-6 md:grid md:h-[91px] md:grid-cols-[1fr_auto_1fr] md:items-center md:px-8 lg:px-12 xl:px-20">
         {/* Left: Ruvlora Crest & Wordmark */}
         <div className="flex items-center justify-start">
           <Link
@@ -163,18 +163,18 @@ export function StorefrontHeader({
               alt="Ruvlora"
               width={192}
               height={41}
-              className="h-[33px] w-auto sm:h-[37px] md:h-[41px]"
+              className="h-[26px] w-auto min-[375px]:h-[30px] sm:h-[36px] md:h-[36px] lg:h-[41px]"
             />
           </Link>
         </div>
 
-        {/* Center: Search Input Box (384px × 42px on desktop per menu.jpg) */}
+        {/* Center: Search Input Box (384px × 42px on xl/1440px desktop per menu.jpg) */}
         <div className="hidden md:flex md:justify-center">
           <form
             role="search"
             aria-label="Search fragrances"
             onSubmit={handleFormSubmit}
-            className="relative flex h-[42px] w-[320px] items-center lg:w-[384px]"
+            className="relative flex h-[42px] w-[260px] items-center lg:w-[360px] xl:w-[384px]"
           >
             <SearchIcon className="pointer-events-none absolute left-[18px] h-5 w-5 text-[var(--color-ink-muted)]" />
             <input
@@ -192,7 +192,7 @@ export function StorefrontHeader({
         {/* Right: Customer Utility Actions (3 Items + Bag, Wishlist, Account) */}
         <nav
           aria-label="Customer actions"
-          className="flex items-center justify-end gap-4 sm:gap-[26px]"
+          className="flex items-center justify-end gap-0.5 min-[375px]:gap-1.5 sm:gap-4 md:gap-5 lg:gap-[26px]"
         >
           {/* Mobile Search Toggle Button (visible below md breakpoint) */}
           <button
@@ -201,7 +201,7 @@ export function StorefrontHeader({
             aria-expanded={mobileSearchOpen}
             aria-controls="storefront-mobile-search"
             aria-label="Toggle search bar"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-[4px] text-[var(--color-ink-primary)] transition-colors duration-150 hover:bg-[var(--color-surface-subtle)] md:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[4px] text-[var(--color-ink-primary)] transition-colors duration-150 hover:bg-[var(--color-surface-subtle)] md:hidden"
           >
             <SearchIcon className="h-5 w-5" />
           </button>
@@ -211,9 +211,17 @@ export function StorefrontHeader({
             type="button"
             onClick={onCartClick}
             aria-label={`Shopping bag, ${itemsLabel}`}
-            className="group inline-flex cursor-pointer items-center gap-2.5 rounded-[4px] py-1.5 text-[15px] font-normal text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75 sm:gap-3.5"
+            className="group inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[4px] px-1.5 py-1.5 text-[15px] font-normal text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75 sm:gap-2.5 sm:px-0 md:min-h-0 lg:gap-3.5"
           >
-            <span className="leading-none tracking-[-0.01em] tabular-nums">{itemsLabel}</span>
+            <span className="hidden leading-none tracking-[-0.01em] tabular-nums min-[380px]:inline">
+              {itemsLabel}
+            </span>
+            <span
+              aria-hidden="true"
+              className="text-[13px] leading-none font-medium tabular-nums min-[380px]:hidden"
+            >
+              {cartItemCount}
+            </span>
             <ShoppingBagIcon className="h-[22px] w-[20px] shrink-0 text-[var(--color-ink-primary)]" />
           </button>
 
@@ -222,7 +230,7 @@ export function StorefrontHeader({
             type="button"
             onClick={onWishlistClick}
             aria-label="Wishlist"
-            className="inline-flex cursor-pointer items-center justify-center rounded-[4px] py-1.5 text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75"
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75 md:h-auto md:w-auto md:py-1.5"
           >
             <WishlistHeartIcon className="h-[20px] w-[22px] shrink-0" />
           </button>
@@ -232,7 +240,7 @@ export function StorefrontHeader({
             type="button"
             onClick={onAccountClick}
             aria-label="Customer account"
-            className="inline-flex cursor-pointer items-center justify-center rounded-[4px] py-1.5 text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75"
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75 md:h-auto md:w-auto md:py-1.5"
           >
             <UserProfileIcon className="h-[20px] w-[18px] shrink-0" />
           </button>
@@ -243,7 +251,7 @@ export function StorefrontHeader({
       {mobileSearchOpen ? (
         <div
           id="storefront-mobile-search"
-          className="border-t border-[var(--color-border-hairline)] bg-[var(--color-surface-background)] px-4 py-3 md:hidden"
+          className="border-t border-[var(--color-border-hairline)] bg-[var(--color-surface-background)] px-3 py-3 sm:px-6 md:hidden"
         >
           <form
             role="search"

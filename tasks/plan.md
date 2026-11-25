@@ -75,13 +75,16 @@ The work is sequentially decomposed into 6 phases with strict quality checkpoint
 
 Storefront development proceeds **page by page, section by section**, matching owner-provided design screenshots in `ruvlora-design/`:
 
-- **Task 4.1 — Page 1: Landing Page (`/`) — First Four Sections:**
+- **Task 4.1 — Page 1: Landing Page (`/`) — First Four Sections (Paired Desktop → Responsive Cadence):**
   - **Task 4.1a _(Completed)_:** Scaffold `frontend/web` (Next.js 16 App Router, Tailwind CSS 4, `Plus Jakarta Sans`, `lenis` + restrained `gsap`/`@gsap/react` motion foundation via `SmoothScrollProvider`) and establish `DESIGN.md`
   - **Task 4.1b _(Completed)_:** **Section 1 — Menu Header** (`StorefrontHeader` matching `ruvlora-design/menu.jpg`) & base `StorefrontFooter`
-  - **Task 4.1c _(Next)_:** **Section 2 — Menu Navigation Buttons** (category & collection navigation bar below the main header)
-  - **Task 4.1d:** **Section 3 — Banner / Hero Section** (editorial hero showcase, typography, subtle GSAP copy reveal without delaying LCP-priority hero media)
-  - **Task 4.1e:** **Section 4 — Brand Logo Marquee Section** (fragrance house logo strip with smooth GSAP ticker loop / hover pause & `prefers-reduced-motion` fallback)
-  - _(Subsequent Landing Page sections to be planned sequentially with the owner before advancing to Page 2)_
+  - **Task 4.1c _(Completed)_:** **Section 2 — Menu Navigation Buttons (Desktop + GSAP)** (`MenuNavBar` matching `ruvlora-design/navbar.jpg`, hover-only gold underline + GSAP motion)
+  - **Task 4.1c-r _(Completed)_:** **Responsive Conversion — Sections 1–2 & Storefront Shell** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
+  - **Task 4.1d _(Next)_:** **Section 3 — Banner / Hero Section (Desktop + GSAP)** (editorial hero showcase, typography, subtle GSAP copy reveal without delaying LCP-priority hero media)
+  - **Task 4.1d-r:** **Responsive Conversion — Section 3 Banner / Hero** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`)
+  - **Task 4.1e:** **Section 4 — Brand Logo Marquee Section (Desktop + GSAP)** (fragrance house logo strip with smooth GSAP ticker loop / hover pause & `prefers-reduced-motion` fallback)
+  - **Task 4.1e-r:** **Responsive Conversion — Section 4 Brand Logo Marquee** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`)
+  - _(Subsequent Landing Page sections follow the same Desktop → Responsive `-r` paired workflow before advancing to Page 2)_
 - **Task 4.2 — Page 2: Shop & Catalog Page (`/shop`):** Multi-attribute filters (`nuqs` + desktop filter sidebar + mobile `vaul` drawer) and responsive product grid
 - **Task 4.3 — Page 3: Product Detail Page (`/product/[slug]`):** RSC Fragrance Note Pyramid, Image Gallery & interactive Bottle Variant Picker
 - **Task 4.4 — Cart Drawer & State:** Persistent Zustand Cart store & sliding cart drawer (`vaul`)
@@ -129,6 +132,8 @@ Page spec: [spec/SPEC-admin-pages.md](../spec/SPEC-admin-pages.md) (UI design to
    - `DESIGN.md` is authored from the user's storefront screenshots before building `frontend/web` sections.
    - **GSAP + Lenis ([ADR-002](../docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md) & `DESIGN.md` §5):** Lenis provides global smooth scrolling (`SmoothScrollProvider` synced with `gsap.ticker`). GSAP animations (`gsap` + `@gsap/react`) must remain subtle and restrained ("not too much"): gentle `16px` fade-up reveals (`0.6s`, `power2.out`), smooth marquee loops, and note pyramid reveals — never scroll-jacking, never bounce/elastic easings, and never hiding LCP hero images at `opacity: 0`.
    - Frontend tasks use `frontend-ui-engineering` + `impeccable` and `accessibility-engineering` at checkpoints.
+3. **Paired Desktop → Responsive Cadence (`frontend/web`):**
+   - Each storefront section is built in a mandatory 2-task pair: first the desktop implementation (`1440px` screenshot fidelity + section-suitable GSAP animation), followed immediately by its responsive conversion task (`-r`) using Tailwind CSS breakpoints (`320px`, `sm`, `md`, `lg`, `xl`, `1440px`).
 
 ---
 

@@ -78,7 +78,11 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
     const html = renderToStaticMarkup(<MenuNavBar />);
 
     expect(html).toContain('overflow-x-auto');
+    expect(html).toContain('snap-x snap-mandatory');
     expect(html).toContain('md:grid-cols-7');
+    expect(html).toContain('lg:px-12 xl:px-20');
+    expect(html).toContain('md:text-[12px] lg:px-2 lg:text-[14px] xl:text-[16px]');
+    expect(html).toContain('md:hidden');
     expect(html).toContain('focus-visible:ring-inset');
   });
 });

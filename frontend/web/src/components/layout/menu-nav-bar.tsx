@@ -103,6 +103,10 @@ export function MenuNavBar({
   );
 
   const handleItemPointerEnter = contextSafe((event: React.PointerEvent<HTMLLIElement>) => {
+    if (event.pointerType === 'touch') {
+      return;
+    }
+
     const indicatorEl = indicatorRef.current;
     const itemEl = event.currentTarget;
     if (!indicatorEl || indicatorEl.offsetWidth === 0) {
@@ -170,10 +174,10 @@ export function MenuNavBar({
         className,
       )}
     >
-      <div className="mx-auto w-full max-w-[1440px] lg:px-20">
+      <div className="relative mx-auto w-full max-w-[1440px] lg:px-12 xl:px-20">
         <ul
           onPointerLeave={handleNavPointerLeave}
-          className="relative flex h-[56px] w-full scrollbar-none flex-nowrap items-stretch overflow-x-auto overscroll-x-contain px-4 sm:h-[64px] sm:px-8 md:grid md:h-[92px] md:grid-cols-7 md:overflow-visible md:px-8 lg:px-0"
+          className="relative flex h-[52px] w-full snap-x snap-mandatory scroll-px-3 scrollbar-none flex-nowrap items-stretch overflow-x-auto overscroll-x-contain px-3 sm:h-[60px] sm:scroll-px-6 sm:px-6 md:grid md:h-[76px] md:snap-none md:grid-cols-7 md:overflow-visible md:px-8 lg:h-[92px] lg:px-0"
         >
           {items.map((item) => {
             const isActive = item.id === resolvedActiveId;
@@ -183,12 +187,12 @@ export function MenuNavBar({
                 key={item.id}
                 data-nav-item="true"
                 onPointerEnter={handleItemPointerEnter}
-                className="flex shrink-0 md:min-w-0"
+                className="flex shrink-0 snap-start md:min-w-0"
               >
                 <Link
                   href={item.href}
                   aria-current={isActive ? 'page' : undefined}
-                  className="flex h-full w-full items-center justify-center px-4 text-[13px] leading-none font-normal tracking-[0.02em] whitespace-nowrap text-[var(--color-ink-primary)] uppercase transition-colors duration-150 hover:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none focus-visible:ring-inset sm:px-5 sm:text-[14px] md:px-1 md:text-[13px] lg:px-2 lg:text-[16px]"
+                  className="flex h-full w-full items-center justify-center px-3.5 text-[13px] leading-none font-normal tracking-[0.02em] whitespace-nowrap text-[var(--color-ink-primary)] uppercase transition-colors duration-150 hover:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none focus-visible:ring-inset active:text-[var(--color-ink-brand)] sm:px-5 sm:text-[14px] md:px-1 md:text-[12px] lg:px-2 lg:text-[14px] xl:text-[16px]"
                 >
                   <span>{item.label}</span>
                 </Link>
@@ -208,6 +212,11 @@ export function MenuNavBar({
             />
           </li>
         </ul>
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[var(--color-surface-background)] to-transparent md:hidden"
+        />
       </div>
     </nav>
   );

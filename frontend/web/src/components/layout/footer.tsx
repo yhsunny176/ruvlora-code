@@ -17,7 +17,7 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
         className,
       )}
     >
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col justify-between gap-6 px-4 py-8 text-sm sm:px-8 md:flex-row md:items-center lg:px-20">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col justify-between gap-6 px-3 py-6 text-sm sm:px-6 sm:py-8 md:flex-row md:items-center md:px-8 lg:px-12 xl:px-20">
         <div className="space-y-1.5">
           <Link href="/" aria-label="Ruvlora home" className="inline-block">
             <img
@@ -34,10 +34,10 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[var(--color-ink-secondary)]">
+        <div className="flex flex-col items-start gap-2 text-xs text-[var(--color-ink-secondary)] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2">
           <a
             href="tel:+8801700000000"
-            className="font-medium text-[var(--color-ink-primary)] hover:underline"
+            className="inline-flex min-h-[44px] items-center font-medium text-[var(--color-ink-primary)] hover:underline sm:min-h-0"
           >
             Customer Care: +880 1700-000000
           </a>

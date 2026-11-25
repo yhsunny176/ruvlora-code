@@ -27,6 +27,9 @@ This skill contains the standing project-specific rules and development procedur
 - For frontend tasks (`frontend/web` and `frontend/admin`), the agent must check for user design screenshots.
 - If screenshots are provided, the implementation must strictly match the visual layout, spacing, and styling.
 - If no screenshots exist, the agent must ask for permission to use an autonomous luxury fragrance design.
+- **Desktop → Responsive Paired Task Rule (`frontend/web`):** Every storefront section is built in a mandatory 2-task pair:
+  1. **Desktop Task:** Implement the desktop section matching the owner's `1440px` reference screenshot, `DESIGN.md` tokens, and a section-suitable GSAP animation.
+  2. **Responsive Conversion Task (`-r`, immediate next task):** Immediately follow each completed desktop section task with a dedicated responsive conversion task using `frontend-ui-engineering` and Tailwind CSS breakpoints (`320px` base, `sm: 640px`, `md: 768px`, `lg: 1024px`, `xl: 1280px`, `1440px` max container), preserving strict desktop fidelity while guaranteeing zero horizontal overflow, WCAG touch targets, and verified responsive layout across `320px`, `768px`, `1024px`, and `1440px`.
 
 ## 4. Motion & Smooth Scroll Rule (GSAP + Lenis)
 

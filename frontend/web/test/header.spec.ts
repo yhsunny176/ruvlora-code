@@ -21,6 +21,11 @@ describe('StorefrontHeader & StorefrontFooter (menu.jpg reference)', () => {
     expect(html).toContain('aria-label="Shopping bag, 3 Items"');
     expect(html).toContain('aria-label="Wishlist"');
     expect(html).toContain('aria-label="Customer account"');
+    expect(html).toContain('px-3 sm:h-[72px] sm:gap-4 sm:px-6');
+    expect(html).toContain('lg:px-12 xl:px-20');
+    expect(html).toContain('w-[260px] items-center lg:w-[360px] xl:w-[384px]');
+    expect(html).toContain('min-[380px]:inline');
+    expect(html).toContain('min-[380px]:hidden');
   });
 
   it('renders the StorefrontFooter with delivery zone rates, phone contact, and BDT currency indicator', () => {
@@ -31,5 +36,9 @@ describe('StorefrontHeader & StorefrontFooter (menu.jpg reference)', () => {
     expect(html).toContain('Outside Dhaka ৳150');
     expect(html).toContain('Currency: BDT (৳)');
     expect(html).toContain('tel:+8801700000000');
+    expect(html).toContain(
+      'px-3 py-6 text-sm sm:px-6 sm:py-8 md:flex-row md:items-center md:px-8 lg:px-12 xl:px-20',
+    );
+    expect(html).toContain('min-h-[44px]');
   });
 });
