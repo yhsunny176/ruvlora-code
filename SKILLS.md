@@ -21,6 +21,8 @@ The following skills are actively utilized for this multi-brand fragrance e-comm
 > **Standing Storefront Motion Rule:** Whenever building any `frontend/web` section, agents MUST load the relevant installed `.agents/skills/gsap-*` skill(s) (`gsap-react`, `gsap-core`, `gsap-scrolltrigger`, `gsap-timeline`, `gsap-performance`, `gsap-plugins`, `gsap-utils`) and pair the section with a suitable, restrained GSAP animation governed by `DESIGN.md` §5 and `ruvlora-workflow` §4.
 >
 > **Standing Responsive Paired-Task Rule:** Every desktop `frontend/web` section task MUST be followed immediately by a dedicated responsive conversion task (`-r`, using `/agent-skills:frontend-ui-engineering`) that adapts the section across all Tailwind CSS breakpoints (`320px`, `sm`, `md`, `lg`, `xl`, `1440px`) while keeping `1440px` desktop fidelity intact.
+>
+> **Standing GitHub Sync Rule:** Before preparing or starting any next task, agents MUST run `git status -sb` and confirm the working tree has zero uncommitted changes and local `dev` is fully pushed and synced with `origin/dev`.
 
 ---
 

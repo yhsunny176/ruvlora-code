@@ -15,6 +15,10 @@ This skill contains the standing project-specific rules and development procedur
 - Commit messages MUST follow Conventional Commits 1.0.0: `<type>(<scope>): <subject>`.
 - Scopes: `web`, `admin`, `api`, `db`, `shared`, `infra`, `deps`, `seo`.
 - Quality gates (lint, typecheck, tests) must be verified before pushing.
+- **Pre-Next-Task GitHub Sync Check:** Before closing a task or preparing for the next task, ALWAYS run `git status -sb` and `git status --short` to verify that:
+  1. Zero uncommitted or untracked project changes remain in the working tree (only `.gitignore`d files may remain untracked).
+  2. Local `dev` is fully pushed and in sync with `origin/dev` (not ahead by any commits).
+- Never begin the next task until the repository is clean and pushed to GitHub.
 
 ## 2. Security Boundaries
 
