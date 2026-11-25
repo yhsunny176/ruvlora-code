@@ -33,7 +33,7 @@ Ruvlora's customer storefront uses a **minimal, quiet-luxury editorial aesthetic
 | `--color-border-navbar`      | `#C3C2C0` | Full-bleed primary navigation bar bottom divider (`1px`)  |
 | `--color-border-input`       | `#A1A09C` | Search box resting border (`1px solid`)                   |
 | `--color-border-focus`       | `#26150E` | Focused input border & keyboard focus ring                |
-| `--color-accent-gold`        | `#CE9933` | Active primary nav indicator (`6px` bar) & gold accents   |
+| `--color-accent-gold`        | `#CE9933` | Primary nav hover underline (`6px` bar) & gold accents    |
 
 ---
 
@@ -82,8 +82,8 @@ Measured directly from the `1440 × 93` CSS px reference:
   - `HOME` (`/`), `ALL PERFUMES` (`/shop`), `NEW ARRIVALS` (`/shop?sort=newest`), `BRANDS` (`/shop?view=brands`), `MEN` (`/shop?gender=male`), `WOMEN` (`/shop?gender=female`), `SALE` (`/shop?sale=true`).
 - **Typography:**
   - `Plus Jakarta Sans`, `16px` on `lg+` (`13px` at `md` `768px–1023px` to prevent multi-word wrapping; `13px`/`14px` on mobile), weight `400`, `leading-none`, `tracking-[0.02em]`, `uppercase`, ink `--color-ink-primary` (`#343430`), hover ink `--color-ink-brand` (`#26150E`).
-- **Active & Hover Indicator:**
-  - `6px` tall (`4px` on mobile) `#CE9933` (`--color-accent-gold`) square-edge bar spanning `100%` of the active column (`183px` at `1440px`), positioned flush above the bottom hairline; inactive items reveal a subtle hover/focus preview (`150ms` CSS transition, no GSAP per §5.3).
+- **Hover Indicator:**
+  - `6px` tall (`4px` on mobile) `#CE9933` (`--color-accent-gold`) square-edge bar spanning `100%` of the hovered column (`183px` at `1440px`), positioned flush above the bottom hairline; hidden at rest (`opacity-0`) and revealed on hover only (`group-hover:opacity-100`, `150ms` CSS transition, no GSAP per §5.3).
 - **Mobile (`320px–767px`):**
   - Horizontally scrollable single-row strip (`overflow-x-auto`, hidden scrollbar, `overscroll-x-contain`, `56px`/`64px` height) preventing horizontal page overflow.
 

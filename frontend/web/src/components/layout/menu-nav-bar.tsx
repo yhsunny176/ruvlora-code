@@ -98,12 +98,7 @@ export function MenuNavBar({
                   <span>{item.label}</span>
                   <span
                     aria-hidden="true"
-                    className={cn(
-                      'pointer-events-none absolute inset-x-0 bottom-0 h-[4px] transition-opacity duration-150 md:h-[6px]',
-                      isActive
-                        ? 'bg-[var(--color-accent-gold)] opacity-100'
-                        : 'bg-[var(--color-accent-gold)]/45 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
-                    )}
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[4px] bg-[var(--color-accent-gold)] opacity-0 transition-opacity duration-150 group-hover:opacity-100 md:h-[6px]"
                   />
                 </Link>
               </li>

@@ -34,16 +34,22 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
     expect(html).toContain('href="/shop?sale=true"');
   });
 
-  it('marks HOME active by default with aria-current="page" and the gold indicator bar', () => {
+  it('marks HOME active by default with aria-current="page" and keeps gold bars hidden until hover', () => {
     const html = renderToStaticMarkup(<MenuNavBar />);
 
     const currentMatches = html.match(/aria-current="page"/g) ?? [];
     expect(currentMatches).toHaveLength(1);
     expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/"[^>]*><span>HOME<\/span>/);
-    expect(html).toContain('bg-[var(--color-accent-gold)] opacity-100');
+
+    const hoverBars =
+      html.match(
+        /bg-\[var\(--color-accent-gold\)\] opacity-0 transition-opacity duration-150 group-hover:opacity-100/g,
+      ) ?? [];
+    expect(hoverBars).toHaveLength(7);
+    expect(html).not.toContain('bg-[var(--color-accent-gold)] opacity-100');
   });
 
-  it('switches the active item and gold indicator when activeId is provided', () => {
+  it('switches aria-current="page" when activeId is provided without adding a resting gold bar', () => {
     const html = renderToStaticMarkup(<MenuNavBar activeId="brands" />);
 
     const currentMatches = html.match(/aria-current="page"/g) ?? [];
@@ -52,6 +58,7 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
       /<a[^>]*aria-current="page"[^>]*href="\/shop\?view=brands"[^>]*><span>BRANDS<\/span>/,
     );
     expect(html).not.toMatch(/<a[^>]*aria-current="page"[^>]*href="\/"[^>]*>/);
+    expect(html).not.toContain('bg-[var(--color-accent-gold)] opacity-100');
   });
 
   it('resolves active navigation IDs accurately across paths and overrides', () => {
