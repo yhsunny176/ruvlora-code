@@ -33,8 +33,7 @@ export const HERO_BANNER_SLIDES: readonly HeroBannerSlide[] = [
     imageSrc: '/banner/banner-ruvlora.webp',
     imageAlt:
       'Curated collection of authentic luxury perfume bottles displayed on sandstone pedestals in warm sunlight',
-    imagePositionClass:
-      'object-[68%_65%] sm:object-[66%_68%] md:object-[62%_70%] xl:object-[center_72%]',
+    imagePositionClass: 'object-[64%_55%] sm:object-center xl:object-[center_72%]',
   },
   {
     id: 'evening-editions',
@@ -45,8 +44,7 @@ export const HERO_BANNER_SLIDES: readonly HeroBannerSlide[] = [
     imageSrc: '/banner/banner-02.webp',
     imageAlt:
       'Curated evening fragrance bottles including Liquid Brun, Khamrah, Asad, and 9pm on a dark marble pedestal in cool mist',
-    imagePositionClass:
-      'object-[72%_52%] sm:object-[70%_55%] md:object-[66%_56%] xl:object-[center_58%]',
+    imagePositionClass: 'object-[68%_50%] sm:object-center xl:object-[center_58%]',
   },
 ] as const;
 
@@ -316,12 +314,12 @@ export function HeroBanner({
       onPointerUp={finishPointerGesture}
       onPointerCancel={finishPointerGesture}
       className={cn(
-        'group relative h-[460px] w-full touch-pan-y overflow-hidden bg-[#1D1510] select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white/80 min-[375px]:h-[480px] sm:h-[520px] md:h-[560px] lg:h-[600px] xl:h-[640px]',
+        'group relative h-[270px] w-full touch-pan-y overflow-hidden bg-[#1D1510] select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white/80 min-[375px]:h-[300px] min-[480px]:h-[330px] sm:aspect-[16/9] sm:h-auto sm:max-h-[640px] xl:aspect-auto xl:h-[640px]',
         className,
       )}
     >
       {/* Horizontal Carousel Slide Track */}
-      <div ref={trackRef} className="flex h-full w-full will-change-transform">
+      <div ref={trackRef} className="absolute inset-0 flex h-full w-full will-change-transform">
         {slides.map((slide, index) => {
           const isActive = index === activeIndex;
           const HeadingTag = index === 0 ? 'h1' : 'h2';
@@ -354,13 +352,13 @@ export function HeroBanner({
               {/* Subtle left-side scrim to protect serif legibility on narrower screens */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#17100B]/75 via-[#17100B]/45 to-[#17100B]/20 md:from-[#17100B]/35 md:via-[#17100B]/12 md:to-transparent xl:from-[#17100B]/25 xl:via-[#17100B]/8 xl:to-transparent"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#17100B]/70 via-[#17100B]/35 to-transparent sm:from-[#17100B]/35 sm:via-[#17100B]/12 sm:to-transparent xl:from-[#17100B]/25 xl:via-[#17100B]/8 xl:to-transparent"
               />
 
-              <div className="relative z-10 mx-auto flex h-full w-full max-w-[1440px] flex-col justify-center px-3 pt-6 pb-14 sm:px-6 sm:pt-8 sm:pb-16 md:px-8 lg:px-12 xl:justify-start xl:px-20 xl:pt-[204px] xl:pb-0">
+              <div className="relative z-10 mx-auto flex h-full w-full max-w-[1440px] flex-col justify-center px-3 pt-4 pb-11 sm:px-6 sm:pt-6 sm:pb-12 md:px-8 lg:px-12 xl:justify-start xl:px-20 xl:pt-[204px] xl:pb-0">
                 <HeadingTag
                   data-hero-copy="true"
-                  className="font-serif text-[38px] leading-[1.08] font-normal tracking-[-0.01em] text-white min-[375px]:text-[44px] min-[375px]:leading-[1.12] sm:text-[56px] md:text-[64px] lg:text-[70px] xl:text-[76px] xl:leading-[1.18]"
+                  className="font-serif text-[28px] leading-[1.08] font-normal tracking-[-0.01em] text-white min-[375px]:text-[32px] min-[480px]:text-[36px] sm:text-[42px] sm:leading-[1.1] md:text-[52px] md:leading-[1.12] lg:text-[66px] lg:leading-[1.15] xl:text-[76px] xl:leading-[1.18]"
                 >
                   {slide.titleLines.map((line) => (
                     <span key={line} className="block">
@@ -371,16 +369,19 @@ export function HeroBanner({
 
                 <p
                   data-hero-copy="true"
-                  className="mt-4 max-w-[300px] font-sans text-[12px] leading-[1.55] font-normal tracking-[0.04em] text-white/90 uppercase sm:mt-5 sm:max-w-[440px] sm:text-[13px] md:max-w-[490px] md:text-[14px] xl:mt-[28px] xl:text-[15px] xl:leading-[1.45]"
+                  className="mt-2 max-w-[260px] font-sans text-[10.5px] leading-[1.4] font-normal tracking-[0.04em] text-white/90 uppercase min-[375px]:mt-2.5 min-[375px]:max-w-[300px] min-[375px]:text-[11px] sm:mt-3 sm:max-w-[400px] sm:text-[12px] sm:leading-[1.45] md:mt-4 md:max-w-[440px] md:text-[13px] md:leading-[1.5] lg:mt-5 lg:max-w-[480px] lg:text-[14px] xl:mt-[28px] xl:max-w-[490px] xl:text-[15px] xl:leading-[1.45]"
                 >
                   {slide.subtitle}
                 </p>
 
-                <div data-hero-copy="true" className="mt-6 sm:mt-8 xl:mt-[76px]">
+                <div
+                  data-hero-copy="true"
+                  className="mt-3.5 min-[375px]:mt-4 sm:mt-5 md:mt-7 lg:mt-11 xl:mt-[76px]"
+                >
                   <Link
                     href={slide.ctaHref}
                     tabIndex={isActive ? 0 : -1}
-                    className="inline-flex h-[48px] max-w-full min-w-[152px] items-center justify-center rounded-[4px] bg-[var(--color-accent-gold)] px-6 font-sans text-[15px] font-normal tracking-[0.01em] text-white transition-colors duration-150 hover:bg-[#B88527] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1D1510] focus-visible:outline-none active:bg-[#A67620] sm:h-[52px] sm:px-8 sm:text-[16px] xl:h-[59px] xl:min-w-[173px] xl:px-10 xl:text-[18px]"
+                    className="inline-flex h-[44px] max-w-full min-w-[136px] items-center justify-center rounded-[4px] bg-[var(--color-accent-gold)] px-5 font-sans text-[14px] font-normal tracking-[0.01em] text-white transition-colors duration-150 hover:bg-[#B88527] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1D1510] focus-visible:outline-none active:bg-[#A67620] sm:h-[46px] sm:min-w-[152px] sm:px-7 sm:text-[15px] md:h-[50px] md:px-8 md:text-[16px] lg:h-[54px] xl:h-[59px] xl:min-w-[173px] xl:px-10 xl:text-[18px]"
                   >
                     {slide.ctaLabel}
                   </Link>
@@ -418,7 +419,7 @@ export function HeroBanner({
           <div
             role="tablist"
             aria-label="Choose banner slide"
-            className="absolute inset-x-0 bottom-2 z-20 flex items-center justify-center gap-1 sm:bottom-3"
+            className="absolute inset-x-0 bottom-1 z-20 flex items-center justify-center gap-1 sm:bottom-2 md:bottom-3"
           >
             {slides.map((slide, index) => {
               const isActive = index === activeIndex;
