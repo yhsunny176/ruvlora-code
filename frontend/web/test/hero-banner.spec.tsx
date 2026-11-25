@@ -124,10 +124,11 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
   it('adapts hero height across mobile/tablet (380px-600px) and desktop (720px-800px) with unified gutter, typography, focal framing, and WCAG touch targets', () => {
     const html = renderToStaticMarkup(<HeroBanner />);
 
-    // Unified storefront gutter & 80px bottom inset
+    // Unified storefront gutter, mobile top-to-bottom spacing & 80px desktop bottom inset
     expect(html).toContain(
-      'flex-col justify-end px-3 pt-6 pb-[80px] sm:px-6 sm:pt-8 md:px-8 lg:px-12 xl:px-20',
+      'flex-col justify-between px-3 pt-7 pb-[68px] min-[375px]:pt-8 sm:justify-end sm:px-6 sm:pt-8 sm:pb-[80px] md:px-8 lg:px-12 xl:px-20',
     );
+    expect(html).toContain('mt-10 sm:mt-6 md:mt-8 lg:mt-10 xl:mt-[48px]');
 
     // Responsive height ramp (380px -> 410px -> 460px -> 520px -> 600px -> 720px xl -> 800px 1440px+)
     expect(html).toContain('h-[380px]');

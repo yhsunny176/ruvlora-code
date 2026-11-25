@@ -465,29 +465,28 @@ export function HeroBanner({
                 className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#17100B]/75 via-[#17100B]/40 to-[#17100B]/15 sm:from-[#17100B]/50 sm:via-[#17100B]/20 sm:to-transparent lg:from-[#17100B]/28 lg:via-[#17100B]/10 lg:to-transparent"
               />
 
-              <div className="relative z-10 mx-auto flex h-full w-full max-w-[1440px] flex-col justify-end px-3 pt-6 pb-[80px] sm:px-6 sm:pt-8 md:px-8 lg:px-12 xl:px-20">
-                <HeadingTag
-                  data-hero-copy="true"
-                  className="font-serif text-[34px] leading-[1.08] font-normal tracking-[-0.01em] text-white min-[375px]:text-[40px] min-[375px]:leading-[1.1] sm:text-[48px] sm:leading-[1.12] md:text-[56px] lg:text-[66px] lg:leading-[1.15] xl:text-[76px] xl:leading-[1.18]"
-                >
-                  {slide.titleLines.map((line) => (
-                    <span key={line} className="block">
-                      {line}
-                    </span>
-                  ))}
-                </HeadingTag>
+              <div className="relative z-10 mx-auto flex h-full w-full max-w-[1440px] flex-col justify-between px-3 pt-7 pb-[68px] min-[375px]:pt-8 sm:justify-end sm:px-6 sm:pt-8 sm:pb-[80px] md:px-8 lg:px-12 xl:px-20">
+                <div>
+                  <HeadingTag
+                    data-hero-copy="true"
+                    className="font-serif text-[34px] leading-[1.08] font-normal tracking-[-0.01em] text-white min-[375px]:text-[40px] min-[375px]:leading-[1.1] sm:text-[48px] sm:leading-[1.12] md:text-[56px] lg:text-[66px] lg:leading-[1.15] xl:text-[76px] xl:leading-[1.18]"
+                  >
+                    {slide.titleLines.map((line) => (
+                      <span key={line} className="block">
+                        {line}
+                      </span>
+                    ))}
+                  </HeadingTag>
 
-                <p
-                  data-hero-copy="true"
-                  className="mt-3 max-w-[290px] font-sans text-[11.5px] leading-[1.5] font-normal tracking-[0.04em] text-white/90 uppercase min-[375px]:mt-4 min-[375px]:max-w-[320px] min-[375px]:text-[12px] sm:max-w-[420px] sm:text-[13px] md:mt-5 md:max-w-[460px] md:text-[14px] xl:mt-[28px] xl:max-w-[490px] xl:text-[15px] xl:leading-[1.45]"
-                >
-                  {slide.subtitle}
-                </p>
+                  <p
+                    data-hero-copy="true"
+                    className="mt-3 max-w-[290px] font-sans text-[11.5px] leading-[1.5] font-normal tracking-[0.04em] text-white/90 uppercase min-[375px]:mt-4 min-[375px]:max-w-[320px] min-[375px]:text-[12px] sm:max-w-[420px] sm:text-[13px] md:mt-5 md:max-w-[460px] md:text-[14px] xl:mt-[28px] xl:max-w-[490px] xl:text-[15px] xl:leading-[1.45]"
+                  >
+                    {slide.subtitle}
+                  </p>
+                </div>
 
-                <div
-                  data-hero-copy="true"
-                  className="mt-4 min-[375px]:mt-5 sm:mt-6 md:mt-8 lg:mt-10 xl:mt-[48px]"
-                >
+                <div data-hero-copy="true" className="mt-10 sm:mt-6 md:mt-8 lg:mt-10 xl:mt-[48px]">
                   <Link
                     href={slide.ctaHref}
                     tabIndex={isActive ? 0 : -1}
