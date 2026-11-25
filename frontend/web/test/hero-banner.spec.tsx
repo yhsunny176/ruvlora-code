@@ -59,9 +59,12 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
   it('configures LCP-priority attributes on Slide 0 image and lazy loading on subsequent slides', () => {
     const html = renderToStaticMarkup(<HeroBanner />);
 
+    expect(html).toMatch(
+      /srcSet="\/banner\/ruvlora-banner-mobile\.webp"[^>]*width="1792" height="2400"/,
+    );
     expect(html).toMatch(/src="\/banner\/ruvlora-banner\.webp"[^>]*loading="eager"/);
     expect(html).toMatch(/src="\/banner\/ruvlora-banner\.webp"[^>]*fetch(?:P|p)riority="high"/);
-    expect(html).toMatch(/src="\/banner\/ruvlora-banner\.webp"[^>]*width="2752" height="1536"/);
+    expect(html).toMatch(/src="\/banner\/ruvlora-banner\.webp"[^>]*width="1920" height="720"/);
     expect(html).toMatch(/src="\/banner\/ruvlora-banner\.webp"[^>]*draggable="false"/);
     expect(html).not.toMatch(/<img[^>]*src="\/banner\/ruvlora-banner\.webp"[^>]*opacity-0/);
 
@@ -112,24 +115,19 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     expect(resolveSwipeDirection(20, 5)).toBe(0);
   });
 
-  it('adapts hero aspect/height across mobile portrait (-mobile.webp) and desktop landscape banners with bottom-centered mobile CTA, bottom-left desktop CTA, and WCAG touch targets', () => {
+  it('adapts hero aspect ratio across mobile portrait (1792x2400) and desktop landscape (1920x720) banners with bottom-centered mobile CTA, bottom-left desktop CTA, and WCAG touch targets', () => {
     const html = renderToStaticMarkup(<HeroBanner />);
 
-    // Mobile bottom-centered CTA & desktop bottom-left CTA with unified storefront gutter and 80px desktop bottom inset
+    // Mobile bottom-centered CTA & desktop bottom-left CTA with unified storefront gutter and proportional bottom insets
     expect(html).toContain(
-      'flex-col items-center justify-end px-3 pb-[56px] sm:items-start sm:px-6 sm:pb-[44px] md:px-8 md:pb-[52px] lg:px-12 lg:pb-[64px] xl:px-20 xl:pb-[80px]',
+      'flex-col items-center justify-end px-3 pb-[56px] sm:items-start sm:px-6 sm:pb-[24px] md:px-8 md:pb-[32px] lg:px-12 lg:pb-[44px] xl:px-20 xl:pb-[56px] min-[1440px]:pb-[68px] min-[1920px]:pb-[80px]',
     );
 
-    // Responsive portrait mobile (1792x2400) -> landscape tablet/desktop height ramp (360px -> 430px -> 580px -> 720px xl -> 800px 1440px+)
+    // Proportional aspect scaling: mobile portrait (1792/2400) -> sm+ desktop landscape (1920/720)
     expect(html).toContain('aspect-[1792/2400]');
     expect(html).toContain('max-h-[640px]');
-    expect(html).toContain('sm:aspect-auto');
-    expect(html).toContain('sm:h-[360px]');
+    expect(html).toContain('sm:aspect-[1920/720]');
     expect(html).toContain('sm:max-h-none');
-    expect(html).toContain('md:h-[430px]');
-    expect(html).toContain('lg:h-[580px]');
-    expect(html).toContain('xl:h-[720px]');
-    expect(html).toContain('min-[1440px]:h-[800px]');
     expect(html).toContain('absolute inset-0 flex h-full w-full will-change-transform');
 
     // Responsive CTA scale & overflow safety

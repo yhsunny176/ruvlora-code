@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** Updated `HeroBanner` (`frontend/web/src/components/home/hero-banner.tsx`) to remove visible hero title/subtitle text overlays, keep only the CTA button (centered at bottom on `< sm` mobile, bottom-left on `sm+` desktop), and render `-mobile.webp` portrait banners via `<picture>` on `< 640px` (`ruvlora-banner-mobile.webp`, `banner-02-mobile.webp`, `banner-03-mobile.webp`) alongside desktop banners (`ruvlora-banner.webp`, `banner-02.webp`, `banner-03.webp`).
+- **Last Completed:** Updated `HeroBanner` (`frontend/web/src/components/home/hero-banner.tsx`) to scale proportionally for `1920x720` desktop (`sm:aspect-[1920/720]`) and `1792x2400` mobile (`aspect-[1792/2400]`) banner assets with CTA-only overlay and committed updated banner images in `frontend/web/public/banner/`.
 - **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–6 (`Task 4.1a`–`4.1g-r`) complete & responsive.
 
 ## Next Task

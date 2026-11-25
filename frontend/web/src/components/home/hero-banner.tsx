@@ -420,7 +420,7 @@ export function HeroBanner({
       onPointerUp={finishPointerGesture}
       onPointerCancel={finishPointerGesture}
       className={cn(
-        'group relative aspect-[1792/2400] max-h-[640px] w-full touch-pan-y overflow-hidden bg-[#1D1510] select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white/80 min-[1440px]:h-[800px] sm:aspect-auto sm:h-[360px] sm:max-h-none md:h-[430px] lg:h-[580px] xl:h-[720px]',
+        'group relative aspect-[1792/2400] max-h-[640px] w-full touch-pan-y overflow-hidden bg-[#1D1510] select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white/80 sm:aspect-[1920/720] sm:max-h-none',
         className,
       )}
     >
@@ -440,12 +440,17 @@ export function HeroBanner({
               className="relative h-full w-full shrink-0 basis-full"
             >
               <picture className="pointer-events-none absolute inset-0 block h-full w-full">
-                <source media="(max-width: 639px)" srcSet={slide.mobileImageSrc} />
+                <source
+                  media="(max-width: 639px)"
+                  srcSet={slide.mobileImageSrc}
+                  width={1792}
+                  height={2400}
+                />
                 <img
                   src={slide.imageSrc}
                   alt={slide.imageAlt}
-                  width={2752}
-                  height={1536}
+                  width={1920}
+                  height={720}
                   draggable={false}
                   loading={index === 0 ? 'eager' : 'lazy'}
                   fetchPriority={index === 0 ? 'high' : 'auto'}
@@ -456,7 +461,7 @@ export function HeroBanner({
 
               {index === 0 ? <h1 className="sr-only">{slide.title}</h1> : null}
 
-              <div className="relative z-10 mx-auto flex h-full w-full max-w-[1440px] flex-col items-center justify-end px-3 pb-[56px] sm:items-start sm:px-6 sm:pb-[44px] md:px-8 md:pb-[52px] lg:px-12 lg:pb-[64px] xl:px-20 xl:pb-[80px]">
+              <div className="relative z-10 mx-auto flex h-full w-full max-w-[1440px] flex-col items-center justify-end px-3 pb-[56px] min-[1440px]:pb-[68px] min-[1920px]:pb-[80px] sm:items-start sm:px-6 sm:pb-[24px] md:px-8 md:pb-[32px] lg:px-12 lg:pb-[44px] xl:px-20 xl:pb-[56px]">
                 <div data-hero-copy="true">
                   <Link
                     href={slide.ctaHref}
