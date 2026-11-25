@@ -75,15 +75,23 @@ The work is sequentially decomposed into 6 phases with strict quality checkpoint
 
 Storefront development proceeds **page by page, section by section**, matching owner-provided design screenshots in `ruvlora-design/`:
 
-- **Task 4.1 — Page 1: Landing Page (`/`) — First Four Sections (Paired Desktop → Responsive Cadence):**
+- **Task 4.1 — Page 1: Landing Page (`/`) — Landing Page Sections (Paired Desktop → Responsive Cadence):**
   - **Task 4.1a _(Completed)_:** Scaffold `frontend/web` (Next.js 16 App Router, Tailwind CSS 4, `Plus Jakarta Sans`, `lenis` + restrained `gsap`/`@gsap/react` motion foundation via `SmoothScrollProvider`) and establish `DESIGN.md`
   - **Task 4.1b _(Completed)_:** **Section 1 — Menu Header** (`StorefrontHeader` matching `ruvlora-design/menu.jpg`) & base `StorefrontFooter`
   - **Task 4.1c _(Completed)_:** **Section 2 — Menu Navigation Buttons (Desktop + GSAP)** (`MenuNavBar` matching `ruvlora-design/navbar.jpg`, hover-only gold underline + GSAP motion)
   - **Task 4.1c-r _(Completed)_:** **Responsive Conversion — Sections 1–2 & Storefront Shell** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
-  - **Task 4.1d _(Next)_:** **Section 3 — Banner / Hero Section (Desktop + GSAP)** (editorial hero showcase, typography, subtle GSAP copy reveal without delaying LCP-priority hero media)
-  - **Task 4.1d-r:** **Responsive Conversion — Section 3 Banner / Hero** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`)
-  - **Task 4.1e:** **Section 4 — Brand Logo Marquee Section (Desktop + GSAP)** (fragrance house logo strip with smooth GSAP ticker loop / hover pause & `prefers-reduced-motion` fallback)
-  - **Task 4.1e-r:** **Responsive Conversion — Section 4 Brand Logo Marquee** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`)
+  - **Task 4.1d _(Completed)_:** **Section 3 — Banner / Hero Section (Desktop + GSAP)** (editorial hero showcase, typography, subtle GSAP copy reveal without delaying LCP-priority hero media)
+  - **Task 4.1d-r _(Completed)_:** **Responsive Conversion — Section 3 Banner / Hero** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`)
+  - **Task 4.1e _(Completed)_:** **Section 4 — Brand Logo Marquee Section (Desktop + GSAP)** (fragrance house logo strip with smooth GSAP ticker loop / hover pause & `prefers-reduced-motion` fallback)
+  - **Task 4.1e-r _(Completed)_:** **Responsive Conversion — Section 4 Brand Logo Marquee** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`)
+  - **Task 4.1f _(Completed)_:** **Section 5 — Best Selling Fragrances (Custom GSAP Concave Carousel)** (`BestSellingSection` matching `ruvlora-design/best-selling.jpg` cards & typography in a custom GSAP 3D concave gallery wall)
+  - **Task 4.1f-r _(Completed)_:** **Responsive Conversion — Section 5 Best Selling Fragrances** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`)
+  - **Task 4.1g _(Completed)_:** **Section 6 — Seasonal Fragrances (`Winter’s Most Wanted Scents`)** (`SeasonalFragrancesSection` 12-card editorial grid on `#FEF9EF` warm ivory surface + reusable `ProductCard`)
+  - **Task 4.1g-r _(Completed)_:** **Responsive Conversion — Section 6 Seasonal Fragrances** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`)
+  - **Task 4.1h _(Next)_:** **Section 7 — Expanded Brands Mega-Menu (Desktop + GSAP)** (hover/focus mega-menu dropdown under `BRANDS` in `MenuNavBar`, matching owner-provided design / `ruvlora-design/expanded-navbar.jpg` plus any owner-provided brand spotlight images: 3-column layout with `Brands A–Z`, `Featured` brands list, and `Brand of the Month` spotlight card + restrained GSAP open/close transition)
+  - **Task 4.1h-r:** **Responsive Conversion — Section 7 Expanded Brands Mega-Menu** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`, plus accessible mobile `Brands` expandable sub-menu inside `MobileNavDrawer`)
+  - **Task 4.1i:** **Section 8 — Storefront Footer Section (Desktop + GSAP)** (replace base footer placeholder with full dark luxury `StorefrontFooter` matching owner-provided design / `ruvlora-design/footer.jpg` plus any owner-provided assets: Ruvlora gold crest + brand tagline, `Information` / `Useful Links` / `Get In Touch` columns, bottom hairline with copyright & `Follow Us` social links + restrained GSAP scroll reveal)
+  - **Task 4.1i-r:** **Responsive Conversion — Section 8 Storefront Footer** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`, stacked mobile columns, `≥ 44px` touch targets, zero horizontal overflow)
   - _(Subsequent Landing Page sections follow the same Desktop → Responsive `-r` paired workflow before advancing to Page 2)_
 - **Task 4.2 — Page 2: Shop & Catalog Page (`/shop`):** Multi-attribute filters (`nuqs` + desktop filter sidebar + mobile `vaul` drawer) and responsive product grid
 - **Task 4.3 — Page 3: Product Detail Page (`/product/[slug]`):** RSC Fragrance Note Pyramid, Image Gallery & interactive Bottle Variant Picker

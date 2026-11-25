@@ -1,15 +1,16 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** Made the mobile search bar (`#storefront-mobile-search`) always visible below `md` in `frontend/web/src/components/layout/header.tsx` (removing the mobile toggle icon) and removed the redundant right-side active label next to the mobile hamburger button in `frontend/web/src/components/layout/menu-nav-bar.tsx`.
-- **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–6 (`Task 4.1a`–`4.1g-r`) complete & responsive.
+- **Last Completed:** Updated `tasks/plan.md`, `tasks/todo.md`, and `tasks/HANDOFF.md` to add paired Landing Page tasks `4.1h` / `4.1h-r` (Expanded Brands Mega-Menu on hover) and `4.1i` / `4.1i-r` (Storefront Footer Section), and synced `4.1d`–`4.1g-r` completion status in `tasks/plan.md`.
+- **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–6 (`Task 4.1a`–`4.1g-r`) complete; Sections 7–8 (`Task 4.1h`–`4.1i-r`) planned.
 
 ## Next Task
 
-1. **[ ] Next:** Plan any additional Landing Page sections with owner (Desktop → Responsive `-r` paired tasks) or advance to **Page 2 (`/shop`) — Task 4.2a** (`tasks/todo.md`).
+1. **[ ] Next (`Task 4.1h`):** Build Section 7 — Expanded Brands Mega-Menu on Hover (Desktop + GSAP), `tasks/todo.md` L696–L720 — awaiting/confirming owner-provided images in `ruvlora-design/` (plus `ruvlora-design/expanded-navbar.jpg`).
+2. **Queued:** `Task 4.1h-r` (L723–L746), `Task 4.1i` (L749–L773, `ruvlora-design/footer.jpg` + owner-provided images), `Task 4.1i-r` (L776–L798).
 
-- **Files Touched in 4.1g/4.1g-r:** `DESIGN.md`, `frontend/web/src/components/product/product-card.tsx`, `frontend/web/src/components/home/seasonal-fragrances-section.tsx`, `frontend/web/test/seasonal-fragrances-section.spec.tsx`, `tasks/todo.md`, `tasks/HANDOFF.md`.
-- **Responsive & Motion Context (`ruvlora-workflow` §3–4 & `DESIGN.md` §4.0, §5):** Every desktop section task is followed immediately by a `-r` responsive conversion task (`320px`, `768px`, `1024px`, `1440px`). All future product cards reuse `ProductCard`.
+- **Files Likely Touched Next (`4.1h`):** `DESIGN.md`, `frontend/web/src/components/layout/menu-nav-bar.tsx`, `frontend/web/src/components/layout/brands-mega-menu.tsx`, `frontend/web/test/menu-nav-bar.spec.tsx`.
+- **Responsive & Motion Context (`ruvlora-workflow` §3–4 & `DESIGN.md` §4.0, §5):** Every desktop section task is followed immediately by a `-r` responsive conversion task (`320px`, `768px`, `1024px`, `1440px`).
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`, `gsap-react`, `gsap-scrolltrigger`, `gsap-performance`
 
 ## Environment & Tooling Notes (Do Not Re-Debug)

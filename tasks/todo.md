@@ -372,7 +372,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 > **Planning Strategy ([ADR-001](../docs/decisions/ADR-001-page-by-page-section-driven-storefront-plan.md)) & Motion Architecture ([ADR-002](../docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md)):** Phase 4 is built **page by page, section by section**, starting with the **Landing Page (`/`)**. Every section must match the owner's reference design screenshot in `ruvlora-design/` (or owner-approved visual specification), pair with a suitable GSAP animation via `.agents/skills/gsap-*`, and record new tokens in `DESIGN.md`. **Desktop → Responsive Paired Rule:** Immediately after each desktop section task is completed, the very next task (`-r`) converts that section into a fully responsive layout across Tailwind CSS breakpoints (`320px`, `sm`, `md`, `lg`, `xl`, `1440px`) using `frontend-ui-engineering`. Smooth scroll is powered by **Lenis** (`SmoothScrollProvider` synced with `gsap.ticker`), and **GSAP** (`gsap` + `@gsap/react`) is used with strict editorial restraint ("not too much") per `DESIGN.md` §5.
 
-### Page 1: Landing Page (`/`) — First Four Sections
+### Page 1: Landing Page (`/`) — Sections 1–8
 
 ### Task 4.1a: Scaffold Storefront shell, Next.js 16 App Router, Google Fonts & Lenis + GSAP Motion Foundation
 
@@ -693,7 +693,112 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-## Checkpoint: Landing Page Sections 1–6 (4.1)
+### Task 4.1h: Build Section 7 — Expanded Brands Mega-Menu on Hover (Desktop + GSAP)
+
+**Description:** Build the full-width expanded `Brands` mega-menu dropdown anchored below `MenuNavBar` when hovering or keyboard-focusing the `BRANDS` navigation item, matching `ruvlora-design/expanded-navbar.jpg` and any updated/spotlight images provided by the owner before implementation.
+
+**Acceptance criteria:**
+
+- [ ] Full-width dropdown panel opens cleanly below `MenuNavBar` on desktop (`md+`) when hovering or keyboard-focusing `BRANDS`, keeping the `#CE9933` gold underline locked on `BRANDS` while pointer or focus remains within the trigger or panel.
+- [ ] Renders the 3-column layout matching `ruvlora-design/expanded-navbar.jpg` (`Brands A-Z`, `Featured` — `Armaf`, `French Avenue`, `Lattafa`, `Rasasi`, `Rayhaan`, and `Brand of the Month` — `French Avenue` spotlight with owner-provided image and `Explore Now` link).
+- [ ] Uses restrained GSAP (`useGSAP`) reveal/dismiss animation respecting `prefers-reduced-motion: reduce`, supports `Escape` key dismissal, and provides WCAG-compliant disclosure/menu semantics (`aria-expanded`, `aria-controls`).
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies Brands mega-menu content, accessibility attributes, and hover/focus interaction.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+
+**Dependencies:** Task 4.1g-r  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/layout/menu-nav-bar.tsx`
+- `frontend/web/src/components/layout/brands-mega-menu.tsx`
+- `frontend/web/test/menu-nav-bar.spec.tsx`
+
+**Estimated scope:** Small (4 files)
+
+---
+
+### Task 4.1h-r: Responsive Conversion — Section 7 Expanded Brands Mega-Menu (Tailwind Breakpoints)
+
+**Description:** Adapt the Brands mega-menu across `md` (`768px`), `lg` (`1024px`), `xl` (`1280px`), and `1440px` without horizontal overflow, and add an accessible expandable `Brands` section/accordion inside `MobileNavDrawer` (`< md`, `320px+`).
+
+**Acceptance criteria:**
+
+- [ ] Desktop mega-menu column spacing, typography, and spotlight image scale cleanly across `768px`, `1024px`, `1280px`, and `1440px` with zero horizontal page overflow.
+- [ ] Mobile (`< md`, `320px+`) renders an accessible expandable `Brands` accordion inside `MobileNavDrawer` with `≥ 44px` touch targets and `data-lenis-prevent` preserved.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive mega-menu classes and mobile `Brands` drawer disclosure.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1h  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/layout/brands-mega-menu.tsx`
+- `frontend/web/src/components/layout/mobile-nav-drawer.tsx`
+- `frontend/web/test/menu-nav-bar.spec.tsx`
+
+**Estimated scope:** Small (4 files)
+
+---
+
+### Task 4.1i: Build Section 8 — Storefront Footer Section (Desktop + GSAP)
+
+**Description:** Upgrade `StorefrontFooter` from the Task 4.1b base placeholder to the full dark-surface luxury footer matching `ruvlora-design/footer.jpg` and any additional/updated images provided by the owner before implementation.
+
+**Acceptance criteria:**
+
+- [ ] Dark footer surface tokens documented in `DESIGN.md` and `frontend/web/src/app/globals.css`.
+- [ ] Left column renders the gold Ruvlora emblem/wordmark and authentic fragrances tagline; right area renders three columns (`Information`: Refund & Returns, Shipping Details, Cancellation Policy, Privacy Policy, Terms & Conditions; `Useful Links`: All Perfumes, Brands, Men, Women, Sale; `Get In Touch`: phone, Bashundhara R/A, 1219, Dhaka, Bangladesh).
+- [ ] Full-width bottom hairline divider separates copyright (`© 2026 Ruvlora. All Rights Reserved.`) on the left and `Follow Us:` (`Facebook`, `Instagram` with icons) on the right, paired with a restrained GSAP `ScrollTrigger` reveal (`once: true`, `prefers-reduced-motion` compliant).
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies footer columns, links, contact details, social links, and accessibility landmarks.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+
+**Dependencies:** Task 4.1h-r  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/app/globals.css`
+- `frontend/web/src/components/layout/footer.tsx`
+- `frontend/web/test/footer.spec.tsx`
+
+**Estimated scope:** Small (4 files)
+
+---
+
+### Task 4.1i-r: Responsive Conversion — Section 8 Storefront Footer (Tailwind Breakpoints)
+
+**Description:** Convert `StorefrontFooter` across `320px`, `sm` (`640px`), `md` (`768px`), `lg` (`1024px`), `xl` (`1280px`), and `1440px` using unified storefront container gutters, clean multi-column stacking on mobile/tablet, `≥ 44px` mobile tap targets, and zero horizontal overflow while preserving strict `1440px` desktop fidelity.
+
+**Acceptance criteria:**
+
+- [ ] Footer columns stack cleanly across `320px`, `sm`, `md`, `lg`, `xl`, and `1440px` with unified container gutters and zero horizontal overflow.
+- [ ] All footer links, phone link, and social links meet `≥ 44px` touch target height on mobile (`< md`) while preserving exact `1440px` desktop proportions.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive grid/stacking classes and accessible markup.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1i  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/layout/footer.tsx`
+- `frontend/web/test/footer.spec.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+## Checkpoint: Landing Page Sections 1–8 (4.1)
 
 - [x] Section 1: Menu Header (`StorefrontHeader`) matches `ruvlora-design/menu.jpg` and is responsive across `320px–1440px`.
 - [x] Section 2: Menu Navigation Buttons (`MenuNavBar`) matches `ruvlora-design/navbar.jpg`, uses GSAP entrance + hover-only gliding underline, and is responsive across `320px–1440px`.
@@ -701,6 +806,8 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [x] Section 4: Brand Logo Marquee (`BrandLogoMarquee`) matches owner design (`4.1e`) and passes responsive breakpoints (`4.1e-r`) while honouring `prefers-reduced-motion`.
 - [x] Section 5: Best Selling Fragrances (`BestSellingSection`) built with custom GSAP 3D concave carousel (`4.1f`) and passes responsive breakpoints (`4.1f-r`).
 - [x] Section 6: Seasonal Fragrances — `Winter’s Most Wanted Scents` (`SeasonalFragrancesSection`) built as 12-card normal editorial grid (`grid-cols-1` capped to 4 on `< sm` / `sm:grid-cols-2` / `lg:grid-cols-4`) on `#FEF9EF` (`--color-surface-warm`) with `View All Winter Collection` CTA (`4.1g` & `4.1g-r`).
+- [ ] Section 7: Expanded Brands Mega-Menu on hover/focus (`4.1h` & `4.1h-r`) matches `ruvlora-design/expanded-navbar.jpg` + owner-provided images and is responsive across `320px–1440px`.
+- [ ] Section 8: Storefront Footer Section (`StorefrontFooter`, `4.1i` & `4.1i-r`) matches `ruvlora-design/footer.jpg` + owner-provided images and is responsive across `320px–1440px`.
 - [ ] Plan any remaining Landing Page sections with owner (Desktop → Responsive `-r` paired tasks) or advance to Page 2 (`/shop`).
 
 ---
