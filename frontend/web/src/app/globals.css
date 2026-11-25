@@ -25,6 +25,8 @@
   /* Shape & Motion */
   --radius-input: 4px;
   --duration-fast: 150ms;
+  --duration-button: 250ms;
+  --duration-card-action: 300ms;
   --duration-reveal: 600ms;
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 }

@@ -104,13 +104,20 @@ describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => 
     expect(html).toContain('top-3 right-3');
     expect(html).toContain('aria-pressed="false"');
     expect(html).toContain('Add French Avenue Liquid Brun to favourites');
+    expect(html).toContain('duration-[250ms]');
+    expect(html).toContain('hover:scale-110');
+    expect(html).toContain('group-hover/fav:scale-110');
 
     expect(html).toContain('data-add-to-cart-btn="true"');
     expect(html).toContain('Add to Cart');
     expect(html).toContain('bg-[var(--color-ink-brand)]');
+    expect(html).toContain('duration-300');
+    expect(html).toContain('ease-[var(--ease-editorial)]');
+    expect(html).toContain('lg:translate-y-3');
     expect(html).toContain('lg:opacity-0');
     expect(html).toContain('lg:group-hover:opacity-100');
     expect(html).toContain('lg:group-focus-within:opacity-100');
+    expect(html).toContain('motion-reduce:transition-none');
   });
 
   it('renders the isolated 3D concave viewport, inset mobile controls, pagination tabs, and reduced-motion grid fallback', () => {

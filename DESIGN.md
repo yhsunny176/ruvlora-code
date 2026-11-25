@@ -137,11 +137,11 @@ Measured from `ruvlora-design/best-selling.jpg` for card & header styling while 
 - **Section Header & Bottom CTA:**
   - Container uses the unified storefront gutter (`max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`), `py-16 md:py-20 xl:py-[96px]` on `#FDFDFD`.
   - Centered Header: `Best Selling Fragrances` in `Instrument Serif` (`26px` `320px` → `30px` `375px` → `34px` `sm` → `40px` `md` → `44px` `xl`), `--color-ink-brand` (`#26150E`), flanked symmetrically by responsive gold hairlines (`24px` → `32px` `sm` → `40px` `md+`, `--color-accent-gold`).
-  - Bottom Centered CTA: `Explore All Fragrances` linking to `/shop?sort=best-selling`, styled as a `48px`-tall outline button at rest (`1.5px solid #26150E`, `bg-transparent`, `4px` radius, `15px` `Plus Jakarta Sans`) that fills to solid `--color-ink-brand` (`#26150E`) with `#FFFFFF` ink on hover (`150ms`).
+  - Bottom Centered CTA: `Explore All Fragrances` linking to `/shop?sort=best-selling`, styled as a `48px`-tall outline button at rest (`1.5px solid #26150E`, `bg-transparent`, `4px` radius, `15px` `Plus Jakarta Sans`) that fills to solid `--color-ink-brand` (`#26150E`) with `#FFFFFF` ink on hover (`duration-300 ease-[var(--ease-editorial)]`).
 - **Product Card (`best-selling.jpg` fidelity + Quick Actions):**
   - Borderless editorial card (`296px` wide inside the 3D stage): `aspect-[302/360]` cool studio image container (`#F0F0F4`), `object-cover` bottle photography (`/products/product-luquid-brun-french-avenue.webp`, `/products/product-rayhaan-lion.webp`), `pt-4` metadata with single-line product title (`17px`, `#343430`) and `Tk.` BDT pricing (`16px`, `tabular-nums`, optional `line-through` compare-at price in `#6E6D68`).
-  - Top-right **Add to Favourite** toggle (`40 × 40px` frosted circle, `top-3 right-3`) renders an outlined heart at rest (`#343430`) and fills `#CE9933` gold when active.
-  - Bottom **Add to Cart** solid button (`min-h-[44px]`, `#26150E` fill, white text, `#CE9933` hover) is visible by default on mobile & tablet (`< lg`) and hidden at rest on desktop (`lg+`) until card hover (`lg:group-hover:opacity-100`) or keyboard focus (`lg:group-focus-within:opacity-100`).
+  - Top-right **Add to Favourite** toggle (`40 × 40px` frosted circle, `top-3 right-3`) renders an outlined heart at rest (`#343430`), fills `#CE9933` gold when active, and animates on hover with `duration-[250ms] ease-[var(--ease-editorial)] hover:scale-110`, subtle shadow, and inner heart SVG micro-bloom (`group-hover/fav:scale-110`).
+  - Bottom **Add to Cart** solid button (`min-h-[44px]`, `#26150E` fill, white text, `#CE9933` hover) is visible by default on mobile & tablet (`< lg`) and smoothly reveals on desktop (`lg+`) card hover/focus (`lg:translate-y-3 lg:scale-[0.98] lg:opacity-0` → `translate-y-0 scale-100 opacity-100`, `duration-300 ease-[var(--ease-editorial)]`).
 - **GSAP 3D Concave Gallery Wall & Accessibility:**
   - `perspective: 1400px`, concave arc radius `1220px`, `16.5°` angular step (`x = R * sin(θ)`, `z = min(R * (1 - cos(θ)), 380)`, `rotationY = -θ`) driven via `gsap.set()` / `gsap.to()` inside `useGSAP()` + one-time `ScrollTrigger` section reveal (`y: 16 → 0`, `0.6s`, `power2.out`).
   - Edge gradient masks (`w-6 sm:w-14 md:w-20 lg:w-28`) are strictly scoped to the `data-bestseller-viewport` card wrapper (`h-[496px] sm:h-[516px]`), and the controls row below uses inward mobile framing (`max-w-[360px] px-10 sm:max-w-[1440px] sm:px-12 lg:px-16 xl:px-20`) so Prev/Next arrows and `01 / 08` stay crisp and unobstructed.
@@ -165,6 +165,18 @@ Defined in `frontend/web/src/components/providers/smooth-scroll-provider.tsx` an
 | **Sibling Stagger**      | `0.07s` (`60ms–80ms`)                              | Gentle cascade across cards or navigation pills (max 4–6 items per stagger group)   |
 | **Lenis Wheel Inertia**  | `duration: 1.05`, `lerp: 0.1`, `smoothWheel: true` | Composed desktop smooth wheel scrolling synced to `gsap.ticker`                     |
 | **Lenis Touch Behavior** | `syncTouch: false`                                 | Preserves native zero-latency touch scrolling on mobile 4G devices                  |
+
+### 5.1.1 Standard Product Card & Button Micro-Interaction Contract (Mandatory for All Future Cards & Buttons)
+
+All future product cards (`/shop`, related products, brand/category collections, search results) and all interactive buttons across `frontend/web` MUST follow these standardized CSS motion tokens from `globals.css` (`--duration-button: 250ms`, `--duration-card-action: 300ms`, `--ease-editorial: cubic-bezier(0.22, 1, 0.36, 1)`):
+
+1. **Product Card Add to Cart Reveal:**
+   - **Desktop (`lg+`):** Hidden at rest (`lg:pointer-events-none lg:translate-y-3 lg:scale-[0.98] lg:opacity-0`) and smoothly revealed on card hover (`lg:group-hover:*`) or keyboard focus (`lg:group-focus-within:*`) to `translate-y-0 scale-100 opacity-100` using `transition-[opacity,transform,background-color,border-color,color] duration-300 ease-[var(--ease-editorial)]`.
+   - **Mobile & Tablet (`< lg`):** Visible by default as a solid filled button (`bg-[var(--color-ink-brand)] text-white`, `min-h-[44px]`) — never outline-only on touch viewports.
+2. **Product Card Favourite Button Hover:**
+   - Top-right circular toggle (`40 × 40px`, `top-3 right-3`, `group/fav`) with `transition-[transform,background-color,color,box-shadow] duration-[250ms] ease-[var(--ease-editorial)] hover:scale-110 hover:shadow-[0_4px_12px_rgba(38,21,14,0.12)] active:scale-95` and inner heart SVG micro-bloom (`group-hover/fav:scale-110`).
+3. **Universal Button Transition Rule:**
+   - Every interactive `<button>` and button-styled `<Link>` CTA MUST use a smooth transition duration (`250ms–300ms`, `duration-[250ms]` / `duration-300`) paired with `ease-[var(--ease-editorial)]` (`cubic-bezier(0.22, 1, 0.36, 1)`), subtle tactile press (`active:scale-95` or `active:scale-[0.98]`), and `motion-reduce:transition-none`.
 
 ### 5.2 Approved GSAP Use Cases (Where to Use GSAP)
 

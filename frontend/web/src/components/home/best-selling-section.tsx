@@ -249,7 +249,7 @@ function BestSellingProductCard({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => onToggleFavorite(product)}
           className={cn(
-            'absolute top-3 right-3 z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[var(--color-surface-elevated)]/90 backdrop-blur-[2px] transition-colors duration-150 hover:bg-[var(--color-surface-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]',
+            'group/fav absolute top-3 right-3 z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[var(--color-surface-elevated)]/90 backdrop-blur-[2px] transition-[transform,background-color,color,box-shadow] duration-[250ms] ease-[var(--ease-editorial)] hover:scale-110 hover:bg-[var(--color-surface-elevated)] hover:shadow-[0_4px_12px_rgba(38,21,14,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] active:scale-95 motion-reduce:transition-none',
             isFavorite
               ? 'text-[var(--color-accent-gold)]'
               : 'text-[var(--color-ink-primary)] hover:text-[var(--color-ink-brand)]',
@@ -265,6 +265,7 @@ function BestSellingProductCard({
             strokeWidth="1.65"
             strokeLinecap="round"
             strokeLinejoin="round"
+            className="transition-transform duration-[250ms] ease-[var(--ease-editorial)] group-hover/fav:scale-110 motion-reduce:transition-none"
           >
             <path d="M11 18.25C11 18.25 1.75 12.35 1.75 6.45C1.75 3.65 3.95 1.55 6.65 1.55C8.45 1.55 10.05 2.55 11 4.05C11.95 2.55 13.55 1.55 15.35 1.55C18.05 1.55 20.25 3.65 20.25 6.45C20.25 12.35 11 18.25 11 18.25Z" />
           </svg>
@@ -299,7 +300,7 @@ function BestSellingProductCard({
           {...(tabIndex !== undefined ? { tabIndex } : {})}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => onAddToCart(product)}
-          className="mt-3.5 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-4 py-2.5 font-sans text-[14px] leading-none font-normal tracking-[0.02em] text-white transition-[opacity,transform,background-color] duration-200 hover:bg-[var(--color-accent-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] active:bg-[#B88527] lg:pointer-events-none lg:translate-y-2 lg:opacity-0 lg:group-focus-within:pointer-events-auto lg:group-focus-within:translate-y-0 lg:group-focus-within:opacity-100 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:opacity-100"
+          className="mt-3.5 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-4 py-2.5 font-sans text-[14px] leading-none font-normal tracking-[0.02em] text-white transition-[opacity,transform,background-color,border-color,color] duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-accent-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] active:scale-[0.98] active:bg-[#B88527] motion-reduce:transition-none lg:pointer-events-none lg:translate-y-3 lg:scale-[0.98] lg:opacity-0 lg:group-focus-within:pointer-events-auto lg:group-focus-within:translate-y-0 lg:group-focus-within:scale-100 lg:group-focus-within:opacity-100 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:scale-100 lg:group-hover:opacity-100 lg:motion-reduce:translate-y-0 lg:motion-reduce:scale-100"
         >
           {isAdded ? 'Added to Cart' : 'Add to Cart'}
         </button>
@@ -826,7 +827,7 @@ export function BestSellingSection({
                 data-concave-control="prev"
                 aria-label="Previous best selling fragrance"
                 onClick={() => stepBy(-1)}
-                className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[4px] border border-[var(--color-border-navbar)] bg-[var(--color-surface-background)] text-[var(--color-ink-primary)] transition-colors duration-150 hover:border-[var(--color-accent-gold)] hover:text-[var(--color-ink-brand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
+                className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[4px] border border-[var(--color-border-navbar)] bg-[var(--color-surface-background)] text-[var(--color-ink-primary)] transition-[color,background-color,border-color,transform] duration-[250ms] ease-[var(--ease-editorial)] hover:border-[var(--color-accent-gold)] hover:text-[var(--color-ink-brand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] active:scale-95 motion-reduce:transition-none"
               >
                 <ChevronLeft size={18} aria-hidden="true" />
               </button>
@@ -836,7 +837,7 @@ export function BestSellingSection({
                 data-concave-control="next"
                 aria-label="Next best selling fragrance"
                 onClick={() => stepBy(1)}
-                className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[4px] border border-[var(--color-border-navbar)] bg-[var(--color-surface-background)] text-[var(--color-ink-primary)] transition-colors duration-150 hover:border-[var(--color-accent-gold)] hover:text-[var(--color-ink-brand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]"
+                className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[4px] border border-[var(--color-border-navbar)] bg-[var(--color-surface-background)] text-[var(--color-ink-primary)] transition-[color,background-color,border-color,transform] duration-[250ms] ease-[var(--ease-editorial)] hover:border-[var(--color-accent-gold)] hover:text-[var(--color-ink-brand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] active:scale-95 motion-reduce:transition-none"
               >
                 <ChevronRight size={18} aria-hidden="true" />
               </button>
@@ -903,7 +904,7 @@ export function BestSellingSection({
         <Link
           href="/shop?sort=best-selling"
           data-bestseller-cta="true"
-          className="inline-flex min-h-[48px] items-center justify-center rounded-[4px] border-[1.5px] border-[var(--color-ink-brand)] bg-transparent px-8 py-3 font-sans text-[15px] leading-none font-normal tracking-[0.02em] text-[var(--color-ink-brand)] transition-colors duration-150 hover:bg-[var(--color-ink-brand)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)] active:bg-[#1A0E09]"
+          className="inline-flex min-h-[48px] items-center justify-center rounded-[4px] border-[1.5px] border-[var(--color-ink-brand)] bg-transparent px-8 py-3 font-sans text-[15px] leading-none font-normal tracking-[0.02em] text-[var(--color-ink-brand)] transition-[color,background-color,border-color,transform] duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-brand)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)] active:scale-[0.98] active:bg-[#1A0E09] motion-reduce:transition-none"
         >
           Explore All Fragrances
         </Link>
