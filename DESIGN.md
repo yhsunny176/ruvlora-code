@@ -108,8 +108,8 @@ Measured for `16:9` widescreen presentation (`720px` at `xl`, `800px` at `1440px
   - Inner copy container uses the unified storefront gutter (`max-w-[1440px] mx-auto flex-col justify-end px-3 pt-6 pb-[80px] sm:px-6 sm:pt-8 md:px-8 lg:px-12 xl:px-20`), anchoring copy and CTA `80px` from the bottom edge with `80px` left inset on `1440px`.
 - **Editorial Copy & CTA (Per-Slide Content):**
   - **Slide 1 (`signature-collection`):** `The Real Signature / Starts Here` (`Instrument Serif`, `34px` at `320px` → `76px` at `xl`), `ICONIC SCENTS FROM LEADING HOUSES, GUARANTEED GENUINE.` (`11.5px`–`15px`), `Shop Now` (`44px × ≥124px` thumb-accessible mobile → `46px` `sm` → `50px` `md` → `54px` `lg` → `173 × 59px` at `xl`, `#CE9933`, `4px` radius, `13.5px`–`18px` label, `/shop`).
-  - **Slide 2 (`evening-editions`):** `Crafted For Nights / That Linger` (`Instrument Serif`), `BOLD AMBER, SPICED VANILLA & OUD ORIGINALS DELIVERED ACROSS BANGLADESH.`, `Explore New Arrivals` (`/shop?sort=newest`).
-  - **Slide 3 (`winter-reserve`):** `Curated Winter / Reserve Editions` (`Instrument Serif`), `HANDPICKED MIDDLE EASTERN & DESIGNER FAVORITES — PAY CASH ON DELIVERY.`, `Browse All Brands` (`/shop?view=brands`).
+  - **Slide 2 (`timeless-scents`):** `A Scent That / Speaks Before You` (`Instrument Serif`), `DISCOVER AUTHENTIC DESIGNER & NICHE FRAGRANCES CURATED FOR EVERY MOMENT.`, `Explore New Arrivals` (`/shop?sort=newest`).
+  - **Slide 3 (`curated-houses`):** `Find Your Next / Unforgettable Scent` (`Instrument Serif`), `TRUSTED FRAGRANCE HOUSES, GENUINE BOTTLES & NATIONWIDE CASH ON DELIVERY.`, `Browse All Brands` (`/shop?view=brands`).
 - **Carousel Controls & Touch Swipe:**
   - **Auto-Slide:** Advances automatically every `6s` (`HERO_AUTOPLAY_INTERVAL_MS = 6000`) by default and pauses on desktop pointer hover, keyboard focus, active pointer drag, hidden browser tab, or `prefers-reduced-motion: reduce`.
   - **Mobile & Desktop Swipe:** Unified pointer-event swipe (`HERO_SWIPE_THRESHOLD_PX = 48`) with live `gsap.set` horizontal drag feedback while preserving vertical page scroll (`touch-pan-y`).

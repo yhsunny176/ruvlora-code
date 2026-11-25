@@ -27,22 +27,22 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     expect(html).toContain('Shop Now');
     expect(html).toContain('href="/shop"');
 
-    // Slide 2 assets & changing editorial copy
+    // Slide 2 assets & timeless fragrance copy
     expect(html).toContain('/banner/banner-02.webp');
-    expect(html).toContain('Crafted For Nights');
-    expect(html).toContain('That Linger');
+    expect(html).toContain('A Scent That');
+    expect(html).toContain('Speaks Before You');
     expect(html).toContain(
-      'BOLD AMBER, SPICED VANILLA &amp; OUD ORIGINALS DELIVERED ACROSS BANGLADESH.',
+      'DISCOVER AUTHENTIC DESIGNER &amp; NICHE FRAGRANCES CURATED FOR EVERY MOMENT.',
     );
     expect(html).toContain('Explore New Arrivals');
     expect(html).toContain('href="/shop?sort=newest"');
 
-    // Slide 3 assets & winter reserve copy
+    // Slide 3 assets & curated storefront copy
     expect(html).toContain('/banner/banner-03.webp');
-    expect(html).toContain('Curated Winter');
-    expect(html).toContain('Reserve Editions');
+    expect(html).toContain('Find Your Next');
+    expect(html).toContain('Unforgettable Scent');
     expect(html).toContain(
-      'HANDPICKED MIDDLE EASTERN &amp; DESIGNER FAVORITES — PAY CASH ON DELIVERY.',
+      'TRUSTED FRAGRANCE HOUSES, GENUINE BOTTLES &amp; NATIONWIDE CASH ON DELIVERY.',
     );
     expect(html).toContain('Browse All Brands');
     expect(html).toContain('href="/shop?view=brands"');

@@ -37,25 +37,24 @@ export const HERO_BANNER_SLIDES: readonly HeroBannerSlide[] = [
     imagePositionClass: 'object-[66%_58%] sm:object-[62%_60%] md:object-[58%_60%] lg:object-center',
   },
   {
-    id: 'evening-editions',
-    titleLines: ['Crafted For Nights', 'That Linger'],
-    subtitle: 'BOLD AMBER, SPICED VANILLA & OUD ORIGINALS DELIVERED ACROSS BANGLADESH.',
+    id: 'timeless-scents',
+    titleLines: ['A Scent That', 'Speaks Before You'],
+    subtitle: 'DISCOVER AUTHENTIC DESIGNER & NICHE FRAGRANCES CURATED FOR EVERY MOMENT.',
     ctaLabel: 'Explore New Arrivals',
     ctaHref: '/shop?sort=newest',
     imageSrc: '/banner/banner-02.webp',
     imageAlt:
-      'Curated evening fragrance bottles including Liquid Brun, Khamrah, Asad, and 9pm on a dark marble pedestal in cool mist',
+      'Curated selection of authentic luxury perfume bottles displayed on a dark marble pedestal',
     imagePositionClass: 'object-[70%_52%] sm:object-[64%_54%] md:object-[58%_54%] lg:object-center',
   },
   {
-    id: 'winter-reserve',
-    titleLines: ['Curated Winter', 'Reserve Editions'],
-    subtitle: 'HANDPICKED MIDDLE EASTERN & DESIGNER FAVORITES — PAY CASH ON DELIVERY.',
+    id: 'curated-houses',
+    titleLines: ['Find Your Next', 'Unforgettable Scent'],
+    subtitle: 'TRUSTED FRAGRANCE HOUSES, GENUINE BOTTLES & NATIONWIDE CASH ON DELIVERY.',
     ctaLabel: 'Browse All Brands',
     ctaHref: '/shop?view=brands',
     imageSrc: '/banner/banner-03.webp',
-    imageAlt:
-      'Ruvlora signature winter fragrance collection featuring Liquid Brun, Khamrah, Asad, and 9pm on dark marble in mist',
+    imageAlt: 'Ruvlora curated collection of authentic designer and niche perfume bottles',
     imagePositionClass: 'object-[70%_52%] sm:object-[64%_54%] md:object-[58%_54%] lg:object-center',
   },
 ] as const;
