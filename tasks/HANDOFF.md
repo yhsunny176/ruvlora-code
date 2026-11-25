@@ -1,16 +1,16 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** **Task 4.1f-r** — Responsive Conversion & Layout Polish for Section 5 Best Selling Fragrances (`best-selling-section.tsx`, `best-selling-section.spec.tsx`, `DESIGN.md`), isolating edge masks to the 3D viewport, centering mobile controls (`max-w-[360px] px-10`), and refining the bottom outline-to-solid **Explore All Fragrances** CTA.
-- **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–5 (`Task 4.1a`–`4.1f-r`) complete & responsive.
+- **Last Completed:** **Task 4.1g / 4.1g-r** — Added `--color-surface-warm` (`#FEF9EF`) to `DESIGN.md` & `globals.css`, extracted shared `ProductCard` (`frontend/web/src/components/product/product-card.tsx`), and built Section 6 **Winter Fragrances** (`SeasonalFragrancesSection`) as a responsive normal 4-column editorial grid with GSAP `ScrollTrigger` reveal.
+- **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–6 (`Task 4.1a`–`4.1g-r`) complete & responsive.
 
 ## Next Task
 
-1. **[ ] Next:** Plan any additional Landing Page sections with owner (Desktop → Responsive `-r` paired tasks) or advance to **Page 2 (`/shop`) — Task 4.2a** (`tasks/todo.md` L653–L673).
+1. **[ ] Next:** Plan any additional Landing Page sections with owner (Desktop → Responsive `-r` paired tasks) or advance to **Page 2 (`/shop`) — Task 4.2a** (`tasks/todo.md`).
 
-- **Files Touched in 4.1f-r:** `DESIGN.md`, `frontend/web/src/components/home/best-selling-section.tsx`, `frontend/web/test/best-selling-section.spec.tsx`, `tasks/todo.md`, `tasks/HANDOFF.md`.
-- **Responsive & Motion Context (`ruvlora-workflow` §3–4 & `DESIGN.md` §4.0, §5):** Every desktop section task is followed immediately by a `-r` responsive conversion task (`320px`, `768px`, `1024px`, `1440px`).
-- **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`, `gsap-react`, `gsap-performance`
+- **Files Touched in 4.1g/4.1g-r:** `DESIGN.md`, `frontend/web/src/app/globals.css`, `frontend/web/src/components/product/product-card.tsx`, `frontend/web/src/components/home/best-selling-section.tsx`, `frontend/web/src/components/home/seasonal-fragrances-section.tsx`, `frontend/web/src/app/page.tsx`, `frontend/web/test/seasonal-fragrances-section.spec.tsx`, `tasks/todo.md`, `tasks/HANDOFF.md`.
+- **Responsive & Motion Context (`ruvlora-workflow` §3–4 & `DESIGN.md` §4.0, §5):** Every desktop section task is followed immediately by a `-r` responsive conversion task (`320px`, `768px`, `1024px`, `1440px`). All future product cards reuse `ProductCard`.
+- **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`, `gsap-react`, `gsap-scrolltrigger`, `gsap-performance`
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 

@@ -19,21 +19,22 @@ Ruvlora's customer storefront uses a **minimal, quiet-luxury editorial aesthetic
 
 ## 2. Color Tokens
 
-| Token                        | Hex       | Usage                                                     |
-| :--------------------------- | :-------- | :-------------------------------------------------------- |
-| `--color-surface-background` | `#FDFDFD` | Primary storefront header & page background               |
-| `--color-surface-elevated`   | `#FFFFFF` | Active inputs, dropdowns, drawers                         |
-| `--color-surface-subtle`     | `#F7F6F2` | Subtle hover states & secondary containers                |
-| `--color-ink-brand`          | `#26150E` | Ruvlora crest & wordmark primary ink                      |
-| `--color-ink-primary`        | `#343430` | Primary UI text, item count (`3 Items`), and action icons |
-| `--color-ink-secondary`      | `#6E6D68` | Secondary labels and supporting copy                      |
-| `--color-ink-muted`          | `#86837C` | Search magnifying glass icon & muted accents              |
-| `--color-ink-placeholder`    | `#9E9D99` | Search input placeholder (`Try Searching “liquid brun”`)  |
-| `--color-border-hairline`    | `#EEEDE9` | Full-bleed header bottom divider (`1px solid`)            |
-| `--color-border-navbar`      | `#C3C2C0` | Full-bleed primary navigation bar bottom divider (`1px`)  |
-| `--color-border-input`       | `#A1A09C` | Search box resting border (`1px solid`)                   |
-| `--color-border-focus`       | `#26150E` | Focused input border & keyboard focus ring                |
-| `--color-accent-gold`        | `#CE9933` | Primary nav hover underline (`6px` bar) & gold accents    |
+| Token                        | Hex       | Usage                                                         |
+| :--------------------------- | :-------- | :------------------------------------------------------------ |
+| `--color-surface-background` | `#FDFDFD` | Primary storefront header & page background                   |
+| `--color-surface-elevated`   | `#FFFFFF` | Active inputs, dropdowns, drawers                             |
+| `--color-surface-subtle`     | `#F7F6F2` | Subtle hover states & secondary containers                    |
+| `--color-surface-warm`       | `#FEF9EF` | Warm ivory alternate section background (Seasonal Fragrances) |
+| `--color-ink-brand`          | `#26150E` | Ruvlora crest & wordmark primary ink                          |
+| `--color-ink-primary`        | `#343430` | Primary UI text, item count (`3 Items`), and action icons     |
+| `--color-ink-secondary`      | `#6E6D68` | Secondary labels and supporting copy                          |
+| `--color-ink-muted`          | `#86837C` | Search magnifying glass icon & muted accents                  |
+| `--color-ink-placeholder`    | `#9E9D99` | Search input placeholder (`Try Searching “liquid brun”`)      |
+| `--color-border-hairline`    | `#EEEDE9` | Full-bleed header bottom divider (`1px solid`)                |
+| `--color-border-navbar`      | `#C3C2C0` | Full-bleed primary navigation bar bottom divider (`1px`)      |
+| `--color-border-input`       | `#A1A09C` | Search box resting border (`1px solid`)                       |
+| `--color-border-focus`       | `#26150E` | Focused input border & keyboard focus ring                    |
+| `--color-accent-gold`        | `#CE9933` | Primary nav hover underline (`6px` bar) & gold accents        |
 
 ---
 
@@ -146,6 +147,21 @@ Measured from `ruvlora-design/best-selling.jpg` for card & header styling while 
   - `perspective: 1400px`, concave arc radius `1220px`, `16.5°` angular step (`x = R * sin(θ)`, `z = min(R * (1 - cos(θ)), 380)`, `rotationY = -θ`) driven via `gsap.set()` / `gsap.to()` inside `useGSAP()` + one-time `ScrollTrigger` section reveal (`y: 16 → 0`, `0.6s`, `power2.out`).
   - Edge gradient masks (`w-6 sm:w-14 md:w-20 lg:w-28`) are strictly scoped to the `data-bestseller-viewport` card wrapper (`h-[496px] sm:h-[516px]`), and the controls row below uses inward mobile framing (`max-w-[360px] px-10 sm:max-w-[1440px] sm:px-12 lg:px-16 xl:px-20`) so Prev/Next arrows and `01 / 08` stay crisp and unobstructed.
   - Supports pointer drag with horizontal axis lock & momentum snap, `5.5s` auto-advance (pausing on hover, focus, drag, hidden tab, or reduced motion), `44 × 44px` Prev/Next controls + hairline pagination tabs, and a `motion-reduce:grid` 4-column static gallery fallback.
+
+### 4.6 Seasonal Fragrances — Normal Editorial Grid (`Winter Fragrances`)
+
+Marks the transition to standard flat editorial product card grids (no concave 3D gallery-wall design) set on the warm ivory alternate surface:
+
+- **Section Surface & Container:**
+  - Full-bleed background in `--color-surface-warm` (`#FEF9EF`), inner container aligned to the unified storefront gutter (`max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`), vertical rhythm `py-16 md:py-20 xl:py-[96px]`.
+- **Section Header & Subtitle:**
+  - Centered `Instrument Serif` heading (`Winter Fragrances` for the active winter season; `26px` `320px` → `30px` `375px` → `34px` `sm` → `40px` `md` → `44px` `xl`), `--color-ink-brand` (`#26150E`), flanked symmetrically by `#CE9933` gold hairlines (`w-6 sm:w-8 md:w-[40px]`).
+  - Subtle 1-line supporting seasonal subtitle beneath (`Most-demanded warm amber, spice & woody scents for winter`, `14px`–`15px` `Plus Jakarta Sans`, `--color-ink-secondary`).
+- **Normal Responsive Card Grid & Quick Actions:**
+  - Flat CSS Grid (`grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-6 xl:gap-[24px]`) using the shared `ProductCard` component (`aspect-[302/360]` `#F0F0F4` frame, single-line title, `Tk.` BDT pricing, top-right Add to Favourite with micro-bloom, bottom solid Add to Cart visible on `< lg` and smoothly revealed on `lg+` hover/focus per §5.1.1).
+- **Bottom CTA & GSAP Motion:**
+  - Bottom centered outline-to-solid CTA (`Explore Winter Collection` → `/shop?season=winter`, `min-h-[48px]`, `1.5px solid #26150E`).
+  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): header reveal (`y: 16 → 0`, `0.6s`), staggered `0.07s` card grid entrance (`y: 16 → 0`, `0.6s`, `power2.out`, `clearProps: 'transform,opacity'`), and subtle CTA fade-in (`y: 12 → 0`, `0.5s`, `delay: 0.18`). Users with `prefers-reduced-motion: reduce` see all elements immediately at rest.
 
 ---
 

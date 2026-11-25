@@ -4,6 +4,7 @@ import { MenuNavBar } from '@/components/layout/menu-nav-bar';
 import { HeroBanner } from '@/components/home/hero-banner';
 import { BrandLogoMarquee } from '@/components/home/brand-logo-marquee';
 import { BestSellingSection } from '@/components/home/best-selling-section';
+import { SeasonalFragrancesSection } from '@/components/home/seasonal-fragrances-section';
 import { StorefrontFooter } from '@/components/layout/footer';
 
 export default function StorefrontHomePage(): React.JSX.Element {
@@ -15,6 +16,7 @@ export default function StorefrontHomePage(): React.JSX.Element {
         <HeroBanner />
         <BrandLogoMarquee />
         <BestSellingSection />
+        <SeasonalFragrancesSection />
       </main>
       <StorefrontFooter />
     </div>

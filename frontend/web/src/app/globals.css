@@ -5,6 +5,7 @@
   --color-surface-background: #fdfdfd;
   --color-surface-elevated: #ffffff;
   --color-surface-subtle: #f7f6f2;
+  --color-surface-warm: #fef9ef;
 
   /* Ink & Brand Typography Tokens */
   --color-ink-brand: #26150e;
@@ -33,6 +34,7 @@
 
 @theme inline {
   --color-surface: var(--color-surface-background);
+  --color-surface-warm: var(--color-surface-warm);
   --color-brand: var(--color-ink-brand);
   --color-primary: var(--color-ink-primary);
   --color-secondary: var(--color-ink-secondary);
