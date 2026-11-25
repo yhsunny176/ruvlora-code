@@ -118,9 +118,9 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
   it('adapts hero aspect ratio across mobile portrait (1792x2400) and desktop landscape (1920x720) banners with bottom-centered mobile CTA, bottom-left desktop CTA, and WCAG touch targets', () => {
     const html = renderToStaticMarkup(<HeroBanner />);
 
-    // Mobile bottom-centered CTA & desktop bottom-left CTA with unified storefront gutter and proportional bottom insets
+    // Percentage-anchored sm+ CTA aligned with baked-in banner copy & centered bottom mobile CTA
     expect(html).toContain(
-      'flex-col items-center justify-end px-3 pb-[56px] sm:items-start sm:px-6 sm:pb-[24px] md:px-8 md:pb-[32px] lg:px-12 lg:pb-[44px] xl:px-20 xl:pb-[56px] min-[1440px]:pb-[68px] min-[1920px]:pb-[80px]',
+      'absolute bottom-[56px] left-1/2 z-10 -translate-x-1/2 sm:top-[71%] sm:bottom-auto sm:left-[16%] sm:translate-x-0',
     );
 
     // Proportional aspect scaling: mobile portrait (1792/2400) -> sm+ desktop landscape (1920/720)
@@ -130,14 +130,14 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     expect(html).toContain('sm:max-h-none');
     expect(html).toContain('absolute inset-0 flex h-full w-full will-change-transform');
 
-    // Responsive CTA scale & overflow safety
+    // Mobile WCAG CTA & fluid sm+ clamp scaling
     expect(html).toContain('h-[44px]');
     expect(html).toContain('min-w-[124px]');
-    expect(html).toContain('sm:h-[46px]');
-    expect(html).toContain('md:h-[50px]');
-    expect(html).toContain('lg:h-[54px]');
-    expect(html).toContain('xl:h-[59px]');
-    expect(html).toContain('xl:min-w-[173px]');
+    expect(html).toContain('whitespace-nowrap');
+    expect(html).toContain('sm:h-[clamp(34px,3.1vw,59px)]');
+    expect(html).toContain('sm:min-w-[clamp(112px,9vw,173px)]');
+    expect(html).toContain('sm:px-[clamp(18px,2.1vw,40px)]');
+    expect(html).toContain('sm:text-[clamp(12px,0.94vw,18px)]');
     expect(html).toContain('max-w-full');
 
     // WCAG 2.2 AA 44x44px touch targets & visible carousel keyboard focus outline

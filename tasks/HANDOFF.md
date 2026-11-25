@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** Updated `HeroBanner` (`frontend/web/src/components/home/hero-banner.tsx`) to scale proportionally for `1920x720` desktop (`sm:aspect-[1920/720]`) and `1792x2400` mobile (`aspect-[1792/2400]`) banner assets with CTA-only overlay and committed updated banner images in `frontend/web/public/banner/`.
+- **Last Completed:** Updated `HeroBanner` (`frontend/web/src/components/home/hero-banner.tsx`) CTA positioning to percentage-anchored coordinates (`sm:left-[16%] sm:top-[71%]`) with fluid `clamp()` sizing so the CTA aligns under the baked-in `1920x720` banner copy across all `sm+` viewports while staying bottom-centered on mobile.
 - **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–6 (`Task 4.1a`–`4.1g-r`) complete & responsive.
 
 ## Next Task

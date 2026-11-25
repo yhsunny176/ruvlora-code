@@ -461,12 +461,12 @@ export function HeroBanner({
 
               {index === 0 ? <h1 className="sr-only">{slide.title}</h1> : null}
 
-              <div className="relative z-10 mx-auto flex h-full w-full max-w-[1440px] flex-col items-center justify-end px-3 pb-[56px] min-[1440px]:pb-[68px] min-[1920px]:pb-[80px] sm:items-start sm:px-6 sm:pb-[24px] md:px-8 md:pb-[32px] lg:px-12 lg:pb-[44px] xl:px-20 xl:pb-[56px]">
+              <div className="absolute bottom-[56px] left-1/2 z-10 -translate-x-1/2 sm:top-[71%] sm:bottom-auto sm:left-[16%] sm:translate-x-0">
                 <div data-hero-copy="true">
                   <Link
                     href={slide.ctaHref}
                     tabIndex={isActive ? 0 : -1}
-                    className="inline-flex h-[44px] max-w-full min-w-[124px] items-center justify-center rounded-[4px] bg-[var(--color-accent-gold)] px-5 font-sans text-[13.5px] font-normal tracking-[0.01em] text-white transition-[color,background-color,transform] duration-300 ease-[var(--ease-editorial)] hover:bg-[#B88527] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1D1510] focus-visible:outline-none active:scale-[0.98] active:bg-[#A67620] motion-reduce:transition-none sm:h-[46px] sm:min-w-[138px] sm:px-6 sm:text-[14px] md:h-[50px] md:min-w-[150px] md:px-7 md:text-[15px] lg:h-[54px] lg:min-w-[162px] lg:px-8 lg:text-[16px] xl:h-[59px] xl:min-w-[173px] xl:px-10 xl:text-[18px]"
+                    className="inline-flex h-[44px] max-w-full min-w-[124px] items-center justify-center rounded-[4px] bg-[var(--color-accent-gold)] px-5 font-sans text-[13.5px] font-normal tracking-[0.01em] whitespace-nowrap text-white transition-[color,background-color,transform] duration-300 ease-[var(--ease-editorial)] hover:bg-[#B88527] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1D1510] focus-visible:outline-none active:scale-[0.98] active:bg-[#A67620] motion-reduce:transition-none sm:h-[clamp(34px,3.1vw,59px)] sm:min-w-[clamp(112px,9vw,173px)] sm:px-[clamp(18px,2.1vw,40px)] sm:text-[clamp(12px,0.94vw,18px)]"
                   >
                     {slide.ctaLabel}
                   </Link>
