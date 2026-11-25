@@ -26,6 +26,9 @@ describe('StorefrontHeader & StorefrontFooter (menu.jpg reference)', () => {
     expect(html).toContain('w-[260px] items-center lg:w-[360px] xl:w-[384px]');
     expect(html).toContain('min-[380px]:inline');
     expect(html).toContain('min-[380px]:hidden');
+    expect(html).toContain('id="storefront-mobile-search"');
+    expect(html).toContain('aria-label="Search fragrances on mobile"');
+    expect(html).not.toContain('aria-label="Toggle search bar"');
   });
 
   it('renders the StorefrontFooter with delivery zone rates, phone contact, and BDT currency indicator', () => {

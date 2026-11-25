@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** Updated `HeroBanner` (`frontend/web/src/components/home/hero-banner.tsx`) CTA positioning to percentage-anchored coordinates (`sm:left-[16%] sm:top-[71%]`) with fluid `clamp()` sizing so the CTA aligns under the baked-in `1920x720` banner copy across all `sm+` viewports while staying bottom-centered on mobile.
+- **Last Completed:** Made the mobile search bar (`#storefront-mobile-search`) always visible below `md` in `frontend/web/src/components/layout/header.tsx` (removing the mobile toggle icon) and removed the redundant right-side active label next to the mobile hamburger button in `frontend/web/src/components/layout/menu-nav-bar.tsx`.
 - **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–6 (`Task 4.1a`–`4.1g-r`) complete & responsive.
 
 ## Next Task

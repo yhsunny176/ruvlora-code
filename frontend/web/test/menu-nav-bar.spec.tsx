@@ -91,6 +91,7 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
     expect(html).toContain('text-[12px] leading-none');
     expect(html).toContain('lg:px-2 lg:text-[14px] xl:text-[16px]');
     expect(html).toContain('focus-visible:ring-inset');
+    expect(html).not.toContain('text-[var(--color-ink-secondary)] uppercase');
     expect(html).not.toContain(`id="${MOBILE_NAV_DRAWER_ID}"`);
   });
 

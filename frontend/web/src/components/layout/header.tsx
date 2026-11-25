@@ -127,7 +127,6 @@ export function StorefrontHeader({
   className,
 }: StorefrontHeaderProps): React.JSX.Element {
   const [searchQuery, setSearchQuery] = React.useState(defaultSearchQuery);
-  const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
 
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -194,18 +193,6 @@ export function StorefrontHeader({
           aria-label="Customer actions"
           className="flex items-center justify-end gap-0.5 min-[375px]:gap-1.5 sm:gap-4 md:gap-5 lg:gap-[26px]"
         >
-          {/* Mobile Search Toggle Button (visible below md breakpoint) */}
-          <button
-            type="button"
-            onClick={() => setMobileSearchOpen((prev) => !prev)}
-            aria-expanded={mobileSearchOpen}
-            aria-controls="storefront-mobile-search"
-            aria-label="Toggle search bar"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-[4px] text-[var(--color-ink-primary)] transition-colors duration-150 hover:bg-[var(--color-surface-subtle)] md:hidden"
-          >
-            <SearchIcon className="h-5 w-5" />
-          </button>
-
           {/* Shopping Bag Trigger with Item Count ("3 Items" + Bag Icon) */}
           <button
             type="button"
@@ -247,31 +234,29 @@ export function StorefrontHeader({
         </nav>
       </div>
 
-      {/* Collapsible Mobile Search Bar (320px–767px viewports) */}
-      {mobileSearchOpen ? (
-        <div
-          id="storefront-mobile-search"
-          className="border-t border-[var(--color-border-hairline)] bg-[var(--color-surface-background)] px-3 py-3 sm:px-6 md:hidden"
+      {/* Always-Visible Mobile Search Bar (320px–767px viewports) */}
+      <div
+        id="storefront-mobile-search"
+        className="border-t border-[var(--color-border-hairline)] bg-[var(--color-surface-background)] px-3 py-3 sm:px-6 md:hidden"
+      >
+        <form
+          role="search"
+          aria-label="Search fragrances on mobile"
+          onSubmit={handleFormSubmit}
+          className="relative flex h-[42px] w-full items-center"
         >
-          <form
-            role="search"
-            aria-label="Search fragrances on mobile"
-            onSubmit={handleFormSubmit}
-            className="relative flex h-[42px] w-full items-center"
-          >
-            <SearchIcon className="pointer-events-none absolute left-[18px] h-5 w-5 text-[var(--color-ink-muted)]" />
-            <input
-              type="search"
-              name="q"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder={searchPlaceholder}
-              aria-label="Search fragrances"
-              className="h-full w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] pr-3.5 pl-[46px] text-[15px] font-normal text-[var(--color-ink-primary)] placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
-            />
-          </form>
-        </div>
-      ) : null}
+          <SearchIcon className="pointer-events-none absolute left-[18px] h-5 w-5 text-[var(--color-ink-muted)]" />
+          <input
+            type="search"
+            name="q"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder={searchPlaceholder}
+            aria-label="Search fragrances"
+            className="h-full w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] pr-3.5 pl-[46px] text-[15px] font-normal text-[var(--color-ink-primary)] placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
+          />
+        </form>
+      </div>
     </header>
   );
 }

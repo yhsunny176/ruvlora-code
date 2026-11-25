@@ -104,7 +104,6 @@ export function MenuNavBar({
 }: MenuNavBarProps): React.JSX.Element {
   const pathname = usePathname();
   const resolvedActiveId = resolveActiveNavId(pathname, items, activeId);
-  const activeItem = items.find((item) => item.id === resolvedActiveId) ?? null;
 
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(defaultMobileMenuOpen);
 
@@ -216,7 +215,7 @@ export function MenuNavBar({
     >
       <div className="mx-auto w-full max-w-[1440px] lg:px-12 xl:px-20">
         {/* Mobile Hamburger Trigger Bar (< md) */}
-        <div className="flex h-[52px] items-center justify-between px-3 sm:h-[56px] sm:px-6 md:hidden">
+        <div className="flex h-[52px] items-center px-3 sm:h-[56px] sm:px-6 md:hidden">
           <button
             ref={menuButtonRef}
             type="button"
@@ -229,12 +228,6 @@ export function MenuNavBar({
             <HamburgerIcon className="h-4 w-5 shrink-0" />
             <span>Menu</span>
           </button>
-
-          {activeItem ? (
-            <span className="text-[12px] leading-none font-normal tracking-[0.04em] text-[var(--color-ink-secondary)] uppercase">
-              {activeItem.label}
-            </span>
-          ) : null}
         </div>
 
         {/* Desktop 7-Column Grid (md+) */}
