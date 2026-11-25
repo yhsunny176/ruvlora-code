@@ -355,7 +355,7 @@ export function HeroBanner({
                 className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#17100B]/75 via-[#17100B]/40 to-[#17100B]/15 sm:from-[#17100B]/50 sm:via-[#17100B]/20 sm:to-transparent lg:from-[#17100B]/28 lg:via-[#17100B]/10 lg:to-transparent"
               />
 
-              <div className="relative z-10 mx-auto flex h-full w-full max-w-[1440px] flex-col justify-center px-3 pt-6 pb-14 sm:px-6 sm:pt-8 sm:pb-16 md:px-8 lg:px-12 xl:px-20 xl:pt-0 xl:pb-6">
+              <div className="relative z-10 mx-auto flex h-full w-full max-w-[1440px] flex-col justify-end px-3 pt-6 pb-[80px] sm:px-6 sm:pt-8 md:px-8 lg:px-12 xl:px-20">
                 <HeadingTag
                   data-hero-copy="true"
                   className="font-serif text-[34px] leading-[1.08] font-normal tracking-[-0.01em] text-white min-[375px]:text-[40px] min-[375px]:leading-[1.1] sm:text-[48px] sm:leading-[1.12] md:text-[56px] lg:text-[66px] lg:leading-[1.15] xl:text-[76px] xl:leading-[1.18]"
@@ -376,12 +376,12 @@ export function HeroBanner({
 
                 <div
                   data-hero-copy="true"
-                  className="mt-5 min-[375px]:mt-6 sm:mt-7 md:mt-9 lg:mt-12 xl:mt-[64px]"
+                  className="mt-4 min-[375px]:mt-5 sm:mt-6 md:mt-8 lg:mt-10 xl:mt-[48px]"
                 >
                   <Link
                     href={slide.ctaHref}
                     tabIndex={isActive ? 0 : -1}
-                    className="inline-flex h-[46px] max-w-full min-w-[148px] items-center justify-center rounded-[4px] bg-[var(--color-accent-gold)] px-6 font-sans text-[14px] font-normal tracking-[0.01em] text-white transition-colors duration-150 hover:bg-[#B88527] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1D1510] focus-visible:outline-none active:bg-[#A67620] sm:h-[48px] sm:min-w-[156px] sm:px-7 sm:text-[15px] md:h-[52px] md:px-8 md:text-[16px] lg:h-[56px] xl:h-[59px] xl:min-w-[173px] xl:px-10 xl:text-[18px]"
+                    className="inline-flex h-[44px] max-w-full min-w-[124px] items-center justify-center rounded-[4px] bg-[var(--color-accent-gold)] px-5 font-sans text-[13.5px] font-normal tracking-[0.01em] text-white transition-colors duration-150 hover:bg-[#B88527] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1D1510] focus-visible:outline-none active:bg-[#A67620] sm:h-[46px] sm:min-w-[138px] sm:px-6 sm:text-[14px] md:h-[50px] md:min-w-[150px] md:px-7 md:text-[15px] lg:h-[54px] lg:min-w-[162px] lg:px-8 lg:text-[16px] xl:h-[59px] xl:min-w-[173px] xl:px-10 xl:text-[18px]"
                   >
                     {slide.ctaLabel}
                   </Link>

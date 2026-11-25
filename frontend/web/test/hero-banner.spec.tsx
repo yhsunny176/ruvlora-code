@@ -107,9 +107,9 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
   it('adapts hero height across mobile/tablet (380px-600px) and desktop (720px-800px) with unified gutter, typography, focal framing, and WCAG touch targets', () => {
     const html = renderToStaticMarkup(<HeroBanner />);
 
-    // Unified storefront gutter & balanced vertical spacing
+    // Unified storefront gutter & 80px bottom inset
     expect(html).toContain(
-      'px-3 pt-6 pb-14 sm:px-6 sm:pt-8 sm:pb-16 md:px-8 lg:px-12 xl:px-20 xl:pt-0 xl:pb-6',
+      'flex-col justify-end px-3 pt-6 pb-[80px] sm:px-6 sm:pt-8 md:px-8 lg:px-12 xl:px-20',
     );
 
     // Responsive height ramp (380px -> 410px -> 460px -> 520px -> 600px -> 720px xl -> 800px 1440px+)
@@ -129,7 +129,13 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     expect(html).toContain('md:text-[56px]');
     expect(html).toContain('lg:text-[66px]');
     expect(html).toContain('xl:text-[76px]');
-    expect(html).toContain('h-[46px]');
+    expect(html).toContain('h-[44px]');
+    expect(html).toContain('min-w-[124px]');
+    expect(html).toContain('sm:h-[46px]');
+    expect(html).toContain('md:h-[50px]');
+    expect(html).toContain('lg:h-[54px]');
+    expect(html).toContain('xl:h-[59px]');
+    expect(html).toContain('xl:min-w-[173px]');
     expect(html).toContain('max-w-full');
 
     // Adaptive legibility scrim
