@@ -12,11 +12,15 @@ const storefrontSans = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: 'Ruvlora — Multi-Brand Fine Fragrances in Bangladesh',
+    default: 'Ruvlora — Authentic Perfumes at Affordable Prices',
     template: '%s — Ruvlora',
   },
   description:
     'Discover authentic designer, niche, and artisanal perfumes in Bangladesh. Cash on Delivery (BDT) across Inside Dhaka, Sub-Dhaka, and Outside Dhaka.',
+  icons: {
+    icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
+    shortcut: ['/favicon.svg'],
+  },
 };
 
 export default function RootLayout({
