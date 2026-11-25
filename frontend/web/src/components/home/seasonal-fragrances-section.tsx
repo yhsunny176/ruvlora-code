@@ -52,6 +52,86 @@ export const WINTER_FRAGRANCES: readonly StorefrontProduct[] = [
     imageSrc: '/products/product-rayhaan-lion.webp',
     imageAlt: 'Rayhaan Nocturne Gold eau de parfum bottle',
   },
+  {
+    id: 'winter-french-avenue-amber-brun',
+    name: 'French Avenue Amber Brun',
+    slug: 'french-avenue-amber-brun',
+    brand: 'French Avenue',
+    compareAtPriceBdt: 3300,
+    priceBdt: 2850,
+    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
+    imageAlt: 'French Avenue Amber Brun warm spiced fragrance bottle',
+  },
+  {
+    id: 'winter-rayhaan-lion-intense',
+    name: 'Rayhaan Lion Intense',
+    slug: 'rayhaan-lion-intense',
+    brand: 'Rayhaan',
+    compareAtPriceBdt: 3800,
+    priceBdt: 3290,
+    imageSrc: '/products/product-rayhaan-lion.webp',
+    imageAlt: 'Rayhaan Lion Intense perfume bottle with gold crest',
+  },
+  {
+    id: 'winter-french-avenue-bourbon-brun',
+    name: 'French Avenue Bourbon Brun',
+    slug: 'french-avenue-bourbon-brun',
+    brand: 'French Avenue',
+    compareAtPriceBdt: 3250,
+    priceBdt: 2790,
+    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
+    imageAlt: 'French Avenue Bourbon Brun bottle in warm amber finish',
+  },
+  {
+    id: 'winter-rayhaan-imperium-lion',
+    name: 'Rayhaan Imperium Lion',
+    slug: 'rayhaan-imperium-lion',
+    brand: 'Rayhaan',
+    compareAtPriceBdt: 3750,
+    priceBdt: 3250,
+    imageSrc: '/products/product-rayhaan-lion.webp',
+    imageAlt: 'Rayhaan Imperium Lion luxury perfume bottle',
+  },
+  {
+    id: 'winter-french-avenue-spiced-vanilla-reserve',
+    name: 'French Avenue Spiced Vanilla Reserve',
+    slug: 'french-avenue-spiced-vanilla-reserve',
+    brand: 'French Avenue',
+    compareAtPriceBdt: 3550,
+    priceBdt: 3050,
+    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
+    imageAlt: 'French Avenue Spiced Vanilla Reserve winter perfume bottle',
+  },
+  {
+    id: 'winter-rayhaan-velvet-oud',
+    name: 'Rayhaan Velvet Oud',
+    slug: 'rayhaan-velvet-oud',
+    brand: 'Rayhaan',
+    compareAtPriceBdt: 4100,
+    priceBdt: 3550,
+    imageSrc: '/products/product-rayhaan-lion.webp',
+    imageAlt: 'Rayhaan Velvet Oud eau de parfum bottle',
+  },
+  {
+    id: 'winter-french-avenue-smoked-praline',
+    name: 'French Avenue Smoked Praline',
+    slug: 'french-avenue-smoked-praline',
+    brand: 'French Avenue',
+    compareAtPriceBdt: 3400,
+    priceBdt: 2890,
+    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
+    imageAlt: 'French Avenue Smoked Praline winter fragrance bottle',
+  },
+  {
+    id: 'winter-rayhaan-royal-ambergris',
+    name: 'Rayhaan Royal Ambergris',
+    slug: 'rayhaan-royal-ambergris',
+    brand: 'Rayhaan',
+    compareAtPriceBdt: 4200,
+    priceBdt: 3650,
+    imageSrc: '/products/product-rayhaan-lion.webp',
+    imageAlt: 'Rayhaan Royal Ambergris luxury perfume bottle',
+  },
 ] as const;
 
 export interface SeasonalFragrancesSectionProps {
@@ -67,14 +147,14 @@ export interface SeasonalFragrancesSectionProps {
 }
 
 /**
- * Storefront Seasonal Fragrances Section (Section 6 — Winter Fragrances).
- * Uses a normal responsive 4-column editorial card grid on warm ivory (`#FEF9EF`)
- * with restrained ScrollTrigger stagger reveals.
+ * Storefront Seasonal Fragrances Section (Section 6 — Winter’s Most Wanted Scents).
+ * Uses a normal responsive 2-column mobile / 4-column desktop editorial card grid
+ * on warm ivory (`#FEF9EF`) with ScrollTrigger.batch row-by-row stagger reveals.
  */
 export function SeasonalFragrancesSection({
   season = 'winter',
-  title = 'Winter Fragrances',
-  subtitle = 'Most-demanded warm amber, spice & woody scents for winter',
+  title = 'Winter’s Most Wanted Scents',
+  subtitle = 'Rich vanilla, smoky oud & warm amber — the fragrances everyone is reaching for this winter.',
   products = WINTER_FRAGRANCES,
   ctaLabel = 'Explore Winter Collection',
   ctaHref = '/shop?season=winter',
@@ -135,7 +215,7 @@ export function SeasonalFragrancesSection({
 
   useGSAP(
     () => {
-      if (products.length === 0) {
+      if (products.length === 0 || !sectionRef.current) {
         return;
       }
 
@@ -155,30 +235,39 @@ export function SeasonalFragrancesSection({
           },
         });
 
-        gsap.from('[data-seasonal-card="true"]', {
-          y: MOTION_CONFIG.revealYOffset,
-          opacity: 0,
-          duration: MOTION_CONFIG.revealDuration,
-          stagger: MOTION_CONFIG.revealStagger,
-          ease: MOTION_CONFIG.revealEase,
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: '[data-seasonal-grid="true"]',
-            start: 'top 84%',
+        const cards = gsap.utils.toArray<HTMLElement>(
+          '[data-seasonal-card="true"]',
+          sectionRef.current,
+        );
+        if (cards.length > 0) {
+          gsap.set(cards, { y: MOTION_CONFIG.revealYOffset, opacity: 0 });
+          ScrollTrigger.batch(cards, {
+            batchMax: 4,
+            start: 'top 86%',
             once: true,
-          },
-        });
+            onEnter: (batch) => {
+              gsap.to(batch, {
+                y: 0,
+                opacity: 1,
+                duration: MOTION_CONFIG.revealDuration,
+                stagger: MOTION_CONFIG.revealStagger,
+                ease: MOTION_CONFIG.revealEase,
+                clearProps: 'transform,opacity',
+                overwrite: true,
+              });
+            },
+          });
+        }
 
         gsap.from('[data-seasonal-cta="true"]', {
           y: 12,
           opacity: 0,
           duration: 0.5,
-          delay: 0.18,
           ease: MOTION_CONFIG.revealEase,
           clearProps: 'transform,opacity',
           scrollTrigger: {
-            trigger: '[data-seasonal-grid="true"]',
-            start: 'top 84%',
+            trigger: '[data-seasonal-cta="true"]',
+            start: 'top 92%',
             once: true,
           },
         });
@@ -217,16 +306,16 @@ export function SeasonalFragrancesSection({
           </div>
 
           {subtitle ? (
-            <p className="mt-3 max-w-[540px] font-sans text-[14px] leading-[1.5] font-normal text-[var(--color-ink-secondary)] sm:text-[15px]">
+            <p className="mt-3 max-w-[580px] font-sans text-[14px] leading-[1.5] font-normal text-[var(--color-ink-secondary)] sm:text-[15px]">
               {subtitle}
             </p>
           ) : null}
         </div>
 
-        {/* Normal Editorial 4-Column Product Grid */}
+        {/* Normal Editorial Grid: 2 Columns on Mobile/Tablet, 4 Columns on Desktop */}
         <div
           data-seasonal-grid="true"
-          className="mt-10 grid grid-cols-1 gap-6 min-[480px]:grid-cols-2 md:mt-12 lg:grid-cols-4 xl:mt-14 xl:gap-[24px]"
+          className="mt-10 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 md:mt-12 md:gap-6 lg:grid-cols-4 xl:mt-14 xl:gap-[24px]"
         >
           {products.map((product) => (
             <div key={product.id} data-seasonal-card="true">

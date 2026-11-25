@@ -637,19 +637,19 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 4.1g: Build Section 6 — Seasonal Fragrances (`Winter Fragrances`, Warm Ivory `#FEF9EF`)
+### Task 4.1g: Build Section 6 — Seasonal Fragrances (`Winter’s Most Wanted Scents`, Warm Ivory `#FEF9EF`)
 
-**Description:** Add `--color-surface-warm` (`#FEF9EF`) to `DESIGN.md` and `globals.css`, extract reusable `ProductCard` from `BestSellingSection`, and build Section 6 (`SeasonalFragrancesSection`) highlighting **Winter Fragrances** as a normal 4-column editorial card grid (no concave 3D design) with restrained GSAP `ScrollTrigger` stagger reveals.
+**Description:** Add `--color-surface-warm` (`#FEF9EF`) to `DESIGN.md` and `globals.css`, extract reusable `ProductCard` from `BestSellingSection`, and build Section 6 (`SeasonalFragrancesSection`) highlighting **Winter’s Most Wanted Scents** with 12 winter-demanded cards in a normal 4-column desktop / 2-column mobile editorial grid (no concave 3D design) and restrained GSAP `ScrollTrigger.batch()` row reveals.
 
 **Acceptance criteria:**
 
 - [x] `--color-surface-warm` (`#FEF9EF`) added to `globals.css` (`:root` + `@theme inline`) and documented in `DESIGN.md` (§2 & §4.6).
 - [x] Reusable `ProductCard` extracted to `frontend/web/src/components/product/product-card.tsx` preserving `DESIGN.md` §4.5 & §5.1.1 quick-action hover/focus animations and reused in `BestSellingSection` and `SeasonalFragrancesSection`.
-- [x] `SeasonalFragrancesSection` renders centered `Winter Fragrances` heading with flanking `#CE9933` hairlines, seasonal subtitle, 4-card grid on `#FEF9EF`, outline-to-solid `Explore Winter Collection` CTA (`/shop?season=winter`), and `useGSAP` + `ScrollTrigger` reveal integrated in `frontend/web/src/app/page.tsx`.
+- [x] `SeasonalFragrancesSection` renders centered `Winter’s Most Wanted Scents` heading with flanking `#CE9933` hairlines, engaging seasonal subtitle, 12-card grid on `#FEF9EF`, outline-to-solid `Explore Winter Collection` CTA (`/shop?season=winter`), and `useGSAP` + `ScrollTrigger.batch()` reveal integrated in `frontend/web/src/app/page.tsx`.
 
 **Verification:**
 
-- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies warm ivory surface, normal 4-column grid, card quick actions, and prop overrides.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies warm ivory surface, 12-card normal grid, card quick actions, and prop overrides.
 - [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
 
 **Dependencies:** Task 4.1f-r  
@@ -669,26 +669,27 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ### Task 4.1g-r: Responsive Conversion — Section 6 Seasonal Fragrances (Tailwind Breakpoints)
 
-**Description:** Verify and ensure `SeasonalFragrancesSection` adapts cleanly across `320px`, `480px`, `768px`, `1024px`, and `1440px` using Tailwind CSS breakpoints (`grid-cols-1` → `min-[480px]:grid-cols-2` → `lg:grid-cols-4`), unified storefront gutter, `≥ 44px` mobile touch targets, and solid mobile Add to Cart buttons.
+**Description:** Ensure `SeasonalFragrancesSection` and `ProductCard` adapt cleanly across `320px`, `768px`, `1024px`, and `1440px` using Tailwind CSS breakpoints (`grid-cols-2` on mobile/tablet → `lg:grid-cols-4` on desktop), unified storefront gutter, `≥ 44px` mobile touch targets, and crisp 2-column mobile card typography.
 
 **Acceptance criteria:**
 
-- [x] Card grid stacks `1 → 2 → 4` columns cleanly across `320px–1440px` with zero horizontal overflow, responsive header typography, and `≥ 44px` touch targets.
-- [x] Reduced-motion users see header, cards, and CTA immediately without waiting for scroll triggers.
+- [x] Card grid renders 2 columns (`grid-cols-2`) on mobile/tablet and 4 columns (`lg:grid-cols-4`) on desktop across `320px–1440px` with zero horizontal overflow, responsive header/card typography, and `≥ 44px` touch targets.
+- [x] Reduced-motion users see header, all 12 cards, and CTA immediately without waiting for scroll triggers.
 
 **Verification:**
 
-- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive grid classes and accessible markup.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive 2-col mobile / 4-col desktop grid classes and accessible markup.
 - [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
 
 **Dependencies:** Task 4.1g  
 **Files likely touched:**
 
 - `DESIGN.md`
+- `frontend/web/src/components/product/product-card.tsx`
 - `frontend/web/src/components/home/seasonal-fragrances-section.tsx`
 - `frontend/web/test/seasonal-fragrances-section.spec.tsx`
 
-**Estimated scope:** Small (3 files)
+**Estimated scope:** Small (4 files)
 
 ---
 
@@ -699,7 +700,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [x] Section 3: Banner / Hero Section (`HeroBanner`) matches owner design (`4.1d`) and passes responsive breakpoints (`4.1d-r`) with zero CLS and high-priority LCP image.
 - [x] Section 4: Brand Logo Marquee (`BrandLogoMarquee`) matches owner design (`4.1e`) and passes responsive breakpoints (`4.1e-r`) while honouring `prefers-reduced-motion`.
 - [x] Section 5: Best Selling Fragrances (`BestSellingSection`) built with custom GSAP 3D concave carousel (`4.1f`) and passes responsive breakpoints (`4.1f-r`).
-- [x] Section 6: Seasonal Fragrances — Winter Fragrances (`SeasonalFragrancesSection`) built as normal 4-column editorial card grid on `#FEF9EF` (`--color-surface-warm`) (`4.1g` & `4.1g-r`).
+- [x] Section 6: Seasonal Fragrances — `Winter’s Most Wanted Scents` (`SeasonalFragrancesSection`) built as 12-card normal editorial grid (`grid-cols-2` mobile / `lg:grid-cols-4` desktop) on `#FEF9EF` (`--color-surface-warm`) (`4.1g` & `4.1g-r`).
 - [ ] Plan any remaining Landing Page sections with owner (Desktop → Responsive `-r` paired tasks) or advance to Page 2 (`/shop`).
 
 ---

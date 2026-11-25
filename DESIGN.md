@@ -148,20 +148,20 @@ Measured from `ruvlora-design/best-selling.jpg` for card & header styling while 
   - Edge gradient masks (`w-6 sm:w-14 md:w-20 lg:w-28`) are strictly scoped to the `data-bestseller-viewport` card wrapper (`h-[496px] sm:h-[516px]`), and the controls row below uses inward mobile framing (`max-w-[360px] px-10 sm:max-w-[1440px] sm:px-12 lg:px-16 xl:px-20`) so Prev/Next arrows and `01 / 08` stay crisp and unobstructed.
   - Supports pointer drag with horizontal axis lock & momentum snap, `5.5s` auto-advance (pausing on hover, focus, drag, hidden tab, or reduced motion), `44 × 44px` Prev/Next controls + hairline pagination tabs, and a `motion-reduce:grid` 4-column static gallery fallback.
 
-### 4.6 Seasonal Fragrances — Normal Editorial Grid (`Winter Fragrances`)
+### 4.6 Seasonal Fragrances — Normal Editorial Grid (`Winter’s Most Wanted Scents`)
 
 Marks the transition to standard flat editorial product card grids (no concave 3D gallery-wall design) set on the warm ivory alternate surface:
 
 - **Section Surface & Container:**
   - Full-bleed background in `--color-surface-warm` (`#FEF9EF`), inner container aligned to the unified storefront gutter (`max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`), vertical rhythm `py-16 md:py-20 xl:py-[96px]`.
 - **Section Header & Subtitle:**
-  - Centered `Instrument Serif` heading (`Winter Fragrances` for the active winter season; `26px` `320px` → `30px` `375px` → `34px` `sm` → `40px` `md` → `44px` `xl`), `--color-ink-brand` (`#26150E`), flanked symmetrically by `#CE9933` gold hairlines (`w-6 sm:w-8 md:w-[40px]`).
-  - Subtle 1-line supporting seasonal subtitle beneath (`Most-demanded warm amber, spice & woody scents for winter`, `14px`–`15px` `Plus Jakarta Sans`, `--color-ink-secondary`).
-- **Normal Responsive Card Grid & Quick Actions:**
-  - Flat CSS Grid (`grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-6 xl:gap-[24px]`) using the shared `ProductCard` component (`aspect-[302/360]` `#F0F0F4` frame, single-line title, `Tk.` BDT pricing, top-right Add to Favourite with micro-bloom, bottom solid Add to Cart visible on `< lg` and smoothly revealed on `lg+` hover/focus per §5.1.1).
+  - Centered `Instrument Serif` heading (`Winter’s Most Wanted Scents` for the active winter season; `26px` `320px` → `30px` `375px` → `34px` `sm` → `40px` `md` → `44px` `xl`), `--color-ink-brand` (`#26150E`), flanked symmetrically by `#CE9933` gold hairlines (`w-6 sm:w-8 md:w-[40px]`).
+  - Engaging 1-line supporting seasonal subtitle beneath (`Rich vanilla, smoky oud & warm amber — the fragrances everyone is reaching for this winter.`, `14px`–`15px` `Plus Jakarta Sans`, `--color-ink-secondary`).
+- **Normal Responsive 12-Card Grid & Quick Actions:**
+  - Flat CSS Grid showing **12 curated winter fragrances** (`grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 md:gap-6 lg:grid-cols-4 xl:gap-[24px]` — 2 cards per row on mobile/tablet, 4 cards per row on `lg+` desktop) using the shared `ProductCard` component (`aspect-[302/360]` `#F0F0F4` frame, single-line title scaling `14px` → `17px`, `Tk.` BDT pricing, top-right Add to Favourite with micro-bloom, bottom solid Add to Cart visible on `< lg` and smoothly revealed on `lg+` hover/focus per §5.1.1).
 - **Bottom CTA & GSAP Motion:**
   - Bottom centered outline-to-solid CTA (`Explore Winter Collection` → `/shop?season=winter`, `min-h-[48px]`, `1.5px solid #26150E`).
-  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): header reveal (`y: 16 → 0`, `0.6s`), staggered `0.07s` card grid entrance (`y: 16 → 0`, `0.6s`, `power2.out`, `clearProps: 'transform,opacity'`), and subtle CTA fade-in (`y: 12 → 0`, `0.5s`, `delay: 0.18`). Users with `prefers-reduced-motion: reduce` see all elements immediately at rest.
+  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): header reveal (`y: 16 → 0`, `0.6s`), `ScrollTrigger.batch()` (`batchMax: 4`) row-by-row staggered `0.07s` card entrance (`y: 16 → 0`, `0.6s`, `power2.out`, `clearProps: 'transform,opacity'`), and subtle CTA fade-in (`y: 12 → 0`, `0.5s`). Users with `prefers-reduced-motion: reduce` see all elements immediately at rest.
 
 ---
 

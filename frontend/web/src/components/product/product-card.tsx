@@ -106,10 +106,10 @@ export function ProductCard({
           draggable={false}
           className="block focus-visible:outline-none"
         >
-          <h3 className="line-clamp-1 font-sans text-[17px] leading-[1.35] font-normal text-[var(--color-ink-primary)] transition-colors duration-150 group-hover:text-[var(--color-ink-brand)]">
+          <h3 className="line-clamp-1 font-sans text-[14px] leading-[1.35] font-normal text-[var(--color-ink-primary)] transition-colors duration-150 group-hover:text-[var(--color-ink-brand)] sm:text-[17px]">
             {product.name}
           </h3>
-          <p className="mt-2.5 font-sans text-[16px] leading-none font-normal text-[var(--color-ink-primary)] tabular-nums">
+          <p className="mt-2 font-sans text-[13.5px] leading-none font-normal text-[var(--color-ink-primary)] tabular-nums sm:mt-2.5 sm:text-[16px]">
             <span>Tk. </span>
             {product.compareAtPriceBdt ? (
               <span className="mr-1.5 text-[var(--color-ink-secondary)] line-through">
@@ -126,7 +126,7 @@ export function ProductCard({
           {...(tabIndex !== undefined ? { tabIndex } : {})}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => onAddToCart(product)}
-          className="mt-3.5 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-4 py-2.5 font-sans text-[14px] leading-none font-normal tracking-[0.02em] text-white transition-[opacity,transform,background-color,border-color,color] duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-accent-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] active:scale-[0.98] active:bg-[#B88527] motion-reduce:transition-none lg:pointer-events-none lg:translate-y-3 lg:scale-[0.98] lg:opacity-0 lg:group-focus-within:pointer-events-auto lg:group-focus-within:translate-y-0 lg:group-focus-within:scale-100 lg:group-focus-within:opacity-100 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:scale-100 lg:group-hover:opacity-100 lg:motion-reduce:translate-y-0 lg:motion-reduce:scale-100"
+          className="mt-3.5 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-2.5 py-2.5 font-sans text-[13px] leading-none font-normal tracking-[0.02em] text-white transition-[opacity,transform,background-color,border-color,color] duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-accent-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] active:scale-[0.98] active:bg-[#B88527] motion-reduce:transition-none sm:px-4 sm:text-[14px] lg:pointer-events-none lg:translate-y-3 lg:scale-[0.98] lg:opacity-0 lg:group-focus-within:pointer-events-auto lg:group-focus-within:translate-y-0 lg:group-focus-within:scale-100 lg:group-focus-within:opacity-100 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:scale-100 lg:group-hover:opacity-100 lg:motion-reduce:translate-y-0 lg:motion-reduce:scale-100"
         >
           {isAdded ? 'Added to Cart' : 'Add to Cart'}
         </button>
