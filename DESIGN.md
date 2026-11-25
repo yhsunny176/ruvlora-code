@@ -134,10 +134,10 @@ Measured directly from the `1440 × 112` CSS px reference:
 
 Measured from `ruvlora-design/best-selling.jpg` for card & header styling while showcasing items on a custom GSAP 3D concave gallery wall:
 
-- **Section Header:**
+- **Section Header & Bottom CTA:**
   - Container uses the unified storefront gutter (`max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`), `py-16 md:py-20 xl:py-[96px]` on `#FDFDFD`.
-  - Left: `40px × 1px` gold hairline (`--color-accent-gold`) + `Best Selling Fragrances` in `Instrument Serif` (`32px` → `40px` `md` → `44px` `xl`), `--color-ink-brand` (`#26150E`).
-  - Right: `All Products` + `ChevronRight` (`@deemlol/next-icons`) linking to `/shop?sort=best-selling`, `15px`–`16px` `Plus Jakarta Sans` (`--color-ink-primary`).
+  - Centered Header: `Best Selling Fragrances` in `Instrument Serif` (`32px` → `40px` `md` → `44px` `xl`), `--color-ink-brand` (`#26150E`), flanked symmetrically by `40px × 1px` gold hairlines (`--color-accent-gold`).
+  - Bottom Centered CTA: `Explore All Fragrances` linking to `/shop?sort=best-selling`, styled as a `48px`-tall outline button at rest (`1px solid #26150E`, `bg-transparent`, `4px` radius, `15px` `Plus Jakarta Sans`) that fills to solid `--color-ink-brand` (`#26150E`) with `#FFFFFF` ink on hover (`150ms`).
 - **Product Card (`best-selling.jpg` fidelity):**
   - Borderless editorial card (`296px` wide inside the 3D stage): `aspect-[302/360]` cool studio image container (`#F0F0F4`), `object-cover` bottle photography (`/products/product-luquid-brun-french-avenue.webp`, `/products/product-rayhaan-lion.webp`), `pt-5` metadata with single-line product title (`17px`, `#343430`) and `Tk.` BDT pricing (`16px`, `tabular-nums`, optional `line-through` compare-at price in `#6E6D68`).
 - **GSAP 3D Concave Gallery Wall & Accessibility:**

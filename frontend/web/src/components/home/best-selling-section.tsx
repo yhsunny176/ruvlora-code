@@ -619,12 +619,12 @@ export function BestSellingSection({
         className,
       )}
     >
-      {/* Editorial Section Header matching ruvlora-design/best-selling.jpg */}
+      {/* Centered Editorial Section Header */}
       <div
         data-bestseller-header="true"
-        className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4 px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20"
+        className="mx-auto flex w-full max-w-[1440px] items-center justify-center px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20"
       >
-        <div className="flex items-center gap-4 md:gap-6">
+        <div className="flex items-center justify-center gap-4 text-center md:gap-6">
           <span
             aria-hidden="true"
             className="block h-px w-[40px] shrink-0 bg-[var(--color-accent-gold)]"
@@ -632,15 +632,11 @@ export function BestSellingSection({
           <h2 className="font-serif text-[32px] leading-[1.15] font-normal tracking-[-0.01em] text-[var(--color-ink-brand)] md:text-[40px] xl:text-[44px]">
             Best Selling Fragrances
           </h2>
+          <span
+            aria-hidden="true"
+            className="block h-px w-[40px] shrink-0 bg-[var(--color-accent-gold)]"
+          />
         </div>
-
-        <Link
-          href="/shop?sort=best-selling"
-          className="inline-flex min-h-[44px] items-center gap-2 font-sans text-[15px] leading-none font-normal text-[var(--color-ink-primary)] transition-colors duration-150 hover:text-[var(--color-ink-brand)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)] xl:text-[16px]"
-        >
-          <span>All Products</span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </Link>
       </div>
 
       {/* 3D Concave Gallery-Wall Carousel Stage */}
@@ -768,6 +764,17 @@ export function BestSellingSection({
         {products.slice(0, 4).map((product) => (
           <BestSellingProductCard key={`reduced-${product.id}`} product={product} />
         ))}
+      </div>
+
+      {/* Bottom Centered Outline-to-Solid CTA Button */}
+      <div className="mx-auto mt-10 flex w-full max-w-[1440px] justify-center px-3 sm:px-6 md:mt-12 md:px-8 lg:px-12 xl:px-20">
+        <Link
+          href="/shop?sort=best-selling"
+          data-bestseller-cta="true"
+          className="inline-flex min-h-[48px] items-center justify-center rounded-[4px] border border-[var(--color-ink-brand)] bg-transparent px-8 py-3 font-sans text-[15px] leading-none font-normal tracking-[0.02em] text-[var(--color-ink-brand)] transition-colors duration-150 hover:bg-[var(--color-ink-brand)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)] active:bg-[#1A0E09]"
+        >
+          Explore All Fragrances
+        </Link>
       </div>
 
       <p className="sr-only" aria-live="polite" aria-atomic="true">

@@ -61,15 +61,24 @@ describe('BestSellingSection concave carousel math', () => {
 });
 
 describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => {
-  it('renders accessible landmark, serif heading with gold hairline, and All Products link', () => {
+  it('renders centered serif heading with flanking gold hairlines and bottom outline-to-solid CTA', () => {
     const html = renderToStaticMarkup(<BestSellingSection />);
 
     expect(html).toContain('<section');
     expect(html).toContain('aria-label="Best selling fragrances"');
+    expect(html).toContain('data-bestseller-header="true"');
+    expect(html).toContain('justify-center');
     expect(html).toContain('Best Selling Fragrances');
     expect(html).toContain('bg-[var(--color-accent-gold)]');
+    expect(html).not.toContain('All Products');
+
+    expect(html).toContain('data-bestseller-cta="true"');
     expect(html).toContain('href="/shop?sort=best-selling"');
-    expect(html).toContain('All Products');
+    expect(html).toContain('Explore All Fragrances');
+    expect(html).toContain('bg-transparent');
+    expect(html).toContain('border-[var(--color-ink-brand)]');
+    expect(html).toContain('hover:bg-[var(--color-ink-brand)]');
+    expect(html).toContain('hover:text-white');
   });
 
   it('renders product cards matching best-selling.jpg tokens and real studio .webp assets', () => {
