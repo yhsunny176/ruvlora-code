@@ -108,6 +108,8 @@ Defined in `frontend/web/src/components/providers/smooth-scroll-provider.tsx` an
 
 ### 5.2 Approved GSAP Use Cases (Where to Use GSAP)
 
+Each storefront section should include a suitable, restrained GSAP animation chosen and built using the installed `.agents/skills/gsap-*` skills (`gsap-react`, `gsap-core`, `gsap-scrolltrigger`, `gsap-timeline`, `gsap-performance`, `gsap-plugins`, `gsap-utils`) in compliance with §5.3 guardrails.
+
 1. **Below-the-Fold Section Reveals:**
    - One-time (`once: true`) `ScrollTrigger` fade-and-lift (`opacity: 0 → 1`, `y: 16 → 0`) on section headings and product card grids.
 2. **Brand Logo Marquee (`Task 4.1e`):**

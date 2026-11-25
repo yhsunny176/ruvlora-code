@@ -31,6 +31,7 @@ This skill contains the standing project-specific rules and development procedur
 ## 4. Motion & Smooth Scroll Rule (GSAP + Lenis)
 
 - `frontend/web` uses **Lenis** (`lenis` via `SmoothScrollProvider`) synced with the **GSAP** ticker (`gsap` + `@gsap/react`), governed by `DESIGN.md` §5 and `docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md`.
+- **Section-Suitable GSAP Animation Requirement:** When building any `frontend/web` section, you MUST consult the installed GSAP agent skills (`.agents/skills/gsap-react`, `gsap-core`, `gsap-scrolltrigger`, `gsap-timeline`, `gsap-performance`, `gsap-plugins`, `gsap-utils`) and implement a suitable, restrained GSAP animation tailored to that section's purpose (within `DESIGN.md` §5.3 guardrails).
 - **Keep GSAP subtle and restrained ("not too much"):**
   - Use `useGSAP()` with scoped refs for subtle section reveals (`y: 16 → 0`, `opacity: 0 → 1`, `duration: 0.6s`, `ease: 'power2.out'`, `once: true`), the Brand Logo Marquee loop, and the Fragrance Note Pyramid reveal.
   - **NEVER** animate above-the-fold LCP Hero images from `opacity: 0`, **NEVER** use scroll-jacking/pinning or bounce/elastic easings, and **NEVER** replace simple CSS `:hover`/`:focus` (`150ms`) on inputs/buttons/checkout forms with GSAP.

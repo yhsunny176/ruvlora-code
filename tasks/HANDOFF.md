@@ -12,7 +12,7 @@
 4. **[ ] Section 4 — Brand Logo Marquee Section (`Task 4.1e`):** `tasks/todo.md` L479–L503 (`frontend/web/src/components/home/brand-logo-marquee.tsx`).
 
 - **Files Likely Touched Next:** `DESIGN.md`, `frontend/web/src/components/home/hero-banner.tsx`, `frontend/web/src/app/page.tsx`, `frontend/web/test/hero-banner.spec.tsx`.
-- **Motion Context (`ADR-002` & `DESIGN.md` §5):** Lenis runs globally via `SmoothScrollProvider` synced with `gsap.ticker`. Keep GSAP subtle (`y: 16 → 0`, `0.6s`, `power2.out`, `once: true`); NEVER hide LCP hero images at `opacity: 0`; add `data-lenis-prevent` to scrollable drawers/modals.
+- **Motion Context (`ADR-002` & `DESIGN.md` §5):** Lenis runs globally via `SmoothScrollProvider` synced with `gsap.ticker`. Every new storefront section MUST use a suitable, restrained GSAP animation built via the installed `.agents/skills/gsap-*` skills (`y: 16 → 0`, `0.6s`, `power2.out`, `once: true`); NEVER hide LCP hero images at `opacity: 0`; add `data-lenis-prevent` to scrollable drawers/modals.
 - **Prerequisite:** Owner to provide design screenshots (or visual spec) in `ruvlora-design/` for Section 3 (Banner/Hero) and Section 4 (Brand Logo Marquee) per `ruvlora-workflow`.
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`, `gsap-react`, `gsap-scrolltrigger`, `gsap-performance`
 

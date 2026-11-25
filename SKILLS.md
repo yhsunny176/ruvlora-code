@@ -18,6 +18,8 @@ The following skills are actively utilized for this multi-brand fragrance e-comm
 | **GSAP React & Motion (`gsap-*`)** | `.agents/skills/gsap-react`, `gsap-scrolltrigger`, `gsap-performance`, `gsap-core`, `gsap-timeline`, `gsap-utils`, `gsap-plugins`, `gsap-frameworks` | Official GreenSock GSAP skills for React `useGSAP()`, `ScrollTrigger` + Lenis integration, and high-FPS performance while enforcing `DESIGN.md` §5 restraint ("not too much"). |
 | **Test-Driven Development**        | `/agent-skills:test-driven-development`                                                                                                              | Drives development of critical backend checkout and inventory concurrency via Jest & Vitest tests first.                                                                       |
 
+> **Standing Storefront Motion Rule:** Whenever building any `frontend/web` section, agents MUST load the relevant installed `.agents/skills/gsap-*` skill(s) (`gsap-react`, `gsap-core`, `gsap-scrolltrigger`, `gsap-timeline`, `gsap-performance`, `gsap-plugins`, `gsap-utils`) and pair the section with a suitable, restrained GSAP animation governed by `DESIGN.md` §5 and `ruvlora-workflow` §4.
+
 ---
 
 ## 2. Project-Level Custom Skills Directory
