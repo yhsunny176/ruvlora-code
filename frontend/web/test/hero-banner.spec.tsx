@@ -10,9 +10,10 @@ import {
 } from '@/components/home/hero-banner';
 
 describe('HeroBanner (banner-section.jpg carousel)', () => {
-  it('renders an accessible carousel landmark with both banner images and changing editorial copy', () => {
+  it('renders an accessible carousel landmark with all three banner images and changing editorial copy', () => {
     const html = renderToStaticMarkup(<HeroBanner />);
 
+    expect(HERO_BANNER_SLIDES).toHaveLength(3);
     expect(html).toContain('aria-roledescription="carousel"');
     expect(html).toContain('aria-label="Featured fragrance collections"');
 
@@ -33,6 +34,16 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     );
     expect(html).toContain('Explore New Arrivals');
     expect(html).toContain('href="/shop?sort=newest"');
+
+    // Slide 3 assets & winter reserve copy
+    expect(html).toContain('/banner/banner-03.webp');
+    expect(html).toContain('Curated Winter');
+    expect(html).toContain('Reserve Editions');
+    expect(html).toContain(
+      'HANDPICKED MIDDLE EASTERN &amp; DESIGNER FAVORITES — PAY CASH ON DELIVERY.',
+    );
+    expect(html).toContain('Browse All Brands');
+    expect(html).toContain('href="/shop?view=brands"');
   });
 
   it('uses Instrument Serif (font-serif) on banner headlines with a single h1 on Slide 0 and gold CTA styling', () => {
@@ -62,6 +73,7 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     expect(html).not.toMatch(/<img[^>]*src="\/banner\/banner-ruvlora\.webp"[^>]*opacity-0/);
 
     expect(html).toMatch(/src="\/banner\/banner-02\.webp"[^>]*loading="lazy"/);
+    expect(html).toMatch(/src="\/banner\/banner-03\.webp"[^>]*loading="lazy"/);
   });
 
   it('renders desktop prev/next buttons hidden by default until hovered or focused, plus swipe and tablist controls', () => {
@@ -93,6 +105,9 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     expect(normalizeSlideIndex(2, 2)).toBe(0);
     expect(normalizeSlideIndex(-1, 2)).toBe(1);
     expect(normalizeSlideIndex(3, 0)).toBe(0);
+    expect(normalizeSlideIndex(2, 3)).toBe(2);
+    expect(normalizeSlideIndex(3, 3)).toBe(0);
+    expect(normalizeSlideIndex(-1, 3)).toBe(2);
 
     // Swipe left -> next slide (+1), swipe right -> previous slide (-1)
     expect(resolveSwipeDirection(-HERO_SWIPE_THRESHOLD_PX - 10, 4)).toBe(1);
