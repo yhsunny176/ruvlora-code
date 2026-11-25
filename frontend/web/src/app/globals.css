@@ -15,8 +15,12 @@
 
   /* Border & Focus Tokens */
   --color-border-hairline: #eeede9;
+  --color-border-navbar: #c3c2c0;
   --color-border-input: #a1a09c;
   --color-border-focus: #26150e;
+
+  /* Accent Tokens */
+  --color-accent-gold: #ce9933;
 
   /* Shape & Motion */
   --radius-input: 4px;
@@ -33,7 +37,9 @@
   --color-muted: var(--color-ink-muted);
   --color-placeholder: var(--color-ink-placeholder);
   --color-hairline: var(--color-border-hairline);
+  --color-navbar-border: var(--color-border-navbar);
   --color-input-border: var(--color-border-input);
+  --color-accent-gold: var(--color-accent-gold);
   --font-sans: var(--font-storefront-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -79,4 +85,13 @@ html.lenis body {
 
 .lenis.lenis-stopped {
   overflow: hidden;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }

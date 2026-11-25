@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import * as React from 'react';
+import { MENU_NAV_ITEMS, MenuNavBar, resolveActiveNavId } from '@/components/layout/menu-nav-bar';
+
+describe('MenuNavBar (navbar.jpg reference)', () => {
+  it('renders an accessible Primary navigation landmark with all 7 items in exact order', () => {
+    const html = renderToStaticMarkup(<MenuNavBar />);
+
+    expect(html).toContain('<nav aria-label="Primary"');
+
+    const expectedLabels = [
+      'HOME',
+      'ALL PERFUMES',
+      'NEW ARRIVALS',
+      'BRANDS',
+      'MEN',
+      'WOMEN',
+      'SALE',
+    ];
+    let lastIndex = -1;
+    for (const label of expectedLabels) {
+      const idx = html.indexOf(`<span>${label}</span>`);
+      expect(idx).toBeGreaterThan(lastIndex);
+      lastIndex = idx;
+    }
+
+    expect(html).toContain('href="/"');
+    expect(html).toContain('href="/shop"');
+    expect(html).toContain('href="/shop?sort=newest"');
+    expect(html).toContain('href="/shop?view=brands"');
+    expect(html).toContain('href="/shop?gender=male"');
+    expect(html).toContain('href="/shop?gender=female"');
+    expect(html).toContain('href="/shop?sale=true"');
+  });
+
+  it('marks HOME active by default with aria-current="page" and the gold indicator bar', () => {
+    const html = renderToStaticMarkup(<MenuNavBar />);
+
+    const currentMatches = html.match(/aria-current="page"/g) ?? [];
+    expect(currentMatches).toHaveLength(1);
+    expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/"[^>]*><span>HOME<\/span>/);
+    expect(html).toContain('bg-[var(--color-accent-gold)] opacity-100');
+  });
+
+  it('switches the active item and gold indicator when activeId is provided', () => {
+    const html = renderToStaticMarkup(<MenuNavBar activeId="brands" />);
+
+    const currentMatches = html.match(/aria-current="page"/g) ?? [];
+    expect(currentMatches).toHaveLength(1);
+    expect(html).toMatch(
+      /<a[^>]*aria-current="page"[^>]*href="\/shop\?view=brands"[^>]*><span>BRANDS<\/span>/,
+    );
+    expect(html).not.toMatch(/<a[^>]*aria-current="page"[^>]*href="\/"[^>]*>/);
+  });
+
+  it('resolves active navigation IDs accurately across paths and overrides', () => {
+    expect(resolveActiveNavId('/', MENU_NAV_ITEMS)).toBe('home');
+    expect(resolveActiveNavId(null, MENU_NAV_ITEMS)).toBe('home');
+    expect(resolveActiveNavId('/shop', MENU_NAV_ITEMS)).toBe('all-perfumes');
+    expect(resolveActiveNavId('/shop', MENU_NAV_ITEMS, 'sale')).toBe('sale');
+    expect(resolveActiveNavId('/shop', MENU_NAV_ITEMS, '')).toBeNull();
+    expect(resolveActiveNavId('/checkout', MENU_NAV_ITEMS)).toBeNull();
+  });
+
+  it('includes responsive horizontal scroll on mobile, 7-column desktop grid, and accessible focus rings', () => {
+    const html = renderToStaticMarkup(<MenuNavBar />);
+
+    expect(html).toContain('overflow-x-auto');
+    expect(html).toContain('md:grid-cols-7');
+    expect(html).toContain('focus-visible:ring-inset');
+  });
+});

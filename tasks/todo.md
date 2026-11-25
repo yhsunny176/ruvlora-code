@@ -428,14 +428,14 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Renders accessible navigation landmark (`<nav aria-label="Primary">`) with category/menu buttons matching owner's screenshot layout, spacing, border/pill styling, and typography.
-- [ ] Supports responsive behavior across desktop (`1440px`) and mobile viewports (clean horizontal scroll or collapsible trigger without horizontal page overflow).
-- [ ] Integrated into the Landing Page (`frontend/web/src/app/page.tsx`) directly below `StorefrontHeader` and documented in `DESIGN.md`.
+- [x] Renders accessible navigation landmark (`<nav aria-label="Primary">`) with category/menu buttons matching owner's screenshot layout, spacing, border/pill styling, and typography.
+- [x] Supports responsive behavior across desktop (`1440px`) and mobile viewports (clean horizontal scroll or collapsible trigger without horizontal page overflow).
+- [x] Integrated into the Landing Page (`frontend/web/src/app/page.tsx`) directly below `StorefrontHeader` and documented in `DESIGN.md`.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies navigation links/buttons, active state, and accessibility attributes.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies navigation links/buttons, active state, and accessibility attributes.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
 **Dependencies:** Task 4.1b  
 **Files likely touched:**
@@ -507,7 +507,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 ## Checkpoint: Landing Page First 4 Sections (4.1)
 
 - [x] Section 1: Menu Header (`StorefrontHeader`) matches `ruvlora-design/menu.jpg`.
-- [ ] Section 2: Menu Navigation Buttons (`MenuNavBar`) matches owner design and passes tests.
+- [x] Section 2: Menu Navigation Buttons (`MenuNavBar`) matches owner design and passes tests.
 - [ ] Section 3: Banner / Hero Section (`HeroBanner`) matches owner design with zero CLS and high-priority LCP image.
 - [ ] Section 4: Brand Logo Marquee (`BrandLogoMarquee`) matches owner design and honours `prefers-reduced-motion`.
 - [ ] Next Landing Page sections planned with owner before advancing to Page 2 (`/shop`).

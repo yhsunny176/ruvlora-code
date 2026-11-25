@@ -30,8 +30,10 @@ Ruvlora's customer storefront uses a **minimal, quiet-luxury editorial aesthetic
 | `--color-ink-muted`          | `#86837C` | Search magnifying glass icon & muted accents              |
 | `--color-ink-placeholder`    | `#9E9D99` | Search input placeholder (`Try Searching “liquid brun”`)  |
 | `--color-border-hairline`    | `#EEEDE9` | Full-bleed header bottom divider (`1px solid`)            |
+| `--color-border-navbar`      | `#C3C2C0` | Full-bleed primary navigation bar bottom divider (`1px`)  |
 | `--color-border-input`       | `#A1A09C` | Search box resting border (`1px solid`)                   |
 | `--color-border-focus`       | `#26150E` | Focused input border & keyboard focus ring                |
+| `--color-accent-gold`        | `#CE9933` | Active primary nav indicator (`6px` bar) & gold accents   |
 
 ---
 
@@ -67,6 +69,23 @@ Measured directly from the `2880 × 182` (`1440 × 91` CSS px @ 2x) reference:
   - **Cart Trigger:** Displays `{count} Items` (`15px`, `#343430`) separated by `14px` (`gap-3.5`) from the custom folded-top shopping bag icon (`20 × 22` px, `1.75px` stroke).
   - **Wishlist Trigger:** Heart outline icon (`22 × 20` px, `1.75px` stroke, `#343430`), `26px` to the right of the shopping bag.
   - **Account Trigger:** User profile outline icon (`18 × 20` px, `1.75px` stroke, `#343430`), `28px` to the right of the wishlist icon.
+
+### 4.2 Primary Menu Navigation Bar (`ruvlora-design/navbar.jpg`)
+
+Measured directly from the `1440 × 93` CSS px reference:
+
+- **Navigation Bar:**
+  - Dimensions: `1440 × 93` px desktop (`92px` bar interior + `1px solid #C3C2C0` bottom divider), full-width `bg-[#FDFDFD]` (`--color-surface-background`).
+  - Inner Container: `max-w-[1440px] mx-auto lg:px-20` (`80px` horizontal inset at `1440px`, matching `StorefrontHeader`).
+  - Desktop Grid: `md:grid md:grid-cols-7` creating 7 equal-width columns (`~183px` per column at `1440px`).
+- **Navigation Items (in order, uppercase, single line, centered):**
+  - `HOME` (`/`), `ALL PERFUMES` (`/shop`), `NEW ARRIVALS` (`/shop?sort=newest`), `BRANDS` (`/shop?view=brands`), `MEN` (`/shop?gender=male`), `WOMEN` (`/shop?gender=female`), `SALE` (`/shop?sale=true`).
+- **Typography:**
+  - `Plus Jakarta Sans`, `16px` on `lg+` (`13px` at `md` `768px–1023px` to prevent multi-word wrapping; `13px`/`14px` on mobile), weight `400`, `leading-none`, `tracking-[0.02em]`, `uppercase`, ink `--color-ink-primary` (`#343430`), hover ink `--color-ink-brand` (`#26150E`).
+- **Active & Hover Indicator:**
+  - `6px` tall (`4px` on mobile) `#CE9933` (`--color-accent-gold`) square-edge bar spanning `100%` of the active column (`183px` at `1440px`), positioned flush above the bottom hairline; inactive items reveal a subtle hover/focus preview (`150ms` CSS transition, no GSAP per §5.3).
+- **Mobile (`320px–767px`):**
+  - Horizontally scrollable single-row strip (`overflow-x-auto`, hidden scrollbar, `overscroll-x-contain`, `56px`/`64px` height) preventing horizontal page overflow.
 
 ---
 
