@@ -98,6 +98,19 @@ describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => 
     expect(html).toContain('tabular-nums');
     expect(html).toContain('2750');
     expect(html).toContain('3200');
+
+    // Top-right Add to Favourite button + responsive solid Add to Cart button
+    expect(html).toContain('data-favorite-btn="true"');
+    expect(html).toContain('top-3 right-3');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain('Add French Avenue Liquid Brun to favourites');
+
+    expect(html).toContain('data-add-to-cart-btn="true"');
+    expect(html).toContain('Add to Cart');
+    expect(html).toContain('bg-[var(--color-ink-brand)]');
+    expect(html).toContain('lg:opacity-0');
+    expect(html).toContain('lg:group-hover:opacity-100');
+    expect(html).toContain('lg:group-focus-within:opacity-100');
   });
 
   it('renders the isolated 3D concave viewport, inset mobile controls, pagination tabs, and reduced-motion grid fallback', () => {
@@ -105,6 +118,8 @@ describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => 
 
     expect(html).toContain('data-bestseller-stage="true"');
     expect(html).toContain('data-bestseller-viewport="true"');
+    expect(html).toContain('h-[496px]');
+    expect(html).toContain('sm:h-[516px]');
     expect(html).toContain('data-concave-card="true"');
     expect(html).toContain('data-concave-control="prev"');
     expect(html).toContain('data-concave-control="next"');

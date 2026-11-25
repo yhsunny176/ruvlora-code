@@ -197,51 +197,114 @@ export function computeConcaveCardTransform(
 
 interface BestSellingProductCardProps {
   product: BestSellingProduct;
+  isFavorite: boolean;
+  isAdded: boolean;
+  onToggleFavorite: (product: BestSellingProduct) => void;
+  onAddToCart: (product: BestSellingProduct) => void;
   onCardClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
   tabIndex?: number;
 }
 
 function BestSellingProductCard({
   product,
+  isFavorite,
+  isAdded,
+  onToggleFavorite,
+  onAddToCart,
   onCardClick,
   tabIndex,
 }: BestSellingProductCardProps): React.JSX.Element {
   return (
-    <Link
-      href={`/product/${product.slug}`}
-      {...(onCardClick ? { onClick: onCardClick } : {})}
-      {...(tabIndex !== undefined ? { tabIndex } : {})}
-      draggable={false}
-      className="group block w-full select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)]"
-    >
+    <article className="group relative flex w-full flex-col select-none">
       <div className="relative aspect-[302/360] w-full overflow-hidden bg-[#F0F0F4]">
-        <img
-          src={product.imageSrc}
-          alt={product.imageAlt}
-          width={604}
-          height={720}
+        <Link
+          href={`/product/${product.slug}`}
+          {...(onCardClick ? { onClick: onCardClick } : {})}
+          {...(tabIndex !== undefined ? { tabIndex } : {})}
           draggable={false}
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover transition-transform duration-500 ease-[var(--ease-editorial)] group-hover:scale-[1.03]"
-        />
+          className="block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-border-focus)]"
+        >
+          <img
+            src={product.imageSrc}
+            alt={product.imageAlt}
+            width={604}
+            height={720}
+            draggable={false}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover transition-transform duration-500 ease-[var(--ease-editorial)] group-hover:scale-[1.03]"
+          />
+        </Link>
+
+        <button
+          type="button"
+          data-favorite-btn="true"
+          aria-pressed={isFavorite}
+          aria-label={
+            isFavorite
+              ? `Remove ${product.name} from favourites`
+              : `Add ${product.name} to favourites`
+          }
+          {...(tabIndex !== undefined ? { tabIndex } : {})}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={() => onToggleFavorite(product)}
+          className={cn(
+            'absolute top-3 right-3 z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[var(--color-surface-elevated)]/90 backdrop-blur-[2px] transition-colors duration-150 hover:bg-[var(--color-surface-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)]',
+            isFavorite
+              ? 'text-[var(--color-accent-gold)]'
+              : 'text-[var(--color-ink-primary)] hover:text-[var(--color-ink-brand)]',
+          )}
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="18"
+            viewBox="0 0 22 20"
+            fill={isFavorite ? 'currentColor' : 'none'}
+            stroke="currentColor"
+            strokeWidth="1.65"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M11 18.25C11 18.25 1.75 12.35 1.75 6.45C1.75 3.65 3.95 1.55 6.65 1.55C8.45 1.55 10.05 2.55 11 4.05C11.95 2.55 13.55 1.55 15.35 1.55C18.05 1.55 20.25 3.65 20.25 6.45C20.25 12.35 11 18.25 11 18.25Z" />
+          </svg>
+        </button>
       </div>
 
-      <div className="pt-5 pb-1 text-left">
-        <h3 className="line-clamp-1 font-sans text-[17px] leading-[1.35] font-normal text-[var(--color-ink-primary)] transition-colors duration-150 group-hover:text-[var(--color-ink-brand)]">
-          {product.name}
-        </h3>
-        <p className="mt-2.5 font-sans text-[16px] leading-none font-normal text-[var(--color-ink-primary)] tabular-nums">
-          <span>Tk. </span>
-          {product.compareAtPriceBdt ? (
-            <span className="mr-1.5 text-[var(--color-ink-secondary)] line-through">
-              {product.compareAtPriceBdt}
-            </span>
-          ) : null}
-          <span>{product.priceBdt}</span>
-        </p>
+      <div className="pt-4 pb-1 text-left">
+        <Link
+          href={`/product/${product.slug}`}
+          {...(onCardClick ? { onClick: onCardClick } : {})}
+          tabIndex={-1}
+          draggable={false}
+          className="block focus-visible:outline-none"
+        >
+          <h3 className="line-clamp-1 font-sans text-[17px] leading-[1.35] font-normal text-[var(--color-ink-primary)] transition-colors duration-150 group-hover:text-[var(--color-ink-brand)]">
+            {product.name}
+          </h3>
+          <p className="mt-2.5 font-sans text-[16px] leading-none font-normal text-[var(--color-ink-primary)] tabular-nums">
+            <span>Tk. </span>
+            {product.compareAtPriceBdt ? (
+              <span className="mr-1.5 text-[var(--color-ink-secondary)] line-through">
+                {product.compareAtPriceBdt}
+              </span>
+            ) : null}
+            <span>{product.priceBdt}</span>
+          </p>
+        </Link>
+
+        <button
+          type="button"
+          data-add-to-cart-btn="true"
+          {...(tabIndex !== undefined ? { tabIndex } : {})}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={() => onAddToCart(product)}
+          className="mt-3.5 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-4 py-2.5 font-sans text-[14px] leading-none font-normal tracking-[0.02em] text-white transition-[opacity,transform,background-color] duration-200 hover:bg-[var(--color-accent-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] active:bg-[#B88527] lg:pointer-events-none lg:translate-y-2 lg:opacity-0 lg:group-focus-within:pointer-events-auto lg:group-focus-within:translate-y-0 lg:group-focus-within:opacity-100 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:opacity-100"
+        >
+          {isAdded ? 'Added to Cart' : 'Add to Cart'}
+        </button>
       </div>
-    </Link>
+    </article>
   );
 }
 
@@ -259,6 +322,8 @@ interface PointerDragState {
 export interface BestSellingSectionProps {
   products?: readonly BestSellingProduct[];
   autoplayIntervalMs?: number;
+  onAddToCart?: (product: BestSellingProduct) => void;
+  onToggleFavorite?: (product: BestSellingProduct) => void;
   className?: string;
 }
 
@@ -269,10 +334,15 @@ export interface BestSellingSectionProps {
 export function BestSellingSection({
   products = BEST_SELLING_PRODUCTS,
   autoplayIntervalMs = CONCAVE_CAROUSEL_CONFIG.autoplayIntervalMs,
+  onAddToCart,
+  onToggleFavorite,
   className,
 }: BestSellingSectionProps): React.JSX.Element {
   const productCount = products.length;
   const [activeIndex, setActiveIndex] = React.useState(0);
+  const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
+  const [addedProductId, setAddedProductId] = React.useState<string | null>(null);
+  const [actionStatusMessage, setActionStatusMessage] = React.useState('');
   const [isHovered, setIsHovered] = React.useState(false);
   const [isFocused, setIsFocused] = React.useState(false);
   const [isDragging, setIsDragging] = React.useState(false);
@@ -284,7 +354,52 @@ export function BestSellingSection({
   const activeIndexRef = React.useRef(0);
   const dragStateRef = React.useRef<PointerDragState | null>(null);
   const dragMovedRef = React.useRef(false);
+  const addedTimerRef = React.useRef<number | null>(null);
   const stepByRef = React.useRef<(delta: number) => void>(() => {});
+
+  React.useEffect(() => {
+    return () => {
+      if (addedTimerRef.current !== null && typeof window !== 'undefined') {
+        window.clearTimeout(addedTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleToggleFavorite = React.useCallback(
+    (product: BestSellingProduct) => {
+      setFavoriteIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(product.id)) {
+          next.delete(product.id);
+          setActionStatusMessage(`Removed ${product.name} from favourites`);
+        } else {
+          next.add(product.id);
+          setActionStatusMessage(`Added ${product.name} to favourites`);
+        }
+        return next;
+      });
+      onToggleFavorite?.(product);
+    },
+    [onToggleFavorite],
+  );
+
+  const handleAddToCart = React.useCallback(
+    (product: BestSellingProduct) => {
+      setAddedProductId(product.id);
+      setActionStatusMessage(`Added ${product.name} to cart`);
+      if (typeof window !== 'undefined') {
+        if (addedTimerRef.current !== null) {
+          window.clearTimeout(addedTimerRef.current);
+        }
+        addedTimerRef.current = window.setTimeout(() => {
+          setAddedProductId((current) => (current === product.id ? null : current));
+          addedTimerRef.current = null;
+        }, 1600);
+      }
+      onAddToCart?.(product);
+    },
+    [onAddToCart],
+  );
 
   const applyCardTransforms = React.useCallback(
     (virtualPosition: number) => {
@@ -460,6 +575,9 @@ export function BestSellingSection({
       return;
     }
     if (event.pointerType === 'mouse' && event.button !== 0) {
+      return;
+    }
+    if ((event.target as HTMLElement | null)?.closest('button')) {
       return;
     }
 
@@ -655,7 +773,7 @@ export function BestSellingSection({
             onPointerCancel={finishStagePointerDrag}
             style={{ perspective: `${CONCAVE_CAROUSEL_CONFIG.perspectivePx}px` }}
             className={cn(
-              'relative mx-auto h-[430px] w-full max-w-[1440px] touch-pan-y select-none [transform-style:preserve-3d] sm:h-[452px]',
+              'relative mx-auto h-[496px] w-full max-w-[1440px] touch-pan-y select-none [transform-style:preserve-3d] sm:h-[516px]',
               isDragging ? 'cursor-grabbing' : 'cursor-grab',
             )}
           >
@@ -676,6 +794,10 @@ export function BestSellingSection({
                 >
                   <BestSellingProductCard
                     product={product}
+                    isFavorite={favoriteIds.has(product.id)}
+                    isAdded={addedProductId === product.id}
+                    onToggleFavorite={handleToggleFavorite}
+                    onAddToCart={handleAddToCart}
                     onCardClick={handleCardLinkClick}
                     tabIndex={index === activeIndex ? 0 : -1}
                   />
@@ -765,7 +887,14 @@ export function BestSellingSection({
         className="mx-auto mt-10 hidden w-full max-w-[1440px] px-3 motion-reduce:grid motion-reduce:grid-cols-2 motion-reduce:gap-6 sm:px-6 md:px-8 lg:px-12 lg:motion-reduce:grid-cols-4 xl:px-20"
       >
         {products.slice(0, 4).map((product) => (
-          <BestSellingProductCard key={`reduced-${product.id}`} product={product} />
+          <BestSellingProductCard
+            key={`reduced-${product.id}`}
+            product={product}
+            isFavorite={favoriteIds.has(product.id)}
+            isAdded={addedProductId === product.id}
+            onToggleFavorite={handleToggleFavorite}
+            onAddToCart={handleAddToCart}
+          />
         ))}
       </div>
 
@@ -784,6 +913,9 @@ export function BestSellingSection({
         {activeProduct
           ? `Featured fragrance ${activeIndex + 1} of ${productCount}: ${activeProduct.name}, Tk. ${activeProduct.priceBdt}`
           : ''}
+      </p>
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {actionStatusMessage}
       </p>
     </section>
   );
