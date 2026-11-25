@@ -121,13 +121,14 @@ Measured for `16:9` widescreen presentation (`720px` at `xl`, `800px` at `1440px
 Measured directly from the `1440 × 112` CSS px reference:
 
 - **Marquee Band & Palette:**
-  - Full-bleed `112px`-tall (`h-[112px]`) band in deep espresso ink `--color-ink-brand` (`#26150E`), sitting flush beneath the Hero Banner.
+  - Full-bleed band in deep espresso ink `--color-ink-brand` (`#26150E`), sitting flush beneath the Hero Banner, scaling cleanly from `72px` (`< 640px`) → `84px` (`sm`) → `92px` (`md`) → `102px` (`lg`) → `112px` (`xl`/`1440px`).
+  - Mobile & tablet (`< xl`) include subtle `20px–40px` left/right `#26150E` gradient edge masks (`xl:hidden`, `motion-reduce:hidden`) while desktop (`xl`/`1440px`) remains crisp edge-to-edge.
   - Brand logos render in `--color-accent-gold` (`#CE9933`) with a subtle `150ms` hover/focus shift to `#E0AF4F`, applied via CSS `mask-image` over the `193 × 112` SVG artboards in `frontend/web/public/brand-logos/` so original source vectors remain untouched.
 - **Brand Roster & Slot Geometry:**
-  - 9 partner perfume houses ordered left-to-right per screenshot (`Al Haramain`, `French Avenue`, `Afnan`, `Ahmed Al Maghribi`, `Rayhaan`, `Rasasi`, `Lattafa`, `Khadlaj`, `Armaf`), each linking to `/shop?brand=<slug>` inside a `193 × 112px` (`w-[193px] h-[112px]`) cell matching the `193px` center-to-center pitch.
+  - 9 partner perfume houses ordered left-to-right per screenshot (`Al Haramain`, `French Avenue`, `Afnan`, `Ahmed Al Maghribi`, `Rayhaan`, `Rasasi`, `Lattafa`, `Khadlaj`, `Armaf`), each linking to `/shop?brand=<slug>` inside a proportional `193:112` cell (`124 × 72px` at `320px` → `145 × 84px` `sm` → `159 × 92px` `md` → `176 × 102px` `lg` → `193 × 112px` `xl`/`1440px`) with `min-h-[44px] min-w-[44px]` touch targets.
 - **GSAP Motion & Accessibility:**
-  - Continuous GPU-composited `xPercent: -100` linear GSAP loop (`32s` cycle, `ease: 'none'`, `repeat: -1`) inside `useGSAP()` + `gsap.matchMedia()`, smoothly decelerating `timeScale` to `0` (`0.45s`, `power2.out`) on desktop pointer hover or keyboard focus and resuming (`0.55s`) on leave/blur.
-  - Primary `<ul>` announces each brand once (`Shop <Brand> perfumes`); 2 cloned tracks carry `aria-hidden="true"`, `tabIndex={-1}` on links, and `motion-reduce:hidden`, falling back to a single horizontally scrollable strip (`motion-reduce:overflow-x-auto`) when `prefers-reduced-motion: reduce` is active.
+  - Continuous GPU-composited `xPercent: -100` linear GSAP loop (`32s` desktop / `26s` mobile via `gsap.matchMedia()`, `ease: 'none'`, `repeat: -1`), smoothly decelerating `timeScale` to `0` (`0.45s`, `power2.out`) on desktop pointer hover or keyboard focus and resuming (`0.55s`) on leave/blur.
+  - Primary `<ul>` announces each brand once (`Shop <Brand> perfumes`); 2 cloned tracks carry `aria-hidden="true"`, `tabIndex={-1}` on links, and `motion-reduce:hidden`, falling back to a single snap-scrollable strip (`motion-reduce:overflow-x-auto`, `motion-reduce:snap-x`, `motion-reduce:touch-pan-x`) aligned to the storefront gutter when `prefers-reduced-motion: reduce` is active.
 
 ---
 

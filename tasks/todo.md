@@ -566,13 +566,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Logo sizing, inter-item gaps, edge masks, and marquee container padding adapt cleanly across `320px`, `768px`, `1024px`, and `1440px` with zero horizontal page overflow.
-- [ ] Touch/reduced-motion fallback remains usable and accessible on mobile devices.
+- [x] Logo sizing, inter-item gaps, edge masks, and marquee container padding adapt cleanly across `320px`, `768px`, `1024px`, and `1440px` with zero horizontal page overflow.
+- [x] Touch/reduced-motion fallback remains usable and accessible on mobile devices.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive Tailwind classes and accessible marquee markup.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive Tailwind classes and accessible marquee markup.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
 
 **Dependencies:** Task 4.1e  
 **Files likely touched:**
@@ -590,7 +590,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [x] Section 1: Menu Header (`StorefrontHeader`) matches `ruvlora-design/menu.jpg` and is responsive across `320px–1440px`.
 - [x] Section 2: Menu Navigation Buttons (`MenuNavBar`) matches `ruvlora-design/navbar.jpg`, uses GSAP entrance + hover-only gliding underline, and is responsive across `320px–1440px`.
 - [x] Section 3: Banner / Hero Section (`HeroBanner`) matches owner design (`4.1d`) and passes responsive breakpoints (`4.1d-r`) with zero CLS and high-priority LCP image.
-- [ ] Section 4: Brand Logo Marquee (`BrandLogoMarquee`) matches owner design (`4.1e`) and passes responsive breakpoints (`4.1e-r`) while honouring `prefers-reduced-motion`.
+- [x] Section 4: Brand Logo Marquee (`BrandLogoMarquee`) matches owner design (`4.1e`) and passes responsive breakpoints (`4.1e-r`) while honouring `prefers-reduced-motion`.
 - [ ] Next Landing Page sections planned with owner (following Desktop → Responsive `-r` paired tasks) before advancing to Page 2 (`/shop`).
 
 ---

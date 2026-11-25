@@ -110,8 +110,10 @@ function BrandLogoTrack({ brands, isClone }: BrandLogoTrackProps): React.JSX.Ele
       data-marquee-clone={isClone ? 'true' : undefined}
       aria-hidden={isClone ? true : undefined}
       className={cn(
-        'flex shrink-0 items-center will-change-transform',
-        isClone && 'motion-reduce:hidden',
+        'flex h-full shrink-0 items-center will-change-transform',
+        isClone
+          ? 'motion-reduce:hidden'
+          : 'motion-reduce:px-3 motion-reduce:sm:px-6 motion-reduce:md:px-8',
       )}
     >
       {brands.map((brand) => {
@@ -130,19 +132,19 @@ function BrandLogoTrack({ brands, isClone }: BrandLogoTrackProps): React.JSX.Ele
         return (
           <li
             key={`${isClone ? 'clone' : 'primary'}-${brand.id}`}
-            className="h-[112px] w-[193px] shrink-0"
+            className="h-full w-[124px] shrink-0 motion-reduce:snap-start sm:w-[145px] md:w-[159px] lg:w-[176px] xl:w-[193px]"
           >
             <Link
               href={brand.href}
               tabIndex={isClone ? -1 : undefined}
               aria-hidden={isClone ? true : undefined}
               aria-label={isClone ? undefined : `Shop ${brand.name} perfumes`}
-              className="group flex h-full w-full items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:outline-none focus-visible:ring-inset"
+              className="group flex h-full min-h-[44px] w-full min-w-[44px] items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:outline-none focus-visible:ring-inset"
             >
               <span
                 aria-hidden="true"
                 style={maskStyle}
-                className="block h-[112px] w-[193px] bg-[var(--color-accent-gold)] transition-colors duration-150 group-hover:bg-[#E0AF4F] group-focus-visible:bg-[#E0AF4F]"
+                className="block h-full w-full bg-[var(--color-accent-gold)] transition-colors duration-150 group-hover:bg-[#E0AF4F] group-focus-visible:bg-[#E0AF4F]"
               />
             </Link>
           </li>
@@ -174,22 +176,34 @@ export function BrandLogoMarquee({
 
       const mm = gsap.matchMedia();
 
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
-        const tween = gsap.to('[data-marquee-track="true"]', {
-          xPercent: -100,
-          duration: durationSeconds,
-          ease: 'none',
-          repeat: -1,
-        });
-        loopTweenRef.current = tween;
-
-        return () => {
-          if (loopTweenRef.current === tween) {
-            loopTweenRef.current = null;
+      mm.add(
+        {
+          isMobile: '(max-width: 767px) and (prefers-reduced-motion: no-preference)',
+          isDesktop: '(min-width: 768px) and (prefers-reduced-motion: no-preference)',
+        },
+        (context) => {
+          const isMobile = Boolean(context.conditions?.isMobile);
+          const isDesktop = Boolean(context.conditions?.isDesktop);
+          if (!isMobile && !isDesktop) {
+            return;
           }
-          tween.kill();
-        };
-      });
+
+          const tween = gsap.to('[data-marquee-track="true"]', {
+            xPercent: -100,
+            duration: isMobile ? Math.round(durationSeconds * 0.8) : durationSeconds,
+            ease: 'none',
+            repeat: -1,
+          });
+          loopTweenRef.current = tween;
+
+          return () => {
+            if (loopTweenRef.current === tween) {
+              loopTweenRef.current = null;
+            }
+            tween.kill();
+          };
+        },
+      );
 
       return () => mm.revert();
     },
@@ -258,10 +272,22 @@ export function BrandLogoMarquee({
       onFocusCapture={handleFocusCapture}
       onBlurCapture={handleBlurCapture}
       className={cn(
-        'h-[112px] w-full scrollbar-none overflow-hidden bg-[var(--color-ink-brand)] select-none motion-reduce:overflow-x-auto',
+        'relative h-[72px] w-full touch-pan-y scrollbar-none overflow-hidden bg-[var(--color-ink-brand)] select-none motion-reduce:touch-pan-x motion-reduce:snap-x motion-reduce:snap-mandatory motion-reduce:overflow-x-auto sm:h-[84px] md:h-[92px] lg:h-[102px] xl:h-[112px]',
         className,
       )}
     >
+      {/* Mobile & tablet edge masks (hidden on xl+ desktop and reduced-motion scroll mode) */}
+      <div
+        aria-hidden="true"
+        data-marquee-edge="left"
+        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-5 bg-gradient-to-r from-[var(--color-ink-brand)] to-transparent motion-reduce:hidden sm:w-8 md:w-10 xl:hidden"
+      />
+      <div
+        aria-hidden="true"
+        data-marquee-edge="right"
+        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-5 bg-gradient-to-l from-[var(--color-ink-brand)] to-transparent motion-reduce:hidden sm:w-8 md:w-10 xl:hidden"
+      />
+
       <div className="flex h-full w-max items-center">
         <BrandLogoTrack brands={brands} isClone={false} />
         {Array.from({ length: MARQUEE_CLONE_TRACK_COUNT }).map((_, cloneIndex) => (
