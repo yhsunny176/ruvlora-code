@@ -513,13 +513,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Hero height, focal framing, typography scale, and CTA touch targets adapt cleanly across `320px`, `768px`, `1024px`, and `1440px` with zero horizontal overflow.
-- [ ] GSAP copy reveal and responsive media sizing respect `prefers-reduced-motion` and keep `1440px` desktop layout compliant.
+- [x] Hero height, focal framing, typography scale, and CTA touch targets adapt cleanly across `320px`, `768px`, `1024px`, and `1440px` with zero horizontal overflow.
+- [x] GSAP copy reveal and responsive media sizing respect `prefers-reduced-motion` and keep `1440px` desktop layout compliant.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive Tailwind classes and accessible CTA/image markup.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive Tailwind classes and accessible CTA/image markup.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
 
 **Dependencies:** Task 4.1d  
 **Files likely touched:**
@@ -589,7 +589,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - [x] Section 1: Menu Header (`StorefrontHeader`) matches `ruvlora-design/menu.jpg` and is responsive across `320px–1440px`.
 - [x] Section 2: Menu Navigation Buttons (`MenuNavBar`) matches `ruvlora-design/navbar.jpg`, uses GSAP entrance + hover-only gliding underline, and is responsive across `320px–1440px`.
-- [ ] Section 3: Banner / Hero Section (`HeroBanner`) matches owner design (`4.1d`) and passes responsive breakpoints (`4.1d-r`) with zero CLS and high-priority LCP image.
+- [x] Section 3: Banner / Hero Section (`HeroBanner`) matches owner design (`4.1d`) and passes responsive breakpoints (`4.1d-r`) with zero CLS and high-priority LCP image.
 - [ ] Section 4: Brand Logo Marquee (`BrandLogoMarquee`) matches owner design (`4.1e`) and passes responsive breakpoints (`4.1e-r`) while honouring `prefers-reduced-motion`.
 - [ ] Next Landing Page sections planned with owner (following Desktop → Responsive `-r` paired tasks) before advancing to Page 2 (`/shop`).
 

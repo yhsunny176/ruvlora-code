@@ -33,7 +33,8 @@ export const HERO_BANNER_SLIDES: readonly HeroBannerSlide[] = [
     imageSrc: '/banner/banner-ruvlora.webp',
     imageAlt:
       'Curated collection of authentic luxury perfume bottles displayed on sandstone pedestals in warm sunlight',
-    imagePositionClass: 'object-[70%_70%] md:object-[center_72%]',
+    imagePositionClass:
+      'object-[68%_65%] sm:object-[66%_68%] md:object-[62%_70%] xl:object-[center_72%]',
   },
   {
     id: 'evening-editions',
@@ -44,7 +45,8 @@ export const HERO_BANNER_SLIDES: readonly HeroBannerSlide[] = [
     imageSrc: '/banner/banner-02.webp',
     imageAlt:
       'Curated evening fragrance bottles including Liquid Brun, Khamrah, Asad, and 9pm on a dark marble pedestal in cool mist',
-    imagePositionClass: 'object-[78%_55%] md:object-[center_58%]',
+    imagePositionClass:
+      'object-[72%_52%] sm:object-[70%_55%] md:object-[66%_56%] xl:object-[center_58%]',
   },
 ] as const;
 
@@ -314,7 +316,7 @@ export function HeroBanner({
       onPointerUp={finishPointerGesture}
       onPointerCancel={finishPointerGesture}
       className={cn(
-        'group relative h-[480px] w-full touch-pan-y overflow-hidden bg-[#1D1510] select-none focus-visible:outline-none sm:h-[520px] md:h-[560px] lg:h-[600px] xl:h-[640px]',
+        'group relative h-[460px] w-full touch-pan-y overflow-hidden bg-[#1D1510] select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white/80 min-[375px]:h-[480px] sm:h-[520px] md:h-[560px] lg:h-[600px] xl:h-[640px]',
         className,
       )}
     >
@@ -352,13 +354,13 @@ export function HeroBanner({
               {/* Subtle left-side scrim to protect serif legibility on narrower screens */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#17100B]/55 via-[#17100B]/20 to-transparent md:from-[#17100B]/30 md:via-[#17100B]/10 md:to-transparent"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#17100B]/75 via-[#17100B]/45 to-[#17100B]/20 md:from-[#17100B]/35 md:via-[#17100B]/12 md:to-transparent xl:from-[#17100B]/25 xl:via-[#17100B]/8 xl:to-transparent"
               />
 
-              <div className="relative z-10 mx-auto flex h-full w-full max-w-[1440px] flex-col justify-center px-4 sm:px-6 md:px-8 lg:px-12 xl:justify-start xl:px-20 xl:pt-[204px]">
+              <div className="relative z-10 mx-auto flex h-full w-full max-w-[1440px] flex-col justify-center px-3 pt-6 pb-14 sm:px-6 sm:pt-8 sm:pb-16 md:px-8 lg:px-12 xl:justify-start xl:px-20 xl:pt-[204px] xl:pb-0">
                 <HeadingTag
                   data-hero-copy="true"
-                  className="font-serif text-[44px] leading-[1.12] font-normal tracking-[-0.01em] text-white sm:text-[56px] md:text-[64px] lg:text-[70px] xl:text-[76px] xl:leading-[1.18]"
+                  className="font-serif text-[38px] leading-[1.08] font-normal tracking-[-0.01em] text-white min-[375px]:text-[44px] min-[375px]:leading-[1.12] sm:text-[56px] md:text-[64px] lg:text-[70px] xl:text-[76px] xl:leading-[1.18]"
                 >
                   {slide.titleLines.map((line) => (
                     <span key={line} className="block">
@@ -369,16 +371,16 @@ export function HeroBanner({
 
                 <p
                   data-hero-copy="true"
-                  className="mt-5 max-w-[490px] font-sans text-[12px] leading-[1.55] font-normal tracking-[0.04em] text-white/90 uppercase sm:text-[13px] md:text-[14px] xl:mt-[28px] xl:text-[15px] xl:leading-[1.45]"
+                  className="mt-4 max-w-[300px] font-sans text-[12px] leading-[1.55] font-normal tracking-[0.04em] text-white/90 uppercase sm:mt-5 sm:max-w-[440px] sm:text-[13px] md:max-w-[490px] md:text-[14px] xl:mt-[28px] xl:text-[15px] xl:leading-[1.45]"
                 >
                   {slide.subtitle}
                 </p>
 
-                <div data-hero-copy="true" className="mt-8 xl:mt-[76px]">
+                <div data-hero-copy="true" className="mt-6 sm:mt-8 xl:mt-[76px]">
                   <Link
                     href={slide.ctaHref}
                     tabIndex={isActive ? 0 : -1}
-                    className="inline-flex h-[48px] min-w-[152px] items-center justify-center rounded-[4px] bg-[var(--color-accent-gold)] px-8 font-sans text-[15px] font-normal tracking-[0.01em] text-white transition-colors duration-150 hover:bg-[#B88527] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1D1510] focus-visible:outline-none active:bg-[#A67620] sm:h-[52px] sm:text-[16px] xl:h-[59px] xl:min-w-[173px] xl:px-10 xl:text-[18px]"
+                    className="inline-flex h-[48px] max-w-full min-w-[152px] items-center justify-center rounded-[4px] bg-[var(--color-accent-gold)] px-6 font-sans text-[15px] font-normal tracking-[0.01em] text-white transition-colors duration-150 hover:bg-[#B88527] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1D1510] focus-visible:outline-none active:bg-[#A67620] sm:h-[52px] sm:px-8 sm:text-[16px] xl:h-[59px] xl:min-w-[173px] xl:px-10 xl:text-[18px]"
                   >
                     {slide.ctaLabel}
                   </Link>
@@ -397,7 +399,7 @@ export function HeroBanner({
             data-carousel-control="prev"
             aria-label="Previous banner slide"
             onClick={() => goToSlide(activeIndex - 1)}
-            className="pointer-events-none absolute top-1/2 left-4 z-20 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[4px] border border-white/25 bg-[#1B130E]/55 text-white opacity-0 backdrop-blur-sm transition-[opacity,background-color,border-color] duration-200 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-[var(--color-accent-gold)] hover:bg-[var(--color-accent-gold)] focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none md:inline-flex xl:left-6"
+            className="pointer-events-none absolute top-1/2 left-2.5 z-20 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[4px] border border-white/25 bg-[#1B130E]/55 text-white opacity-0 backdrop-blur-sm transition-[opacity,background-color,border-color] duration-200 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-[var(--color-accent-gold)] hover:bg-[var(--color-accent-gold)] focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none md:inline-flex lg:left-3 xl:left-5"
           >
             <ChevronLeft size={22} aria-hidden="true" />
           </button>
@@ -407,7 +409,7 @@ export function HeroBanner({
             data-carousel-control="next"
             aria-label="Next banner slide"
             onClick={() => goToSlide(activeIndex + 1)}
-            className="pointer-events-none absolute top-1/2 right-4 z-20 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[4px] border border-white/25 bg-[#1B130E]/55 text-white opacity-0 backdrop-blur-sm transition-[opacity,background-color,border-color] duration-200 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-[var(--color-accent-gold)] hover:bg-[var(--color-accent-gold)] focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none md:inline-flex xl:right-6"
+            className="pointer-events-none absolute top-1/2 right-2.5 z-20 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[4px] border border-white/25 bg-[#1B130E]/55 text-white opacity-0 backdrop-blur-sm transition-[opacity,background-color,border-color] duration-200 group-hover:pointer-events-auto group-hover:opacity-100 hover:border-[var(--color-accent-gold)] hover:bg-[var(--color-accent-gold)] focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none md:inline-flex lg:right-3 xl:right-5"
           >
             <ChevronRight size={22} aria-hidden="true" />
           </button>
@@ -416,7 +418,7 @@ export function HeroBanner({
           <div
             role="tablist"
             aria-label="Choose banner slide"
-            className="absolute inset-x-0 bottom-4 z-20 flex items-center justify-center gap-2.5 sm:bottom-5"
+            className="absolute inset-x-0 bottom-2 z-20 flex items-center justify-center gap-1 sm:bottom-3"
           >
             {slides.map((slide, index) => {
               const isActive = index === activeIndex;
@@ -429,7 +431,7 @@ export function HeroBanner({
                   aria-selected={isActive}
                   aria-label={`Go to slide ${index + 1}`}
                   onClick={() => goToSlide(index)}
-                  className="inline-flex min-h-[28px] cursor-pointer items-center justify-center px-1 py-2 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+                  className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center px-2 py-2 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
                 >
                   <span
                     aria-hidden="true"

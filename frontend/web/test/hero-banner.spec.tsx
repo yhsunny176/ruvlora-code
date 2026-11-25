@@ -43,7 +43,8 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     expect(h1Matches).toHaveLength(1);
     expect(h2Matches).toHaveLength(HERO_BANNER_SLIDES.length - 1);
 
-    expect(html).toContain('font-serif text-[44px]');
+    expect(html).toContain('font-serif text-[38px]');
+    expect(html).toContain('min-[375px]:text-[44px]');
     expect(html).toContain('xl:text-[76px]');
     expect(html).toContain('bg-[var(--color-accent-gold)]');
   });
@@ -98,5 +99,45 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     expect(resolveSwipeDirection(-15, 80)).toBe(0);
     expect(resolveSwipeDirection(-70, 90)).toBe(0);
     expect(resolveSwipeDirection(20, 5)).toBe(0);
+  });
+
+  it('adapts hero height, unified gutter, typography, focal framing, and WCAG touch targets across 320px-1440px', () => {
+    const html = renderToStaticMarkup(<HeroBanner />);
+
+    // Unified storefront gutter & safe mobile bottom clearance
+    expect(html).toContain(
+      'px-3 pt-6 pb-14 sm:px-6 sm:pt-8 sm:pb-16 md:px-8 lg:px-12 xl:justify-start xl:px-20 xl:pt-[204px] xl:pb-0',
+    );
+
+    // Responsive height scale (320px -> 375px -> sm -> md -> lg -> xl/1440px)
+    expect(html).toContain('h-[460px]');
+    expect(html).toContain('min-[375px]:h-[480px]');
+    expect(html).toContain('sm:h-[520px]');
+    expect(html).toContain('md:h-[560px]');
+    expect(html).toContain('lg:h-[600px]');
+    expect(html).toContain('xl:h-[640px]');
+
+    // Responsive typography scale & overflow safety
+    expect(html).toContain('text-[38px]');
+    expect(html).toContain('min-[375px]:text-[44px]');
+    expect(html).toContain('sm:text-[56px]');
+    expect(html).toContain('md:text-[64px]');
+    expect(html).toContain('lg:text-[70px]');
+    expect(html).toContain('xl:text-[76px]');
+    expect(html).toContain('max-w-full');
+
+    // Stronger mobile legibility scrim with bright desktop presentation
+    expect(html).toContain('from-[#17100B]/75');
+    expect(html).toContain('xl:from-[#17100B]/25');
+
+    // WCAG 2.2 AA 44x44px touch targets & visible carousel keyboard focus outline
+    expect(html).toContain('min-h-[44px] min-w-[44px]');
+    expect(html).toContain('focus-visible:outline-2');
+
+    // Responsive focal framing across both slides
+    expect(html).toContain('object-[68%_65%]');
+    expect(html).toContain('xl:object-[center_72%]');
+    expect(html).toContain('object-[72%_52%]');
+    expect(html).toContain('xl:object-[center_58%]');
   });
 });
