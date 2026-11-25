@@ -46,8 +46,8 @@ Ruvlora's customer storefront uses a **minimal, quiet-luxury editorial aesthetic
 - **Type Scale (Storefront Header & Banner Reference):**
   - **Search Input & Placeholder:** `15px` (`0.9375rem`), weight `400`, line-height `1.4`, color `--color-ink-placeholder` (`#9E9D99`), input text `--color-ink-primary` (`#343430`).
   - **Header Item Count (`3 Items`):** `15px` (`0.9375rem`), weight `400`, line-height `1`, `font-variant-numeric: tabular-nums`, color `--color-ink-primary` (`#343430`).
-  - **Hero Banner Title:** `28px` (`320px`) → `32px` (`375px`) → `36px` (`480px`) → `42px` (`sm`) → `52px` (`md`) → `66px` (`lg`) → `76px` (`xl`/`1440px`), `Instrument Serif` weight `400`, line-height `1.08` (`1.15` `lg`, `1.18` desktop), `#FFFFFF`.
-  - **Hero Banner Subtitle:** `10.5px`–`15px` uppercase `Plus Jakarta Sans`, tracking `0.04em`, `#FFFFFF` (`rgba(255,255,255,0.9)`).
+  - **Hero Banner Title:** `34px` (`320px`) → `40px` (`375px`) → `48px` (`sm`) → `56px` (`md`) → `66px` (`lg`) → `76px` (`xl`/`1440px`), `Instrument Serif` weight `400`, line-height `1.08` (`1.1` `375px`, `1.12` `sm`, `1.15` `lg`, `1.18` desktop), `#FFFFFF`.
+  - **Hero Banner Subtitle:** `11.5px`–`15px` uppercase `Plus Jakarta Sans`, tracking `0.04em`, `#FFFFFF` (`rgba(255,255,255,0.9)`).
 
 ---
 
@@ -101,13 +101,13 @@ Measured directly from the `1440 × 93` CSS px reference:
 
 ### 4.3 Hero Banner Carousel (`ruvlora-design/banner-section.jpg`)
 
-Measured directly from the `1440 × 640` CSS px reference:
+Measured for `16:9` widescreen presentation (`720px` at `xl`, `800px` at `1440px+`):
 
 - **Banner Frame & Assets:**
-  - Full-bleed `16:9` responsive carousel container (`h-[270px] min-[375px]:h-[300px] min-[480px]:h-[330px] sm:aspect-[16/9] sm:h-auto sm:max-h-[640px] xl:aspect-auto xl:h-[640px]`, `bg-[#1D1510]`, `touch-pan-y`, visible `focus-visible:outline-2`), backed by `/banner/banner-ruvlora.webp` (Slide 1, `loading="eager"`, `fetchPriority="high"`, never hidden at `opacity: 0`) and `/banner/banner-02.webp` (Slide 2, `loading="lazy"`), with full-frame `16:9` centering on `sm+` (`object-[64%_55%] sm:object-center xl:object-[center_72%]` on Slide 1; `object-[68%_50%] sm:object-center xl:object-[center_58%]` on Slide 2) and adaptive left-side legibility scrim (`from-[#17100B]/70` on mobile → `sm:from-[#17100B]/35` → `xl:from-[#17100B]/25` on desktop).
-  - Inner copy container uses the unified storefront gutter (`max-w-[1440px] mx-auto px-3 pt-4 pb-11 sm:px-6 sm:pt-6 sm:pb-12 md:px-8 lg:px-12 xl:px-20 xl:pt-[204px] xl:pb-0`), aligning at `80px` left inset on `1440px`.
+  - Full-bleed responsive carousel container (`h-[380px] min-[375px]:h-[410px] sm:h-[460px] md:h-[520px] lg:h-[600px] xl:h-[720px] min-[1440px]:h-[800px]`, `bg-[#1D1510]`, `touch-pan-y`, visible `focus-visible:outline-2`), backed by `/banner/banner-ruvlora.webp` (Slide 1, `loading="eager"`, `fetchPriority="high"`, never hidden at `opacity: 0`) and `/banner/banner-02.webp` (Slide 2, `loading="lazy"`), with full-frame `16:9` centering on `lg+` (`object-[66%_58%] sm:object-[62%_60%] md:object-[58%_60%] lg:object-center` on Slide 1; `object-[70%_52%] sm:object-[64%_54%] md:object-[58%_54%] lg:object-center` on Slide 2) and adaptive left-side legibility scrim (`from-[#17100B]/75` on mobile → `sm:from-[#17100B]/50` → `lg:from-[#17100B]/28` on desktop).
+  - Inner copy container uses the unified storefront gutter (`max-w-[1440px] mx-auto px-3 pt-6 pb-14 sm:px-6 sm:pt-8 sm:pb-16 md:px-8 lg:px-12 xl:px-20 xl:pt-0 xl:pb-6`), vertically centered on `xl+` with `80px` left inset on `1440px`.
 - **Editorial Copy & CTA (Per-Slide Content):**
-  - **Slide 1 (`signature-collection`):** `The Real Signature / Starts Here` (`Instrument Serif`, `28px` at `320px` → `76px` at `xl`), `ICONIC SCENTS FROM LEADING HOUSES, GUARANTEED GENUINE.` (`10.5px`–`15px`), `Shop Now` (`44px` mobile → `173 × 59px` at `xl`, `#CE9933`, `4px` radius, `14px`–`18px` label, `/shop`).
+  - **Slide 1 (`signature-collection`):** `The Real Signature / Starts Here` (`Instrument Serif`, `34px` at `320px` → `76px` at `xl`), `ICONIC SCENTS FROM LEADING HOUSES, GUARANTEED GENUINE.` (`11.5px`–`15px`), `Shop Now` (`46px` mobile → `173 × 59px` at `xl`, `#CE9933`, `4px` radius, `14px`–`18px` label, `/shop`).
   - **Slide 2 (`evening-editions`):** `Crafted For Nights / That Linger` (`Instrument Serif`), `BOLD AMBER, SPICED VANILLA & OUD ORIGINALS DELIVERED ACROSS BANGLADESH.`, `Explore New Arrivals` (`/shop?sort=newest`).
 - **Carousel Controls & Touch Swipe:**
   - **Mobile & Desktop Swipe:** Unified pointer-event swipe (`HERO_SWIPE_THRESHOLD_PX = 48`) with live `gsap.set` horizontal drag feedback while preserving vertical page scroll (`touch-pan-y`).

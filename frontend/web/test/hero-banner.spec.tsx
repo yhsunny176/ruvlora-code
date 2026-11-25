@@ -43,10 +43,10 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     expect(h1Matches).toHaveLength(1);
     expect(h2Matches).toHaveLength(HERO_BANNER_SLIDES.length - 1);
 
-    expect(html).toContain('font-serif text-[28px]');
-    expect(html).toContain('min-[375px]:text-[32px]');
-    expect(html).toContain('sm:text-[42px]');
-    expect(html).toContain('md:text-[52px]');
+    expect(html).toContain('font-serif text-[34px]');
+    expect(html).toContain('min-[375px]:text-[40px]');
+    expect(html).toContain('sm:text-[48px]');
+    expect(html).toContain('md:text-[56px]');
     expect(html).toContain('lg:text-[66px]');
     expect(html).toContain('xl:text-[76px]');
     expect(html).toContain('bg-[var(--color-accent-gold)]');
@@ -104,49 +104,46 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     expect(resolveSwipeDirection(20, 5)).toBe(0);
   });
 
-  it('adapts hero height to 16:9 proportions up to 640px desktop with unified gutter, typography, focal framing, and WCAG touch targets', () => {
+  it('adapts hero height across mobile/tablet (380px-600px) and desktop (720px-800px) with unified gutter, typography, focal framing, and WCAG touch targets', () => {
     const html = renderToStaticMarkup(<HeroBanner />);
 
-    // Unified storefront gutter & compact bottom clearance
+    // Unified storefront gutter & balanced vertical spacing
     expect(html).toContain(
-      'px-3 pt-4 pb-11 sm:px-6 sm:pt-6 sm:pb-12 md:px-8 lg:px-12 xl:justify-start xl:px-20 xl:pt-[204px] xl:pb-0',
+      'px-3 pt-6 pb-14 sm:px-6 sm:pt-8 sm:pb-16 md:px-8 lg:px-12 xl:px-20 xl:pt-0 xl:pb-6',
     );
 
-    // Responsive 16:9 height scale capping at 640px desktop & full-bleed track
-    expect(html).toContain('h-[270px]');
-    expect(html).toContain('min-[375px]:h-[300px]');
-    expect(html).toContain('min-[480px]:h-[330px]');
-    expect(html).toContain('sm:aspect-[16/9]');
-    expect(html).toContain('sm:h-auto');
-    expect(html).toContain('sm:max-h-[640px]');
-    expect(html).toContain('xl:aspect-auto');
-    expect(html).toContain('xl:h-[640px]');
+    // Responsive height ramp (380px -> 410px -> 460px -> 520px -> 600px -> 720px xl -> 800px 1440px+)
+    expect(html).toContain('h-[380px]');
+    expect(html).toContain('min-[375px]:h-[410px]');
+    expect(html).toContain('sm:h-[460px]');
+    expect(html).toContain('md:h-[520px]');
+    expect(html).toContain('lg:h-[600px]');
+    expect(html).toContain('xl:h-[720px]');
+    expect(html).toContain('min-[1440px]:h-[800px]');
     expect(html).toContain('absolute inset-0 flex h-full w-full will-change-transform');
 
     // Responsive typography scale & overflow safety
-    expect(html).toContain('text-[28px]');
-    expect(html).toContain('min-[375px]:text-[32px]');
-    expect(html).toContain('sm:text-[42px]');
-    expect(html).toContain('md:text-[52px]');
+    expect(html).toContain('text-[34px]');
+    expect(html).toContain('min-[375px]:text-[40px]');
+    expect(html).toContain('sm:text-[48px]');
+    expect(html).toContain('md:text-[56px]');
     expect(html).toContain('lg:text-[66px]');
     expect(html).toContain('xl:text-[76px]');
-    expect(html).toContain('h-[44px]');
+    expect(html).toContain('h-[46px]');
     expect(html).toContain('max-w-full');
 
     // Adaptive legibility scrim
-    expect(html).toContain('from-[#17100B]/70');
-    expect(html).toContain('sm:from-[#17100B]/35');
-    expect(html).toContain('xl:from-[#17100B]/25');
+    expect(html).toContain('from-[#17100B]/75');
+    expect(html).toContain('sm:from-[#17100B]/50');
+    expect(html).toContain('lg:from-[#17100B]/28');
 
     // WCAG 2.2 AA 44x44px touch targets & visible carousel keyboard focus outline
     expect(html).toContain('min-h-[44px] min-w-[44px]');
     expect(html).toContain('focus-visible:outline-2');
 
-    // Responsive 16:9 focal framing across both slides
-    expect(html).toContain('sm:object-center');
-    expect(html).toContain('object-[64%_55%]');
-    expect(html).toContain('xl:object-[center_72%]');
-    expect(html).toContain('object-[68%_50%]');
-    expect(html).toContain('xl:object-[center_58%]');
+    // Responsive focal framing across both slides
+    expect(html).toContain('object-[66%_58%]');
+    expect(html).toContain('object-[70%_52%]');
+    expect(html).toContain('lg:object-center');
   });
 });
