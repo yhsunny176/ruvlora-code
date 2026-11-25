@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 gsap.registerPlugin(useGSAP);
 
 export const HERO_SWIPE_THRESHOLD_PX = 48;
+export const HERO_AUTOPLAY_INTERVAL_MS = 6000;
 
 export interface HeroBannerSlide {
   readonly id: string;
@@ -64,7 +65,24 @@ export interface HeroBannerProps {
   slides?: readonly HeroBannerSlide[];
   /** Optional starting slide index */
   initialIndex?: number;
+  /** Auto-advance interval in milliseconds (set to 0 to disable) */
+  autoPlayIntervalMs?: number;
   className?: string;
+}
+
+/**
+ * Determines whether the hero banner should schedule the next automatic slide advance.
+ */
+export function shouldAutoPlayHero(
+  slideCount: number,
+  intervalMs: number,
+  isPaused: boolean,
+  prefersReducedMotion: boolean,
+  isDocumentHidden: boolean,
+): boolean {
+  return (
+    slideCount > 1 && intervalMs > 0 && !isPaused && !prefersReducedMotion && !isDocumentHidden
+  );
 }
 
 /**
@@ -112,20 +130,40 @@ interface PointerGestureState {
 export function HeroBanner({
   slides = HERO_BANNER_SLIDES,
   initialIndex = 0,
+  autoPlayIntervalMs = HERO_AUTOPLAY_INTERVAL_MS,
   className,
 }: HeroBannerProps): React.JSX.Element {
   const slideCount = slides.length;
   const safeInitialIndex = normalizeSlideIndex(initialIndex, slideCount);
   const [activeIndex, setActiveIndex] = React.useState(safeInitialIndex);
+  const [isHovered, setIsHovered] = React.useState(false);
+  const [isFocused, setIsFocused] = React.useState(false);
+  const [isDragging, setIsDragging] = React.useState(false);
+  const [isDocumentHidden, setIsDocumentHidden] = React.useState(false);
 
   const sectionRef = React.useRef<HTMLElement>(null);
   const trackRef = React.useRef<HTMLDivElement>(null);
   const activeIndexRef = React.useRef(safeInitialIndex);
   const gestureRef = React.useRef<PointerGestureState | null>(null);
+  const goToSlideRef = React.useRef<(targetIndex: number) => void>(() => {});
 
   React.useEffect(() => {
     activeIndexRef.current = activeIndex;
   }, [activeIndex]);
+
+  React.useEffect(() => {
+    if (typeof document === 'undefined') {
+      return;
+    }
+
+    const syncVisibility = (): void => {
+      setIsDocumentHidden(document.visibilityState === 'hidden');
+    };
+
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => document.removeEventListener('visibilitychange', syncVisibility);
+  }, []);
 
   const { contextSafe } = useGSAP(
     () => {
@@ -223,6 +261,7 @@ export function HeroBanner({
       return;
     }
 
+    setIsDragging(true);
     gestureRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -271,6 +310,7 @@ export function HeroBanner({
       return;
     }
     gestureRef.current = null;
+    setIsDragging(false);
 
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
       try {
@@ -298,6 +338,62 @@ export function HeroBanner({
     }
   };
 
+  React.useEffect(() => {
+    goToSlideRef.current = goToSlide;
+  });
+
+  const isPaused = isHovered || isFocused || isDragging;
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (
+      !shouldAutoPlayHero(
+        slideCount,
+        autoPlayIntervalMs,
+        isPaused,
+        prefersReducedMotion,
+        isDocumentHidden,
+      )
+    ) {
+      return;
+    }
+
+    const timerId = window.setTimeout(() => {
+      goToSlideRef.current(activeIndex + 1);
+    }, autoPlayIntervalMs);
+
+    return () => window.clearTimeout(timerId);
+  }, [activeIndex, slideCount, autoPlayIntervalMs, isPaused, isDocumentHidden]);
+
+  const handlePointerEnter = (event: React.PointerEvent<HTMLElement>): void => {
+    if (event.pointerType === 'touch') {
+      return;
+    }
+    setIsHovered(true);
+  };
+
+  const handlePointerLeave = (event: React.PointerEvent<HTMLElement>): void => {
+    if (event.pointerType === 'touch') {
+      return;
+    }
+    setIsHovered(false);
+  };
+
+  const handleFocusCapture = (): void => {
+    setIsFocused(true);
+  };
+
+  const handleBlurCapture = (event: React.FocusEvent<HTMLElement>): void => {
+    const nextFocused = event.relatedTarget as Node | null;
+    if (!nextFocused || !event.currentTarget.contains(nextFocused)) {
+      setIsFocused(false);
+    }
+  };
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>): void => {
     if (slideCount <= 1) {
       return;
@@ -320,6 +416,10 @@ export function HeroBanner({
       aria-label="Featured fragrance collections"
       tabIndex={0}
       onKeyDown={handleKeyDown}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+      onFocusCapture={handleFocusCapture}
+      onBlurCapture={handleBlurCapture}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={finishPointerGesture}

@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
 import {
+  HERO_AUTOPLAY_INTERVAL_MS,
   HERO_BANNER_SLIDES,
   HERO_SWIPE_THRESHOLD_PX,
   HeroBanner,
   normalizeSlideIndex,
   resolveSwipeDirection,
+  shouldAutoPlayHero,
 } from '@/components/home/hero-banner';
 
 describe('HeroBanner (banner-section.jpg carousel)', () => {
@@ -166,5 +168,19 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     expect(html).toContain('object-[66%_58%]');
     expect(html).toContain('object-[70%_52%]');
     expect(html).toContain('lg:object-center');
+  });
+
+  it('auto-slides every 6 seconds by default and pauses when hovered, focused, dragging, hidden, or under reduced motion', () => {
+    expect(HERO_AUTOPLAY_INTERVAL_MS).toBe(6000);
+
+    // Active autoplay when multiple slides, positive interval, and not paused/reduced/hidden
+    expect(shouldAutoPlayHero(3, HERO_AUTOPLAY_INTERVAL_MS, false, false, false)).toBe(true);
+
+    // Pauses or disables appropriately
+    expect(shouldAutoPlayHero(1, HERO_AUTOPLAY_INTERVAL_MS, false, false, false)).toBe(false);
+    expect(shouldAutoPlayHero(3, 0, false, false, false)).toBe(false);
+    expect(shouldAutoPlayHero(3, HERO_AUTOPLAY_INTERVAL_MS, true, false, false)).toBe(false);
+    expect(shouldAutoPlayHero(3, HERO_AUTOPLAY_INTERVAL_MS, false, true, false)).toBe(false);
+    expect(shouldAutoPlayHero(3, HERO_AUTOPLAY_INTERVAL_MS, false, false, true)).toBe(false);
   });
 });

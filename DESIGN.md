@@ -111,6 +111,7 @@ Measured for `16:9` widescreen presentation (`720px` at `xl`, `800px` at `1440px
   - **Slide 2 (`evening-editions`):** `Crafted For Nights / That Linger` (`Instrument Serif`), `BOLD AMBER, SPICED VANILLA & OUD ORIGINALS DELIVERED ACROSS BANGLADESH.`, `Explore New Arrivals` (`/shop?sort=newest`).
   - **Slide 3 (`winter-reserve`):** `Curated Winter / Reserve Editions` (`Instrument Serif`), `HANDPICKED MIDDLE EASTERN & DESIGNER FAVORITES — PAY CASH ON DELIVERY.`, `Browse All Brands` (`/shop?view=brands`).
 - **Carousel Controls & Touch Swipe:**
+  - **Auto-Slide:** Advances automatically every `6s` (`HERO_AUTOPLAY_INTERVAL_MS = 6000`) by default and pauses on desktop pointer hover, keyboard focus, active pointer drag, hidden browser tab, or `prefers-reduced-motion: reduce`.
   - **Mobile & Desktop Swipe:** Unified pointer-event swipe (`HERO_SWIPE_THRESHOLD_PX = 48`) with live `gsap.set` horizontal drag feedback while preserving vertical page scroll (`touch-pan-y`).
   - **Desktop Hover-Only Buttons:** Prev/Next chevron buttons (`@deemlol/next-icons`) hidden on mobile (`hidden md:inline-flex`) and **hidden by default on desktop** (`opacity-0 pointer-events-none`), revealed only on banner hover (`group-hover:opacity-100`) or keyboard focus (`focus-visible:opacity-100`).
   - **Pagination & Accessibility:** Bottom-centered hairline tab indicators (`role="tablist"`) with `44 × 44px` (`min-h-[44px] min-w-[44px]`) WCAG 2.2 AA touch targets, `ArrowLeft`/`ArrowRight` keyboard navigation, and polite `aria-live` slide announcements.
