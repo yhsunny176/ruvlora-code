@@ -585,13 +585,66 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-## Checkpoint: Landing Page First 4 Sections (4.1)
+### Task 4.1f: Build Section 5 — Best Selling Fragrances (Custom GSAP Concave Carousel)
+
+**Description:** Build the Best Selling Fragrances section (`BestSellingSection`) matching the product card and header typography in `ruvlora-design/best-selling.jpg` while showcasing products in a custom GSAP 3D concave gallery-wall carousel (with zero React Bits dependencies).
+
+**Acceptance criteria:**
+
+- [x] Section header matches `best-selling.jpg` (`40px` `#CE9933` hairline + `Instrument Serif` `Best Selling Fragrances` + `All Products >` link to `/shop?sort=best-selling`).
+- [x] Product cards preserve `best-selling.jpg` visual geometry (`aspect-[302/360]` `#F0F0F4` frame, studio `.webp` photography, single-line title, `Tk.` BDT strikethrough + sale pricing).
+- [x] Custom GSAP 3D concave gallery wall (`useGSAP`, `ScrollTrigger` reveal, pointer drag with momentum snap, keyboard arrows, Prev/Next + hairline pagination, `prefers-reduced-motion: reduce` 4-column grid fallback) integrated into `frontend/web/src/app/page.tsx`.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies concave 3D math helpers and SSR markup.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+
+**Dependencies:** Task 4.1e-r  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/best-selling-section.tsx`
+- `frontend/web/src/app/page.tsx`
+- `frontend/web/test/best-selling-section.spec.tsx`
+
+**Estimated scope:** Small (4 files)
+
+---
+
+### Task 4.1f-r: Responsive Conversion — Section 5 Best Selling Fragrances (Tailwind Breakpoints)
+
+**Description:** Convert `BestSellingSection` into a fully responsive layout across `320px`, `sm`, `md`, `lg`, `xl`, and `1440px` using Tailwind CSS breakpoints while preserving desktop `1440px` concave gallery fidelity and zero horizontal overflow.
+
+**Acceptance criteria:**
+
+- [ ] Concave card sizing, 3D radius/perspective scaling, header stacking, and controls adapt cleanly across `320px`, `768px`, `1024px`, and `1440px` with zero horizontal page overflow and `≥ 44px` touch targets.
+- [ ] Mobile touch swipe and reduced-motion grid fallback remain smooth and accessible on small viewports.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive layout classes and accessible markup.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1f  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/best-selling-section.tsx`
+- `frontend/web/test/best-selling-section.spec.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+## Checkpoint: Landing Page Sections 1–5 (4.1)
 
 - [x] Section 1: Menu Header (`StorefrontHeader`) matches `ruvlora-design/menu.jpg` and is responsive across `320px–1440px`.
 - [x] Section 2: Menu Navigation Buttons (`MenuNavBar`) matches `ruvlora-design/navbar.jpg`, uses GSAP entrance + hover-only gliding underline, and is responsive across `320px–1440px`.
 - [x] Section 3: Banner / Hero Section (`HeroBanner`) matches owner design (`4.1d`) and passes responsive breakpoints (`4.1d-r`) with zero CLS and high-priority LCP image.
 - [x] Section 4: Brand Logo Marquee (`BrandLogoMarquee`) matches owner design (`4.1e`) and passes responsive breakpoints (`4.1e-r`) while honouring `prefers-reduced-motion`.
-- [ ] Next Landing Page sections planned with owner (following Desktop → Responsive `-r` paired tasks) before advancing to Page 2 (`/shop`).
+- [x] Section 5 (Desktop): Best Selling Fragrances (`BestSellingSection`) built with custom GSAP 3D concave carousel (`4.1f`); responsive `-r` pairing (`4.1f-r`) next.
+- [ ] Complete `Task 4.1f-r` and any remaining Landing Page sections with owner before advancing to Page 2 (`/shop`).
 
 ---
 

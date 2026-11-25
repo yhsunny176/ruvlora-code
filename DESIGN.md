@@ -130,6 +130,20 @@ Measured directly from the `1440 × 112` CSS px reference:
   - Continuous GPU-composited `xPercent: -100` linear GSAP loop (`32s` desktop / `26s` mobile via `gsap.matchMedia()`, `ease: 'none'`, `repeat: -1`), smoothly decelerating `timeScale` to `0` (`0.45s`, `power2.out`) on desktop pointer hover or keyboard focus and resuming (`0.55s`) on leave/blur.
   - Primary `<ul>` announces each brand once (`Shop <Brand> perfumes`); 2 cloned tracks carry `aria-hidden="true"`, `tabIndex={-1}` on links, and `motion-reduce:hidden`, falling back to a single snap-scrollable strip (`motion-reduce:overflow-x-auto`, `motion-reduce:snap-x`, `motion-reduce:touch-pan-x`) aligned to the storefront gutter when `prefers-reduced-motion: reduce` is active.
 
+### 4.5 Best Selling Fragrances — Concave Carousel (`ruvlora-design/best-selling.jpg`)
+
+Measured from `ruvlora-design/best-selling.jpg` for card & header styling while showcasing items on a custom GSAP 3D concave gallery wall:
+
+- **Section Header:**
+  - Container uses the unified storefront gutter (`max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`), `py-16 md:py-20 xl:py-[96px]` on `#FDFDFD`.
+  - Left: `40px × 1px` gold hairline (`--color-accent-gold`) + `Best Selling Fragrances` in `Instrument Serif` (`32px` → `40px` `md` → `44px` `xl`), `--color-ink-brand` (`#26150E`).
+  - Right: `All Products` + `ChevronRight` (`@deemlol/next-icons`) linking to `/shop?sort=best-selling`, `15px`–`16px` `Plus Jakarta Sans` (`--color-ink-primary`).
+- **Product Card (`best-selling.jpg` fidelity):**
+  - Borderless editorial card (`296px` wide inside the 3D stage): `aspect-[302/360]` cool studio image container (`#F0F0F4`), `object-cover` bottle photography (`/products/product-luquid-brun-french-avenue.webp`, `/products/product-rayhaan-lion.webp`), `pt-5` metadata with single-line product title (`17px`, `#343430`) and `Tk.` BDT pricing (`16px`, `tabular-nums`, optional `line-through` compare-at price in `#6E6D68`).
+- **GSAP 3D Concave Gallery Wall & Accessibility:**
+  - `perspective: 1400px`, concave arc radius `1220px`, `16.5°` angular step (`x = R * sin(θ)`, `z = min(R * (1 - cos(θ)), 380)`, `rotationY = -θ`) driven via `gsap.set()` / `gsap.to()` inside `useGSAP()` + one-time `ScrollTrigger` section reveal (`y: 16 → 0`, `0.6s`, `power2.out`).
+  - Supports pointer drag with horizontal axis lock & momentum snap, `5.5s` auto-advance (pausing on hover, focus, drag, hidden tab, or reduced motion), `44 × 44px` Prev/Next controls + hairline pagination tabs, and a `motion-reduce:grid` 4-column static gallery fallback.
+
 ---
 
 ## 5. Motion & Smooth Scroll System (GSAP + Lenis — "Not Too Much")

@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import * as React from 'react';
+import {
+  BEST_SELLING_PRODUCTS,
+  BestSellingSection,
+  CONCAVE_CAROUSEL_CONFIG,
+  computeConcaveCardTransform,
+  normalizeCarouselIndex,
+  wrapSignedOffset,
+} from '@/components/home/best-selling-section';
+
+describe('BestSellingSection concave carousel math', () => {
+  it('normalizes out-of-range indices cyclically', () => {
+    expect(normalizeCarouselIndex(0, 8)).toBe(0);
+    expect(normalizeCarouselIndex(8, 8)).toBe(0);
+    expect(normalizeCarouselIndex(-1, 8)).toBe(7);
+    expect(normalizeCarouselIndex(-9, 8)).toBe(7);
+    expect(normalizeCarouselIndex(3, 0)).toBe(0);
+  });
+
+  it('computes shortest signed cyclic offsets in [-count / 2, count / 2)', () => {
+    expect(wrapSignedOffset(0, 0, 8)).toBe(0);
+    expect(wrapSignedOffset(1, 0, 8)).toBe(1);
+    expect(wrapSignedOffset(7, 0, 8)).toBe(-1);
+    expect(wrapSignedOffset(6, 0, 8)).toBe(-2);
+    expect(wrapSignedOffset(0, 7, 8)).toBe(1);
+    expect(wrapSignedOffset(4, 0, 8)).toBe(-4);
+    expect(wrapSignedOffset(2, 0, 0)).toBe(0);
+  });
+
+  it('produces symmetric concave gallery-wall transforms and fades outer cards', () => {
+    const center = computeConcaveCardTransform(0);
+    expect(center.x).toBe(0);
+    expect(center.z).toBe(0);
+    expect(center.rotationY).toBe(0);
+    expect(center.scale).toBe(1);
+    expect(center.opacity).toBe(1);
+    expect(center.isVisible).toBe(true);
+
+    const left = computeConcaveCardTransform(-1);
+    const right = computeConcaveCardTransform(1);
+    expect(left.x).toBeLessThan(0);
+    expect(right.x).toBeGreaterThan(0);
+    expect(left.x).toBeCloseTo(-right.x, 5);
+    expect(left.z).toBeGreaterThan(0);
+    expect(left.z).toBeCloseTo(right.z, 5);
+    expect(left.rotationY).toBeGreaterThan(0);
+    expect(right.rotationY).toBeLessThan(0);
+    expect(left.rotationY).toBeCloseTo(-right.rotationY, 5);
+
+    const fading = computeConcaveCardTransform(2.35);
+    expect(fading.opacity).toBeGreaterThan(0);
+    expect(fading.opacity).toBeLessThan(1);
+    expect(fading.isVisible).toBe(true);
+
+    const hidden = computeConcaveCardTransform(CONCAVE_CAROUSEL_CONFIG.maxVisibleOffset + 0.2);
+    expect(hidden.opacity).toBe(0);
+    expect(hidden.isVisible).toBe(false);
+  });
+});
+
+describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => {
+  it('renders accessible landmark, serif heading with gold hairline, and All Products link', () => {
+    const html = renderToStaticMarkup(<BestSellingSection />);
+
+    expect(html).toContain('<section');
+    expect(html).toContain('aria-label="Best selling fragrances"');
+    expect(html).toContain('Best Selling Fragrances');
+    expect(html).toContain('bg-[var(--color-accent-gold)]');
+    expect(html).toContain('href="/shop?sort=best-selling"');
+    expect(html).toContain('All Products');
+  });
+
+  it('renders product cards matching best-selling.jpg tokens and real studio .webp assets', () => {
+    const html = renderToStaticMarkup(<BestSellingSection />);
+
+    expect(BEST_SELLING_PRODUCTS.length).toBe(8);
+    expect(html).toContain('bg-[#F0F0F4]');
+    expect(html).toContain('aspect-[302/360]');
+    expect(html).toContain('/products/product-luquid-brun-french-avenue.webp');
+    expect(html).toContain('/products/product-rayhaan-lion.webp');
+    expect(html).toContain('French Avenue Liquid Brun');
+    expect(html).toContain('Rayhaan Lion');
+    expect(html).toContain('Tk. ');
+    expect(html).toContain('line-through');
+    expect(html).toContain('tabular-nums');
+    expect(html).toContain('2750');
+    expect(html).toContain('3200');
+  });
+
+  it('renders the 3D concave stage, carousel controls, pagination tabs, and reduced-motion grid fallback', () => {
+    const html = renderToStaticMarkup(<BestSellingSection />);
+
+    expect(html).toContain('data-bestseller-stage="true"');
+    expect(html).toContain('data-concave-card="true"');
+    expect(html).toContain('data-concave-control="prev"');
+    expect(html).toContain('data-concave-control="next"');
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('01 / 08');
+    expect(html).toContain('motion-reduce:hidden');
+    expect(html).toContain('data-bestseller-reduced-grid="true"');
+    expect(html).toContain('motion-reduce:grid');
+  });
+});

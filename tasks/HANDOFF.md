@@ -1,18 +1,15 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** **Task 4.1e-r** — Responsive Conversion for Section 4 Brand Logo Marquee (`brand-logo-marquee.tsx`, `brand-logo-marquee.spec.tsx`, `DESIGN.md`), completing Checkpoint 4.1 (Landing Page Sections 1–4).
-- **Progress:** Phases 1–3 complete (`backend/api` + `packages/shared`); Phase 4 Landing Page Sections 1–4 (`Task 4.1a`–`4.1e-r`) complete & responsive.
+- **Last Completed:** **Task 4.1f** — Section 5 Best Selling Fragrances Desktop (`best-selling-section.tsx`, `page.tsx`, `best-selling-section.spec.tsx`, `DESIGN.md`), featuring `best-selling.jpg` card styling inside a custom GSAP 3D concave gallery-wall carousel.
+- **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–4 complete & responsive; Section 5 (`Task 4.1f`) desktop complete.
 
 ## Next Task
 
-1. **[x] Section 1 — Menu Header (`Task 4.1b` + `4.1c-r`):** Completed & responsive (`header.tsx`).
-2. **[x] Section 2 — Menu Navigation Buttons (`Task 4.1c` + `4.1c-r`):** Completed with GSAP + mobile hamburger drawer (`menu-nav-bar.tsx`, `mobile-nav-drawer.tsx`).
-3. **[x] Section 3 — Banner / Hero (`Task 4.1d` + `4.1d-r`):** Completed with 6s auto-slide & responsive breakpoints (`hero-banner.tsx`).
-4. **[x] Section 4 — Brand Logo Marquee (`Task 4.1e` + `4.1e-r`):** Completed with GSAP ticker & responsive breakpoints (`brand-logo-marquee.tsx`).
-5. **[ ] Next:** Plan additional Landing Page sections with owner (Desktop → Responsive `-r` paired tasks) or advance to **Page 2 (`/shop`) — Task 4.2a** (`tasks/todo.md` L600–L620).
+1. **[ ] Task 4.1f-r (`tasks/todo.md` L592–L615):** Responsive Conversion for Section 5 Best Selling Fragrances (`best-selling-section.tsx`, `best-selling-section.spec.tsx`, `DESIGN.md`) across `320px`, `768px`, `1024px`, and `1440px` (`frontend-ui-engineering` + Tailwind CSS breakpoints, responsive 3D concave radius/card width & touch targets, zero horizontal overflow).
+2. **[ ] Next:** Plan any remaining Landing Page sections with owner or advance to **Page 2 (`/shop`) — Task 4.2a**.
 
-- **Files Touched in 4.1e-r:** `DESIGN.md`, `frontend/web/src/components/home/brand-logo-marquee.tsx`, `frontend/web/test/brand-logo-marquee.spec.tsx`, `tasks/todo.md`, `tasks/HANDOFF.md`.
+- **Files Touched in 4.1f:** `DESIGN.md`, `frontend/web/src/components/home/best-selling-section.tsx`, `frontend/web/src/app/page.tsx`, `frontend/web/test/best-selling-section.spec.tsx`, `frontend/web/public/products/*`, `tasks/todo.md`, `tasks/HANDOFF.md`.
 - **Responsive & Motion Context (`ruvlora-workflow` §3–4 & `DESIGN.md` §4.0, §5):** Every desktop section task is followed immediately by a `-r` responsive conversion task (`320px`, `768px`, `1024px`, `1440px`).
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`, `gsap-react`, `gsap-performance`
 

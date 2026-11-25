@@ -3,6 +3,7 @@ import { StorefrontHeader } from '@/components/layout/header';
 import { MenuNavBar } from '@/components/layout/menu-nav-bar';
 import { HeroBanner } from '@/components/home/hero-banner';
 import { BrandLogoMarquee } from '@/components/home/brand-logo-marquee';
+import { BestSellingSection } from '@/components/home/best-selling-section';
 import { StorefrontFooter } from '@/components/layout/footer';
 
 export default function StorefrontHomePage(): React.JSX.Element {
@@ -13,6 +14,7 @@ export default function StorefrontHomePage(): React.JSX.Element {
       <main className="w-full flex-1">
         <HeroBanner />
         <BrandLogoMarquee />
+        <BestSellingSection />
       </main>
       <StorefrontFooter />
     </div>
