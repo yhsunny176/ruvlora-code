@@ -83,7 +83,7 @@ Measured directly from the `1440 × 93` CSS px reference:
 - **Typography:**
   - `Plus Jakarta Sans`, `16px` on `lg+` (`13px` at `md` `768px–1023px` to prevent multi-word wrapping; `13px`/`14px` on mobile), weight `400`, `leading-none`, `tracking-[0.02em]`, `uppercase`, ink `--color-ink-primary` (`#343430`), hover ink `--color-ink-brand` (`#26150E`).
 - **Hover Indicator:**
-  - `6px` tall (`4px` on mobile) `#CE9933` (`--color-accent-gold`) square-edge bar spanning `100%` of the hovered column (`183px` at `1440px`), positioned flush above the bottom hairline; hidden at rest (`opacity-0`) and revealed on hover only (`group-hover:opacity-100`, `150ms` CSS transition, no GSAP per §5.3).
+  - `6px` tall (`4px` on mobile) `#CE9933` (`--color-accent-gold`) square-edge bar spanning `100%` of the hovered column (`183px` at `1440px`), positioned flush above the bottom hairline; hidden at rest (`opacity-0`) and driven on hover via a single shared GPU-composited GSAP bar (`x`, `scaleX`, `opacity`) alongside a subtle staggered item entrance (`y: 8 → 0`, `0.45s`, `0.045s` stagger, `prefers-reduced-motion` compliant).
 - **Mobile (`320px–767px`):**
   - Horizontally scrollable single-row strip (`overflow-x-auto`, hidden scrollbar, `overscroll-x-contain`, `56px`/`64px` height) preventing horizontal page overflow.
 
@@ -110,13 +110,15 @@ Defined in `frontend/web/src/components/providers/smooth-scroll-provider.tsx` an
 
 Each storefront section should include a suitable, restrained GSAP animation chosen and built using the installed `.agents/skills/gsap-*` skills (`gsap-react`, `gsap-core`, `gsap-scrolltrigger`, `gsap-timeline`, `gsap-performance`, `gsap-plugins`, `gsap-utils`) in compliance with §5.3 guardrails.
 
-1. **Below-the-Fold Section Reveals:**
+1. **Primary Navigation Bar (`Task 4.1c`):**
+   - Subtle staggered mount settle (`y: 8 → 0`, `0.45s`, `0.045s` stagger) and a single shared GPU-composited (`x`, `scaleX`, `opacity`) `#CE9933` hover underline gliding across columns inside `useGSAP()` with `gsap.matchMedia()`.
+2. **Below-the-Fold Section Reveals:**
    - One-time (`once: true`) `ScrollTrigger` fade-and-lift (`opacity: 0 → 1`, `y: 16 → 0`) on section headings and product card grids.
-2. **Brand Logo Marquee (`Task 4.1e`):**
+3. **Brand Logo Marquee (`Task 4.1e`):**
    - Seamless horizontal GSAP ticker loop with smooth timeScale deceleration/pause on hover or focus.
-3. **Hero Editorial Copy Accent (`Task 4.1d`):**
+4. **Hero Editorial Copy Accent (`Task 4.1d`):**
    - Subtle staggered entrance on hero text/CTA only (while the hero LCP background/image renders immediately at full opacity).
-4. **Fragrance Note Pyramid (`Task 4.3a`):**
+5. **Fragrance Note Pyramid (`Task 4.3a`):**
    - Gentle sequential reveal of Top, Heart, and Base note tiers when scrolled into view on `/product/[slug]`.
 
 ### 5.3 Strict Guardrails for AI Agents (What NOT to Do)

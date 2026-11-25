@@ -34,18 +34,22 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
     expect(html).toContain('href="/shop?sale=true"');
   });
 
-  it('marks HOME active by default with aria-current="page" and keeps gold bars hidden until hover', () => {
+  it('marks HOME active by default with aria-current="page" and renders a single shared hover-only gold indicator', () => {
     const html = renderToStaticMarkup(<MenuNavBar />);
 
     const currentMatches = html.match(/aria-current="page"/g) ?? [];
     expect(currentMatches).toHaveLength(1);
     expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/"[^>]*><span>HOME<\/span>/);
 
-    const hoverBars =
-      html.match(
-        /bg-\[var\(--color-accent-gold\)\] opacity-0 transition-opacity duration-150 group-hover:opacity-100/g,
-      ) ?? [];
-    expect(hoverBars).toHaveLength(7);
+    const navItemMatches = html.match(/data-nav-item="true"/g) ?? [];
+    expect(navItemMatches).toHaveLength(7);
+
+    const indicatorMatches = html.match(/data-nav-indicator="true"/g) ?? [];
+    expect(indicatorMatches).toHaveLength(1);
+    expect(html).toContain(
+      'bg-[var(--color-accent-gold)] opacity-0 will-change-[transform,opacity]',
+    );
+    expect(html).toContain('origin-left');
     expect(html).not.toContain('bg-[var(--color-accent-gold)] opacity-100');
   });
 
