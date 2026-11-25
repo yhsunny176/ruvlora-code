@@ -2,6 +2,7 @@ import * as React from 'react';
 import { StorefrontHeader } from '@/components/layout/header';
 import { MenuNavBar } from '@/components/layout/menu-nav-bar';
 import { HeroBanner } from '@/components/home/hero-banner';
+import { BrandLogoMarquee } from '@/components/home/brand-logo-marquee';
 import { StorefrontFooter } from '@/components/layout/footer';
 
 export default function StorefrontHomePage(): React.JSX.Element {
@@ -11,6 +12,7 @@ export default function StorefrontHomePage(): React.JSX.Element {
       <MenuNavBar activeId="home" />
       <main className="w-full flex-1">
         <HeroBanner />
+        <BrandLogoMarquee />
       </main>
       <StorefrontFooter />
     </div>

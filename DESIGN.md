@@ -115,6 +115,19 @@ Measured for `16:9` widescreen presentation (`720px` at `xl`, `800px` at `1440px
   - **Desktop Hover-Only Buttons:** Prev/Next chevron buttons (`@deemlol/next-icons`) hidden on mobile (`hidden md:inline-flex`) and **hidden by default on desktop** (`opacity-0 pointer-events-none`), revealed only on banner hover (`group-hover:opacity-100`) or keyboard focus (`focus-visible:opacity-100`).
   - **Pagination & Accessibility:** Bottom-centered hairline tab indicators (`role="tablist"`) with `44 × 44px` (`min-h-[44px] min-w-[44px]`) WCAG 2.2 AA touch targets, `ArrowLeft`/`ArrowRight` keyboard navigation, and polite `aria-live` slide announcements.
 
+### 4.4 Brand Logo Marquee (`ruvlora-design/marquee-section.jpg`)
+
+Measured directly from the `1440 × 112` CSS px reference:
+
+- **Marquee Band & Palette:**
+  - Full-bleed `112px`-tall (`h-[112px]`) band in deep espresso ink `--color-ink-brand` (`#26150E`), sitting flush beneath the Hero Banner.
+  - Brand logos render in `--color-accent-gold` (`#CE9933`) with a subtle `150ms` hover/focus shift to `#E0AF4F`, applied via CSS `mask-image` over the `193 × 112` SVG artboards in `frontend/web/public/brand-logos/` so original source vectors remain untouched.
+- **Brand Roster & Slot Geometry:**
+  - 9 partner perfume houses ordered left-to-right per screenshot (`Al Haramain`, `French Avenue`, `Afnan`, `Ahmed Al Maghribi`, `Rayhaan`, `Rasasi`, `Lattafa`, `Khadlaj`, `Armaf`), each linking to `/shop?brand=<slug>` inside a `193 × 112px` (`w-[193px] h-[112px]`) cell matching the `193px` center-to-center pitch.
+- **GSAP Motion & Accessibility:**
+  - Continuous GPU-composited `xPercent: -100` linear GSAP loop (`32s` cycle, `ease: 'none'`, `repeat: -1`) inside `useGSAP()` + `gsap.matchMedia()`, smoothly decelerating `timeScale` to `0` (`0.45s`, `power2.out`) on desktop pointer hover or keyboard focus and resuming (`0.55s`) on leave/blur.
+  - Primary `<ul>` announces each brand once (`Shop <Brand> perfumes`); 2 cloned tracks carry `aria-hidden="true"`, `tabIndex={-1}` on links, and `motion-reduce:hidden`, falling back to a single horizontally scrollable strip (`motion-reduce:overflow-x-auto`) when `prefers-reduced-motion: reduce` is active.
+
 ---
 
 ## 5. Motion & Smooth Scroll System (GSAP + Lenis — "Not Too Much")

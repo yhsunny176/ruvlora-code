@@ -538,15 +538,15 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Displays fragrance brand logos with exact spacing, container borders/background, monochrome/ink treatment, and sizing from the owner's design reference (documented in `DESIGN.md`).
-- [ ] Marquee animation uses a restrained GSAP horizontal loop (or CSS/GSAP hybrid) that pauses/decelerates smoothly on hover/focus and respects `prefers-reduced-motion: reduce` (falls back to static or scrollable track without layout shift).
-- [ ] Duplicate marquee tracks (if animated) mark cloned nodes `aria-hidden="true"` so screen readers announce each brand once.
-- [ ] Integrated into `frontend/web/src/app/page.tsx` as Section 4 below `HeroBanner`.
+- [x] Displays fragrance brand logos with exact spacing, container borders/background, monochrome/ink treatment, and sizing from the owner's design reference (documented in `DESIGN.md`).
+- [x] Marquee animation uses a restrained GSAP horizontal loop (or CSS/GSAP hybrid) that pauses/decelerates smoothly on hover/focus and respects `prefers-reduced-motion: reduce` (falls back to static or scrollable track without layout shift).
+- [x] Duplicate marquee tracks (if animated) mark cloned nodes `aria-hidden="true"` so screen readers announce each brand once.
+- [x] Integrated into `frontend/web/src/app/page.tsx` as Section 4 below `HeroBanner`.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies brand logo rendering, links/labels, and accessible duplicate track handling.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies brand logo rendering, links/labels, and accessible duplicate track handling.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
 **Dependencies:** Task 4.1d-r  
 **Files likely touched:**
