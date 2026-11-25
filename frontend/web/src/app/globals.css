@@ -41,6 +41,7 @@
   --color-input-border: var(--color-border-input);
   --color-accent-gold: var(--color-accent-gold);
   --font-sans: var(--font-storefront-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-storefront-serif), Georgia, 'Times New Roman', serif;
 }
 
 ::selection {

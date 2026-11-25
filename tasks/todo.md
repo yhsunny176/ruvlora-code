@@ -486,14 +486,14 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Matches owner's Banner / Hero screenshot dimensions, grid/overlay alignment, typography scale, and CTA button styling (documented in `DESIGN.md`).
-- [ ] Hero visual uses LCP-priority loading (`fetchPriority="high"` / eager loading, explicit dimensions to prevent CLS = 0) and is NEVER hidden at `opacity: 0` on initial paint; any GSAP entrance animation is strictly limited to subtle editorial copy/CTA reveal (`DESIGN.md` §5).
-- [ ] Integrated into `frontend/web/src/app/page.tsx` as Section 3 directly below the Menu Navigation Buttons bar.
+- [x] Matches owner's Banner / Hero screenshot dimensions, grid/overlay alignment, typography scale, and CTA button styling (documented in `DESIGN.md`).
+- [x] Hero visual uses LCP-priority loading (`fetchPriority="high"` / eager loading, explicit dimensions to prevent CLS = 0) and is NEVER hidden at `opacity: 0` on initial paint; any GSAP entrance animation is strictly limited to subtle editorial copy/CTA reveal (`DESIGN.md` §5).
+- [x] Integrated into `frontend/web/src/app/page.tsx` as Section 3 directly below the Menu Navigation Buttons bar.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies hero heading, CTA link(s), and image attributes.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies hero heading, CTA link(s), and image attributes.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
 **Dependencies:** Task 4.1c-r  
 **Files likely touched:**

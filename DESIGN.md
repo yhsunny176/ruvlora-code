@@ -39,11 +39,15 @@ Ruvlora's customer storefront uses a **minimal, quiet-luxury editorial aesthetic
 
 ## 3. Typography
 
-- **Primary UI Sans (`--font-sans`):** `Plus Jakarta Sans` (weights `300`, `400`, `500`, `600`, `display: swap`).
+- **Primary UI Sans (`--font-sans`):** `Plus Jakarta Sans` (weights `300`, `400`, `500`, `600`, `700`, `display: swap`).
   - Clean geometric proportions with a single-story lowercase `g`, vertical `S` terminals, and open counters matching `Try Searching “liquid brun”` and `3 Items`.
-- **Type Scale (Storefront Header Reference):**
+- **Editorial Display Serif (`--font-serif`):** `Instrument Serif` (weight `400`, `normal` & `italic`, `display: swap`, mapped via `--font-storefront-serif`).
+  - Condensed high-contrast editorial serif used for Hero Banner headlines and upcoming storefront section titles.
+- **Type Scale (Storefront Header & Banner Reference):**
   - **Search Input & Placeholder:** `15px` (`0.9375rem`), weight `400`, line-height `1.4`, color `--color-ink-placeholder` (`#9E9D99`), input text `--color-ink-primary` (`#343430`).
   - **Header Item Count (`3 Items`):** `15px` (`0.9375rem`), weight `400`, line-height `1`, `font-variant-numeric: tabular-nums`, color `--color-ink-primary` (`#343430`).
+  - **Hero Banner Title:** `44px` (`320px`) → `56px` (`sm`) → `64px` (`md`) → `70px` (`lg`) → `76px` (`xl`/`1440px`), `Instrument Serif` weight `400`, line-height `1.12` (`1.18` desktop), `#FFFFFF`.
+  - **Hero Banner Subtitle:** `12px`–`15px` uppercase `Plus Jakarta Sans`, tracking `0.04em`, `#FFFFFF` (`rgba(255,255,255,0.9)`).
 
 ---
 
@@ -95,6 +99,21 @@ Measured directly from the `1440 × 93` CSS px reference:
 - **Mobile (`320px–767px`):**
   - Renders a `52px` (`< 640px`) / `56px` (`sm`) bar with a `44px`-tall hamburger Menu trigger (`aria-expanded`, `aria-controls="storefront-mobile-nav-drawer"`) + current section label, opening `MobileNavDrawer` (`role="dialog"`, `aria-modal="true"`, `data-lenis-prevent`, `max-w-[320px]`, `52px` touch rows, GSAP slide-in + link stagger).
 
+### 4.3 Hero Banner Carousel (`ruvlora-design/banner-section.jpg`)
+
+Measured directly from the `1440 × 640` CSS px reference:
+
+- **Banner Frame & Assets:**
+  - Full-bleed carousel container (`h-[480px] sm:h-[520px] md:h-[560px] lg:h-[600px] xl:h-[640px]`, `bg-[#1D1510]`, `touch-pan-y`), backed by `/banner/banner-ruvlora.webp` (Slide 1, `loading="eager"`, `fetchPriority="high"`, never hidden at `opacity: 0`) and `/banner/banner-02.webp` (Slide 2, `loading="lazy"`).
+  - Inner copy container aligns with the storefront `80px` left inset (`max-w-[1440px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 xl:px-20 xl:pt-[204px]`).
+- **Editorial Copy & CTA (Per-Slide Content):**
+  - **Slide 1 (`signature-collection`):** `The Real Signature / Starts Here` (`Instrument Serif`, `76px` at `xl`), `ICONIC SCENTS FROM LEADING HOUSES, GUARANTEED GENUINE.` (`15px`), `Shop Now` (`173 × 59px` at `xl`, `#CE9933`, `4px` radius, `18px` label, `/shop`).
+  - **Slide 2 (`evening-editions`):** `Crafted For Nights / That Linger` (`Instrument Serif`), `BOLD AMBER, SPICED VANILLA & OUD ORIGINALS DELIVERED ACROSS BANGLADESH.`, `Explore New Arrivals` (`/shop?sort=newest`).
+- **Carousel Controls & Touch Swipe:**
+  - **Mobile & Desktop Swipe:** Unified pointer-event swipe (`HERO_SWIPE_THRESHOLD_PX = 48`) with live `gsap.set` horizontal drag feedback while preserving vertical page scroll (`touch-pan-y`).
+  - **Desktop Hover-Only Buttons:** Prev/Next chevron buttons (`@deemlol/next-icons`) hidden on mobile (`hidden md:inline-flex`) and **hidden by default on desktop** (`opacity-0 pointer-events-none`), revealed only on banner hover (`group-hover:opacity-100`) or keyboard focus (`focus-visible:opacity-100`).
+  - **Pagination & Accessibility:** Bottom-centered hairline tab indicators (`role="tablist"`), `ArrowLeft`/`ArrowRight` keyboard navigation, and polite `aria-live` slide announcements.
+
 ---
 
 ## 5. Motion & Smooth Scroll System (GSAP + Lenis — "Not Too Much")
@@ -124,8 +143,8 @@ Each storefront section should include a suitable, restrained GSAP animation cho
    - One-time (`once: true`) `ScrollTrigger` fade-and-lift (`opacity: 0 → 1`, `y: 16 → 0`) on section headings and product card grids.
 3. **Brand Logo Marquee (`Task 4.1e`):**
    - Seamless horizontal GSAP ticker loop with smooth timeScale deceleration/pause on hover or focus.
-4. **Hero Editorial Copy Accent (`Task 4.1d`):**
-   - Subtle staggered entrance on hero text/CTA only (while the hero LCP background/image renders immediately at full opacity).
+4. **Hero Banner Carousel (`Task 4.1d`):**
+   - GSAP `xPercent` horizontal slide transitions (`0.6s`, `power2.out`) with live pointer-drag tracking and subtle staggered entrance on hero text/CTA only (while the primary Slide 0 LCP image renders immediately at full opacity).
 5. **Fragrance Note Pyramid (`Task 4.3a`):**
    - Gentle sequential reveal of Top, Heart, and Base note tiers when scrolled into view on `/product/[slug]`.
 
