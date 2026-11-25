@@ -5,10 +5,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
+import { MobileNavDrawer } from '@/components/layout/mobile-nav-drawer';
 import { MOTION_CONFIG } from '@/components/providers/smooth-scroll-provider';
 import { cn } from '@/lib/utils';
 
 gsap.registerPlugin(useGSAP);
+
+export const MOBILE_NAV_DRAWER_ID = 'storefront-mobile-nav-drawer';
 
 export interface MenuNavItem {
   readonly id: string;
@@ -31,7 +34,29 @@ export interface MenuNavBarProps {
   items?: readonly MenuNavItem[];
   /** Explicit active item ID override (takes precedence over pathname resolution) */
   activeId?: string;
+  /** Initial open state for the mobile hamburger drawer */
+  defaultMobileMenuOpen?: boolean;
   className?: string;
+}
+
+function HamburgerIcon({ className }: { className?: string }): React.JSX.Element {
+  return (
+    <svg
+      aria-hidden="true"
+      width="20"
+      height="16"
+      viewBox="0 0 20 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.65"
+      strokeLinecap="round"
+      className={className}
+    >
+      <path d="M1.5 2.5H18.5" />
+      <path d="M1.5 8H18.5" />
+      <path d="M1.5 13.5H18.5" />
+    </svg>
+  );
 }
 
 /**
@@ -67,26 +92,41 @@ export function resolveActiveNavId(
 
 /**
  * Storefront Primary Menu Navigation Bar (Section 2, matching `ruvlora-design/navbar.jpg`).
- * Renders a 7-column desktop grid (`92px` + `1px` `#C3C2C0` bottom border) with a subtle GSAP
- * mount settle and a GPU-composited `#CE9933` gold underline that glides across hovered columns.
+ * Renders a 7-column desktop grid (`md+`) with subtle GSAP mount settle and a GPU-composited
+ * `#CE9933` gold underline that glides across hovered columns, paired with an accessible
+ * hamburger menu + slide-over drawer on mobile (`< md`) viewports.
  */
 export function MenuNavBar({
   items = MENU_NAV_ITEMS,
   activeId,
+  defaultMobileMenuOpen = false,
   className,
 }: MenuNavBarProps): React.JSX.Element {
   const pathname = usePathname();
   const resolvedActiveId = resolveActiveNavId(pathname, items, activeId);
+  const activeItem = items.find((item) => item.id === resolvedActiveId) ?? null;
+
+  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(defaultMobileMenuOpen);
 
   const navRef = React.useRef<HTMLElement>(null);
+  const menuButtonRef = React.useRef<HTMLButtonElement>(null);
   const indicatorRef = React.useRef<HTMLSpanElement>(null);
   const isIndicatorVisibleRef = React.useRef(false);
+
+  const handleCloseMobileMenu = React.useCallback((): void => {
+    setMobileMenuOpen(false);
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        menuButtonRef.current?.focus();
+      });
+    }
+  }, []);
 
   const { contextSafe } = useGSAP(
     () => {
       const mm = gsap.matchMedia();
 
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
+      mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
         gsap.from('[data-nav-item="true"]', {
           y: 8,
           opacity: 0,
@@ -174,10 +214,33 @@ export function MenuNavBar({
         className,
       )}
     >
-      <div className="relative mx-auto w-full max-w-[1440px] lg:px-12 xl:px-20">
+      <div className="mx-auto w-full max-w-[1440px] lg:px-12 xl:px-20">
+        {/* Mobile Hamburger Trigger Bar (< md) */}
+        <div className="flex h-[52px] items-center justify-between px-3 sm:h-[56px] sm:px-6 md:hidden">
+          <button
+            ref={menuButtonRef}
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls={MOBILE_NAV_DRAWER_ID}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-[4px] px-1.5 text-[13px] leading-none font-normal tracking-[0.06em] text-[var(--color-ink-primary)] uppercase transition-colors duration-150 hover:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none"
+          >
+            <HamburgerIcon className="h-4 w-5 shrink-0" />
+            <span>Menu</span>
+          </button>
+
+          {activeItem ? (
+            <span className="text-[12px] leading-none font-normal tracking-[0.04em] text-[var(--color-ink-secondary)] uppercase">
+              {activeItem.label}
+            </span>
+          ) : null}
+        </div>
+
+        {/* Desktop 7-Column Grid (md+) */}
         <ul
           onPointerLeave={handleNavPointerLeave}
-          className="relative flex h-[52px] w-full snap-x snap-mandatory scroll-px-3 scrollbar-none flex-nowrap items-stretch overflow-x-auto overscroll-x-contain px-3 sm:h-[60px] sm:scroll-px-6 sm:px-6 md:grid md:h-[76px] md:snap-none md:grid-cols-7 md:overflow-visible md:px-8 lg:h-[92px] lg:px-0"
+          className="relative hidden w-full md:grid md:h-[76px] md:grid-cols-7 md:items-stretch md:overflow-visible md:px-8 lg:h-[92px] lg:px-0"
         >
           {items.map((item) => {
             const isActive = item.id === resolvedActiveId;
@@ -187,12 +250,12 @@ export function MenuNavBar({
                 key={item.id}
                 data-nav-item="true"
                 onPointerEnter={handleItemPointerEnter}
-                className="flex shrink-0 snap-start md:min-w-0"
+                className="flex min-w-0"
               >
                 <Link
                   href={item.href}
                   aria-current={isActive ? 'page' : undefined}
-                  className="flex h-full w-full items-center justify-center px-3.5 text-[13px] leading-none font-normal tracking-[0.02em] whitespace-nowrap text-[var(--color-ink-primary)] uppercase transition-colors duration-150 hover:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none focus-visible:ring-inset active:text-[var(--color-ink-brand)] sm:px-5 sm:text-[14px] md:px-1 md:text-[12px] lg:px-2 lg:text-[14px] xl:text-[16px]"
+                  className="flex h-full w-full items-center justify-center px-1 text-[12px] leading-none font-normal tracking-[0.02em] whitespace-nowrap text-[var(--color-ink-primary)] uppercase transition-colors duration-150 hover:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none focus-visible:ring-inset lg:px-2 lg:text-[14px] xl:text-[16px]"
                 >
                   <span>{item.label}</span>
                 </Link>
@@ -202,7 +265,7 @@ export function MenuNavBar({
 
           <li
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[4px] md:h-[6px]"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[6px]"
           >
             <span
               ref={indicatorRef}
@@ -212,12 +275,15 @@ export function MenuNavBar({
             />
           </li>
         </ul>
-
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[var(--color-surface-background)] to-transparent md:hidden"
-        />
       </div>
+
+      <MobileNavDrawer
+        id={MOBILE_NAV_DRAWER_ID}
+        isOpen={mobileMenuOpen}
+        items={items}
+        activeId={resolvedActiveId}
+        onClose={handleCloseMobileMenu}
+      />
     </nav>
   );
 }

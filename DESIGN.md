@@ -93,7 +93,7 @@ Measured directly from the `1440 × 93` CSS px reference:
 - **Hover Indicator:**
   - `6px` tall (`4px` on `< md`) `#CE9933` (`--color-accent-gold`) square-edge bar spanning `100%` of the hovered column (`183px` at `1440px`), positioned flush above the bottom hairline; hidden at rest (`opacity-0`) and driven on hover (pointer/mouse only, ignoring `touch` taps) via a single shared GPU-composited GSAP bar (`x`, `scaleX`, `opacity`) alongside a subtle staggered item entrance (`y: 8 → 0`, `0.45s`, `0.045s` stagger, `prefers-reduced-motion` compliant).
 - **Mobile (`320px–767px`):**
-  - Horizontally scrollable single-row strip (`overflow-x-auto`, `snap-x snap-mandatory`, hidden scrollbar, `overscroll-x-contain`) with a subtle right-edge gradient fade cue (`md:hidden`) and zero horizontal page overflow.
+  - Renders a `52px` (`< 640px`) / `56px` (`sm`) bar with a `44px`-tall hamburger Menu trigger (`aria-expanded`, `aria-controls="storefront-mobile-nav-drawer"`) + current section label, opening `MobileNavDrawer` (`role="dialog"`, `aria-modal="true"`, `data-lenis-prevent`, `max-w-[320px]`, `52px` touch rows, GSAP slide-in + link stagger).
 
 ---
 

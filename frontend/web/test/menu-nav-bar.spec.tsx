@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
-import { MENU_NAV_ITEMS, MenuNavBar, resolveActiveNavId } from '@/components/layout/menu-nav-bar';
+import {
+  MENU_NAV_ITEMS,
+  MOBILE_NAV_DRAWER_ID,
+  MenuNavBar,
+  resolveActiveNavId,
+} from '@/components/layout/menu-nav-bar';
 
 describe('MenuNavBar (navbar.jpg reference)', () => {
   it('renders an accessible Primary navigation landmark with all 7 items in exact order', () => {
@@ -74,15 +79,33 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
     expect(resolveActiveNavId('/checkout', MENU_NAV_ITEMS)).toBeNull();
   });
 
-  it('includes responsive horizontal scroll on mobile, 7-column desktop grid, and accessible focus rings', () => {
+  it('renders a mobile hamburger trigger below md and a 7-column desktop grid on md+', () => {
     const html = renderToStaticMarkup(<MenuNavBar />);
 
-    expect(html).toContain('overflow-x-auto');
-    expect(html).toContain('snap-x snap-mandatory');
-    expect(html).toContain('md:grid-cols-7');
-    expect(html).toContain('lg:px-12 xl:px-20');
-    expect(html).toContain('md:text-[12px] lg:px-2 lg:text-[14px] xl:text-[16px]');
+    expect(html).toContain('aria-label="Open navigation menu"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain(`aria-controls="${MOBILE_NAV_DRAWER_ID}"`);
     expect(html).toContain('md:hidden');
+    expect(html).toContain('hidden w-full md:grid md:h-[76px] md:grid-cols-7');
+    expect(html).toContain('lg:px-12 xl:px-20');
+    expect(html).toContain('text-[12px] leading-none');
+    expect(html).toContain('lg:px-2 lg:text-[14px] xl:text-[16px]');
     expect(html).toContain('focus-visible:ring-inset');
+    expect(html).not.toContain(`id="${MOBILE_NAV_DRAWER_ID}"`);
+  });
+
+  it('renders the accessible slide-over mobile drawer with Lenis prevent and 7 nav links when open', () => {
+    const html = renderToStaticMarkup(<MenuNavBar defaultMobileMenuOpen activeId="men" />);
+
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain(`id="${MOBILE_NAV_DRAWER_ID}"`);
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('data-lenis-prevent');
+    expect(html).toContain('aria-label="Close navigation menu"');
+
+    const mobileItemMatches = html.match(/data-mobile-nav-item="true"/g) ?? [];
+    expect(mobileItemMatches).toHaveLength(7);
+    expect(html).toContain('min-h-[52px]');
   });
 });

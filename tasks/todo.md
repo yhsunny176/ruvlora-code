@@ -442,6 +442,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - `DESIGN.md`
 - `frontend/web/src/components/layout/menu-nav-bar.tsx`
+- `frontend/web/src/components/layout/mobile-nav-drawer.tsx`
 - `frontend/web/src/app/page.tsx`
 - `frontend/web/test/menu-nav-bar.spec.tsx`
 
@@ -457,7 +458,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - [x] Unified container gutter scale (`px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`) applied across Header, Primary Navbar, Main shell (`overflow-x-clip`), and Footer.
 - [x] Header scales cleanly down to `320px` with compact mobile cart label (`{count}` `< 380px`, `{count} Items` `380px+`), responsive logo/search widths (`260px`/`360px`/`384px`), and `40px` mobile icon tap targets.
-- [x] `MenuNavBar` uses `snap-x snap-mandatory` + right-edge fade cue on mobile (`< md`), guards GSAP hover underline against `touch` taps, and scales font size smoothly across `md` (`12px`), `lg` (`14px`), and `xl`/`1440px` (`16px`).
+- [x] `MenuNavBar` renders an accessible mobile hamburger trigger (`< md`) opening a slide-over `MobileNavDrawer` (`role="dialog"`, `data-lenis-prevent`, `52px` touch rows, GSAP slide-in), while keeping the `md+` 7-column layout (`md` `12px`, `lg` `14px`, `xl`/`1440px` `16px`) and touch-safe GSAP hover underline.
 - [x] Desktop → Responsive paired task workflow documented in `.agents/skills/ruvlora-workflow/SKILL.md`, `DESIGN.md`, `SKILLS.md`, `tasks/plan.md`, `tasks/todo.md`, and `tasks/HANDOFF.md`.
 
 **Verification:**
@@ -470,6 +471,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - `frontend/web/src/components/layout/header.tsx`
 - `frontend/web/src/components/layout/menu-nav-bar.tsx`
+- `frontend/web/src/components/layout/mobile-nav-drawer.tsx`
 - `frontend/web/src/components/layout/footer.tsx`
 - `frontend/web/src/app/page.tsx`
 - `DESIGN.md`, `SKILLS.md`, `.agents/skills/ruvlora-workflow/SKILL.md`
