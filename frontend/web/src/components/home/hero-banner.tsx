@@ -15,47 +15,43 @@ export const HERO_AUTOPLAY_INTERVAL_MS = 6000;
 
 export interface HeroBannerSlide {
   readonly id: string;
-  readonly titleLines: readonly string[];
-  readonly subtitle: string;
+  readonly title: string;
   readonly ctaLabel: string;
   readonly ctaHref: string;
   readonly imageSrc: string;
+  readonly mobileImageSrc: string;
   readonly imageAlt: string;
-  readonly imagePositionClass?: string;
 }
 
 export const HERO_BANNER_SLIDES: readonly HeroBannerSlide[] = [
   {
     id: 'signature-collection',
-    titleLines: ['The Real Signature', 'Starts Here'],
-    subtitle: 'ICONIC SCENTS FROM LEADING HOUSES, GUARANTEED GENUINE.',
+    title: 'The Real Signature Starts Here',
     ctaLabel: 'Shop Now',
     ctaHref: '/shop',
-    imageSrc: '/banner/banner-ruvlora.webp',
+    imageSrc: '/banner/ruvlora-banner.webp',
+    mobileImageSrc: '/banner/ruvlora-banner-mobile.webp',
     imageAlt:
       'Curated collection of authentic luxury perfume bottles displayed on sandstone pedestals in warm sunlight',
-    imagePositionClass: 'object-[66%_58%] sm:object-[62%_60%] md:object-[58%_60%] lg:object-center',
   },
   {
     id: 'timeless-scents',
-    titleLines: ['A Scent That', 'Speaks Before You'],
-    subtitle: 'DISCOVER AUTHENTIC DESIGNER & NICHE FRAGRANCES CURATED FOR EVERY MOMENT.',
+    title: 'A Scent That Speaks Before You',
     ctaLabel: 'Explore New Arrivals',
     ctaHref: '/shop?sort=newest',
     imageSrc: '/banner/banner-02.webp',
+    mobileImageSrc: '/banner/banner-02-mobile.webp',
     imageAlt:
       'Curated selection of authentic luxury perfume bottles displayed on a dark marble pedestal',
-    imagePositionClass: 'object-[70%_52%] sm:object-[64%_54%] md:object-[58%_54%] lg:object-center',
   },
   {
     id: 'curated-houses',
-    titleLines: ['Find Your Next', 'Unforgettable Scent'],
-    subtitle: 'TRUSTED FRAGRANCE HOUSES, GENUINE BOTTLES & NATIONWIDE CASH ON DELIVERY.',
+    title: 'Find Your Next Unforgettable Scent',
     ctaLabel: 'Browse All Brands',
     ctaHref: '/shop?view=brands',
     imageSrc: '/banner/banner-03.webp',
+    mobileImageSrc: '/banner/banner-03-mobile.webp',
     imageAlt: 'Ruvlora curated collection of authentic designer and niche perfume bottles',
-    imagePositionClass: 'object-[70%_52%] sm:object-[64%_54%] md:object-[58%_54%] lg:object-center',
   },
 ] as const;
 
@@ -424,7 +420,7 @@ export function HeroBanner({
       onPointerUp={finishPointerGesture}
       onPointerCancel={finishPointerGesture}
       className={cn(
-        'group relative h-[380px] w-full touch-pan-y overflow-hidden bg-[#1D1510] select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white/80 min-[375px]:h-[410px] min-[1440px]:h-[800px] sm:h-[460px] md:h-[520px] lg:h-[600px] xl:h-[720px]',
+        'group relative aspect-[1792/2400] max-h-[640px] w-full touch-pan-y overflow-hidden bg-[#1D1510] select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white/80 min-[1440px]:h-[800px] sm:aspect-auto sm:h-[360px] sm:max-h-none md:h-[430px] lg:h-[580px] xl:h-[720px]',
         className,
       )}
     >
@@ -432,7 +428,6 @@ export function HeroBanner({
       <div ref={trackRef} className="absolute inset-0 flex h-full w-full will-change-transform">
         {slides.map((slide, index) => {
           const isActive = index === activeIndex;
-          const HeadingTag = index === 0 ? 'h1' : 'h2';
 
           return (
             <div
@@ -444,50 +439,25 @@ export function HeroBanner({
               data-slide-index={index}
               className="relative h-full w-full shrink-0 basis-full"
             >
-              <img
-                src={slide.imageSrc}
-                alt={slide.imageAlt}
-                width={2752}
-                height={1536}
-                draggable={false}
-                loading={index === 0 ? 'eager' : 'lazy'}
-                fetchPriority={index === 0 ? 'high' : 'auto'}
-                decoding="async"
-                className={cn(
-                  'pointer-events-none absolute inset-0 h-full w-full object-cover',
-                  slide.imagePositionClass ?? 'object-center',
-                )}
-              />
+              <picture className="pointer-events-none absolute inset-0 block h-full w-full">
+                <source media="(max-width: 639px)" srcSet={slide.mobileImageSrc} />
+                <img
+                  src={slide.imageSrc}
+                  alt={slide.imageAlt}
+                  width={2752}
+                  height={1536}
+                  draggable={false}
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  fetchPriority={index === 0 ? 'high' : 'auto'}
+                  decoding="async"
+                  className="pointer-events-none h-full w-full object-cover object-center"
+                />
+              </picture>
 
-              {/* Subtle left-side scrim to protect serif legibility on narrower screens */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#17100B]/75 via-[#17100B]/40 to-[#17100B]/15 sm:from-[#17100B]/50 sm:via-[#17100B]/20 sm:to-transparent lg:from-[#17100B]/28 lg:via-[#17100B]/10 lg:to-transparent"
-              />
+              {index === 0 ? <h1 className="sr-only">{slide.title}</h1> : null}
 
-              <div className="relative z-10 mx-auto flex h-full w-full max-w-[1440px] flex-col justify-end px-3 pt-6 pb-[80px] sm:px-6 sm:pt-8 md:px-8 lg:px-12 xl:px-20">
-                <HeadingTag
-                  data-hero-copy="true"
-                  className="font-serif text-[34px] leading-[1.08] font-normal tracking-[-0.01em] text-white min-[375px]:text-[40px] min-[375px]:leading-[1.1] sm:text-[48px] sm:leading-[1.12] md:text-[56px] lg:text-[66px] lg:leading-[1.15] xl:text-[76px] xl:leading-[1.18]"
-                >
-                  {slide.titleLines.map((line) => (
-                    <span key={line} className="block">
-                      {line}
-                    </span>
-                  ))}
-                </HeadingTag>
-
-                <p
-                  data-hero-copy="true"
-                  className="mt-3 max-w-[290px] font-sans text-[11.5px] leading-[1.5] font-normal tracking-[0.04em] text-white/90 uppercase min-[375px]:mt-4 min-[375px]:max-w-[320px] min-[375px]:text-[12px] sm:max-w-[420px] sm:text-[13px] md:mt-5 md:max-w-[460px] md:text-[14px] xl:mt-[28px] xl:max-w-[490px] xl:text-[15px] xl:leading-[1.45]"
-                >
-                  {slide.subtitle}
-                </p>
-
-                <div
-                  data-hero-copy="true"
-                  className="mt-4 min-[375px]:mt-5 sm:mt-6 md:mt-8 lg:mt-10 xl:mt-[48px]"
-                >
+              <div className="relative z-10 mx-auto flex h-full w-full max-w-[1440px] flex-col items-center justify-end px-3 pb-[56px] sm:items-start sm:px-6 sm:pb-[44px] md:px-8 md:pb-[52px] lg:px-12 lg:pb-[64px] xl:px-20 xl:pb-[80px]">
+                <div data-hero-copy="true">
                   <Link
                     href={slide.ctaHref}
                     tabIndex={isActive ? 0 : -1}
@@ -561,9 +531,7 @@ export function HeroBanner({
       ) : null}
 
       <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {activeSlide
-          ? `Slide ${activeIndex + 1} of ${slideCount}: ${activeSlide.titleLines.join(' ')}`
-          : ''}
+        {activeSlide ? `Slide ${activeIndex + 1} of ${slideCount}: ${activeSlide.title}` : ''}
       </p>
     </section>
   );

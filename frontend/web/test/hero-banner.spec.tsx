@@ -12,67 +12,58 @@ import {
 } from '@/components/home/hero-banner';
 
 describe('HeroBanner (banner-section.jpg carousel)', () => {
-  it('renders an accessible carousel landmark with all three banner images and changing editorial copy', () => {
+  it('renders an accessible carousel landmark with desktop and mobile banner images and CTA buttons without visible text overlay', () => {
     const html = renderToStaticMarkup(<HeroBanner />);
 
     expect(HERO_BANNER_SLIDES).toHaveLength(3);
     expect(html).toContain('aria-roledescription="carousel"');
     expect(html).toContain('aria-label="Featured fragrance collections"');
 
-    // Slide 1 assets & verbatim copy from ruvlora-design/banner-section.jpg
-    expect(html).toContain('/banner/banner-ruvlora.webp');
-    expect(html).toContain('The Real Signature');
-    expect(html).toContain('Starts Here');
-    expect(html).toContain('ICONIC SCENTS FROM LEADING HOUSES, GUARANTEED GENUINE.');
+    // Slide 1 desktop & mobile artwork + CTA
+    expect(html).toContain('/banner/ruvlora-banner.webp');
+    expect(html).toContain(
+      'media="(max-width: 639px)" srcSet="/banner/ruvlora-banner-mobile.webp"',
+    );
     expect(html).toContain('Shop Now');
     expect(html).toContain('href="/shop"');
 
-    // Slide 2 assets & timeless fragrance copy
+    // Slide 2 desktop & mobile artwork + CTA
     expect(html).toContain('/banner/banner-02.webp');
-    expect(html).toContain('A Scent That');
-    expect(html).toContain('Speaks Before You');
-    expect(html).toContain(
-      'DISCOVER AUTHENTIC DESIGNER &amp; NICHE FRAGRANCES CURATED FOR EVERY MOMENT.',
-    );
+    expect(html).toContain('media="(max-width: 639px)" srcSet="/banner/banner-02-mobile.webp"');
     expect(html).toContain('Explore New Arrivals');
     expect(html).toContain('href="/shop?sort=newest"');
 
-    // Slide 3 assets & curated storefront copy
+    // Slide 3 desktop & mobile artwork + CTA
     expect(html).toContain('/banner/banner-03.webp');
-    expect(html).toContain('Find Your Next');
-    expect(html).toContain('Unforgettable Scent');
-    expect(html).toContain(
-      'TRUSTED FRAGRANCE HOUSES, GENUINE BOTTLES &amp; NATIONWIDE CASH ON DELIVERY.',
-    );
+    expect(html).toContain('media="(max-width: 639px)" srcSet="/banner/banner-03-mobile.webp"');
     expect(html).toContain('Browse All Brands');
     expect(html).toContain('href="/shop?view=brands"');
   });
 
-  it('uses Instrument Serif (font-serif) on banner headlines with a single h1 on Slide 0 and gold CTA styling', () => {
+  it('keeps only a single sr-only h1 with zero visible slide headings or subtitles and preserves gold CTA styling', () => {
     const html = renderToStaticMarkup(<HeroBanner />);
 
-    const h1Matches = html.match(/<h1\b/g) ?? [];
+    const h1Matches = html.match(/<h1\b[^>]*>/g) ?? [];
     const h2Matches = html.match(/<h2\b/g) ?? [];
     expect(h1Matches).toHaveLength(1);
-    expect(h2Matches).toHaveLength(HERO_BANNER_SLIDES.length - 1);
+    expect(h1Matches[0]).toContain('class="sr-only"');
+    expect(h2Matches).toHaveLength(0);
 
-    expect(html).toContain('font-serif text-[34px]');
-    expect(html).toContain('min-[375px]:text-[40px]');
-    expect(html).toContain('sm:text-[48px]');
-    expect(html).toContain('md:text-[56px]');
-    expect(html).toContain('lg:text-[66px]');
-    expect(html).toContain('xl:text-[76px]');
+    // Only the aria-live announcement uses a <p> element
+    const pMatches = html.match(/<p\b[^>]*>/g) ?? [];
+    expect(pMatches).toHaveLength(1);
+    expect(pMatches[0]).toContain('aria-live="polite"');
     expect(html).toContain('bg-[var(--color-accent-gold)]');
   });
 
   it('configures LCP-priority attributes on Slide 0 image and lazy loading on subsequent slides', () => {
     const html = renderToStaticMarkup(<HeroBanner />);
 
-    expect(html).toMatch(/src="\/banner\/banner-ruvlora\.webp"[^>]*loading="eager"/);
-    expect(html).toMatch(/src="\/banner\/banner-ruvlora\.webp"[^>]*fetch(?:P|p)riority="high"/);
-    expect(html).toMatch(/src="\/banner\/banner-ruvlora\.webp"[^>]*width="2752" height="1536"/);
-    expect(html).toMatch(/src="\/banner\/banner-ruvlora\.webp"[^>]*draggable="false"/);
-    expect(html).not.toMatch(/<img[^>]*src="\/banner\/banner-ruvlora\.webp"[^>]*opacity-0/);
+    expect(html).toMatch(/src="\/banner\/ruvlora-banner\.webp"[^>]*loading="eager"/);
+    expect(html).toMatch(/src="\/banner\/ruvlora-banner\.webp"[^>]*fetch(?:P|p)riority="high"/);
+    expect(html).toMatch(/src="\/banner\/ruvlora-banner\.webp"[^>]*width="2752" height="1536"/);
+    expect(html).toMatch(/src="\/banner\/ruvlora-banner\.webp"[^>]*draggable="false"/);
+    expect(html).not.toMatch(/<img[^>]*src="\/banner\/ruvlora-banner\.webp"[^>]*opacity-0/);
 
     expect(html).toMatch(/src="\/banner\/banner-02\.webp"[^>]*loading="lazy"/);
     expect(html).toMatch(/src="\/banner\/banner-03\.webp"[^>]*loading="lazy"/);
@@ -121,31 +112,27 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     expect(resolveSwipeDirection(20, 5)).toBe(0);
   });
 
-  it('adapts hero height across mobile/tablet (380px-600px) and desktop (720px-800px) with unified gutter, typography, focal framing, and WCAG touch targets', () => {
+  it('adapts hero aspect/height across mobile portrait (-mobile.webp) and desktop landscape banners with bottom-centered mobile CTA, bottom-left desktop CTA, and WCAG touch targets', () => {
     const html = renderToStaticMarkup(<HeroBanner />);
 
-    // Unified storefront gutter & 80px bottom inset
+    // Mobile bottom-centered CTA & desktop bottom-left CTA with unified storefront gutter and 80px desktop bottom inset
     expect(html).toContain(
-      'flex-col justify-end px-3 pt-6 pb-[80px] sm:px-6 sm:pt-8 md:px-8 lg:px-12 xl:px-20',
+      'flex-col items-center justify-end px-3 pb-[56px] sm:items-start sm:px-6 sm:pb-[44px] md:px-8 md:pb-[52px] lg:px-12 lg:pb-[64px] xl:px-20 xl:pb-[80px]',
     );
 
-    // Responsive height ramp (380px -> 410px -> 460px -> 520px -> 600px -> 720px xl -> 800px 1440px+)
-    expect(html).toContain('h-[380px]');
-    expect(html).toContain('min-[375px]:h-[410px]');
-    expect(html).toContain('sm:h-[460px]');
-    expect(html).toContain('md:h-[520px]');
-    expect(html).toContain('lg:h-[600px]');
+    // Responsive portrait mobile (1792x2400) -> landscape tablet/desktop height ramp (360px -> 430px -> 580px -> 720px xl -> 800px 1440px+)
+    expect(html).toContain('aspect-[1792/2400]');
+    expect(html).toContain('max-h-[640px]');
+    expect(html).toContain('sm:aspect-auto');
+    expect(html).toContain('sm:h-[360px]');
+    expect(html).toContain('sm:max-h-none');
+    expect(html).toContain('md:h-[430px]');
+    expect(html).toContain('lg:h-[580px]');
     expect(html).toContain('xl:h-[720px]');
     expect(html).toContain('min-[1440px]:h-[800px]');
     expect(html).toContain('absolute inset-0 flex h-full w-full will-change-transform');
 
-    // Responsive typography scale & overflow safety
-    expect(html).toContain('text-[34px]');
-    expect(html).toContain('min-[375px]:text-[40px]');
-    expect(html).toContain('sm:text-[48px]');
-    expect(html).toContain('md:text-[56px]');
-    expect(html).toContain('lg:text-[66px]');
-    expect(html).toContain('xl:text-[76px]');
+    // Responsive CTA scale & overflow safety
     expect(html).toContain('h-[44px]');
     expect(html).toContain('min-w-[124px]');
     expect(html).toContain('sm:h-[46px]');
@@ -155,19 +142,12 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     expect(html).toContain('xl:min-w-[173px]');
     expect(html).toContain('max-w-full');
 
-    // Adaptive legibility scrim
-    expect(html).toContain('from-[#17100B]/75');
-    expect(html).toContain('sm:from-[#17100B]/50');
-    expect(html).toContain('lg:from-[#17100B]/28');
-
     // WCAG 2.2 AA 44x44px touch targets & visible carousel keyboard focus outline
     expect(html).toContain('min-h-[44px] min-w-[44px]');
     expect(html).toContain('focus-visible:outline-2');
 
-    // Responsive focal framing across both slides
-    expect(html).toContain('object-[66%_58%]');
-    expect(html).toContain('object-[70%_52%]');
-    expect(html).toContain('lg:object-center');
+    // Centered artwork framing
+    expect(html).toContain('object-cover object-center');
   });
 
   it('auto-slides every 6 seconds by default and pauses when hovered, focused, dragging, hidden, or under reduced motion', () => {

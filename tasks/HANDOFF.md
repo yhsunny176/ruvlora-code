@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** **Task 4.1g / 4.1g-r** — Updated Section 6 (`Winter’s Most Wanted Scents`) on `#FEF9EF` (`--color-surface-warm`) to display 1 card per row on mobile (`grid-cols-1`, first 4 cards on `< sm` + `View All Winter Collection` CTA to `/shop?season=winter`), 2 columns on `sm`/`md`, and 4 columns (all 12 cards) on `lg+` desktop.
+- **Last Completed:** Updated `HeroBanner` (`frontend/web/src/components/home/hero-banner.tsx`) to remove visible hero title/subtitle text overlays, keep only the CTA button (centered at bottom on `< sm` mobile, bottom-left on `sm+` desktop), and render `-mobile.webp` portrait banners via `<picture>` on `< 640px` (`ruvlora-banner-mobile.webp`, `banner-02-mobile.webp`, `banner-03-mobile.webp`) alongside desktop banners (`ruvlora-banner.webp`, `banner-02.webp`, `banner-03.webp`).
 - **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–6 (`Task 4.1a`–`4.1g-r`) complete & responsive.
 
 ## Next Task
