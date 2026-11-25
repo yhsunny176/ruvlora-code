@@ -68,6 +68,7 @@ describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => 
     expect(html).toContain('aria-label="Best selling fragrances"');
     expect(html).toContain('data-bestseller-header="true"');
     expect(html).toContain('justify-center');
+    expect(html).toContain('text-[26px]');
     expect(html).toContain('Best Selling Fragrances');
     expect(html).toContain('bg-[var(--color-accent-gold)]');
     expect(html).not.toContain('All Products');
@@ -75,6 +76,7 @@ describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => 
     expect(html).toContain('data-bestseller-cta="true"');
     expect(html).toContain('href="/shop?sort=best-selling"');
     expect(html).toContain('Explore All Fragrances');
+    expect(html).toContain('border-[1.5px]');
     expect(html).toContain('bg-transparent');
     expect(html).toContain('border-[var(--color-ink-brand)]');
     expect(html).toContain('hover:bg-[var(--color-ink-brand)]');
@@ -98,13 +100,16 @@ describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => 
     expect(html).toContain('3200');
   });
 
-  it('renders the 3D concave stage, carousel controls, pagination tabs, and reduced-motion grid fallback', () => {
+  it('renders the isolated 3D concave viewport, inset mobile controls, pagination tabs, and reduced-motion grid fallback', () => {
     const html = renderToStaticMarkup(<BestSellingSection />);
 
     expect(html).toContain('data-bestseller-stage="true"');
+    expect(html).toContain('data-bestseller-viewport="true"');
     expect(html).toContain('data-concave-card="true"');
     expect(html).toContain('data-concave-control="prev"');
     expect(html).toContain('data-concave-control="next"');
+    expect(html).toContain('px-10');
+    expect(html).toContain('max-w-[360px]');
     expect(html).toContain('role="tablist"');
     expect(html).toContain('01 / 08');
     expect(html).toContain('motion-reduce:hidden');

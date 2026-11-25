@@ -624,17 +624,17 @@ export function BestSellingSection({
         data-bestseller-header="true"
         className="mx-auto flex w-full max-w-[1440px] items-center justify-center px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20"
       >
-        <div className="flex items-center justify-center gap-4 text-center md:gap-6">
+        <div className="flex items-center justify-center gap-3 text-center sm:gap-4 md:gap-6">
           <span
             aria-hidden="true"
-            className="block h-px w-[40px] shrink-0 bg-[var(--color-accent-gold)]"
+            className="block h-px w-6 shrink-0 bg-[var(--color-accent-gold)] sm:w-8 md:w-[40px]"
           />
-          <h2 className="font-serif text-[32px] leading-[1.15] font-normal tracking-[-0.01em] text-[var(--color-ink-brand)] md:text-[40px] xl:text-[44px]">
+          <h2 className="font-serif text-[26px] leading-[1.15] font-normal tracking-[-0.01em] text-[var(--color-ink-brand)] min-[375px]:text-[30px] sm:text-[34px] md:text-[40px] xl:text-[44px]">
             Best Selling Fragrances
           </h2>
           <span
             aria-hidden="true"
-            className="block h-px w-[40px] shrink-0 bg-[var(--color-accent-gold)]"
+            className="block h-px w-6 shrink-0 bg-[var(--color-accent-gold)] sm:w-8 md:w-[40px]"
           />
         </div>
       </div>
@@ -646,55 +646,58 @@ export function BestSellingSection({
         aria-label="Best selling fragrances gallery"
         className="relative mt-10 w-full motion-reduce:hidden md:mt-12 xl:mt-14"
       >
-        <div
-          onPointerDown={handleStagePointerDown}
-          onPointerMove={handleStagePointerMove}
-          onPointerUp={finishStagePointerDrag}
-          onPointerCancel={finishStagePointerDrag}
-          style={{ perspective: `${CONCAVE_CAROUSEL_CONFIG.perspectivePx}px` }}
-          className={cn(
-            'relative mx-auto h-[452px] w-full max-w-[1440px] touch-pan-y select-none [transform-style:preserve-3d]',
-            isDragging ? 'cursor-grabbing' : 'cursor-grab',
-          )}
-        >
-          <div className="relative h-full w-full [transform-style:preserve-3d]">
-            {products.map((product, index) => (
-              <div
-                key={product.id}
-                ref={(el) => {
-                  cardRefs.current[index] = el;
-                }}
-                role="group"
-                aria-roledescription="slide"
-                aria-label={`${product.name} (${index + 1} of ${productCount})`}
-                data-concave-card="true"
-                data-card-index={index}
-                style={{ width: `${CONCAVE_CAROUSEL_CONFIG.cardWidthPx}px` }}
-                className="absolute top-0 left-1/2 -ml-[148px] origin-center will-change-transform"
-              >
-                <BestSellingProductCard
-                  product={product}
-                  onCardClick={handleCardLinkClick}
-                  tabIndex={index === activeIndex ? 0 : -1}
-                />
-              </div>
-            ))}
+        {/* Dedicated 3D Viewport so Edge Gradient Masks never overlap the controls row below */}
+        <div data-bestseller-viewport="true" className="relative w-full overflow-hidden">
+          <div
+            onPointerDown={handleStagePointerDown}
+            onPointerMove={handleStagePointerMove}
+            onPointerUp={finishStagePointerDrag}
+            onPointerCancel={finishStagePointerDrag}
+            style={{ perspective: `${CONCAVE_CAROUSEL_CONFIG.perspectivePx}px` }}
+            className={cn(
+              'relative mx-auto h-[430px] w-full max-w-[1440px] touch-pan-y select-none [transform-style:preserve-3d] sm:h-[452px]',
+              isDragging ? 'cursor-grabbing' : 'cursor-grab',
+            )}
+          >
+            <div className="relative h-full w-full [transform-style:preserve-3d]">
+              {products.map((product, index) => (
+                <div
+                  key={product.id}
+                  ref={(el) => {
+                    cardRefs.current[index] = el;
+                  }}
+                  role="group"
+                  aria-roledescription="slide"
+                  aria-label={`${product.name} (${index + 1} of ${productCount})`}
+                  data-concave-card="true"
+                  data-card-index={index}
+                  style={{ width: `${CONCAVE_CAROUSEL_CONFIG.cardWidthPx}px` }}
+                  className="absolute top-0 left-1/2 -ml-[148px] origin-center will-change-transform"
+                >
+                  <BestSellingProductCard
+                    product={product}
+                    onCardClick={handleCardLinkClick}
+                    tabIndex={index === activeIndex ? 0 : -1}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
+
+          {/* Edge Gradient Masks isolated to the 3D card viewport */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 z-50 w-6 bg-gradient-to-r from-[var(--color-surface-background)] via-[var(--color-surface-background)]/75 to-transparent sm:w-14 md:w-20 lg:w-28"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 z-50 w-6 bg-gradient-to-l from-[var(--color-surface-background)] via-[var(--color-surface-background)]/75 to-transparent sm:w-14 md:w-20 lg:w-28"
+          />
         </div>
 
-        {/* Edge Gradient Masks blending outer curved cards into #FDFDFD canvas */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-50 w-14 bg-gradient-to-r from-[var(--color-surface-background)] via-[var(--color-surface-background)]/75 to-transparent sm:w-20 lg:w-28"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-50 w-14 bg-gradient-to-l from-[var(--color-surface-background)] via-[var(--color-surface-background)]/75 to-transparent sm:w-20 lg:w-28"
-        />
-
-        {/* Minimal Architectural Carousel Controls */}
+        {/* Minimal Architectural Carousel Controls (inset inward on mobile) */}
         {productCount > 1 ? (
-          <div className="mx-auto mt-8 flex w-full max-w-[1440px] items-center justify-between gap-4 px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20">
+          <div className="mx-auto mt-6 flex w-full max-w-[360px] items-center justify-between gap-4 px-10 sm:mt-8 sm:max-w-[1440px] sm:px-12 md:px-12 lg:px-16 xl:px-20">
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -767,11 +770,11 @@ export function BestSellingSection({
       </div>
 
       {/* Bottom Centered Outline-to-Solid CTA Button */}
-      <div className="mx-auto mt-10 flex w-full max-w-[1440px] justify-center px-3 sm:px-6 md:mt-12 md:px-8 lg:px-12 xl:px-20">
+      <div className="mx-auto mt-8 flex w-full max-w-[1440px] justify-center px-3 sm:px-6 md:mt-10 md:px-8 lg:px-12 xl:px-20">
         <Link
           href="/shop?sort=best-selling"
           data-bestseller-cta="true"
-          className="inline-flex min-h-[48px] items-center justify-center rounded-[4px] border border-[var(--color-ink-brand)] bg-transparent px-8 py-3 font-sans text-[15px] leading-none font-normal tracking-[0.02em] text-[var(--color-ink-brand)] transition-colors duration-150 hover:bg-[var(--color-ink-brand)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)] active:bg-[#1A0E09]"
+          className="inline-flex min-h-[48px] items-center justify-center rounded-[4px] border-[1.5px] border-[var(--color-ink-brand)] bg-transparent px-8 py-3 font-sans text-[15px] leading-none font-normal tracking-[0.02em] text-[var(--color-ink-brand)] transition-colors duration-150 hover:bg-[var(--color-ink-brand)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)] active:bg-[#1A0E09]"
         >
           Explore All Fragrances
         </Link>

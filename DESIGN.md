@@ -136,12 +136,13 @@ Measured from `ruvlora-design/best-selling.jpg` for card & header styling while 
 
 - **Section Header & Bottom CTA:**
   - Container uses the unified storefront gutter (`max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`), `py-16 md:py-20 xl:py-[96px]` on `#FDFDFD`.
-  - Centered Header: `Best Selling Fragrances` in `Instrument Serif` (`32px` → `40px` `md` → `44px` `xl`), `--color-ink-brand` (`#26150E`), flanked symmetrically by `40px × 1px` gold hairlines (`--color-accent-gold`).
-  - Bottom Centered CTA: `Explore All Fragrances` linking to `/shop?sort=best-selling`, styled as a `48px`-tall outline button at rest (`1px solid #26150E`, `bg-transparent`, `4px` radius, `15px` `Plus Jakarta Sans`) that fills to solid `--color-ink-brand` (`#26150E`) with `#FFFFFF` ink on hover (`150ms`).
+  - Centered Header: `Best Selling Fragrances` in `Instrument Serif` (`26px` `320px` → `30px` `375px` → `34px` `sm` → `40px` `md` → `44px` `xl`), `--color-ink-brand` (`#26150E`), flanked symmetrically by responsive gold hairlines (`24px` → `32px` `sm` → `40px` `md+`, `--color-accent-gold`).
+  - Bottom Centered CTA: `Explore All Fragrances` linking to `/shop?sort=best-selling`, styled as a `48px`-tall outline button at rest (`1.5px solid #26150E`, `bg-transparent`, `4px` radius, `15px` `Plus Jakarta Sans`) that fills to solid `--color-ink-brand` (`#26150E`) with `#FFFFFF` ink on hover (`150ms`).
 - **Product Card (`best-selling.jpg` fidelity):**
   - Borderless editorial card (`296px` wide inside the 3D stage): `aspect-[302/360]` cool studio image container (`#F0F0F4`), `object-cover` bottle photography (`/products/product-luquid-brun-french-avenue.webp`, `/products/product-rayhaan-lion.webp`), `pt-5` metadata with single-line product title (`17px`, `#343430`) and `Tk.` BDT pricing (`16px`, `tabular-nums`, optional `line-through` compare-at price in `#6E6D68`).
 - **GSAP 3D Concave Gallery Wall & Accessibility:**
   - `perspective: 1400px`, concave arc radius `1220px`, `16.5°` angular step (`x = R * sin(θ)`, `z = min(R * (1 - cos(θ)), 380)`, `rotationY = -θ`) driven via `gsap.set()` / `gsap.to()` inside `useGSAP()` + one-time `ScrollTrigger` section reveal (`y: 16 → 0`, `0.6s`, `power2.out`).
+  - Edge gradient masks (`w-6 sm:w-14 md:w-20 lg:w-28`) are strictly scoped to the `data-bestseller-viewport` card wrapper (`h-[430px] sm:h-[452px]`), and the controls row below uses inward mobile framing (`max-w-[360px] px-10 sm:max-w-[1440px] sm:px-12 lg:px-16 xl:px-20`) so Prev/Next arrows and `01 / 08` stay crisp and unobstructed.
   - Supports pointer drag with horizontal axis lock & momentum snap, `5.5s` auto-advance (pausing on hover, focus, drag, hidden tab, or reduced motion), `44 × 44px` Prev/Next controls + hairline pagination tabs, and a `motion-reduce:grid` 4-column static gallery fallback.
 
 ---

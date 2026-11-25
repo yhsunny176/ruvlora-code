@@ -1,15 +1,14 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** **Task 4.1f** — Section 5 Best Selling Fragrances Desktop (`best-selling-section.tsx`, `page.tsx`, `best-selling-section.spec.tsx`, `DESIGN.md`), featuring `best-selling.jpg` card styling inside a custom GSAP 3D concave gallery-wall carousel.
-- **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–4 complete & responsive; Section 5 (`Task 4.1f`) desktop complete.
+- **Last Completed:** **Task 4.1f-r** — Responsive Conversion & Layout Polish for Section 5 Best Selling Fragrances (`best-selling-section.tsx`, `best-selling-section.spec.tsx`, `DESIGN.md`), isolating edge masks to the 3D viewport, centering mobile controls (`max-w-[360px] px-10`), and refining the bottom outline-to-solid **Explore All Fragrances** CTA.
+- **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–5 (`Task 4.1a`–`4.1f-r`) complete & responsive.
 
 ## Next Task
 
-1. **[ ] Task 4.1f-r (`tasks/todo.md` L592–L615):** Responsive Conversion for Section 5 Best Selling Fragrances (`best-selling-section.tsx`, `best-selling-section.spec.tsx`, `DESIGN.md`) across `320px`, `768px`, `1024px`, and `1440px` (`frontend-ui-engineering` + Tailwind CSS breakpoints, responsive 3D concave radius/card width & touch targets, zero horizontal overflow).
-2. **[ ] Next:** Plan any remaining Landing Page sections with owner or advance to **Page 2 (`/shop`) — Task 4.2a**.
+1. **[ ] Next:** Plan any additional Landing Page sections with owner (Desktop → Responsive `-r` paired tasks) or advance to **Page 2 (`/shop`) — Task 4.2a** (`tasks/todo.md` L653–L673).
 
-- **Files Touched in 4.1f:** `DESIGN.md`, `frontend/web/src/components/home/best-selling-section.tsx`, `frontend/web/src/app/page.tsx`, `frontend/web/test/best-selling-section.spec.tsx`, `frontend/web/public/products/*`, `tasks/todo.md`, `tasks/HANDOFF.md`.
+- **Files Touched in 4.1f-r:** `DESIGN.md`, `frontend/web/src/components/home/best-selling-section.tsx`, `frontend/web/test/best-selling-section.spec.tsx`, `tasks/todo.md`, `tasks/HANDOFF.md`.
 - **Responsive & Motion Context (`ruvlora-workflow` §3–4 & `DESIGN.md` §4.0, §5):** Every desktop section task is followed immediately by a `-r` responsive conversion task (`320px`, `768px`, `1024px`, `1440px`).
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`, `gsap-react`, `gsap-performance`
 
