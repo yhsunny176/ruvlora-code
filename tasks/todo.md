@@ -699,14 +699,14 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Full-width dropdown panel opens cleanly below `MenuNavBar` on desktop (`md+`) when hovering or keyboard-focusing `BRANDS`, keeping the `#CE9933` gold underline locked on `BRANDS` while pointer or focus remains within the trigger or panel.
-- [ ] Renders the 3-column layout matching `ruvlora-design/expanded-navbar.jpg` (`Brands A-Z`, `Featured` — `Armaf`, `French Avenue`, `Lattafa`, `Rasasi`, `Rayhaan`, and `Brand of the Month` — `French Avenue` spotlight with owner-provided image and `Explore Now` link).
-- [ ] Uses restrained GSAP (`useGSAP`) reveal/dismiss animation respecting `prefers-reduced-motion: reduce`, supports `Escape` key dismissal, and provides WCAG-compliant disclosure/menu semantics (`aria-expanded`, `aria-controls`).
+- [x] Full-width dropdown panel opens cleanly below `MenuNavBar` on desktop (`md+`) when hovering or keyboard-focusing `BRANDS`, keeping the `#CE9933` gold underline locked on `BRANDS` while pointer or focus remains within the trigger or panel.
+- [x] Renders the 3-column layout matching `ruvlora-design/expanded-navbar.jpg` (`Brands A-Z`, `Featured` — `Armaf`, `French Avenue`, `Lattafa`, `Rasasi`, `Rayhaan`, and `Brand of the Month` — `French Avenue` spotlight with owner-provided image and `Explore Now` link).
+- [x] Uses restrained GSAP (`useGSAP`) reveal/dismiss animation respecting `prefers-reduced-motion: reduce`, supports `Escape` key dismissal, and provides WCAG-compliant disclosure/menu semantics (`aria-expanded`, `aria-controls`).
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies Brands mega-menu content, accessibility attributes, and hover/focus interaction.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies Brands mega-menu content, accessibility attributes, and hover/focus interaction.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
 
 **Dependencies:** Task 4.1g-r  
 **Files likely touched:**

@@ -100,6 +100,17 @@ Measured directly from the `1440 × 93` CSS px reference:
 - **Mobile (`320px–767px`):**
   - Renders a `52px` (`< 640px`) / `56px` (`sm`) bar with a `44px`-tall hamburger Menu trigger (`aria-expanded`, `aria-controls="storefront-mobile-nav-drawer"`) + current section label, opening `MobileNavDrawer` (`role="dialog"`, `aria-modal="true"`, `data-lenis-prevent`, `max-w-[320px]`, `52px` touch rows, GSAP slide-in + link stagger).
 
+#### 4.2.1 Expanded Brands Mega-Menu (`ruvlora-design/expanded-navbar.jpg`)
+
+- **Placement & Trigger:**
+  - Full-width overlay panel (`absolute inset-x-0 top-full z-40 hidden md:block`) anchored directly beneath `MenuNavBar` on `md+` desktop viewports when hovering or keyboard-focusing `BRANDS` (`aria-expanded`, `aria-controls="storefront-brands-mega-menu"`, `aria-haspopup="true"`, `data-lenis-prevent`).
+  - Keeps the `6px` `#CE9933` gold underline locked on the `BRANDS` column while pointer or keyboard focus remains inside the trigger or mega-menu panel; supports `Escape` key dismissal returning focus to `BRANDS`.
+- **3-Column Editorial Layout (`max-w-[1440px] px-8 py-10 lg:px-12 lg:py-12 xl:px-20 xl:py-[48px]`):**
+  - **Column 1 (`Brands A-Z`):** Semibold `15px–16px` heading + 2-column alphabetical directory of the 9 partner houses (`Afnan` through `Rayhaan` → `/shop?brand=<slug>`) plus `View All Brands` (`/shop?view=brands`).
+  - **Column 2 (`Featured`):** Semibold `15px–16px` heading + vertical list of the 5 featured houses in exact screenshot order (`Armaf`, `French Avenue`, `Lattafa`, `Rasasi`, `Rayhaan`).
+  - **Column 3 (`Brand of the Month`):** Semibold `15px–16px` heading, featured house name (`French Avenue`), `aspect-[16/10]` (`max-w-[268px]`) spotlight image (`/products/product-luquid-brun-french-avenue.webp`), and underlined `Explore Now` link (`/shop?brand=french-avenue`).
+- **GSAP Reveal:** Restrained `useGSAP()` panel fade/drop (`y: -8 → 0`, `0.26s`, `power2.out`) and column stagger (`y: 8 → 0`, `0.32s`, `0.05s` stagger) wrapped in `gsap.matchMedia()` (`(min-width: 768px) and (prefers-reduced-motion: no-preference)`).
+
 ### 4.3 Hero Banner Carousel (`ruvlora-design/banner-section.jpg`)
 
 Measured for `16:9` widescreen presentation (`720px` at `xl`, `800px` at `1440px+`):
@@ -198,8 +209,9 @@ All future product cards (`/shop`, related products, brand/category collections,
 
 Each storefront section should include a suitable, restrained GSAP animation chosen and built using the installed `.agents/skills/gsap-*` skills (`gsap-react`, `gsap-core`, `gsap-scrolltrigger`, `gsap-timeline`, `gsap-performance`, `gsap-plugins`, `gsap-utils`) in compliance with §5.3 guardrails.
 
-1. **Primary Navigation Bar (`Task 4.1c`):**
+1. **Primary Navigation Bar (`Task 4.1c`) & Brands Mega-Menu (`Task 4.1h`):**
    - Subtle staggered mount settle (`y: 8 → 0`, `0.45s`, `0.045s` stagger) and a single shared GPU-composited (`x`, `scaleX`, `opacity`) `#CE9933` hover underline gliding across columns inside `useGSAP()` with `gsap.matchMedia()`.
+   - Restrained `BrandsMegaMenu` panel entrance (`opacity: 0 → 1`, `y: -8 → 0`, `0.26s`, `power2.out`) and 3-column stagger (`y: 8 → 0`, `0.05s` stagger) on `md+` desktop hover/focus.
 2. **Below-the-Fold Section Reveals:**
    - One-time (`once: true`) `ScrollTrigger` fade-and-lift (`opacity: 0 → 1`, `y: 16 → 0`) on section headings and product card grids.
 3. **Brand Logo Marquee (`Task 4.1e`):**

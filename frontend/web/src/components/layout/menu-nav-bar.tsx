@@ -6,12 +6,14 @@ import { usePathname } from 'next/navigation';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { MobileNavDrawer } from '@/components/layout/mobile-nav-drawer';
+import { BRANDS_MEGA_MENU_ID, BrandsMegaMenu } from '@/components/layout/brands-mega-menu';
 import { MOTION_CONFIG } from '@/components/providers/smooth-scroll-provider';
 import { cn } from '@/lib/utils';
 
 gsap.registerPlugin(useGSAP);
 
 export const MOBILE_NAV_DRAWER_ID = 'storefront-mobile-nav-drawer';
+export { BRANDS_MEGA_MENU_ID };
 
 export interface MenuNavItem {
   readonly id: string;
@@ -36,6 +38,8 @@ export interface MenuNavBarProps {
   activeId?: string;
   /** Initial open state for the mobile hamburger drawer */
   defaultMobileMenuOpen?: boolean;
+  /** Initial open state for the desktop Brands mega-menu */
+  defaultBrandsMenuOpen?: boolean;
   className?: string;
 }
 
@@ -100,17 +104,35 @@ export function MenuNavBar({
   items = MENU_NAV_ITEMS,
   activeId,
   defaultMobileMenuOpen = false,
+  defaultBrandsMenuOpen = false,
   className,
 }: MenuNavBarProps): React.JSX.Element {
   const pathname = usePathname();
   const resolvedActiveId = resolveActiveNavId(pathname, items, activeId);
 
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(defaultMobileMenuOpen);
+  const [brandsMenuOpen, setBrandsMenuOpen] = React.useState(defaultBrandsMenuOpen);
 
   const navRef = React.useRef<HTMLElement>(null);
   const menuButtonRef = React.useRef<HTMLButtonElement>(null);
+  const brandsItemRef = React.useRef<HTMLLIElement>(null);
+  const brandsLinkRef = React.useRef<HTMLAnchorElement>(null);
   const indicatorRef = React.useRef<HTMLSpanElement>(null);
   const isIndicatorVisibleRef = React.useRef(false);
+  const closeTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearCloseTimer = React.useCallback((): void => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      clearCloseTimer();
+    };
+  }, [clearCloseTimer]);
 
   const handleCloseMobileMenu = React.useCallback((): void => {
     setMobileMenuOpen(false);
@@ -141,13 +163,8 @@ export function MenuNavBar({
     { scope: navRef },
   );
 
-  const handleItemPointerEnter = contextSafe((event: React.PointerEvent<HTMLLIElement>) => {
-    if (event.pointerType === 'touch') {
-      return;
-    }
-
+  const showIndicatorForItem = contextSafe((itemEl: HTMLLIElement) => {
     const indicatorEl = indicatorRef.current;
-    const itemEl = event.currentTarget;
     if (!indicatorEl || indicatorEl.offsetWidth === 0) {
       return;
     }
@@ -185,7 +202,7 @@ export function MenuNavBar({
     });
   });
 
-  const handleNavPointerLeave = contextSafe(() => {
+  const hideIndicator = contextSafe(() => {
     isIndicatorVisibleRef.current = false;
     const indicatorEl = indicatorRef.current;
     if (!indicatorEl) {
@@ -204,12 +221,106 @@ export function MenuNavBar({
     });
   });
 
+  const scheduleCloseBrandsMenu = React.useCallback((): void => {
+    clearCloseTimer();
+    closeTimerRef.current = setTimeout(() => {
+      setBrandsMenuOpen(false);
+      hideIndicator();
+    }, 120);
+  }, [clearCloseTimer, hideIndicator]);
+
+  const handleCloseBrandsMenu = React.useCallback((): void => {
+    clearCloseTimer();
+    setBrandsMenuOpen(false);
+    hideIndicator();
+  }, [clearCloseTimer, hideIndicator]);
+
+  React.useEffect(() => {
+    if (!brandsMenuOpen || typeof document === 'undefined') {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        handleCloseBrandsMenu();
+        brandsLinkRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [brandsMenuOpen, handleCloseBrandsMenu]);
+
+  const handleItemPointerEnter = (
+    itemId: string,
+    event: React.PointerEvent<HTMLLIElement>,
+  ): void => {
+    if (event.pointerType === 'touch') {
+      return;
+    }
+
+    clearCloseTimer();
+    setBrandsMenuOpen(itemId === 'brands');
+    showIndicatorForItem(event.currentTarget);
+  };
+
+  const handleNavPointerLeave = (): void => {
+    if (brandsMenuOpen) {
+      scheduleCloseBrandsMenu();
+      return;
+    }
+    hideIndicator();
+  };
+
+  const handleMegaMenuPointerEnter = (event: React.PointerEvent<HTMLDivElement>): void => {
+    if (event.pointerType === 'touch') {
+      return;
+    }
+    clearCloseTimer();
+    setBrandsMenuOpen(true);
+    if (brandsItemRef.current) {
+      showIndicatorForItem(brandsItemRef.current);
+    }
+  };
+
+  const handleMegaMenuPointerLeave = (event: React.PointerEvent<HTMLDivElement>): void => {
+    if (event.pointerType === 'touch') {
+      return;
+    }
+    scheduleCloseBrandsMenu();
+  };
+
+  const handleItemFocus = (itemId: string, event: React.FocusEvent<HTMLLIElement>): void => {
+    clearCloseTimer();
+    if (itemId === 'brands') {
+      setBrandsMenuOpen(true);
+      if (brandsItemRef.current) {
+        showIndicatorForItem(brandsItemRef.current);
+      }
+      return;
+    }
+    setBrandsMenuOpen(false);
+    showIndicatorForItem(event.currentTarget);
+  };
+
+  const handleNavBlurCapture = (event: React.FocusEvent<HTMLElement>): void => {
+    const nextFocused = event.relatedTarget as Node | null;
+    if (!nextFocused || !event.currentTarget.contains(nextFocused)) {
+      clearCloseTimer();
+      setBrandsMenuOpen(false);
+      hideIndicator();
+    }
+  };
+
   return (
     <nav
       ref={navRef}
       aria-label="Primary"
+      onBlurCapture={handleNavBlurCapture}
       className={cn(
-        'w-full border-b border-[var(--color-border-navbar)] bg-[var(--color-surface-background)] text-[var(--color-ink-primary)]',
+        'relative z-30 w-full border-b border-[var(--color-border-navbar)] bg-[var(--color-surface-background)] text-[var(--color-ink-primary)]',
         className,
       )}
     >
@@ -237,17 +348,24 @@ export function MenuNavBar({
         >
           {items.map((item) => {
             const isActive = item.id === resolvedActiveId;
+            const isBrands = item.id === 'brands';
 
             return (
               <li
                 key={item.id}
+                ref={isBrands ? brandsItemRef : undefined}
                 data-nav-item="true"
-                onPointerEnter={handleItemPointerEnter}
+                onPointerEnter={(event) => handleItemPointerEnter(item.id, event)}
+                onFocus={(event) => handleItemFocus(item.id, event)}
                 className="flex min-w-0"
               >
                 <Link
+                  ref={isBrands ? brandsLinkRef : undefined}
                   href={item.href}
                   aria-current={isActive ? 'page' : undefined}
+                  aria-expanded={isBrands ? brandsMenuOpen : undefined}
+                  aria-controls={isBrands ? BRANDS_MEGA_MENU_ID : undefined}
+                  aria-haspopup={isBrands ? 'true' : undefined}
                   className="flex h-full w-full items-center justify-center px-1 text-[12px] leading-none font-normal tracking-[0.02em] whitespace-nowrap text-[var(--color-ink-primary)] uppercase transition-colors duration-150 hover:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none focus-visible:ring-inset lg:px-2 lg:text-[14px] xl:text-[16px]"
                 >
                   <span>{item.label}</span>
@@ -269,6 +387,14 @@ export function MenuNavBar({
           </li>
         </ul>
       </div>
+
+      <BrandsMegaMenu
+        id={BRANDS_MEGA_MENU_ID}
+        isOpen={brandsMenuOpen}
+        onPointerEnter={handleMegaMenuPointerEnter}
+        onPointerLeave={handleMegaMenuPointerLeave}
+        onLinkClick={handleCloseBrandsMenu}
+      />
 
       <MobileNavDrawer
         id={MOBILE_NAV_DRAWER_ID}

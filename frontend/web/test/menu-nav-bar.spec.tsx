@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
 import {
+  BRANDS_MEGA_MENU_ID,
   MENU_NAV_ITEMS,
   MOBILE_NAV_DRAWER_ID,
   MenuNavBar,
@@ -108,5 +109,62 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
     const mobileItemMatches = html.match(/data-mobile-nav-item="true"/g) ?? [];
     expect(mobileItemMatches).toHaveLength(7);
     expect(html).toContain('min-h-[52px]');
+  });
+
+  it('keeps the Brands mega-menu closed by default with accessible disclosure attributes on BRANDS', () => {
+    const html = renderToStaticMarkup(<MenuNavBar />);
+
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain(`aria-controls="${BRANDS_MEGA_MENU_ID}"`);
+    expect(html).toContain('aria-haspopup="true"');
+    expect(html).not.toContain(`id="${BRANDS_MEGA_MENU_ID}"`);
+    expect(html).not.toContain('data-brands-mega-menu="true"');
+  });
+
+  it('renders the 3-column Brands mega-menu matching expanded-navbar.jpg when open', () => {
+    const html = renderToStaticMarkup(<MenuNavBar defaultBrandsMenuOpen />);
+
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain(`id="${BRANDS_MEGA_MENU_ID}"`);
+    expect(html).toContain('role="region"');
+    expect(html).toContain('aria-label="Brands directory"');
+    expect(html).toContain('data-brands-mega-menu="true"');
+    expect(html).toContain('data-lenis-prevent');
+
+    expect(html).toContain('Brands A-Z');
+    for (const brand of [
+      'Afnan',
+      'Ahmed Al Maghribi',
+      'Al Haramain',
+      'Armaf',
+      'French Avenue',
+      'Khadlaj',
+      'Lattafa',
+      'Rasasi',
+      'Rayhaan',
+      'View All Brands',
+    ]) {
+      expect(html).toContain(brand);
+    }
+
+    const featuredSectionStart = html.indexOf('id="brands-featured-heading"');
+    const spotlightSectionStart = html.indexOf('id="brands-spotlight-heading"');
+    expect(featuredSectionStart).toBeGreaterThan(-1);
+    expect(spotlightSectionStart).toBeGreaterThan(featuredSectionStart);
+
+    const featuredSlice = html.slice(featuredSectionStart, spotlightSectionStart);
+    let lastFeaturedIndex = -1;
+    for (const featuredBrand of ['Armaf', 'French Avenue', 'Lattafa', 'Rasasi', 'Rayhaan']) {
+      const idx = featuredSlice.indexOf(featuredBrand);
+      expect(idx).toBeGreaterThan(lastFeaturedIndex);
+      lastFeaturedIndex = idx;
+    }
+
+    const spotlightSlice = html.slice(spotlightSectionStart);
+    expect(spotlightSlice).toContain('Brand of the Month');
+    expect(spotlightSlice).toContain('French Avenue');
+    expect(spotlightSlice).toContain('/products/product-luquid-brun-french-avenue.webp');
+    expect(spotlightSlice).toContain('Explore Now');
+    expect(spotlightSlice).toContain('href="/shop?brand=french-avenue"');
   });
 });
