@@ -1019,14 +1019,14 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Centered `Instrument Serif` heading (`Her Signature Scent`) flanked symmetrically by `#CE9933` gold hairlines.
-- [ ] 4-column desktop editorial product grid using shared `ProductCard` (`aspect-[302/360]` `#F0F0F4` frame, `৳` BDT pricing with compare-at strikethrough, top-right Add to Favourite micro-bloom, bottom Add to Cart hover/focus reveal per `DESIGN.md` §5.1.1) linking women's collection discovery cleanly (`/shop?gender=female`).
-- [ ] Restrained GSAP `ScrollTrigger.batch` staggered card entrance (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `once: true`, `prefers-reduced-motion` compliant).
+- [x] Centered `Instrument Serif` heading (`Her Signature Scent`) flanked symmetrically by `#CE9933` gold hairlines.
+- [x] 4-column desktop editorial product grid using shared `ProductCard` (`aspect-[302/360]` `#F0F0F4` frame, `৳` BDT pricing with compare-at strikethrough, top-right Add to Favourite micro-bloom, bottom Add to Cart hover/focus reveal per `DESIGN.md` §5.1.1) linking women's collection discovery cleanly (`/shop?gender=female`).
+- [x] Restrained GSAP `ScrollTrigger.batch` staggered card entrance (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `once: true`, `prefers-reduced-motion` compliant).
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies section heading, 4 women's fragrance cards, `৳` BDT pricing, quick-action animations, and GSAP hooks.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies section heading, 4 women's fragrance cards, `৳` BDT pricing, quick-action animations, and GSAP hooks.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
 
 **Dependencies:** Task 4.1m-r  
 **Files likely touched:**
@@ -1075,11 +1075,11 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [x] Section 6: Seasonal Fragrances — `Winter’s Most Wanted Scents` (`SeasonalFragrancesSection`) built as 12-card normal editorial grid (`grid-cols-1` capped to 4 on `< sm` / `sm:grid-cols-2` / `lg:grid-cols-4`) on `#FEF9EF` (`--color-surface-warm`) with `View All Winter Collection` CTA (`4.1g` & `4.1g-r`).
 - [x] Section 7: Expanded Brands Mega-Menu on hover/focus (`4.1h` & `4.1h-r`) matches `ruvlora-design/expanded-navbar.jpg` + owner-provided images and is responsive across `320px–1440px`.
 - [x] Section 8: Storefront Footer Section (`StorefrontFooter`, `4.1i` & `4.1i-r`) matches `ruvlora-design/footer.jpg` + owner-provided images and is responsive across `320px–1440px`.
-- [ ] Section 9: Text Section (`TextSection`, `4.1j` & `4.1j-r`) matches `ruvlora-design/text-section.jpg` with restrained GSAP contrast reveal and is responsive across `320px–1440px`.
-- [ ] Section 10: Our Services (`OurServicesSection`, `4.1k` & `4.1k-r`) matches `ruvlora-design/our-services.jpg` with 4 gold-badge trust pillars and is responsive across `320px–1440px`.
-- [ ] Section 11: Men Collection — `The Gentleman's Collection` (`MenCollectionSection`, `4.1l` & `4.1l-r`) matches `ruvlora-design/gentleman's-collection.jpg` with `৳` BDT pricing and is responsive across `320px–1440px`.
-- [ ] Section 12: Promotion Banner — `Scent for Everyone` (`PromotionBannerSection`, `4.1m` & `4.1m-r`) matches `ruvlora-design/promotion-banner-section.jpg` using `/banner/couple-holding-perfumes.webp` and is responsive across `320px–1440px`.
-- [ ] Section 13: Women Collection — `Her Signature Scent` (`WomenCollectionSection`, `4.1n` & `4.1n-r`) matches `ruvlora-design/her-signature-scent.jpg` with `৳` BDT pricing and is responsive across `320px–1440px`.
+- [x] Section 9: Text Section (`TextSection`, `4.1j` & `4.1j-r`) matches `ruvlora-design/text-section.jpg` with restrained GSAP contrast reveal and is responsive across `320px–1440px`.
+- [x] Section 10: Our Services (`OurServicesSection`, `4.1k` & `4.1k-r`) matches `ruvlora-design/our-services.jpg` with 4 gold-badge trust pillars and is responsive across `320px–1440px`.
+- [x] Section 11: Men Collection — `The Gentleman's Collection` (`MenCollectionSection`, `4.1l` & `4.1l-r`) matches `ruvlora-design/gentleman's-collection.jpg` with `৳` BDT pricing and is responsive across `320px–1440px`.
+- [x] Section 12: Promotion Banner — `Scent for Everyone` (`PromotionBannerSection`, `4.1m` & `4.1m-r`) matches `ruvlora-design/promotion-banner-section.jpg` using `/banner/couple-holding-perfumes.webp` and is responsive across `320px–1440px`.
+- [x] Section 13: Women Collection — `Her Signature Scent` (`WomenCollectionSection`, `4.1n` & `4.1n-r`) matches `ruvlora-design/her-signature-scent.jpg` with `৳` BDT pricing and is responsive across `320px–1440px`.
 - [ ] Plan any remaining Landing Page sections with owner (Desktop → Responsive `-r` paired tasks) or advance to Page 2 (`/shop`).
 
 ---
