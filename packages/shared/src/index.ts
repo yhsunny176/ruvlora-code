@@ -2,6 +2,7 @@ import type { z } from 'zod';
 
 export * from './schemas/catalog';
 export * from './schemas/delivery';
+export * from './schemas/env';
 export * from './schemas/order';
 
 // Inferred Types

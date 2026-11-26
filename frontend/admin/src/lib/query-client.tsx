@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { resolveAdminApiBaseUrl } from './env';
 
 export class ApiError extends Error {
   public readonly status: number;
@@ -100,7 +101,7 @@ export async function adminApiFetch<T = unknown>(
   options: ApiFetchOptions = {},
 ): Promise<T> {
   const {
-    baseUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000',
+    baseUrl,
     authAdapter,
     fetchImpl = fetch,
     headers: initialHeaders,
@@ -112,9 +113,18 @@ export async function adminApiFetch<T = unknown>(
     ...authAdapter,
   };
 
-  const url = path.startsWith('http')
-    ? path
-    : `${baseUrl.replace(/\/$/, '')}/${path.replace(/^\//, '')}`;
+  let url: string;
+  if (path.startsWith('http')) {
+    url = path;
+  } else {
+    const resolvedBaseUrl = baseUrl ?? resolveAdminApiBaseUrl();
+    if (!resolvedBaseUrl) {
+      throw new ApiError(503, 'Backend API URL is not configured for this environment.', {
+        code: 'API_NOT_CONFIGURED',
+      });
+    }
+    url = `${resolvedBaseUrl.replace(/\/$/, '')}/${path.replace(/^\//, '')}`;
+  }
 
   const executeRequest = async (token: string | null): Promise<Response> => {
     const headers = new Headers(initialHeaders);

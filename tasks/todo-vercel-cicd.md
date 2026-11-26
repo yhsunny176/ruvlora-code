@@ -42,15 +42,15 @@
 
 **Acceptance criteria:**
 
-- [ ] `frontend/web/src/lib/env.ts` and `frontend/admin/src/lib/env.ts` allow unset `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_MEDIA_URL`, `NEXT_PUBLIC_SUPABASE_*`, and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in demo mode, while rejecting malformed URLs or `localhost`/`127.0.0.1` URLs when `VERCEL_ENV === 'production'`.
-- [ ] `frontend/admin/src/lib/query-client.tsx` consumes the validated env module instead of falling back to `http://localhost:4000` in production.
-- [ ] `.env.example` clearly separates VPS API-only secrets, `ruvlora-web` vars, and `ruvlora-admin` vars with dummy values only.
+- [x] `frontend/web/src/lib/env.ts` and `frontend/admin/src/lib/env.ts` allow unset `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_MEDIA_URL`, `NEXT_PUBLIC_SUPABASE_*`, and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in demo mode, while rejecting malformed URLs or `localhost`/`127.0.0.1` URLs when `VERCEL_ENV === 'production'`.
+- [x] `frontend/admin/src/lib/query-client.tsx` consumes the validated env module instead of falling back to `http://localhost:4000` in production.
+- [x] `.env.example` clearly separates VPS API-only secrets, `ruvlora-web` vars, and `ruvlora-admin` vars with dummy values only.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test; if ($?) { pnpm --filter @ruvlora/admin test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web typecheck; if ($?) { pnpm --filter @ruvlora/admin typecheck }`
-- [ ] Manual check: Verify unit tests cover both unset demo vars (pass) and invalid/`localhost` production env values (throw descriptive validation errors).
+- [x] Tests pass: `pnpm --filter @ruvlora/web test; if ($?) { pnpm --filter @ruvlora/admin test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/web typecheck; if ($?) { pnpm --filter @ruvlora/admin typecheck }`
+- [x] Manual check: Verify unit tests cover both unset demo vars (pass) and invalid/`localhost` production env values (throw descriptive validation errors).
 
 **Dependencies:** None
 
@@ -68,9 +68,9 @@
 
 ## Checkpoint 1: After Tasks V1–V2
 
-- [ ] `pnpm ci:check` passes across all workspaces
-- [ ] No `test-` Turnstile bypass is reachable when `NODE_ENV=production`
-- [ ] `.env.example` accurately documents all variables with zero real credentials
+- [x] `pnpm ci:check` passes across all workspaces
+- [x] No `test-` Turnstile bypass is reachable when `NODE_ENV=production`
+- [x] `.env.example` accurately documents all variables with zero real credentials
 
 ---
 
