@@ -228,6 +228,19 @@ Measured directly from the `1440 × 176` CSS px reference:
 - **GSAP Scroll Reveal:**
   - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, `invalidateOnRefresh: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): staggered pillar lift (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `power2.out`) and vertical divider draw (`scaleY: 0 → 1`, `0.5s`, `0.07s` stagger, `delay: 0.12s`).
 
+### 4.10 Men Collection — The Gentleman's Collection (`ruvlora-design/gentleman's-collection.jpg`)
+
+Measured from `ruvlora-design/gentleman's-collection.jpg`:
+
+- **Surface & Container:**
+  - Full-bleed porcelain background `--color-surface-background` (`#FDFDFD`), inner container aligned to the `1440px` storefront container (`max-w-[1440px] mx-auto px-20`, `py-20 xl:py-[96px]`).
+- **Centered Editorial Header:**
+  - `The Gentleman's Collection` in `Instrument Serif` (`44px`, `leading-[1.15]`, `tracking-[-0.01em]`, `--color-ink-brand` `#26150E`), flanked symmetrically by `40px` `#CE9933` (`--color-accent-gold`) horizontal hairlines.
+- **4-Column Desktop Grid & Shared Product Cards:**
+  - `grid-cols-4 gap-[24px]` showcasing 4 curated men's fragrances using the shared `ProductCard` (`aspect-[302/360]` `#F0F0F4` studio frame, `৳` BDT pricing with optional `line-through` compare-at price, top-right Add to Favourite micro-bloom, and bottom Add to Cart hover/focus reveal per §5.1.1). Supports optional `ctaLabel` / `ctaHref` outline-to-solid CTA without rendering a bottom button by default to preserve `gentleman's-collection.jpg` fidelity.
+- **GSAP Scroll Reveal:**
+  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): header lift (`y: 16 → 0`, `0.6s`, `power2.out`) and `ScrollTrigger.batch()` (`batchMax: 4`) staggered card entrance (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `power2.out`, `clearProps: 'transform,opacity'`).
+
 ---
 
 ## 5. Motion & Smooth Scroll System (GSAP + Lenis — "Not Too Much")
@@ -280,6 +293,8 @@ Each storefront section should include a suitable, restrained GSAP animation cho
    - Non-pinned `ScrollTrigger` (`scrub: 0.6`, `start: 'top 82%'`, `end: 'bottom 48%'`) progressive word-by-word ink transition (`#9E9D99` → `#26150E`, `stagger: 0.12`, `ease: 'none'`) wrapped in `gsap.matchMedia()` with full contrast at rest for `prefers-reduced-motion: reduce`.
 8. **Our Services Section (`Task 4.1k`):**
    - One-time (`once: true`) `ScrollTrigger` staggered pillar lift (`y: 16 → 0`, `0.6s`, `0.07s` stagger) and vertical divider draw (`scaleY: 0 → 1`, `0.5s`, `0.07s` stagger) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
+9. **Men Collection Section (`Task 4.1l`):**
+   - One-time (`once: true`) `ScrollTrigger` header lift (`y: 16 → 0`, `0.6s`, `power2.out`) and `ScrollTrigger.batch()` (`batchMax: 4`) staggered card entrance (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `clearProps: 'transform,opacity'`) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 
 ### 5.3 Strict Guardrails for AI Agents (What NOT to Do)
 

@@ -1,16 +1,16 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task 4.1k-r`):** Converted Section 10 `OurServicesSection` (`frontend/web/src/components/home/our-services-section.tsx`) across `320px`–`1440px` with unified storefront gutters, `1 col` (`< sm`) → `2 cols` (`sm`/`md`) → `4 cols` (`lg+`) grid, adaptive horizontal mobile borders + non-orphaned vertical gold dividers, responsive badge/type scale, and `invalidateOnRefresh: true` on GSAP `ScrollTrigger`; verified via `lint`, `typecheck`, `test` (10 files / 48 tests), and `next build`.
-- **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–10 (`Task 4.1a`–`4.1k-r`) complete; Sections 11–13 (`Task 4.1l`–`4.1n-r`) queued.
+- **Last Completed (`Task 4.1l`):** Built Section 11 `MenCollectionSection` (`frontend/web/src/components/home/men-collection-section.tsx`) matching `ruvlora-design/gentleman's-collection.jpg` with centered `Instrument Serif` heading (`The Gentleman's Collection`), `#CE9933` gold hairlines, 4-column desktop grid using shared `ProductCard` (`৳` BDT pricing + mandatory quick-action animations), optional CTA prop support, and GSAP `ScrollTrigger.batch` entrance; mounted on `frontend/web/src/app/page.tsx` and verified via `lint`, `typecheck`, `test`, and `next build`.
+- **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–10 + Section 11 Desktop (`Task 4.1a`–`4.1l`) complete; `Task 4.1l-r`–`4.1n-r` queued.
 
 ## Next Task
 
-1. **[ ] Next (`Task 4.1l`):** Build Section 11 — Men Collection (`The Gentleman's Collection`, Desktop + GSAP), `tasks/todo.md` L911–L938 — build `MenCollectionSection` matching `ruvlora-design/gentleman's-collection.jpg` using shared `ProductCard` and mount it on `frontend/web/src/app/page.tsx`.
-2. **Queued:** `Task 4.1l-r`–`4.1n-r` (`tasks/todo.md` L942–L1065).
+1. **[ ] Next (`Task 4.1l-r`):** Responsive Conversion — Section 11 Men Collection (Tailwind Breakpoints), `tasks/todo.md` L938–L960 — adapt `MenCollectionSection` across `320px`–`1440px` using unified storefront gutters, `1-col` (`< sm`) / `2-col` (`sm`/`md`) / `4-col` (`lg+`) grid, visible mobile Add to Cart buttons (`≥ 44px`), and zero horizontal overflow.
+2. **Queued:** `Task 4.1m`–`4.1n-r` (`tasks/todo.md` L963–L1065).
 
-- **Files Likely Touched Next (`4.1l`):** `DESIGN.md`, `frontend/web/src/components/home/men-collection-section.tsx`, `frontend/web/src/app/page.tsx`, `frontend/web/test/men-collection-section.spec.tsx`.
-- **Responsive & Motion Context (`ruvlora-workflow` §3–4 & `DESIGN.md` §4.0, §5):** Every desktop section task is followed immediately by a `-r` responsive conversion task (`320px`, `768px`, `1024px`, `1440px`). Use shared `ProductCard` with `৳` BDT pricing and mandatory quick-action animations (`DESIGN.md` §5.1.1).
+- **Files Likely Touched Next (`4.1l-r`):** `DESIGN.md`, `frontend/web/src/components/home/men-collection-section.tsx`, `frontend/web/test/men-collection-section.spec.tsx`.
+- **Responsive & Motion Context (`ruvlora-workflow` §3–4 & `DESIGN.md` §4.0, §5):** Every desktop section task is followed immediately by a `-r` responsive conversion task (`320px`, `768px`, `1024px`, `1440px`). Use `invalidateOnRefresh: true` when converting responsive GSAP `ScrollTrigger` sections.
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`, `gsap-react`, `gsap-scrolltrigger`
 
 ## Environment & Tooling Notes (Do Not Re-Debug)

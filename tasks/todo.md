@@ -914,14 +914,14 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Centered `Instrument Serif` heading (`The Gentleman's Collection`) flanked symmetrically by `#CE9933` gold hairlines.
-- [ ] 4-column desktop editorial product grid using shared `ProductCard` (`aspect-[302/360]` `#F0F0F4` frame, `৳` BDT pricing with compare-at strikethrough, top-right Add to Favourite micro-bloom, bottom Add to Cart hover/focus reveal per `DESIGN.md` §5.1.1) and optional bottom CTA (`/shop?gender=male`) if applicable.
-- [ ] Restrained GSAP `ScrollTrigger.batch` staggered card entrance (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `once: true`, `prefers-reduced-motion` compliant).
+- [x] Centered `Instrument Serif` heading (`The Gentleman's Collection`) flanked symmetrically by `#CE9933` gold hairlines.
+- [x] 4-column desktop editorial product grid using shared `ProductCard` (`aspect-[302/360]` `#F0F0F4` frame, `৳` BDT pricing with compare-at strikethrough, top-right Add to Favourite micro-bloom, bottom Add to Cart hover/focus reveal per `DESIGN.md` §5.1.1) and optional bottom CTA (`/shop?gender=male`) if applicable.
+- [x] Restrained GSAP `ScrollTrigger.batch` staggered card entrance (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `once: true`, `prefers-reduced-motion` compliant).
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies section heading, 4 men's fragrance cards, `৳` BDT pricing, quick-action animations, and GSAP hooks.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies section heading, 4 men's fragrance cards, `৳` BDT pricing, quick-action animations, and GSAP hooks.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
 
 **Dependencies:** Task 4.1k-r  
 **Files likely touched:**
