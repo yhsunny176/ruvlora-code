@@ -207,14 +207,14 @@
 
 **Acceptance criteria:**
 
-- [ ] Two distinct Vercel projects (`ruvlora-web` and `ruvlora-admin`) exist with Node.js `26.x`, Git auto-deployments disabled in Project Settings, and Deployment Protection kept OFF for client demo access.
-- [ ] Zero backend-only secrets (`DATABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CLOUDFLARE_TURNSTILE_SECRET_KEY`, `CLOUDFLARE_R2_*_KEY`) are present in either Vercel project.
-- [ ] GitHub Actions Secrets contain `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_WEB_PROJECT_ID`, and `VERCEL_ADMIN_PROJECT_ID`, and `.vercel/` remains untracked (verify `.gitignore`).
+- [x] Two distinct Vercel projects (`ruvlora-web` and `ruvlora-admin`) exist with Node.js `26.x`, Git auto-deployments disabled in Project Settings, and Deployment Protection kept OFF for client demo access.
+- [x] Zero backend-only secrets (`DATABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CLOUDFLARE_TURNSTILE_SECRET_KEY`, `CLOUDFLARE_R2_*_KEY`) are present in either Vercel project.
+- [x] GitHub Actions Secrets contain `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_WEB_PROJECT_ID`, and `VERCEL_ADMIN_PROJECT_ID`, and `.vercel/` remains untracked (verify `.gitignore`).
 
 **Verification:**
 
-- [ ] Build succeeds: `npx vercel pull --yes --environment=preview` and `npx vercel build` succeed for both apps using the linked project IDs.
-- [ ] Manual check: Audit Vercel Environment Variables UI for both projects against the Secret Isolation Matrix.
+- [ ] Build succeeds: `npx vercel pull --yes --environment=preview` and `npx vercel build` succeed for both apps using the linked project IDs. _(Note: `vercel pull` verified for both apps; Windows local `vercel build` hit `EPERM` symlink restriction so Linux `ubuntu-latest` `vercel build` is verified in Checkpoint 4 via `deploy.yml`.)_
+- [x] Manual check: Audit Vercel Environment Variables UI for both projects against the Secret Isolation Matrix.
 
 **Dependencies:** Task V5
 
@@ -228,9 +228,9 @@
 
 ## Checkpoint 3: After Tasks V5–V6
 
-- [ ] Both `ruvlora-web` and `ruvlora-admin` produce valid `.vercel/output` bundles via `vercel build`
-- [ ] Native Vercel Git auto-deploy is confirmed disabled on both projects
-- [ ] Zero backend-only secrets exist in Vercel or GitHub `NEXT_PUBLIC_*` scope
+- [ ] Both `ruvlora-web` and `ruvlora-admin` produce valid `.vercel/output` bundles via `vercel build` _(deferred to `ubuntu-latest` in `deploy.yml` due to Windows symlink `EPERM`)_
+- [x] Native Vercel Git auto-deploy is confirmed disabled on both projects
+- [x] Zero backend-only secrets exist in Vercel or GitHub `NEXT_PUBLIC_*` scope
 
 ---
 
@@ -242,14 +242,14 @@
 
 **Acceptance criteria:**
 
-- [ ] Workflow sets top-level `permissions: contents: read` and pins every `uses:` action to a 40-char commit SHA with version comment.
-- [ ] `security-scan` job runs Gitleaks secret detection, `pnpm audit --audit-level=high`, and verifies no `.env*` (except `.env.example`) is tracked and no sensitive secret name is prefixed with `NEXT_PUBLIC_`.
-- [ ] Existing `lint`, `typecheck`, `test`, and `build` gates remain intact and required.
+- [x] Workflow sets top-level `permissions: contents: read` and pins every `uses:` action to a 40-char commit SHA with version comment.
+- [x] `security-scan` job runs Gitleaks secret detection, `pnpm audit --audit-level=high`, and verifies no `.env*` (except `.env.example`) is tracked and no sensitive secret name is prefixed with `NEXT_PUBLIC_`.
+- [x] Existing `lint`, `typecheck`, `test`, and `build` gates remain intact and required.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm ci:check`
-- [ ] Build succeeds: `npx actionlint` or YAML syntax validation passes on `.github/workflows/ci.yml`.
+- [x] Tests pass: `pnpm ci:check`
+- [x] Build succeeds: `npx actionlint` or YAML syntax validation passes on `.github/workflows/ci.yml`.
 - [ ] Manual check: Inspect GitHub Actions run log on `dev` PR/push to confirm all jobs (`lint`, `typecheck`, `test`, `security-scan`, `build`) pass.
 
 **Dependencies:** Checkpoint 3
@@ -269,13 +269,13 @@
 
 **Acceptance criteria:**
 
-- [ ] `deploy.yml` enforces `permissions: contents: read` (plus `deployments: write` / `pull-requests: write` only on the job that comments preview URLs) and SHA-pinned actions.
-- [ ] Prebuilt Vercel deployments run for both `frontend/web` and `frontend/admin` only after CI & security gates succeed.
-- [ ] Production jobs target `environment: production` with `concurrency.cancel-in-progress: false` so active production rollouts are never aborted mid-flight.
+- [x] `deploy.yml` enforces `permissions: contents: read` (plus `deployments: write` / `pull-requests: write` only on the job that comments preview URLs) and SHA-pinned actions.
+- [x] Prebuilt Vercel deployments run for both `frontend/web` and `frontend/admin` only after CI & security gates succeed.
+- [x] Production jobs target `environment: production` with `concurrency.cancel-in-progress: false` so active production rollouts are never aborted mid-flight.
 
 **Verification:**
 
-- [ ] Build succeeds: YAML validation (`actionlint` / parser) passes on `.github/workflows/deploy.yml`.
+- [x] Build succeeds: YAML validation (`actionlint` / parser) passes on `.github/workflows/deploy.yml`.
 - [ ] Manual check: Trigger a Preview deployment from `dev`/PR and verify distinct Preview URLs are generated for both `ruvlora-web` and `ruvlora-admin`.
 
 **Dependencies:** Task V7, Task V9
@@ -294,13 +294,13 @@
 
 **Acceptance criteria:**
 
-- [ ] `scripts/verify-deployment.mjs` validates `/`, `/api/health`, security headers, and `x-robots-tag` (`admin` only) with configurable retries for DNS/edge propagation.
-- [ ] Script exits non-zero with clear diagnostics on any failed assertion or non-200 status.
-- [ ] Unit tests mock `fetch` to cover pass and failure scenarios (missing header, non-200 health, missing `noindex` on admin).
+- [x] `scripts/verify-deployment.mjs` validates `/`, `/api/health`, security headers, and `x-robots-tag` (`admin` only) with configurable retries for DNS/edge propagation.
+- [x] Script exits non-zero with clear diagnostics on any failed assertion or non-200 status.
+- [x] Unit tests mock `fetch` to cover pass and failure scenarios (missing header, non-200 health, missing `noindex` on admin).
 
 **Verification:**
 
-- [ ] Tests pass: `node --test scripts/verify-deployment.test.mjs` (or Vitest unit test)
+- [x] Tests pass: `node --test scripts/verify-deployment.test.mjs` (or Vitest unit test)
 - [ ] Manual check: Run `node scripts/verify-deployment.mjs` against local `next start` or a Vercel Preview URL.
 
 **Dependencies:** Task V4a, Task V4b

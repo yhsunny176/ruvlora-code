@@ -118,14 +118,14 @@ Detailed tasks with acceptance criteria, exact verification commands, dependenci
 ### Phase 3: Vercel Project Configuration & Provisioning
 
 - [x] **Task V5:** Create `frontend/web/vercel.json` and `frontend/admin/vercel.json` disabling native Git auto-deploy and configuring Turborepo builds
-- [ ] **Task V6:** Provision `ruvlora-web` and `ruvlora-admin` Vercel projects (Deployment Protection off for client demo), configure scoped env vars, and store GitHub Actions secrets _(requires owner credentials)_
+- [x] **Task V6:** Provision `ruvlora-web` and `ruvlora-admin` Vercel projects (Deployment Protection off for client demo), configure scoped env vars, and store GitHub Actions secrets _(requires owner credentials)_
 - [ ] **Checkpoint 3:** Local/CI `vercel pull` and `vercel build` succeed cleanly for both monorepo apps
 
 ### Phase 4: GitHub Actions CI Hardening & Automated Vercel CD
 
-- [ ] **Task V7:** Harden `.github/workflows/ci.yml` (SHA-pinned actions, least-privilege permissions, Gitleaks, `pnpm audit`, `NEXT_PUBLIC_` leak guard) _(parallelizable with V9)_
-- [ ] **Task V8:** Create `.github/workflows/deploy.yml` for gated Preview (`dev`/PR) and Production (`main`) prebuilt Vercel deployments
-- [ ] **Task V9:** Create `scripts/verify-deployment.mjs` for automated post-deploy HTTP, health, SSR, and security-header checks _(parallelizable with V7)_
+- [x] **Task V7:** Harden `.github/workflows/ci.yml` (SHA-pinned actions, least-privilege permissions, Gitleaks, `pnpm audit`, `NEXT_PUBLIC_` leak guard) _(parallelizable with V9)_
+- [x] **Task V8:** Create `.github/workflows/deploy.yml` for gated Preview (`dev`/PR) and Production (`main`) prebuilt Vercel deployments
+- [x] **Task V9:** Create `scripts/verify-deployment.mjs` for automated post-deploy HTTP, health, SSR, and security-header checks _(parallelizable with V7)_
 - [ ] **Checkpoint 4:** End-to-end PR/Preview CI/CD run deploys both apps to Vercel Preview and passes smoke verification
 
 ### Phase 5: Branch Protection, Production Cutover & Rollback Verification
