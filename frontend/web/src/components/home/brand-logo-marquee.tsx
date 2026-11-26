@@ -4,16 +4,20 @@ import * as React from 'react';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { MOTION_CONFIG } from '@/components/providers/smooth-scroll-provider';
 import { cn } from '@/lib/utils';
 
-gsap.registerPlugin(useGSAP);
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 /** Duration (seconds) for one complete marquee track translation across all brand cells. */
 export const MARQUEE_LOOP_DURATION_SECONDS = 32;
 
 /** Number of aria-hidden clone tracks rendered after the primary accessible track. */
 export const MARQUEE_CLONE_TRACK_COUNT = 2;
+
+/** Maximum extra timeScale momentum added briefly while actively scrolling past the marquee. */
+export const MARQUEE_SCROLL_BOOST_MAX = 1.35;
 
 export interface BrandMarqueeItem {
   readonly id: string;
@@ -156,9 +160,9 @@ function BrandLogoTrack({ brands, isClone }: BrandLogoTrackProps): React.JSX.Ele
 
 /**
  * Storefront Brand Logo Marquee (Section 4, matching `ruvlora-design/marquee-section.jpg`).
- * Displays partner perfume house marks in `#CE9933` gold on a `#26150E` espresso band
- * with a seamless GSAP horizontal ticker loop that decelerates smoothly on hover/focus
- * and falls back to an accessible horizontal scroll strip when reduced motion is preferred.
+ * Displays partner perfume house marks in `#CE9933` gold on a `#26150E` espresso band,
+ * activating smoothly via GSAP ScrollTrigger when scrolled into view with subtle scroll-velocity
+ * momentum, hover/focus deceleration, and a reduced-motion horizontal scroll fallback.
  */
 export function BrandLogoMarquee({
   brands = BRAND_MARQUEE_ITEMS,
@@ -167,10 +171,13 @@ export function BrandLogoMarquee({
 }: BrandLogoMarqueeProps): React.JSX.Element {
   const sectionRef = React.useRef<HTMLElement>(null);
   const loopTweenRef = React.useRef<gsap.core.Tween | null>(null);
+  const velocityResetTweenRef = React.useRef<gsap.core.Tween | null>(null);
+  const isInViewRef = React.useRef(false);
+  const isPausedByUserRef = React.useRef(false);
 
   const { contextSafe } = useGSAP(
     () => {
-      if (brands.length === 0) {
+      if (brands.length === 0 || !sectionRef.current) {
         return;
       }
 
@@ -184,7 +191,8 @@ export function BrandLogoMarquee({
         (context) => {
           const isMobile = Boolean(context.conditions?.isMobile);
           const isDesktop = Boolean(context.conditions?.isDesktop);
-          if (!isMobile && !isDesktop) {
+          const triggerEl = sectionRef.current;
+          if ((!isMobile && !isDesktop) || !triggerEl) {
             return;
           }
 
@@ -193,10 +201,100 @@ export function BrandLogoMarquee({
             duration: isMobile ? Math.round(durationSeconds * 0.8) : durationSeconds,
             ease: 'none',
             repeat: -1,
+            paused: true,
           });
+          tween.timeScale(0);
           loopTweenRef.current = tween;
 
+          const revealTween = gsap.from('[data-marquee-rail="true"]', {
+            opacity: 0,
+            y: 10,
+            duration: 0.65,
+            ease: MOTION_CONFIG.revealEase,
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: triggerEl,
+              start: 'top 95%',
+              once: true,
+            },
+          });
+
+          const activateMarquee = (): void => {
+            isInViewRef.current = true;
+            if (isPausedByUserRef.current) {
+              return;
+            }
+            tween.play();
+            gsap.to(tween, {
+              timeScale: 1,
+              duration: 0.75,
+              ease: MOTION_CONFIG.revealEase,
+              overwrite: 'auto',
+            });
+          };
+
+          const deactivateMarquee = (): void => {
+            isInViewRef.current = false;
+            velocityResetTweenRef.current?.kill();
+            velocityResetTweenRef.current = null;
+            gsap.to(tween, {
+              timeScale: 0,
+              duration: 0.45,
+              ease: MOTION_CONFIG.revealEase,
+              overwrite: 'auto',
+              onComplete: () => {
+                if (!isInViewRef.current) {
+                  tween.pause();
+                }
+              },
+            });
+          };
+
+          const visibilityTrigger = ScrollTrigger.create({
+            trigger: triggerEl,
+            start: 'top 95%',
+            end: 'bottom top',
+            onEnter: activateMarquee,
+            onEnterBack: activateMarquee,
+            onLeave: deactivateMarquee,
+            onLeaveBack: deactivateMarquee,
+            onUpdate: (self) => {
+              if (!isInViewRef.current || isPausedByUserRef.current) {
+                return;
+              }
+              const boost = gsap.utils.clamp(
+                0,
+                MARQUEE_SCROLL_BOOST_MAX,
+                Math.abs(self.getVelocity()) / 1800,
+              );
+              if (boost <= 0.04) {
+                return;
+              }
+
+              velocityResetTweenRef.current?.kill();
+              gsap.to(tween, {
+                timeScale: 1 + boost,
+                duration: 0.18,
+                ease: 'power1.out',
+                overwrite: 'auto',
+              });
+              velocityResetTweenRef.current = gsap.to(tween, {
+                timeScale: 1,
+                duration: 0.65,
+                delay: 0.18,
+                ease: MOTION_CONFIG.revealEase,
+                overwrite: false,
+              });
+            },
+          });
+
           return () => {
+            isInViewRef.current = false;
+            velocityResetTweenRef.current?.kill();
+            velocityResetTweenRef.current = null;
+            visibilityTrigger.kill();
+            revealTween.scrollTrigger?.kill();
+            revealTween.kill();
             if (loopTweenRef.current === tween) {
               loopTweenRef.current = null;
             }
@@ -211,6 +309,9 @@ export function BrandLogoMarquee({
   );
 
   const pauseMarquee = contextSafe(() => {
+    isPausedByUserRef.current = true;
+    velocityResetTweenRef.current?.kill();
+    velocityResetTweenRef.current = null;
     const tween = loopTweenRef.current;
     if (!tween) {
       return;
@@ -225,11 +326,13 @@ export function BrandLogoMarquee({
   });
 
   const resumeMarquee = contextSafe(() => {
+    isPausedByUserRef.current = false;
     const tween = loopTweenRef.current;
-    if (!tween) {
+    if (!tween || !isInViewRef.current) {
       return;
     }
 
+    tween.play();
     gsap.to(tween, {
       timeScale: 1,
       duration: 0.55,
@@ -288,7 +391,7 @@ export function BrandLogoMarquee({
         className="pointer-events-none absolute inset-y-0 right-0 z-10 w-5 bg-gradient-to-l from-[var(--color-ink-brand)] to-transparent motion-reduce:hidden sm:w-8 md:w-10 xl:hidden"
       />
 
-      <div className="flex h-full w-max items-center">
+      <div data-marquee-rail="true" className="flex h-full w-max items-center">
         <BrandLogoTrack brands={brands} isClone={false} />
         {Array.from({ length: MARQUEE_CLONE_TRACK_COUNT }).map((_, cloneIndex) => (
           <BrandLogoTrack key={`marquee-clone-${cloneIndex}`} brands={brands} isClone />
