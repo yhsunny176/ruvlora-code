@@ -19,26 +19,28 @@ Ruvlora's customer storefront uses a **minimal, quiet-luxury editorial aesthetic
 
 ## 2. Color Tokens
 
-| Token                        | Hex       | Usage                                                         |
-| :--------------------------- | :-------- | :------------------------------------------------------------ |
-| `--color-surface-background` | `#FDFDFD` | Primary storefront header & page background                   |
-| `--color-surface-elevated`   | `#FFFFFF` | Active inputs, dropdowns, drawers                             |
-| `--color-surface-subtle`     | `#F7F6F2` | Subtle hover states & secondary containers                    |
-| `--color-surface-warm`       | `#FEF9EF` | Warm ivory alternate section background (Seasonal Fragrances) |
-| `--color-ink-brand`          | `#26150E` | Ruvlora crest & wordmark primary ink                          |
-| `--color-ink-primary`        | `#343430` | Primary UI text, item count (`3 Items`), and action icons     |
-| `--color-ink-secondary`      | `#6E6D68` | Secondary labels and supporting copy                          |
-| `--color-ink-muted`          | `#86837C` | Search magnifying glass icon & muted accents                  |
-| `--color-ink-placeholder`    | `#9E9D99` | Search input placeholder (`Try Searching “liquid brun”`)      |
-| `--color-border-hairline`    | `#EEEDE9` | Full-bleed header bottom divider (`1px solid`)                |
-| `--color-border-navbar`      | `#C3C2C0` | Full-bleed primary navigation bar bottom divider (`1px`)      |
-| `--color-border-input`       | `#A1A09C` | Search box resting border (`1px solid`)                       |
-| `--color-border-focus`       | `#26150E` | Focused input border & keyboard focus ring                    |
-| `--color-accent-gold`        | `#CE9933` | Primary nav hover underline (`6px` bar) & gold accents        |
-| `--color-surface-footer`     | `#1C1505` | Dark espresso-obsidian storefront footer background           |
-| `--color-ink-on-dark`        | `#FFFFFF` | Primary headings, tagline & bottom-bar text on dark footer    |
-| `--color-ink-on-dark-muted`  | `#EEEDE9` | Footer navigation links & contact details on dark footer      |
-| `--color-border-footer`      | `#EEEDE9` | Full-bleed `1px` footer bottom hairline divider               |
+| Token                          | Hex       | Usage                                                         |
+| :----------------------------- | :-------- | :------------------------------------------------------------ |
+| `--color-surface-background`   | `#FDFDFD` | Primary storefront header & page background                   |
+| `--color-surface-elevated`     | `#FFFFFF` | Active inputs, dropdowns, drawers                             |
+| `--color-surface-subtle`       | `#F7F6F2` | Subtle hover states & secondary containers                    |
+| `--color-surface-warm`         | `#FEF9EF` | Warm ivory alternate section background (Seasonal Fragrances) |
+| `--color-ink-brand`            | `#26150E` | Ruvlora crest & wordmark primary ink                          |
+| `--color-ink-primary`          | `#343430` | Primary UI text, item count (`3 Items`), and action icons     |
+| `--color-ink-secondary`        | `#6E6D68` | Secondary labels and supporting copy                          |
+| `--color-ink-muted`            | `#86837C` | Search magnifying glass icon & muted accents                  |
+| `--color-ink-placeholder`      | `#9E9D99` | Search input placeholder (`Try Searching “liquid brun”`)      |
+| `--color-ink-editorial-active` | `#26150E` | Editorial statement active word ink (`TextSection`)           |
+| `--color-ink-editorial-muted`  | `#9E9D99` | Editorial statement resting muted stone ink (`TextSection`)   |
+| `--color-border-hairline`      | `#EEEDE9` | Full-bleed header bottom divider (`1px solid`)                |
+| `--color-border-navbar`        | `#C3C2C0` | Full-bleed primary navigation bar bottom divider (`1px`)      |
+| `--color-border-input`         | `#A1A09C` | Search box resting border (`1px solid`)                       |
+| `--color-border-focus`         | `#26150E` | Focused input border & keyboard focus ring                    |
+| `--color-accent-gold`          | `#CE9933` | Primary nav hover underline (`6px` bar) & gold accents        |
+| `--color-surface-footer`       | `#1C1505` | Dark espresso-obsidian storefront footer background           |
+| `--color-ink-on-dark`          | `#FFFFFF` | Primary headings, tagline & bottom-bar text on dark footer    |
+| `--color-ink-on-dark-muted`    | `#EEEDE9` | Footer navigation links & contact details on dark footer      |
+| `--color-border-footer`        | `#EEEDE9` | Full-bleed `1px` footer bottom hairline divider               |
 
 ---
 
@@ -199,6 +201,18 @@ Measured directly from the `2880 × 802` (`1440 × 401` CSS px @ 2x) reference:
 - **GSAP Scroll Reveal:**
   - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): column stagger (`y: 16 → 0`, `0.6s`, `0.07s` stagger) and bottom bar reveal (`y: 10 → 0`, `0.5s`, `power2.out`, `clearProps: 'transform,opacity'`).
 
+### 4.8 Editorial Text Section (`ruvlora-design/text-section.jpg`)
+
+Measured directly from the `1440 × 322` CSS px reference:
+
+- **Surface & Container:**
+  - Full-bleed porcelain background `--color-surface-background` (`#FDFDFD`), inner container aligned to the unified storefront gutter (`max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`), `py-[88px]` desktop vertical rhythm.
+- **Centered Editorial Statement:**
+  - Centered `max-w-[840px]` paragraph in `Instrument Serif` (`--font-serif`, `36px`, `leading-[1.38]`, `font-normal`, `tracking-[-0.005em]`): `"Bringing together Middle Eastern, niche and designer fragrances under RUVLORA, with every bottle 100% authentic and a collection curated for those who want to smell as premium as they look."`
+  - Uses active dark espresso ink `--color-ink-editorial-active` (`#26150E`) at rest for SSR and reduced-motion accessibility, transitioning from muted warm stone `--color-ink-editorial-muted` (`#9E9D99`) word-by-word on scroll.
+- **GSAP Scroll Reveal:**
+  - Non-pinned `ScrollTrigger` (`scrub: 0.6`, `start: 'top 82%'`, `end: 'bottom 48%'`, `ease: 'none'`, `stagger: 0.12`) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`. Users with `prefers-reduced-motion: reduce` see full readable `#26150E` contrast immediately.
+
 ---
 
 ## 5. Motion & Smooth Scroll System (GSAP + Lenis — "Not Too Much")
@@ -247,6 +261,8 @@ Each storefront section should include a suitable, restrained GSAP animation cho
    - Gentle sequential reveal of Top, Heart, and Base note tiers when scrolled into view on `/product/[slug]`.
 6. **Storefront Footer (`Task 4.1i`):**
    - One-time (`once: true`) `ScrollTrigger` staggered column reveal (`y: 16 → 0`, `0.6s`, `0.07s` stagger) and bottom copyright/social bar fade-lift (`y: 10 → 0`, `0.5s`, `power2.out`) wrapped in `gsap.matchMedia()`.
+7. **Editorial Text Section (`Task 4.1j`):**
+   - Non-pinned `ScrollTrigger` (`scrub: 0.6`, `start: 'top 82%'`, `end: 'bottom 48%'`) progressive word-by-word ink transition (`#9E9D99` → `#26150E`, `stagger: 0.12`, `ease: 'none'`) wrapped in `gsap.matchMedia()` with full contrast at rest for `prefers-reduced-motion: reduce`.
 
 ### 5.3 Strict Guardrails for AI Agents (What NOT to Do)
 

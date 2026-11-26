@@ -804,14 +804,14 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Section typography, centered layout, and muted/active editorial statement tokens documented in `DESIGN.md` and `frontend/web/src/app/globals.css`.
-- [ ] Renders centered `Instrument Serif` statement (`"Bringing together Middle Eastern, niche and designer fragrances under RUVLORA, with every bottle 100% authentic and a collection curated for those who want to smell as premium as they look."`) with dark active emphasis (`#26150E` / `#343430`) transitioning from muted warm stone (`#9E9D99`).
-- [ ] Restrained GSAP `ScrollTrigger` word-by-word contrast reveal (`scrub` or `once: true` progressive ink transition) wrapped in `gsap.matchMedia()` so `prefers-reduced-motion: reduce` displays full readable contrast immediately.
+- [x] Section typography, centered layout, and muted/active editorial statement tokens documented in `DESIGN.md` and `frontend/web/src/app/globals.css`.
+- [x] Renders centered `Instrument Serif` statement (`"Bringing together Middle Eastern, niche and designer fragrances under RUVLORA, with every bottle 100% authentic and a collection curated for those who want to smell as premium as they look."`) with dark active emphasis (`#26150E` / `#343430`) transitioning from muted warm stone (`#9E9D99`).
+- [x] Restrained GSAP `ScrollTrigger` word-by-word contrast reveal (`scrub` or `once: true` progressive ink transition) wrapped in `gsap.matchMedia()` so `prefers-reduced-motion: reduce` displays full readable contrast immediately.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies statement copy, editorial serif typography, GSAP animation hooks, and accessible markup.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies statement copy, editorial serif typography, GSAP animation hooks, and accessible markup.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
 
 **Dependencies:** Task 4.1i-r  
 **Files likely touched:**

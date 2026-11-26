@@ -13,6 +13,8 @@
   --color-ink-secondary: #6e6d68;
   --color-ink-muted: #86837c;
   --color-ink-placeholder: #9e9d99;
+  --color-ink-editorial-active: #26150e;
+  --color-ink-editorial-muted: #9e9d99;
 
   /* Border & Focus Tokens */
   --color-border-hairline: #eeede9;
@@ -46,6 +48,8 @@
   --color-secondary: var(--color-ink-secondary);
   --color-muted: var(--color-ink-muted);
   --color-placeholder: var(--color-ink-placeholder);
+  --color-editorial-active: var(--color-ink-editorial-active);
+  --color-editorial-muted: var(--color-ink-editorial-muted);
   --color-hairline: var(--color-border-hairline);
   --color-navbar-border: var(--color-border-navbar);
   --color-input-border: var(--color-border-input);
