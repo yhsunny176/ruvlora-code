@@ -117,7 +117,7 @@ Detailed tasks with acceptance criteria, exact verification commands, dependenci
 
 ### Phase 3: Vercel Project Configuration & Provisioning
 
-- [ ] **Task V5:** Create `frontend/web/vercel.json` and `frontend/admin/vercel.json` disabling native Git auto-deploy and configuring Turborepo builds
+- [x] **Task V5:** Create `frontend/web/vercel.json` and `frontend/admin/vercel.json` disabling native Git auto-deploy and configuring Turborepo builds
 - [ ] **Task V6:** Provision `ruvlora-web` and `ruvlora-admin` Vercel projects (Deployment Protection off for client demo), configure scoped env vars, and store GitHub Actions secrets _(requires owner credentials)_
 - [ ] **Checkpoint 3:** Local/CI `vercel pull` and `vercel build` succeed cleanly for both monorepo apps
 

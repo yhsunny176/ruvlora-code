@@ -179,15 +179,15 @@
 
 **Acceptance criteria:**
 
-- [ ] `frontend/web/vercel.json` and `frontend/admin/vercel.json` explicitly set `"git": { "deploymentEnabled": false }`.
-- [ ] Build and install commands cleanly resolve `@ruvlora/shared` via `pnpm turbo run build --filter=@ruvlora/web...` and `--filter=@ruvlora/admin...`.
-- [ ] Both `vercel.json` files pass JSON schema/syntax validation.
+- [x] `frontend/web/vercel.json` and `frontend/admin/vercel.json` explicitly set `"git": { "deploymentEnabled": false }`.
+- [x] Build and install commands cleanly resolve `@ruvlora/shared` via `pnpm turbo run build --filter=@ruvlora/web...` and `--filter=@ruvlora/admin...`.
+- [x] Both `vercel.json` files pass JSON schema/syntax validation.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm ci:check`
-- [ ] Build succeeds: `pnpm turbo run build --filter=@ruvlora/web...; if ($?) { pnpm turbo run build --filter=@ruvlora/admin... }`
-- [ ] Manual check: Confirm `git.deploymentEnabled` is `false` in both `vercel.json` files.
+- [x] Tests pass: `pnpm ci:check`
+- [x] Build succeeds: `pnpm turbo run build --filter=@ruvlora/web...; if ($?) { pnpm turbo run build --filter=@ruvlora/admin... }`
+- [x] Manual check: Confirm `git.deploymentEnabled` is `false` in both `vercel.json` files.
 
 **Dependencies:** Checkpoint 2
 
