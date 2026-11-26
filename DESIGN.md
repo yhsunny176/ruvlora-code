@@ -255,7 +255,7 @@ Measured directly from the `1440 × 619` CSS px reference:
     - Body Copy: `15px` `Plus Jakarta Sans` (`leading-[1.6]`, `--color-ink-on-dark-muted` `#EEEDE9`, `mt-[28px]`).
     - Bottom CTA: Underlined `Shop Your Fragrance` link (`/shop`, `16px` medium `#FFFFFF`, `decoration-[1.5px] underline-offset-[5px]`, shifting smoothly to `--color-accent-gold` `#CE9933` on hover).
 - **GSAP Scroll Reveal:**
-  - Smooth scroll-scrubbed zoom-out reveal on the portrait (`scale: 1.16 → 1`, `scrub: 0.8`, `start: 'top 88%'`, `end: 'bottom 38%'`, `ease: 'none'`) paired with a one-time (`once: true`) editorial copy & CTA fade-lift (`y: 16 → 0`, `0.65s`, `0.08s` stagger, `power2.out`) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
+  - Smooth scroll-scrubbed full-width-to-card zoom-out reveal (`100vw × 619px` → `845 × 459px` left card slot + inner `scale: 1.12 → 1`, `scrub: 0.75`, `start: 'top 92%'`, `end: 'center 52%'`, `ease: 'none'`) revealing the `#4A320C` copy panel and staggered editorial copy/CTA (`y: 20 → 0`, `stagger: 0.08`, `power2.out`) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 
 ---
 
@@ -312,7 +312,7 @@ Each storefront section should include a suitable, restrained GSAP animation cho
 9. **Men Collection Section (`Task 4.1l`):**
    - One-time (`once: true`) `ScrollTrigger` centered header lift (`y: 16 → 0`, `0.6s`, `power2.out`) + symmetrical gold hairline draw (`scaleX: 0 → 1`, `0.6s`), `ScrollTrigger.batch()` (`batchMax: 4`) staggered gallery cell entrance (`y: 18 → 0`, `0.55s`, `0.055s` stagger, `clearProps: 'transform,opacity'`), bottom CTA reveal (`y: 12 → 0`, `0.5s`), and `contextSafe` scent-family filter fade-lift (`y: 10 → 0`, `0.32s`, `0.04s` stagger) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 10. **Promotion Banner Section (`Task 4.1m`):**
-    - Smooth scroll-scrubbed portrait zoom-out reveal (`scale: 1.16 → 1`, `scrub: 0.8`, `start: 'top 88%'`, `end: 'bottom 38%'`, `ease: 'none'`) paired with a one-time (`once: true`) copy & CTA fade-lift (`y: 16 → 0`, `0.65s`, `0.08s` stagger, `power2.out`, `clearProps: 'transform,opacity'`) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
+    - Smooth scroll-scrubbed full-width-to-card zoom-out reveal (`100vw × 619px` → `845 × 459px` left card slot + inner `scale: 1.12 → 1`, `scrub: 0.75`, `start: 'top 92%'`, `end: 'center 52%'`, `ease: 'none'`, `invalidateOnRefresh: true`) revealing the `#4A320C` copy panel and staggered copy & CTA (`y: 20 → 0`, `stagger: 0.08`, `power2.out`) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 
 ### 5.3 Strict Guardrails for AI Agents (What NOT to Do)
 

@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task 4.1m` Desktop + GSAP):** Built Section 12 `PromotionBannerSection` (`frontend/web/src/components/home/promotion-banner-section.tsx`) matching `ruvlora-design/promotion-banner-section.jpg` (`1280 × 459` split banner with `/banner/couple-holding-perfumes.webp` and `--color-surface-promo` `#4A320C` editorial panel), mounted it on `frontend/web/src/app/page.tsx`, added `ScrollTrigger` scrubbed zoom-out reveal (`scale: 1.16 → 1`, `scrub: 0.8`) + copy fade-lift (`once: true`), and verified via `promotion-banner-section.spec.tsx`.
+- **Last Completed (`Task 4.1m` Desktop + GSAP):** Built Section 12 `PromotionBannerSection` (`frontend/web/src/components/home/promotion-banner-section.tsx`) matching `ruvlora-design/promotion-banner-section.jpg` (`1280 × 459` split banner with `/banner/couple-holding-perfumes.webp` and `--color-surface-promo` `#4A320C` editorial panel), mounted it on `frontend/web/src/app/page.tsx`, added `ScrollTrigger` scrubbed full-width-to-card zoom-out reveal (`100vw × 619px` → `845 × 459px` + `scale: 1.12 → 1`, `scrub: 0.75`) revealing the `#4A320C` copy panel, and verified via `promotion-banner-section.spec.tsx`.
 - **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–11 + Section 12 Desktop (`Task 4.1a`–`4.1m`) complete.
 
 ## Next Task

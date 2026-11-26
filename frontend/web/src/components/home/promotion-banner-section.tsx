@@ -17,7 +17,7 @@ export const PROMOTION_BANNER_CTA_HREF = '/shop';
 export const PROMOTION_BANNER_IMAGE_SRC = '/banner/couple-holding-perfumes.webp';
 export const PROMOTION_BANNER_IMAGE_ALT =
   'Couple holding luxury perfume bottles in a warm sunlit room';
-export const PROMOTION_BANNER_ZOOM_FROM = 1.16;
+export const PROMOTION_BANNER_ZOOM_FROM = 1.12;
 
 export interface PromotionBannerSectionProps {
   heading?: string;
@@ -32,8 +32,8 @@ export interface PromotionBannerSectionProps {
 
 /**
  * Storefront Promotion Banner Section (Section 12 — ruvlora-design/promotion-banner-section.jpg).
- * Displays a split editorial banner pairing an architectural portrait with a warm bronze-umber
- * copy panel, driven by a restrained GSAP ScrollTrigger zoom-out reveal and copy fade-lift.
+ * Starts with the portrait covering the full screen width and smoothly zooms out on scroll
+ * to fit into the left card slot, revealing the warm bronze-umber editorial copy panel.
  */
 export function PromotionBannerSection({
   heading = PROMOTION_BANNER_HEADING,
@@ -47,57 +47,81 @@ export function PromotionBannerSection({
 }: PromotionBannerSectionProps): React.JSX.Element {
   const sectionRef = React.useRef<HTMLElement>(null);
   const bannerRef = React.useRef<HTMLDivElement>(null);
+  const mediaSlotRef = React.useRef<HTMLDivElement>(null);
+  const mediaFrameRef = React.useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
-      if (!sectionRef.current || !bannerRef.current) {
+      const sectionEl = sectionRef.current;
+      const bannerEl = bannerRef.current;
+      const mediaSlotEl = mediaSlotRef.current;
+      const mediaFrameEl = mediaFrameRef.current;
+
+      if (!sectionEl || !bannerEl || !mediaSlotEl || !mediaFrameEl) {
         return;
       }
 
       const mm = gsap.matchMedia();
 
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        const imageEl = sectionRef.current?.querySelector<HTMLElement>('[data-promo-image="true"]');
+        const imageEl = sectionEl.querySelector<HTMLElement>('[data-promo-image="true"]');
+        const copyItems = gsap.utils.toArray<HTMLElement>(
+          '[data-promo-copy-item="true"]',
+          sectionEl,
+        );
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionEl,
+            start: 'top 92%',
+            end: 'center 52%',
+            scrub: 0.75,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        tl.fromTo(
+          mediaFrameEl,
+          {
+            x: () =>
+              sectionEl.getBoundingClientRect().left - mediaSlotEl.getBoundingClientRect().left,
+            y: () =>
+              sectionEl.getBoundingClientRect().top - mediaSlotEl.getBoundingClientRect().top,
+            width: () => sectionEl.getBoundingClientRect().width,
+            height: () => sectionEl.getBoundingClientRect().height,
+          },
+          {
+            x: 0,
+            y: 0,
+            width: () => mediaSlotEl.getBoundingClientRect().width,
+            height: () => mediaSlotEl.getBoundingClientRect().height,
+            ease: 'none',
+            duration: 1,
+          },
+          0,
+        );
 
         if (imageEl) {
-          gsap.fromTo(
+          tl.fromTo(
             imageEl,
             { scale: PROMOTION_BANNER_ZOOM_FROM },
-            {
-              scale: 1,
-              ease: 'none',
-              transformOrigin: 'center center',
-              scrollTrigger: {
-                trigger: bannerRef.current,
-                start: 'top 88%',
-                end: 'bottom 38%',
-                scrub: 0.8,
-                invalidateOnRefresh: true,
-              },
-            },
+            { scale: 1, ease: 'none', transformOrigin: 'center center', duration: 1 },
+            0,
           );
         }
 
-        const copyItems = gsap.utils.toArray<HTMLElement>(
-          '[data-promo-copy-item="true"]',
-          sectionRef.current,
-        );
-
         if (copyItems.length > 0) {
-          gsap.from(copyItems, {
-            y: 16,
-            opacity: 0,
-            duration: 0.65,
-            stagger: 0.08,
-            ease: 'power2.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: bannerRef.current,
-              start: 'top 82%',
-              once: true,
-              invalidateOnRefresh: true,
+          tl.from(
+            copyItems,
+            {
+              y: 20,
+              opacity: 0,
+              stagger: 0.08,
+              ease: 'power2.out',
+              duration: 0.45,
             },
-          });
+            0.45,
+          );
         }
       });
 
@@ -112,7 +136,7 @@ export function PromotionBannerSection({
       aria-label={ariaLabel}
       data-promotion-banner-section="true"
       className={cn(
-        'w-full overflow-x-clip bg-[var(--color-surface-background)] py-[80px]',
+        'relative w-full overflow-hidden bg-[var(--color-surface-background)] py-[80px]',
         className,
       )}
     >
@@ -120,25 +144,32 @@ export function PromotionBannerSection({
         <div
           ref={bannerRef}
           data-promo-banner="true"
-          className="grid min-h-[459px] w-full grid-cols-[845fr_435fr] overflow-hidden bg-[var(--color-surface-promo)]"
+          className="relative grid min-h-[459px] w-full grid-cols-[845fr_435fr] bg-[var(--color-surface-promo)]"
         >
           <div
-            data-promo-media-frame="true"
-            className="relative h-[459px] w-full overflow-hidden bg-[#2C1E10]"
+            ref={mediaSlotRef}
+            data-promo-media-slot="true"
+            className="relative h-[459px] w-full"
           >
-            <img
-              data-promo-image="true"
-              src={imageSrc}
-              alt={imageAlt}
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover object-center will-change-transform"
-            />
+            <div
+              ref={mediaFrameRef}
+              data-promo-media-frame="true"
+              className="absolute inset-0 z-20 overflow-hidden bg-[#2C1E10] will-change-[transform,width,height]"
+            >
+              <img
+                data-promo-image="true"
+                src={imageSrc}
+                alt={imageAlt}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover object-[center_20%] will-change-transform"
+              />
+            </div>
           </div>
 
           <div
             data-promo-panel="true"
-            className="flex flex-col justify-between bg-[var(--color-surface-promo)] px-[48px] pt-[52px] pb-[48px] text-[var(--color-ink-on-dark)]"
+            className="relative z-10 flex flex-col justify-between bg-[var(--color-surface-promo)] px-[48px] pt-[52px] pb-[48px] text-[var(--color-ink-on-dark)]"
           >
             <div>
               <h2
