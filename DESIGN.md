@@ -228,18 +228,20 @@ Measured directly from the `1440 × 176` CSS px reference:
 - **GSAP Scroll Reveal:**
   - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, `invalidateOnRefresh: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): staggered pillar lift (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `power2.out`) and vertical divider draw (`scaleY: 0 → 1`, `0.5s`, `0.07s` stagger, `delay: 0.12s`).
 
-### 4.10 Men Collection — The Gentleman's Collection (`ruvlora-design/gentleman's-collection.jpg`)
+### 4.10 Men Collection — Gentleman's Atelier Split Lookbook (`The Gentleman's Collection`)
 
-Measured from `ruvlora-design/gentleman's-collection.jpg`:
+Creative luxury-editorial departure from Section 5 (3D Concave Carousel) and Section 6 (Warm Ivory flat grid), built on Ruvlora's `#FDFDFD` canvas with 8 curated men's fragrances:
 
 - **Surface & Container:**
   - Full-bleed porcelain background `--color-surface-background` (`#FDFDFD`), inner container aligned to the `1440px` storefront container (`max-w-[1440px] mx-auto px-20`, `py-20 xl:py-[96px]`).
-- **Centered Editorial Header:**
-  - `The Gentleman's Collection` in `Instrument Serif` (`44px`, `leading-[1.15]`, `tracking-[-0.01em]`, `--color-ink-brand` `#26150E`), flanked symmetrically by `40px` `#CE9933` (`--color-accent-gold`) horizontal hairlines.
-- **4-Column Desktop Grid & Shared Product Cards:**
-  - `grid-cols-4 gap-[24px]` showcasing 4 curated men's fragrances using the shared `ProductCard` (`aspect-[302/360]` `#F0F0F4` studio frame, `৳` BDT pricing with optional `line-through` compare-at price, top-right Add to Favourite micro-bloom, and bottom Add to Cart hover/focus reveal per §5.1.1). Supports optional `ctaLabel` / `ctaHref` outline-to-solid CTA without rendering a bottom button by default to preserve `gentleman's-collection.jpg` fidelity.
-- **GSAP Scroll Reveal:**
-  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): header lift (`y: 16 → 0`, `0.6s`, `power2.out`) and `ScrollTrigger.batch()` (`batchMax: 4`) staggered card entrance (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `power2.out`, `clearProps: 'transform,opacity'`).
+- **Asymmetric Editorial Header & Scent-Mood Tabs:**
+  - Left column pairs a `#CE9933` gold eyebrow (`CURATED FOR HIM · 08 SIGNATURES`) with `The Gentleman's Collection` in `Instrument Serif` (`48px`, `leading-[1.08]`, `tracking-[-0.015em]`, `--color-ink-brand` `#26150E`) and a 1-line olfactory descriptor.
+  - Right column houses interactive scent-mood filter tabs (`role="tablist"`: `All Signatures`, `Warm & Spiced`, `Woody & Oud`, `Fresh & Aromatic`) with `tabular-nums` signature counts, `#CE9933` active bottom hairline, and an underlined `Explore All Men's →` link (`/shop?gender=male`).
+- **Tier 1 Split Showcase & Tier 2 Extended Row (8 Cards):**
+  - **Left (`col-span-5`) — Dark Atelier Spotlight (`#1C1505`):** Displays the active fragrance (`HOUSE SPOTLIGHT · NO. 01 / 08`, concentration & longevity metadata, `aspect-[4/3]` `#F0F0F4` bottle frame, `32px` `Instrument Serif` title, 3-tier `Top / Heart / Base` olfactory note breakdown, `৳` BDT price, `View Bottle` link, and solid `#CE9933` `Add to Cart` button).
+  - **Right (`col-span-7`) & Tier 2 Row:** Staggered `2×2` editorial grid (right column offset `mt-8`) + extended 4-column secondary row displaying all 8 men's fragrances using the shared `ProductCard` (`aspect-[302/360]` `#F0F0F4` frame, `৳` BDT pricing, Add to Favourite micro-bloom, and Add to Cart reveal per §5.1.1) paired with an `Inspect Notes` micro-button to load any bottle into the Spotlight.
+- **GSAP Scroll & Interactive Motion:**
+  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): header & spotlight entrance, `ScrollTrigger.batch()` (`batchMax: 4`) staggered card entrance (`y: 16 → 0`, `0.6s`, `0.07s` stagger), plus `contextSafe` fade-lift transitions when switching scent moods or inspecting notes.
 
 ---
 
@@ -294,7 +296,7 @@ Each storefront section should include a suitable, restrained GSAP animation cho
 8. **Our Services Section (`Task 4.1k`):**
    - One-time (`once: true`) `ScrollTrigger` staggered pillar lift (`y: 16 → 0`, `0.6s`, `0.07s` stagger) and vertical divider draw (`scaleY: 0 → 1`, `0.5s`, `0.07s` stagger) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 9. **Men Collection Section (`Task 4.1l`):**
-   - One-time (`once: true`) `ScrollTrigger` header lift (`y: 16 → 0`, `0.6s`, `power2.out`) and `ScrollTrigger.batch()` (`batchMax: 4`) staggered card entrance (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `clearProps: 'transform,opacity'`) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
+   - One-time (`once: true`) `ScrollTrigger` header and Dark Atelier Spotlight lift (`y: 16/20 → 0`, `0.6s`, `power2.out`), `ScrollTrigger.batch()` (`batchMax: 4`) staggered card entrance (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `clearProps: 'transform,opacity'`), and `contextSafe` scent-mood filter & spotlight-swap fade-lifts wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 
 ### 5.3 Strict Guardrails for AI Agents (What NOT to Do)
 
