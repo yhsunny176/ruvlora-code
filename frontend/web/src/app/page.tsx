@@ -6,6 +6,7 @@ import { BrandLogoMarquee } from '@/components/home/brand-logo-marquee';
 import { BestSellingSection } from '@/components/home/best-selling-section';
 import { SeasonalFragrancesSection } from '@/components/home/seasonal-fragrances-section';
 import { TextSection } from '@/components/home/text-section';
+import { OurServicesSection } from '@/components/home/our-services-section';
 import { StorefrontFooter } from '@/components/layout/footer';
 
 export default function StorefrontHomePage(): React.JSX.Element {
@@ -19,6 +20,7 @@ export default function StorefrontHomePage(): React.JSX.Element {
         <BestSellingSection />
         <SeasonalFragrancesSection />
         <TextSection />
+        <OurServicesSection />
       </main>
       <StorefrontFooter />
     </div>

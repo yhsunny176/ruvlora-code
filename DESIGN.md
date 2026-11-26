@@ -25,6 +25,7 @@ Ruvlora's customer storefront uses a **minimal, quiet-luxury editorial aesthetic
 | `--color-surface-elevated`     | `#FFFFFF` | Active inputs, dropdowns, drawers                             |
 | `--color-surface-subtle`       | `#F7F6F2` | Subtle hover states & secondary containers                    |
 | `--color-surface-warm`         | `#FEF9EF` | Warm ivory alternate section background (Seasonal Fragrances) |
+| `--color-surface-services`     | `#F3EEE8` | Warm linen-sandstone background (Our Services trust strip)    |
 | `--color-ink-brand`            | `#26150E` | Ruvlora crest & wordmark primary ink                          |
 | `--color-ink-primary`          | `#343430` | Primary UI text, item count (`3 Items`), and action icons     |
 | `--color-ink-secondary`        | `#6E6D68` | Secondary labels and supporting copy                          |
@@ -213,6 +214,19 @@ Measured directly from the `1440 × 322` CSS px reference:
 - **GSAP Scroll Reveal:**
   - Non-pinned `ScrollTrigger` (`scrub: 0.6`, `start: 'top 82%'`, `end: 'bottom 48%'`, `ease: 'none'`, `stagger: 0.12`, `invalidateOnRefresh: true`) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`. Users with `prefers-reduced-motion: reduce` see full readable `#26150E` contrast immediately.
 
+### 4.9 Our Services Section (`ruvlora-design/our-services.jpg`)
+
+Measured directly from the `1440 × 176` CSS px reference:
+
+- **Surface & Container:**
+  - Full-bleed warm linen-sandstone surface `--color-surface-services` (`#F3EEE8`), `py-[52px]`, inner `max-w-[1440px] mx-auto px-20` container (`1280px` content width).
+- **4-Column Trust Pillar Strip:**
+  - Horizontal 4-column desktop grid (`grid-cols-4 items-center`) separated by 3 vertical `1px × 72px` `#CE9933` (`--color-accent-gold`) hairline dividers.
+  - Each pillar pairs a double-ring circular `#CE9933` gold icon badge (`68 × 68px` outer `1.5px` ring + `42 × 42px` inner filled gold circle + `20px` crisp white stroke SVG icon) `24px` to the left of `Plus Jakarta Sans` copy (`15px` semibold `#26150E` title, `14px` regular `#6E6D68` description).
+  - Exact 4 pillars: `Straight From The Source` (`100% Genuine Fragrances, From Trusted Suppliers.`), `Delivered To Your Doorstep` (`Anywhere Across Bangladesh, All 64 Districts.`), `Top Brands, One Place` (`Designer, Niche & Arabian Perfumes In One Store.`), and `Cash On Delivery` (`Pay When It Reaches You.`).
+- **GSAP Scroll Reveal:**
+  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): staggered pillar lift (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `power2.out`) and vertical divider draw (`scaleY: 0 → 1`, `0.5s`, `0.07s` stagger, `delay: 0.12s`).
+
 ---
 
 ## 5. Motion & Smooth Scroll System (GSAP + Lenis — "Not Too Much")
@@ -263,6 +277,8 @@ Each storefront section should include a suitable, restrained GSAP animation cho
    - One-time (`once: true`) `ScrollTrigger` staggered column reveal (`y: 16 → 0`, `0.6s`, `0.07s` stagger) and bottom copyright/social bar fade-lift (`y: 10 → 0`, `0.5s`, `power2.out`) wrapped in `gsap.matchMedia()`.
 7. **Editorial Text Section (`Task 4.1j`):**
    - Non-pinned `ScrollTrigger` (`scrub: 0.6`, `start: 'top 82%'`, `end: 'bottom 48%'`) progressive word-by-word ink transition (`#9E9D99` → `#26150E`, `stagger: 0.12`, `ease: 'none'`) wrapped in `gsap.matchMedia()` with full contrast at rest for `prefers-reduced-motion: reduce`.
+8. **Our Services Section (`Task 4.1k`):**
+   - One-time (`once: true`) `ScrollTrigger` staggered pillar lift (`y: 16 → 0`, `0.6s`, `0.07s` stagger) and vertical divider draw (`scaleY: 0 → 1`, `0.5s`, `0.07s` stagger) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 
 ### 5.3 Strict Guardrails for AI Agents (What NOT to Do)
 

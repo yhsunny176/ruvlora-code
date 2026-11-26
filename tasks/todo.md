@@ -857,18 +857,18 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Warm surface tokens (`#F7F3EC` / `--color-surface-subtle` or `#F6F2EA` matching `our-services.jpg`) documented in `DESIGN.md` and `frontend/web/src/app/globals.css`.
-- [ ] Renders 4 trust pillars separated by vertical `#CE9933` gold hairlines:
+- [x] Warm surface tokens (`#F7F3EC` / `--color-surface-subtle` or `#F6F2EA` matching `our-services.jpg`) documented in `DESIGN.md` and `frontend/web/src/app/globals.css`.
+- [x] Renders 4 trust pillars separated by vertical `#CE9933` gold hairlines:
   1. `Straight From The Source` — `100% Genuine Fragrances, From Trusted Suppliers.`
   2. `Delivered To Your Doorstep` — `Anywhere Across Bangladesh, All 64 Districts.`
   3. `Top Brands, One Place` — `Designer, Niche & Arabian Perfumes In One Store.`
   4. `Cash On Delivery` — `Pay When It Reaches You.`
-- [ ] Each pillar renders the double-ring circular `#CE9933` gold icon badge (`@deemlol/next-icons` or exact vector match) paired with a restrained GSAP `ScrollTrigger` staggered pillar entrance (`once: true`, `prefers-reduced-motion` compliant).
+- [x] Each pillar renders the double-ring circular `#CE9933` gold icon badge (`@deemlol/next-icons` or exact vector match) paired with a restrained GSAP `ScrollTrigger` staggered pillar entrance (`once: true`, `prefers-reduced-motion` compliant).
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies all 4 service pillars, copy, icon badges, dividers, and GSAP hooks.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies all 4 service pillars, copy, icon badges, dividers, and GSAP hooks.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
 
 **Dependencies:** Task 4.1j-r  
 **Files likely touched:**
