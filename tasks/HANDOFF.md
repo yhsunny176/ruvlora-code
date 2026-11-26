@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task 4.1n` & `4.1n-r` Women Collection):** Built Section 13 `WomenCollectionSection` (`frontend/web/src/components/home/women-collection-section.tsx`) as a hairline-ruled 8-card boutique gallery (`Her Signature Scent`) matching `MenCollectionSection` across `320px–1440px`, with scent-family tabs (`All`, `Floral & Musk`, `Sweet & Gourmand`, `Warm & Amber`), shared `ProductCard` (`৳` BDT pricing), GSAP `ScrollTrigger.batch` & filter transitions, mounted in `frontend/web/src/app/page.tsx`, and tested in `frontend/web/test/women-collection-section.spec.tsx`.
+- **Last Completed (`Task 4.1n` & `4.1n-r` + Mobile Horizontal Collection Cards):** Converted `MenCollectionSection` and `WomenCollectionSection` cards to a horizontal layout on mobile (`< sm`, `flex-row` with `114px`/`128px` studio bottle frame on the left and details/notes/solid `≥ 44px` Add to Cart on the right) transitioning to vertical gallery cards on `sm+` via `ProductCard` `mobileLayout="horizontal"` + `noteSummary` props.
 - **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–13 (`Task 4.1a`–`4.1n-r`) complete.
 
 ## Next Task

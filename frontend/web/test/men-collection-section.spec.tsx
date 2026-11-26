@@ -76,7 +76,12 @@ describe('MenCollectionSection (Section 11 — Hairline-Ruled 8-Card Boutique Ga
     expect(html).toContain('href="/shop?gender=male"');
     expect(html).toContain('Explore All Men&#x27;s');
 
-    // Shared ProductCard tokens, BDT pricing, and mandatory quick-action animations
+    // Shared ProductCard tokens, mobile horizontal layout, BDT pricing, and mandatory quick-action animations
+    expect(html).toContain('data-mobile-layout="horizontal"');
+    expect(html).toContain('flex-row');
+    expect(html).toContain('sm:flex-col');
+    expect(html).toContain('w-[114px]');
+    expect(html).toContain('sm:w-full');
     expect(html).toContain('bg-[#F0F0F4]');
     expect(html).toContain('aspect-[302/360]');
     expect(html).toContain('French Avenue Liquid Brun');

@@ -414,7 +414,7 @@ export function WomenCollectionSection({
             <div
               key={product.id}
               data-women-collection-card="true"
-              className="group/cell relative min-w-0 border-r border-b border-[var(--color-border-hairline)] bg-[var(--color-surface-background)] p-3.5 transition-colors duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-surface-subtle)] motion-reduce:transition-none sm:p-4 lg:p-5 xl:p-6"
+              className="group/cell relative min-w-0 border-r border-b border-[var(--color-border-hairline)] bg-[var(--color-surface-background)] p-3 transition-colors duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-surface-subtle)] motion-reduce:transition-none sm:p-4 lg:p-5 xl:p-6"
             >
               <span
                 aria-hidden="true"
@@ -422,14 +422,13 @@ export function WomenCollectionSection({
               />
               <ProductCard
                 product={product}
+                mobileLayout="horizontal"
+                noteSummary={product.noteSummary}
                 isFavorite={favoriteIds.has(product.id)}
                 isAdded={addedProductId === product.id}
                 onToggleFavorite={handleToggleFavorite}
                 onAddToCart={handleAddToCart}
               />
-              <p className="mt-2.5 truncate border-t border-[var(--color-border-hairline)]/80 pt-2 font-sans text-[12px] leading-[1.4] tracking-[0.015em] text-[var(--color-ink-secondary)] sm:mt-3 sm:pt-2.5">
-                {product.noteSummary}
-              </p>
             </div>
           ))}
         </div>

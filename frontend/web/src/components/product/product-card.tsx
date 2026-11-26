@@ -23,6 +23,8 @@ export interface ProductCardProps {
   onAddToCart: (product: StorefrontProduct) => void;
   onCardClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
   tabIndex?: number;
+  mobileLayout?: 'vertical' | 'horizontal';
+  noteSummary?: string;
   className?: string;
 }
 
@@ -38,11 +40,29 @@ export function ProductCard({
   onAddToCart,
   onCardClick,
   tabIndex,
+  mobileLayout = 'vertical',
+  noteSummary,
   className,
 }: ProductCardProps): React.JSX.Element {
+  const isHorizontalMobile = mobileLayout === 'horizontal';
+
   return (
-    <article className={cn('group relative flex w-full flex-col select-none', className)}>
-      <div className="relative aspect-[302/360] w-full overflow-hidden bg-[#F0F0F4]">
+    <article
+      data-mobile-layout={mobileLayout}
+      className={cn(
+        'group relative flex w-full select-none',
+        isHorizontalMobile ? 'flex-row items-stretch gap-3.5 sm:flex-col sm:gap-0' : 'flex-col',
+        className,
+      )}
+    >
+      <div
+        className={cn(
+          'relative aspect-[302/360] overflow-hidden bg-[#F0F0F4]',
+          isHorizontalMobile
+            ? 'w-[114px] shrink-0 self-start min-[375px]:w-[128px] sm:w-full sm:self-auto'
+            : 'w-full',
+        )}
+      >
         <Link
           href={`/product/${product.slug}`}
           {...(onCardClick ? { onClick: onCardClick } : {})}
@@ -75,7 +95,8 @@ export function ProductCard({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => onToggleFavorite(product)}
           className={cn(
-            'group/fav absolute top-3 right-3 z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[var(--color-surface-elevated)]/90 backdrop-blur-[2px] transition-[transform,background-color,color,box-shadow] duration-[250ms] ease-[var(--ease-editorial)] hover:scale-110 hover:bg-[var(--color-surface-elevated)] hover:shadow-[0_4px_12px_rgba(38,21,14,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] active:scale-95 motion-reduce:transition-none',
+            'group/fav absolute z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[var(--color-surface-elevated)]/90 backdrop-blur-[2px] transition-[transform,background-color,color,box-shadow] duration-[250ms] ease-[var(--ease-editorial)] hover:scale-110 hover:bg-[var(--color-surface-elevated)] hover:shadow-[0_4px_12px_rgba(38,21,14,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] active:scale-95 motion-reduce:transition-none',
+            isHorizontalMobile ? 'top-2 right-2 sm:top-3 sm:right-3' : 'top-3 right-3',
             isFavorite
               ? 'text-[var(--color-accent-gold)]'
               : 'text-[var(--color-ink-primary)] hover:text-[var(--color-ink-brand)]',
@@ -98,7 +119,13 @@ export function ProductCard({
         </button>
       </div>
 
-      <div className="pt-4 pb-1 text-left">
+      <div
+        className={cn(
+          isHorizontalMobile
+            ? 'flex min-w-0 flex-1 flex-col justify-between py-0.5 text-left sm:pt-4 sm:pb-1'
+            : 'pt-4 pb-1 text-left',
+        )}
+      >
         <Link
           href={`/product/${product.slug}`}
           {...(onCardClick ? { onClick: onCardClick } : {})}
@@ -106,10 +133,24 @@ export function ProductCard({
           draggable={false}
           className="block focus-visible:outline-none"
         >
-          <h3 className="line-clamp-1 font-sans text-[16px] leading-[1.35] font-normal text-[var(--color-ink-primary)] transition-colors duration-150 group-hover:text-[var(--color-ink-brand)] sm:text-[17px]">
+          <h3
+            className={cn(
+              'font-sans font-normal text-[var(--color-ink-primary)] transition-colors duration-150 group-hover:text-[var(--color-ink-brand)]',
+              isHorizontalMobile
+                ? 'line-clamp-2 text-[15px] leading-[1.3] sm:line-clamp-1 sm:text-[17px] sm:leading-[1.35]'
+                : 'line-clamp-1 text-[16px] leading-[1.35] sm:text-[17px]',
+            )}
+          >
             {product.name}
           </h3>
-          <p className="mt-2 font-sans text-[15px] leading-none font-normal text-[var(--color-ink-primary)] tabular-nums sm:mt-2.5 sm:text-[16px]">
+          <p
+            className={cn(
+              'font-sans leading-none font-normal text-[var(--color-ink-primary)] tabular-nums',
+              isHorizontalMobile
+                ? 'mt-1.5 text-[14px] sm:mt-2.5 sm:text-[16px]'
+                : 'mt-2 text-[15px] sm:mt-2.5 sm:text-[16px]',
+            )}
+          >
             {product.compareAtPriceBdt ? (
               <span className="mr-1.5 text-[var(--color-ink-secondary)] line-through">
                 ৳{product.compareAtPriceBdt}
@@ -119,13 +160,29 @@ export function ProductCard({
           </p>
         </Link>
 
+        {noteSummary ? (
+          <p
+            className={cn(
+              'truncate font-sans tracking-[0.015em] text-[var(--color-ink-secondary)]',
+              isHorizontalMobile
+                ? 'order-2 mt-1.5 text-[11.5px] leading-[1.35] sm:order-3 sm:mt-3 sm:border-t sm:border-[var(--color-border-hairline)]/80 sm:pt-2.5 sm:text-[12px] sm:leading-[1.4]'
+                : 'mt-2.5 border-t border-[var(--color-border-hairline)]/80 pt-2 text-[12px] leading-[1.4] sm:mt-3 sm:pt-2.5',
+            )}
+          >
+            {noteSummary}
+          </p>
+        ) : null}
+
         <button
           type="button"
           data-add-to-cart-btn="true"
           {...(tabIndex !== undefined ? { tabIndex } : {})}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => onAddToCart(product)}
-          className="mt-3.5 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-4 py-2.5 font-sans text-[14px] leading-none font-normal tracking-[0.02em] text-white transition-[opacity,transform,background-color,border-color,color] duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-accent-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] active:scale-[0.98] active:bg-[#B88527] motion-reduce:transition-none lg:pointer-events-none lg:translate-y-3 lg:scale-[0.98] lg:opacity-0 lg:group-focus-within:pointer-events-auto lg:group-focus-within:translate-y-0 lg:group-focus-within:scale-100 lg:group-focus-within:opacity-100 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:scale-100 lg:group-hover:opacity-100 lg:motion-reduce:translate-y-0 lg:motion-reduce:scale-100"
+          className={cn(
+            'inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-4 py-2.5 font-sans text-[14px] leading-none font-normal tracking-[0.02em] text-white transition-[opacity,transform,background-color,border-color,color] duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-accent-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] active:scale-[0.98] active:bg-[#B88527] motion-reduce:transition-none lg:pointer-events-none lg:translate-y-3 lg:scale-[0.98] lg:opacity-0 lg:group-focus-within:pointer-events-auto lg:group-focus-within:translate-y-0 lg:group-focus-within:scale-100 lg:group-focus-within:opacity-100 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:scale-100 lg:group-hover:opacity-100 lg:motion-reduce:translate-y-0 lg:motion-reduce:scale-100',
+            isHorizontalMobile ? 'order-3 mt-2.5 sm:order-2 sm:mt-3.5' : 'mt-3.5',
+          )}
         >
           {isAdded ? 'Added to Cart' : 'Add to Cart'}
         </button>
