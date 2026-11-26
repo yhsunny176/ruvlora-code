@@ -5,7 +5,6 @@ import {
   BRAND_MARQUEE_ITEMS,
   BrandLogoMarquee,
   MARQUEE_CLONE_TRACK_COUNT,
-  MARQUEE_SCROLL_BOOST_MAX,
 } from '@/components/home/brand-logo-marquee';
 
 describe('BrandLogoMarquee (marquee-section.jpg)', () => {
@@ -17,9 +16,6 @@ describe('BrandLogoMarquee (marquee-section.jpg)', () => {
     expect(html).toContain('bg-[var(--color-ink-brand)]');
     expect(html).toContain('xl:h-[112px]');
     expect(html).toContain('motion-reduce:overflow-x-auto');
-    expect(html).toContain('data-marquee-rail="true"');
-    expect(MARQUEE_SCROLL_BOOST_MAX).toBeGreaterThan(0);
-    expect(MARQUEE_SCROLL_BOOST_MAX).toBeLessThanOrEqual(2);
   });
 
   it('renders all 9 partner fragrance houses in exact screenshot order with CSS-masked gold logos and shop links', () => {

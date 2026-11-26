@@ -141,7 +141,7 @@ Measured directly from the `1440 × 112` CSS px reference:
 - **Brand Roster & Slot Geometry:**
   - 9 partner perfume houses ordered left-to-right per screenshot (`Al Haramain`, `French Avenue`, `Afnan`, `Ahmed Al Maghribi`, `Rayhaan`, `Rasasi`, `Lattafa`, `Khadlaj`, `Armaf`), each linking to `/shop?brand=<slug>` inside a proportional `193:112` cell (`124 × 72px` at `320px` → `145 × 84px` `sm` → `159 × 92px` `md` → `176 × 102px` `lg` → `193 × 112px` `xl`/`1440px`) with `min-h-[44px] min-w-[44px]` touch targets.
 - **GSAP Motion & Accessibility:**
-  - ScrollTrigger-activated GPU-composited `xPercent: -100` linear GSAP loop (`32s` desktop / `26s` mobile via `gsap.matchMedia()`, `ease: 'none'`, `repeat: -1`): begins paused at `timeScale: 0`, reveals the rail once (`y: 10 → 0`, `opacity: 0 → 1`, `0.65s`, `power2.out`) and ramps smoothly to `timeScale: 1` (`0.75s`) when entering the viewport (`start: 'top 95%'`), adds a restrained scroll-velocity momentum boost (clamped up to `+1.35` `timeScale`, decaying smoothly back to `1`), pauses when scrolled out of view, and decelerates `timeScale` to `0` (`0.45s`) on desktop pointer hover or keyboard focus (`0.55s` resume on leave/blur).
+  - Continuous GPU-composited `xPercent: -100` linear GSAP loop (`32s` desktop / `26s` mobile via `gsap.matchMedia()`, `ease: 'none'`, `repeat: -1`), smoothly decelerating `timeScale` to `0` (`0.45s`, `power2.out`) on desktop pointer hover or keyboard focus and resuming (`0.55s`) on leave/blur.
   - Primary `<ul>` announces each brand once (`Shop <Brand> perfumes`); 2 cloned tracks carry `aria-hidden="true"`, `tabIndex={-1}` on links, and `motion-reduce:hidden`, falling back to a single snap-scrollable strip (`motion-reduce:overflow-x-auto`, `motion-reduce:snap-x`, `motion-reduce:touch-pan-x`) aligned to the storefront gutter when `prefers-reduced-motion: reduce` is active.
 
 ### 4.5 Best Selling Fragrances — Concave Carousel (`ruvlora-design/best-selling.jpg`)
@@ -217,7 +217,7 @@ Each storefront section should include a suitable, restrained GSAP animation cho
 2. **Below-the-Fold Section Reveals:**
    - One-time (`once: true`) `ScrollTrigger` fade-and-lift (`opacity: 0 → 1`, `y: 16 → 0`) on section headings and product card grids.
 3. **Brand Logo Marquee (`Task 4.1e`):**
-   - ScrollTrigger-activated horizontal GSAP ticker loop (`start: 'top 95%'`, one-time `y: 10 → 0` rail entrance) with clamped scroll-velocity momentum and smooth `timeScale` deceleration/pause on hover, focus, or off-screen exit.
+   - Seamless horizontal GSAP ticker loop with smooth timeScale deceleration/pause on hover or focus.
 4. **Hero Banner Carousel (`Task 4.1d`):**
    - GSAP `xPercent` horizontal slide transitions (`0.6s`, `power2.out`) with live pointer-drag tracking and subtle staggered entrance on hero text/CTA only (while the primary Slide 0 LCP image renders immediately at full opacity).
 5. **Fragrance Note Pyramid (`Task 4.3a`):**
