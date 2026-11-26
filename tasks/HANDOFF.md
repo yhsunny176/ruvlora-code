@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task 4.1n` & `4.1n-r` + Mobile Horizontal Collection Cards):** Converted `MenCollectionSection` and `WomenCollectionSection` cards to a horizontal layout on mobile (`< sm`, `flex-row` with `114px`/`128px` studio bottle frame on the left and details/notes/solid `≥ 44px` Add to Cart on the right) transitioning to vertical gallery cards on `sm+` via `ProductCard` `mobileLayout="horizontal"` + `noteSummary` props.
+- **Last Completed (`Task 4.1n` & `4.1n-r` + Mobile Horizontal Collection Cards + Scroll-to-Top Button):** Added global editorial `ScrollToTopButton` (`frontend/web/src/components/layout/scroll-to-top-button.tsx`) mounted in `frontend/web/src/app/layout.tsx` and wired to `useSmoothScroll().scrollToTop()` in `SmoothScrollProvider` (`Lenis` + reduced-motion fallback), with `h-11 w-11 sm:h-12 sm:w-12` WCAG tap target and unit tests in `frontend/web/test/scroll-to-top-button.spec.tsx`.
 - **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–13 (`Task 4.1a`–`4.1n-r`) complete.
 
 ## Next Task

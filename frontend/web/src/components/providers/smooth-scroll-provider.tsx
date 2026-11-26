@@ -28,6 +28,25 @@ export const MOTION_CONFIG = {
   },
 } as const;
 
+export interface SmoothScrollContextValue {
+  scrollToTop: () => void;
+}
+
+const SmoothScrollContext = React.createContext<SmoothScrollContextValue | null>(null);
+
+function scrollWindowToTop(): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+}
+
+export function useSmoothScroll(): SmoothScrollContextValue {
+  const ctx = React.useContext(SmoothScrollContext);
+  return ctx ?? { scrollToTop: scrollWindowToTop };
+}
+
 export interface SmoothScrollProviderProps {
   children: React.ReactNode;
 }
@@ -37,6 +56,8 @@ export interface SmoothScrollProviderProps {
  * Automatically disables smooth scroll inertia when `prefers-reduced-motion: reduce` is active.
  */
 export function SmoothScrollProvider({ children }: SmoothScrollProviderProps): React.JSX.Element {
+  const lenisRef = React.useRef<Lenis | null>(null);
+
   React.useEffect(() => {
     if (typeof window === 'undefined') {
       return;
@@ -56,6 +77,7 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps): R
       syncTouch: MOTION_CONFIG.lenis.syncTouch,
       wheelMultiplier: MOTION_CONFIG.lenis.wheelMultiplier,
     });
+    lenisRef.current = lenis;
 
     lenis.on('scroll', ScrollTrigger.update);
 
@@ -69,8 +91,28 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps): R
     return () => {
       gsap.ticker.remove(updateTicker);
       lenis.destroy();
+      lenisRef.current = null;
     };
   }, []);
 
-  return <>{children}</>;
+  const scrollToTop = React.useCallback(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(
+        0,
+        prefersReducedMotion ? { immediate: true } : { duration: MOTION_CONFIG.lenis.duration },
+      );
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+  }, []);
+
+  const contextValue = React.useMemo(() => ({ scrollToTop }), [scrollToTop]);
+
+  return (
+    <SmoothScrollContext.Provider value={contextValue}>{children}</SmoothScrollContext.Provider>
+  );
 }
