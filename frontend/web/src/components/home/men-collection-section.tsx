@@ -252,6 +252,7 @@ export function MenCollectionSection({
               trigger: featureEl,
               start: 'top 85%',
               once: true,
+              invalidateOnRefresh: true,
             },
           });
         }
@@ -266,6 +267,7 @@ export function MenCollectionSection({
               trigger: featureEl ?? featureImg,
               start: 'top 85%',
               once: true,
+              invalidateOnRefresh: true,
             },
           });
         }
@@ -286,6 +288,7 @@ export function MenCollectionSection({
               trigger: '[data-men-strip="true"]',
               start: 'top 86%',
               once: true,
+              invalidateOnRefresh: true,
             },
           });
         }
@@ -302,16 +305,16 @@ export function MenCollectionSection({
       aria-label={title}
       data-men-collection-section="true"
       className={cn(
-        'w-full overflow-x-clip bg-[var(--color-surface-background)] py-20 xl:py-[96px]',
+        'w-full overflow-x-clip bg-[var(--color-surface-background)] py-12 sm:py-14 md:py-16 lg:py-20 xl:py-[96px]',
         className,
       )}
     >
-      <div className="mx-auto w-full max-w-[1440px] px-20">
-        <div className="grid grid-cols-12 items-stretch gap-10 xl:gap-12">
+      <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20">
+        <div className="grid grid-cols-1 gap-8 md:gap-10 lg:grid-cols-12 lg:items-stretch lg:gap-8 xl:gap-12">
           {/* Left Column: Seamless Portrait Lookbook Feature Panel */}
           <div
             data-men-lookbook-feature="true"
-            className="relative col-span-5 flex min-h-[540px] flex-col justify-end overflow-hidden bg-[#F0F0F4]"
+            className="relative flex min-h-[380px] flex-col justify-end overflow-hidden bg-[#F0F0F4] sm:min-h-[420px] md:min-h-[460px] lg:col-span-5 lg:min-h-[520px] xl:min-h-[540px]"
           >
             <img
               data-men-feature-image="true"
@@ -327,12 +330,12 @@ export function MenCollectionSection({
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#1C1505]/85 via-[#1C1505]/40 to-transparent"
             />
-            <div className="relative z-10 p-8 xl:p-10">
-              <h2 className="font-serif text-[44px] leading-[1.06] font-normal tracking-[-0.015em] text-balance text-white xl:text-[48px]">
+            <div className="relative z-10 p-6 sm:p-8 xl:p-10">
+              <h2 className="font-serif text-[30px] leading-[1.06] font-normal tracking-[-0.015em] text-balance text-white min-[375px]:text-[34px] sm:text-[38px] md:text-[42px] lg:text-[40px] xl:text-[48px]">
                 {title}
               </h2>
               {subtitle ? (
-                <p className="mt-3 max-w-[34ch] font-sans text-[15px] leading-[1.55] font-normal text-white/85">
+                <p className="mt-2.5 max-w-[34ch] font-sans text-[14px] leading-[1.55] font-normal text-white/85 sm:mt-3 sm:text-[15px]">
                   {subtitle}
                 </p>
               ) : null}
@@ -340,7 +343,7 @@ export function MenCollectionSection({
                 <Link
                   href={ctaHref}
                   data-men-collection-cta-link="true"
-                  className="group/cta mt-6 inline-flex min-h-[48px] items-center gap-2.5 rounded-[4px] border border-white/60 bg-transparent px-7 py-3 font-sans text-[14px] leading-none font-medium tracking-[0.02em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[var(--ease-editorial)] hover:border-[var(--color-accent-gold)] hover:bg-[var(--color-accent-gold)] hover:text-[var(--color-ink-brand)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-accent-gold)] active:scale-[0.98] motion-reduce:transition-none"
+                  className="group/cta mt-5 inline-flex min-h-[48px] items-center gap-2.5 rounded-[4px] border border-white/60 bg-transparent px-6 py-3 font-sans text-[14px] leading-none font-medium tracking-[0.02em] text-white transition-[color,background-color,border-color,transform] duration-300 ease-[var(--ease-editorial)] hover:border-[var(--color-accent-gold)] hover:bg-[var(--color-accent-gold)] hover:text-[var(--color-ink-brand)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-accent-gold)] active:scale-[0.98] motion-reduce:transition-none sm:mt-6 sm:px-7"
                 >
                   <span>{ctaLabel}</span>
                   <ArrowRight
@@ -354,12 +357,8 @@ export function MenCollectionSection({
           </div>
 
           {/* Right Column: Minimal Strip Controls + Crisp 8-Card Horizontal Strip */}
-          <div className="col-span-7 flex min-w-0 flex-col justify-between">
-            <div className="flex items-center justify-between gap-4 border-b border-[var(--color-border-hairline)] pb-4">
-              <p className="font-sans text-[14px] leading-none font-normal text-[var(--color-ink-secondary)] tabular-nums">
-                {products.length} Curated Fragrances
-              </p>
-
+          <div className="flex min-w-0 flex-col justify-between lg:col-span-7">
+            <div className="flex items-center justify-end border-b border-[var(--color-border-hairline)] pb-3 sm:pb-4">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -388,13 +387,13 @@ export function MenCollectionSection({
               ref={stripRef}
               data-men-strip="true"
               onScroll={syncStripScroll}
-              className="mt-7 flex snap-x snap-mandatory [scrollbar-width:none] gap-6 overflow-x-auto scroll-smooth pb-2 [&::-webkit-scrollbar]:hidden"
+              className="mt-5 flex snap-x snap-mandatory [scrollbar-width:none] gap-4 overflow-x-auto scroll-smooth pb-2 sm:mt-6 sm:gap-5 lg:mt-7 lg:gap-6 [&::-webkit-scrollbar]:hidden"
             >
               {products.map((product) => (
                 <div
                   key={product.id}
                   data-men-collection-card="true"
-                  className="w-[264px] shrink-0 snap-start"
+                  className="w-[248px] shrink-0 snap-start min-[375px]:w-[260px] sm:w-[252px] md:w-[260px] lg:w-[244px] xl:w-[264px]"
                 >
                   <ProductCard
                     product={product}
@@ -410,7 +409,7 @@ export function MenCollectionSection({
             <div
               aria-hidden="true"
               data-men-strip-progress="true"
-              className="mt-6 h-[1.5px] w-full overflow-hidden bg-[var(--color-border-hairline)]"
+              className="mt-5 h-[1.5px] w-full overflow-hidden bg-[var(--color-border-hairline)] lg:mt-6"
             >
               <div
                 style={{
