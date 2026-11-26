@@ -58,7 +58,7 @@ export interface StorefrontFooterProps {
 }
 
 const FOOTER_LINK_CLASS =
-  'inline-block font-sans text-[14px] leading-[1.4] font-normal text-[var(--color-ink-on-dark-muted)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-gold)] motion-reduce:transition-none';
+  'inline-flex min-h-[44px] items-center font-sans text-[14px] leading-[1.4] font-normal text-[var(--color-ink-on-dark-muted)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-gold)] motion-reduce:transition-none md:min-h-0';
 
 function SocialIcon({ id }: { id: FooterSocialLink['id'] }): React.JSX.Element {
   if (id === 'facebook') {
@@ -128,7 +128,7 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
         className,
       )}
     >
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col justify-between gap-12 px-6 pt-14 pb-12 lg:flex-row lg:items-start lg:gap-12 lg:px-12 xl:px-20 xl:pt-[64px] xl:pb-[48px]">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col justify-between gap-12 px-3 pt-14 pb-12 sm:px-6 md:px-8 lg:flex-row lg:items-start lg:gap-12 lg:px-12 xl:px-20 xl:pt-[64px] xl:pb-[48px]">
         {/* Left: Gold Emblem/Wordmark & Authentic Fragrances Tagline */}
         <div data-footer-column="true" className="min-w-0">
           <Link
@@ -164,7 +164,7 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
             <h2 className="font-sans text-[16px] leading-[1.3] font-medium text-[var(--color-ink-on-dark)]">
               Information
             </h2>
-            <ul className="mt-6 space-y-[18px]">
+            <ul className="mt-3 space-y-0 md:mt-6 md:space-y-[18px]">
               {FOOTER_INFORMATION_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} className={FOOTER_LINK_CLASS}>
@@ -179,7 +179,7 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
             <h2 className="font-sans text-[16px] leading-[1.3] font-medium text-[var(--color-ink-on-dark)]">
               Useful Links
             </h2>
-            <ul className="mt-6 space-y-[18px]">
+            <ul className="mt-3 space-y-0 md:mt-6 md:space-y-[18px]">
               {FOOTER_USEFUL_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} className={FOOTER_LINK_CLASS}>
@@ -194,7 +194,7 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
             <h2 className="font-sans text-[16px] leading-[1.3] font-medium text-[var(--color-ink-on-dark)]">
               Get In Touch
             </h2>
-            <address className="mt-6 space-y-[18px] font-sans text-[14px] leading-[1.4] font-normal text-[var(--color-ink-on-dark-muted)] not-italic">
+            <address className="mt-3 space-y-2 font-sans text-[14px] leading-[1.4] font-normal text-[var(--color-ink-on-dark-muted)] not-italic md:mt-6 md:space-y-[18px]">
               <p>
                 <a href={FOOTER_CONTACT_INFO.phoneHref} className={FOOTER_LINK_CLASS}>
                   {FOOTER_CONTACT_INFO.phoneDisplay}
@@ -211,7 +211,7 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
       <div className="w-full border-t border-[var(--color-border-footer)]">
         <div
           data-footer-bottom="true"
-          className="mx-auto flex w-full max-w-[1440px] flex-col items-start justify-between gap-4 px-6 py-7 sm:flex-row sm:items-center lg:px-12 xl:px-20 xl:py-[32px]"
+          className="mx-auto flex w-full max-w-[1440px] flex-col items-start justify-between gap-4 px-3 py-7 sm:flex-row sm:items-center sm:px-6 md:px-8 lg:px-12 xl:px-20 xl:py-[32px]"
         >
           <p className="font-sans text-[14px] leading-[1.4] font-medium text-[var(--color-ink-on-dark)]">
             © {currentYear} Ruvlora. All Rights Reserved.
@@ -228,7 +228,7 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2.5 font-sans text-[15px] leading-none font-normal text-[var(--color-ink-on-dark)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-gold)] motion-reduce:transition-none"
+                    className="inline-flex min-h-[44px] items-center gap-2.5 font-sans text-[15px] leading-none font-normal text-[var(--color-ink-on-dark)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-gold)] motion-reduce:transition-none md:min-h-0"
                   >
                     <SocialIcon id={social.id} />
                     <span>{social.label}</span>

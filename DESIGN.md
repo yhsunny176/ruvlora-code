@@ -185,7 +185,8 @@ Marks the transition to standard flat editorial product card grids (no concave 3
 Measured directly from the `2880 × 802` (`1440 × 401` CSS px @ 2x) reference:
 
 - **Surface & Geometry:**
-  - Full-bleed dark espresso-obsidian background `--color-surface-footer` (`#1C1505`), `text-[var(--color-ink-on-dark)]` (`#FFFFFF`), aligned to the unified storefront container (`max-w-[1440px] mx-auto px-6 lg:px-12 xl:px-20`, `xl:pt-[64px] xl:pb-[48px]`).
+  - Full-bleed dark espresso-obsidian background `--color-surface-footer` (`#1C1505`), `text-[var(--color-ink-on-dark)]` (`#FFFFFF`), aligned to the unified storefront container (`max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`, `xl:pt-[64px] xl:pb-[48px]`).
+  - Responsive layout stacks cleanly (`grid-cols-1` on `< 640px`, `sm:grid-cols-3` on `sm`/`md`, `lg:flex-row` side-by-side at `lg+`), with `min-h-[44px]` (`md:min-h-0`) mobile touch targets across all footer, phone, and social links.
 - **Left — Gold Brand Crest & Tagline:**
   - `192 × 41px` gold Ruvlora emblem/wordmark (`--color-accent-gold` `#CE9933`) rendered via CSS `mask-image: url(/logo/ruvlora-logo-primary.svg)` so the shared espresso source SVG remains untouched.
   - Authentic fragrances tagline (`mt-[30px] max-w-[404px]`, `15px`, `leading-[1.6]`, `#FFFFFF`): `Your Scent, Sourced From The World’s Best. Arabian, Designer & Niche Fragrances, 100% Authentic, Brought In From Authentic Sources To Your Doorstep In Bangladesh.`

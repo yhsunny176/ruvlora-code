@@ -95,4 +95,19 @@ describe('StorefrontFooter (Section 8 — ruvlora-design/footer.jpg)', () => {
     expect(html).toContain('data-footer-bottom="true"');
     expect(html).toContain('motion-reduce:transition-none');
   });
+
+  it('uses unified storefront responsive gutters, stacking grid, and >=44px mobile tap targets', () => {
+    const html = renderToStaticMarkup(<StorefrontFooter />);
+
+    expect(html).toContain('px-3');
+    expect(html).toContain('sm:px-6');
+    expect(html).toContain('md:px-8');
+    expect(html).toContain('lg:px-12');
+    expect(html).toContain('xl:px-20');
+    expect(html).toContain('grid-cols-1');
+    expect(html).toContain('sm:grid-cols-3');
+    expect(html).toContain('lg:flex-row');
+    expect(html).toContain('min-h-[44px]');
+    expect(html).toContain('md:min-h-0');
+  });
 });
