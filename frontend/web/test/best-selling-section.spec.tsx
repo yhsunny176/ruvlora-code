@@ -93,11 +93,11 @@ describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => 
     expect(html).toContain('/products/product-rayhaan-lion.webp');
     expect(html).toContain('French Avenue Liquid Brun');
     expect(html).toContain('Rayhaan Lion');
-    expect(html).toContain('Tk. ');
+    expect(html).toContain('৳2750');
+    expect(html).toContain('৳3200');
+    expect(html).not.toContain('Tk.');
     expect(html).toContain('line-through');
     expect(html).toContain('tabular-nums');
-    expect(html).toContain('2750');
-    expect(html).toContain('3200');
 
     // Top-right Add to Favourite button + responsive solid Add to Cart button
     expect(html).toContain('data-favorite-btn="true"');

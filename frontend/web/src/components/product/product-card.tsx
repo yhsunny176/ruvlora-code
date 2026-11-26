@@ -110,13 +110,12 @@ export function ProductCard({
             {product.name}
           </h3>
           <p className="mt-2 font-sans text-[15px] leading-none font-normal text-[var(--color-ink-primary)] tabular-nums sm:mt-2.5 sm:text-[16px]">
-            <span>Tk. </span>
             {product.compareAtPriceBdt ? (
               <span className="mr-1.5 text-[var(--color-ink-secondary)] line-through">
-                {product.compareAtPriceBdt}
+                ৳{product.compareAtPriceBdt}
               </span>
             ) : null}
-            <span>{product.priceBdt}</span>
+            <span>৳{product.priceBdt}</span>
           </p>
         </Link>
 

@@ -790,7 +790,7 @@ export function BestSellingSection({
 
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {activeProduct
-          ? `Featured fragrance ${activeIndex + 1} of ${productCount}: ${activeProduct.name}, Tk. ${activeProduct.priceBdt}`
+          ? `Featured fragrance ${activeIndex + 1} of ${productCount}: ${activeProduct.name}, ৳${activeProduct.priceBdt}`
           : ''}
       </p>
       <p className="sr-only" aria-live="polite" aria-atomic="true">

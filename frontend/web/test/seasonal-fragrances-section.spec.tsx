@@ -51,6 +51,8 @@ describe('SeasonalFragrancesSection (Section 6 — Winter’s Most Wanted Scents
     expect(html).toContain('Rayhaan Lion');
     expect(html).toContain('French Avenue Spiced Vanilla Reserve');
     expect(html).toContain('Rayhaan Royal Ambergris');
+    expect(html).toContain('৳');
+    expect(html).not.toContain('Tk.');
     expect(html).toContain('data-favorite-btn="true"');
     expect(html).toContain('data-add-to-cart-btn="true"');
     expect(html).toContain('duration-300');
