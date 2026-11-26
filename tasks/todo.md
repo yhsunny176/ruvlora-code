@@ -832,13 +832,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Fluid `Instrument Serif` scale and vertical padding adapt cleanly across `320px`, `sm`, `md`, `lg`, `xl`, and `1440px` with unified storefront gutters and zero horizontal overflow.
-- [ ] Preserves crisp line balance and readable contrast at all viewport widths without clipping.
+- [x] Fluid `Instrument Serif` scale and vertical padding adapt cleanly across `320px`, `sm`, `md`, `lg`, `xl`, and `1440px` with unified storefront gutters and zero horizontal overflow.
+- [x] Preserves crisp line balance and readable contrast at all viewport widths without clipping.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive typography, container gutters, and accessible markup.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive typography, container gutters, and accessible markup.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
 
 **Dependencies:** Task 4.1j  
 **Files likely touched:**

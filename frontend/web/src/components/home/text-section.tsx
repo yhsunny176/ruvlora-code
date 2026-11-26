@@ -66,6 +66,7 @@ export function TextSection({
               start: 'top 82%',
               end: 'bottom 48%',
               scrub: 0.6,
+              invalidateOnRefresh: true,
             },
           },
         );
@@ -81,12 +82,15 @@ export function TextSection({
       ref={sectionRef}
       aria-label={ariaLabel}
       data-text-section="true"
-      className={cn('w-full bg-[var(--color-surface-background)] py-[88px]', className)}
+      className={cn(
+        'w-full overflow-x-clip bg-[var(--color-surface-background)] py-12 sm:py-14 md:py-16 lg:py-20 xl:py-[88px]',
+        className,
+      )}
     >
       <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20">
         <p
           data-editorial-statement="true"
-          className="mx-auto max-w-[840px] text-center font-serif text-[36px] leading-[1.38] font-normal tracking-[-0.005em] text-[var(--color-ink-editorial-active)]"
+          className="mx-auto max-w-[360px] text-center font-serif text-[24px] leading-[1.42] font-normal tracking-[-0.005em] text-balance text-[var(--color-ink-editorial-active)] min-[375px]:text-[26px] sm:max-w-[560px] sm:text-[28px] sm:leading-[1.4] md:max-w-[680px] md:text-[31px] md:leading-[1.4] lg:max-w-[780px] lg:text-[34px] lg:leading-[1.38] xl:max-w-[840px] xl:text-[36px] xl:leading-[1.38]"
         >
           {words.map((word, index) => (
             <React.Fragment key={`${word}-${index}`}>

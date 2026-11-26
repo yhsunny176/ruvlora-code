@@ -24,7 +24,7 @@ describe('TextSection (Section 9 — ruvlora-design/text-section.jpg)', () => {
     expect(html).toContain('aria-label="Ruvlora editorial philosophy"');
     expect(html).toContain('data-text-section="true"');
     expect(html).toContain('bg-[var(--color-surface-background)]');
-    expect(html).toContain('py-[88px]');
+    expect(html).toContain('xl:py-[88px]');
     expect(html).toContain('max-w-[1440px]');
     expect(html).toContain('xl:px-20');
   });
@@ -34,10 +34,10 @@ describe('TextSection (Section 9 — ruvlora-design/text-section.jpg)', () => {
 
     expect(html).toContain('data-editorial-statement="true"');
     expect(html).toContain('font-serif');
-    expect(html).toContain('text-[36px]');
-    expect(html).toContain('leading-[1.38]');
+    expect(html).toContain('xl:text-[36px]');
+    expect(html).toContain('xl:leading-[1.38]');
     expect(html).toContain('text-center');
-    expect(html).toContain('max-w-[840px]');
+    expect(html).toContain('xl:max-w-[840px]');
     expect(html).toContain('text-[var(--color-ink-editorial-active)]');
 
     const expectedWords = EDITORIAL_STATEMENT.split(/\s+/);
@@ -49,6 +49,27 @@ describe('TextSection (Section 9 — ruvlora-design/text-section.jpg)', () => {
       .replace(/\s+/g, ' ')
       .trim();
     expect(plainText).toBe(EDITORIAL_STATEMENT);
+  });
+
+  it('applies unified responsive gutters, overflow protection, and fluid serif scale across breakpoints', () => {
+    const html = renderToStaticMarkup(<TextSection />);
+
+    expect(html).toContain('overflow-x-clip');
+    expect(html).toContain('py-12');
+    expect(html).toContain('sm:py-14');
+    expect(html).toContain('md:py-16');
+    expect(html).toContain('lg:py-20');
+    expect(html).toContain('px-3');
+    expect(html).toContain('sm:px-6');
+    expect(html).toContain('md:px-8');
+    expect(html).toContain('lg:px-12');
+    expect(html).toContain('xl:px-20');
+    expect(html).toContain('text-[24px]');
+    expect(html).toContain('min-[375px]:text-[26px]');
+    expect(html).toContain('sm:text-[28px]');
+    expect(html).toContain('md:text-[31px]');
+    expect(html).toContain('lg:text-[34px]');
+    expect(html).toContain('text-balance');
   });
 
   it('supports custom statement and ariaLabel overrides cleanly', () => {
