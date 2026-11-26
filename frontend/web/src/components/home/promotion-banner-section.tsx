@@ -17,7 +17,7 @@ export const PROMOTION_BANNER_CTA_HREF = '/shop';
 export const PROMOTION_BANNER_IMAGE_SRC = '/banner/couple-holding-perfumes.webp';
 export const PROMOTION_BANNER_IMAGE_ALT =
   'Couple holding luxury perfume bottles in a warm sunlit room';
-export const PROMOTION_BANNER_ZOOM_FROM = 1.12;
+export const PROMOTION_BANNER_ZOOM_FROM = 1.08;
 
 export interface PromotionBannerSectionProps {
   heading?: string;
@@ -32,8 +32,8 @@ export interface PromotionBannerSectionProps {
 
 /**
  * Storefront Promotion Banner Section (Section 12 — ruvlora-design/promotion-banner-section.jpg).
- * Starts with the portrait covering the full screen width and smoothly zooms out on scroll
- * to fit into the left card slot, revealing the warm bronze-umber editorial copy panel.
+ * Opens with full-screen portrait immersion and pulls back via GPU transforms into the
+ * 845 × 459 left card slot, drawing an architectural gold seam and unveiling the editorial panel.
  */
 export function PromotionBannerSection({
   heading = PROMOTION_BANNER_HEADING,
@@ -50,6 +50,11 @@ export function PromotionBannerSection({
   const mediaSlotRef = React.useRef<HTMLDivElement>(null);
   const mediaFrameRef = React.useRef<HTMLDivElement>(null);
 
+  const headingWords = React.useMemo(() => {
+    const trimmed = heading.trim();
+    return trimmed.length > 0 ? trimmed.split(/\s+/) : [];
+  }, [heading]);
+
   useGSAP(
     () => {
       const sectionEl = sectionRef.current;
@@ -65,17 +70,42 @@ export function PromotionBannerSection({
 
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         const imageEl = sectionEl.querySelector<HTMLElement>('[data-promo-image="true"]');
+        const veilEl = sectionEl.querySelector<HTMLElement>('[data-promo-veil="true"]');
+        const seamEl = sectionEl.querySelector<HTMLElement>('[data-promo-seam="true"]');
+        const headingWordEls = gsap.utils.toArray<HTMLElement>(
+          '[data-promo-heading-word="true"]',
+          sectionEl,
+        );
         const copyItems = gsap.utils.toArray<HTMLElement>(
           '[data-promo-copy-item="true"]',
           sectionEl,
         );
+        const ctaEl = sectionEl.querySelector<HTMLElement>('[data-promo-cta="true"]');
+        const ctaLineEl = sectionEl.querySelector<HTMLElement>('[data-promo-cta-line="true"]');
+
+        const getFullBleedMetrics = () => {
+          const sectionRect = sectionEl.getBoundingClientRect();
+          const slotRect = mediaSlotEl.getBoundingClientRect();
+          const scale = Math.max(
+            sectionRect.width / Math.max(slotRect.width, 1),
+            sectionRect.height / Math.max(slotRect.height, 1),
+          );
+          const x = sectionRect.left + sectionRect.width / 2 - (slotRect.left + slotRect.width / 2);
+          const extraHeight = Math.max(0, slotRect.height * scale - sectionRect.height);
+          const y =
+            sectionRect.top +
+            sectionRect.height / 2 -
+            (slotRect.top + slotRect.height / 2) +
+            extraHeight * 0.3;
+          return { scale, x, y };
+        };
 
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: sectionEl,
-            start: 'top 92%',
-            end: 'center 52%',
-            scrub: 0.75,
+            start: 'top 95%',
+            end: 'center 50%',
+            scrub: 0.9,
             invalidateOnRefresh: true,
           },
         });
@@ -83,20 +113,17 @@ export function PromotionBannerSection({
         tl.fromTo(
           mediaFrameEl,
           {
-            x: () =>
-              sectionEl.getBoundingClientRect().left - mediaSlotEl.getBoundingClientRect().left,
-            y: () =>
-              sectionEl.getBoundingClientRect().top - mediaSlotEl.getBoundingClientRect().top,
-            width: () => sectionEl.getBoundingClientRect().width,
-            height: () => sectionEl.getBoundingClientRect().height,
+            x: () => getFullBleedMetrics().x,
+            y: () => getFullBleedMetrics().y,
+            scale: () => getFullBleedMetrics().scale,
+            transformOrigin: 'center center',
           },
           {
             x: 0,
             y: 0,
-            width: () => mediaSlotEl.getBoundingClientRect().width,
-            height: () => mediaSlotEl.getBoundingClientRect().height,
-            ease: 'none',
-            duration: 1,
+            scale: 1,
+            ease: 'power2.inOut',
+            duration: 0.78,
           },
           0,
         );
@@ -104,9 +131,46 @@ export function PromotionBannerSection({
         if (imageEl) {
           tl.fromTo(
             imageEl,
-            { scale: PROMOTION_BANNER_ZOOM_FROM },
-            { scale: 1, ease: 'none', transformOrigin: 'center center', duration: 1 },
+            { scale: PROMOTION_BANNER_ZOOM_FROM, filter: 'brightness(0.88)' },
+            {
+              scale: 1,
+              filter: 'brightness(1)',
+              ease: 'power2.out',
+              transformOrigin: 'center center',
+              duration: 0.78,
+            },
             0,
+          );
+        }
+
+        if (veilEl) {
+          tl.fromTo(
+            veilEl,
+            { opacity: 1 },
+            { opacity: 0, ease: 'power2.out', duration: 0.65 },
+            0.05,
+          );
+        }
+
+        if (seamEl) {
+          tl.fromTo(
+            seamEl,
+            { scaleY: 0, opacity: 0, transformOrigin: 'top center' },
+            { scaleY: 1, opacity: 1, ease: 'power2.out', duration: 0.42 },
+            0.44,
+          );
+        }
+
+        if (headingWordEls.length > 0) {
+          tl.from(
+            headingWordEls,
+            {
+              yPercent: 115,
+              stagger: 0.055,
+              ease: 'power3.out',
+              duration: 0.44,
+            },
+            0.48,
           );
         }
 
@@ -114,20 +178,41 @@ export function PromotionBannerSection({
           tl.from(
             copyItems,
             {
-              y: 20,
+              y: 18,
               opacity: 0,
-              stagger: 0.08,
               ease: 'power2.out',
-              duration: 0.45,
+              duration: 0.38,
             },
-            0.45,
+            0.6,
+          );
+        }
+
+        if (ctaEl) {
+          tl.from(
+            ctaEl,
+            {
+              y: 14,
+              opacity: 0,
+              ease: 'power2.out',
+              duration: 0.32,
+            },
+            0.68,
+          );
+        }
+
+        if (ctaLineEl) {
+          tl.fromTo(
+            ctaLineEl,
+            { scaleX: 0, transformOrigin: 'left center' },
+            { scaleX: 1, ease: 'power2.out', duration: 0.3 },
+            0.74,
           );
         }
       });
 
       return () => mm.revert();
     },
-    { scope: sectionRef },
+    { dependencies: [heading], scope: sectionRef },
   );
 
   return (
@@ -154,7 +239,7 @@ export function PromotionBannerSection({
             <div
               ref={mediaFrameRef}
               data-promo-media-frame="true"
-              className="absolute inset-0 z-20 overflow-hidden bg-[#2C1E10] will-change-[transform,width,height]"
+              className="absolute inset-0 z-20 overflow-hidden bg-[#2C1E10] will-change-transform"
             >
               <img
                 data-promo-image="true"
@@ -164,6 +249,11 @@ export function PromotionBannerSection({
                 decoding="async"
                 className="h-full w-full object-cover object-[center_20%] will-change-transform"
               />
+              <div
+                aria-hidden="true"
+                data-promo-veil="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#26150E]/45 via-transparent to-[#4A320C]/20 opacity-0"
+              />
             </div>
           </div>
 
@@ -171,12 +261,30 @@ export function PromotionBannerSection({
             data-promo-panel="true"
             className="relative z-10 flex flex-col justify-between bg-[var(--color-surface-promo)] px-[48px] pt-[52px] pb-[48px] text-[var(--color-ink-on-dark)]"
           >
+            <span
+              aria-hidden="true"
+              data-promo-seam="true"
+              className="pointer-events-none absolute top-0 left-0 h-full w-px bg-[var(--color-accent-gold)]/35"
+            />
+
             <div>
-              <h2
-                data-promo-copy-item="true"
-                className="font-serif text-[44px] leading-[1.15] font-normal tracking-[-0.01em] text-[var(--color-ink-on-dark)]"
-              >
-                {heading}
+              <h2 className="font-serif text-[44px] leading-[1.15] font-normal tracking-[-0.01em] text-[var(--color-ink-on-dark)]">
+                {headingWords.map((word, index) => (
+                  <React.Fragment key={`${word}-${index}`}>
+                    <span
+                      data-promo-heading-mask="true"
+                      className="inline-block overflow-hidden align-bottom"
+                    >
+                      <span
+                        data-promo-heading-word="true"
+                        className="inline-block will-change-transform"
+                      >
+                        {word}
+                      </span>
+                    </span>
+                    {index < headingWords.length - 1 ? ' ' : null}
+                  </React.Fragment>
+                ))}
               </h2>
               <p
                 data-promo-copy-item="true"
@@ -189,11 +297,15 @@ export function PromotionBannerSection({
             <div className="mt-8">
               <Link
                 href={ctaHref}
-                data-promo-copy-item="true"
                 data-promo-cta="true"
-                className="inline-flex items-center font-sans text-[16px] leading-none font-medium text-[var(--color-ink-on-dark)] underline decoration-[1.5px] underline-offset-[5px] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] hover:decoration-[var(--color-accent-gold)] active:scale-[0.98] motion-reduce:transition-none"
+                className="group/cta relative inline-flex items-center pb-[6px] font-sans text-[16px] leading-none font-medium text-[var(--color-ink-on-dark)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] active:scale-[0.98] motion-reduce:transition-none"
               >
-                {ctaLabel}
+                <span>{ctaLabel}</span>
+                <span
+                  aria-hidden="true"
+                  data-promo-cta-line="true"
+                  className="pointer-events-none absolute right-0 bottom-0 left-0 h-[1.5px] bg-current transition-colors duration-[250ms] ease-[var(--ease-editorial)] motion-reduce:transition-none"
+                />
               </Link>
             </div>
           </div>

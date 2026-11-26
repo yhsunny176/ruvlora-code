@@ -255,7 +255,7 @@ Measured directly from the `1440 × 619` CSS px reference:
     - Body Copy: `15px` `Plus Jakarta Sans` (`leading-[1.6]`, `--color-ink-on-dark-muted` `#EEEDE9`, `mt-[28px]`).
     - Bottom CTA: Underlined `Shop Your Fragrance` link (`/shop`, `16px` medium `#FFFFFF`, `decoration-[1.5px] underline-offset-[5px]`, shifting smoothly to `--color-accent-gold` `#CE9933` on hover).
 - **GSAP Scroll Reveal:**
-  - Smooth scroll-scrubbed full-width-to-card zoom-out reveal (`100vw × 619px` → `845 × 459px` left card slot + inner `scale: 1.12 → 1`, `scrub: 0.75`, `start: 'top 92%'`, `end: 'center 52%'`, `ease: 'none'`) revealing the `#4A320C` copy panel and staggered editorial copy/CTA (`y: 20 → 0`, `stagger: 0.08`, `power2.out`) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
+  - Pure GPU-composited scroll-scrubbed full-width-to-card zoom-out choreography (`100vw` → `845 × 459px` left card slot via `x`, `y`, `scale`, `power2.inOut`, plus inner portrait `scale: 1.08 → 1` & brightness `0.88 → 1`, `scrub: 0.9`, `start: 'top 95%'`, `end: 'center 50%'`), lifting an atmospheric amber scrim while drawing a vertical `#CE9933` split seam (`scaleY: 0 → 1`), rising `Scent for Everyone` word-by-word out of baseline masks (`yPercent: 115 → 0`), fading supporting copy (`y: 18 → 0`), and drawing the `Shop Your Fragrance` hairline underline (`scaleX: 0 → 1`), wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 
 ---
 
@@ -312,7 +312,7 @@ Each storefront section should include a suitable, restrained GSAP animation cho
 9. **Men Collection Section (`Task 4.1l`):**
    - One-time (`once: true`) `ScrollTrigger` centered header lift (`y: 16 → 0`, `0.6s`, `power2.out`) + symmetrical gold hairline draw (`scaleX: 0 → 1`, `0.6s`), `ScrollTrigger.batch()` (`batchMax: 4`) staggered gallery cell entrance (`y: 18 → 0`, `0.55s`, `0.055s` stagger, `clearProps: 'transform,opacity'`), bottom CTA reveal (`y: 12 → 0`, `0.5s`), and `contextSafe` scent-family filter fade-lift (`y: 10 → 0`, `0.32s`, `0.04s` stagger) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 10. **Promotion Banner Section (`Task 4.1m`):**
-    - Smooth scroll-scrubbed full-width-to-card zoom-out reveal (`100vw × 619px` → `845 × 459px` left card slot + inner `scale: 1.12 → 1`, `scrub: 0.75`, `start: 'top 92%'`, `end: 'center 52%'`, `ease: 'none'`, `invalidateOnRefresh: true`) revealing the `#4A320C` copy panel and staggered copy & CTA (`y: 20 → 0`, `stagger: 0.08`, `power2.out`) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
+    - Pure GPU-composited scroll-scrubbed full-width-to-card zoom-out reveal (`x`, `y`, `scale`, `power2.inOut`, inner portrait `scale: 1.08 → 1` & brightness `0.88 → 1`, `scrub: 0.9`, `start: 'top 95%'`, `end: 'center 50%'`, `invalidateOnRefresh: true`) lifting an atmospheric amber scrim, drawing a vertical `#CE9933` split seam (`scaleY: 0 → 1`), rising masked serif heading words (`yPercent: 115 → 0`), fading body copy, and drawing the CTA underline (`scaleX: 0 → 1`), wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 
 ### 5.3 Strict Guardrails for AI Agents (What NOT to Do)
 
