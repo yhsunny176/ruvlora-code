@@ -131,26 +131,24 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
     expect(html).toContain('data-brands-mega-menu="true"');
     expect(html).toContain('data-lenis-prevent');
 
-    expect(html).toContain('Brands A-Z');
-    for (const brand of [
+    const megaMenuStart = html.indexOf(`id="${BRANDS_MEGA_MENU_ID}"`);
+    const featuredSectionStart = html.indexOf('id="brands-featured-heading"');
+    const spotlightSectionStart = html.indexOf('id="brands-spotlight-heading"');
+    expect(megaMenuStart).toBeGreaterThan(-1);
+    expect(featuredSectionStart).toBeGreaterThan(megaMenuStart);
+    expect(spotlightSectionStart).toBeGreaterThan(featuredSectionStart);
+
+    const megaMenuSlice = html.slice(megaMenuStart);
+    expect(megaMenuSlice).toMatch(/<a[^>]*href="\/shop\?view=brands"[^>]*>Brands A-Z<\/a>/);
+    for (const omittedBrand of [
       'Afnan',
       'Ahmed Al Maghribi',
       'Al Haramain',
-      'Armaf',
-      'French Avenue',
       'Khadlaj',
-      'Lattafa',
-      'Rasasi',
-      'Rayhaan',
       'View All Brands',
     ]) {
-      expect(html).toContain(brand);
+      expect(megaMenuSlice).not.toContain(omittedBrand);
     }
-
-    const featuredSectionStart = html.indexOf('id="brands-featured-heading"');
-    const spotlightSectionStart = html.indexOf('id="brands-spotlight-heading"');
-    expect(featuredSectionStart).toBeGreaterThan(-1);
-    expect(spotlightSectionStart).toBeGreaterThan(featuredSectionStart);
 
     const featuredSlice = html.slice(featuredSectionStart, spotlightSectionStart);
     let lastFeaturedIndex = -1;

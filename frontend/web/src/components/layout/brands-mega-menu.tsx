@@ -27,33 +27,6 @@ export interface BrandOfTheMonthConfig {
   readonly ctaLabel: string;
 }
 
-export const BRANDS_AZ_LIST: readonly BrandDirectoryLink[] = [
-  { id: 'afnan', name: 'Afnan', slug: 'afnan', href: '/shop?brand=afnan' },
-  {
-    id: 'ahmed-al-maghribi',
-    name: 'Ahmed Al Maghribi',
-    slug: 'ahmed-al-maghribi',
-    href: '/shop?brand=ahmed-al-maghribi',
-  },
-  {
-    id: 'al-haramain',
-    name: 'Al Haramain',
-    slug: 'al-haramain',
-    href: '/shop?brand=al-haramain',
-  },
-  { id: 'armaf', name: 'Armaf', slug: 'armaf', href: '/shop?brand=armaf' },
-  {
-    id: 'french-avenue',
-    name: 'French Avenue',
-    slug: 'french-avenue',
-    href: '/shop?brand=french-avenue',
-  },
-  { id: 'khadlaj', name: 'Khadlaj', slug: 'khadlaj', href: '/shop?brand=khadlaj' },
-  { id: 'lattafa', name: 'Lattafa', slug: 'lattafa', href: '/shop?brand=lattafa' },
-  { id: 'rasasi', name: 'Rasasi', slug: 'rasasi', href: '/shop?brand=rasasi' },
-  { id: 'rayhaan', name: 'Rayhaan', slug: 'rayhaan', href: '/shop?brand=rayhaan' },
-] as const;
-
 export const FEATURED_BRANDS_LIST: readonly BrandDirectoryLink[] = [
   { id: 'armaf', name: 'Armaf', slug: 'armaf', href: '/shop?brand=armaf' },
   {
@@ -79,7 +52,7 @@ export const BRAND_OF_THE_MONTH: BrandOfTheMonthConfig = {
 export interface BrandsMegaMenuProps {
   id?: string;
   isOpen: boolean;
-  brandsAZ?: readonly BrandDirectoryLink[];
+  brandsAZHref?: string;
   featuredBrands?: readonly BrandDirectoryLink[];
   brandOfTheMonth?: BrandOfTheMonthConfig;
   onPointerEnter?: (event: React.PointerEvent<HTMLDivElement>) => void;
@@ -90,13 +63,13 @@ export interface BrandsMegaMenuProps {
 
 /**
  * Full-width Desktop Expanded Brands Mega-Menu (Section 7, matching `ruvlora-design/expanded-navbar.jpg`).
- * Anchors flush below `MenuNavBar` on `md+` viewports, displaying `Brands A-Z`, `Featured`,
- * and `Brand of the Month` spotlight with restrained GSAP reveal transitions.
+ * Anchors flush below `MenuNavBar` on `md+` viewports, displaying standalone `Brands A-Z`,
+ * `Featured`, and `Brand of the Month` spotlight with restrained GSAP reveal transitions.
  */
 export function BrandsMegaMenu({
   id = BRANDS_MEGA_MENU_ID,
   isOpen,
-  brandsAZ = BRANDS_AZ_LIST,
+  brandsAZHref = '/shop?view=brands',
   featuredBrands = FEATURED_BRANDS_LIST,
   brandOfTheMonth = BRAND_OF_THE_MONTH,
   onPointerEnter,
@@ -165,34 +138,13 @@ export function BrandsMegaMenu({
         <div className="grid grid-cols-3 gap-10 lg:gap-14 xl:gap-20">
           {/* Column 1: Brands A-Z */}
           <div data-brands-mega-col="true">
-            <p
-              id="brands-az-heading"
-              className="mb-5 text-[15px] leading-snug font-semibold text-[var(--color-ink-primary)] lg:text-[16px]"
+            <Link
+              href={brandsAZHref}
+              onClick={handleLinkClick}
+              className="inline-block text-[15px] leading-snug font-semibold text-[var(--color-ink-primary)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none lg:text-[16px]"
             >
               Brands A-Z
-            </p>
-            <ul aria-labelledby="brands-az-heading" className="grid grid-cols-2 gap-x-6 gap-y-3.5">
-              {brandsAZ.map((brand) => (
-                <li key={brand.id}>
-                  <Link
-                    href={brand.href}
-                    onClick={handleLinkClick}
-                    className="inline-block text-[15px] leading-snug font-normal text-[var(--color-ink-primary)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none lg:text-[16px]"
-                  >
-                    {brand.name}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <Link
-                  href="/shop?view=brands"
-                  onClick={handleLinkClick}
-                  className="inline-block text-[15px] leading-snug font-medium text-[var(--color-ink-primary)] underline decoration-[var(--color-ink-primary)]/50 underline-offset-4 transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] hover:decoration-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none lg:text-[16px]"
-                >
-                  View All Brands
-                </Link>
-              </li>
-            </ul>
+            </Link>
           </div>
 
           {/* Column 2: Featured */}
