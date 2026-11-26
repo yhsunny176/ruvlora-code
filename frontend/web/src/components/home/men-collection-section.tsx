@@ -130,7 +130,6 @@ export const MEN_COLLECTION_PRODUCTS: readonly MenCollectionProduct[] = [
 
 export interface MenCollectionSectionProps {
   title?: string;
-  subtitle?: string;
   products?: readonly MenCollectionProduct[];
   ctaLabel?: string;
   ctaHref?: string;
@@ -146,7 +145,6 @@ export interface MenCollectionSectionProps {
  */
 export function MenCollectionSection({
   title = "The Gentleman's Collection",
-  subtitle = 'Smoky oud, spiced vanilla, and refined woods — built for lasting presence.',
   products = MEN_COLLECTION_PRODUCTS,
   ctaLabel = "Explore All Men's",
   ctaHref = '/shop?gender=male',
@@ -374,11 +372,6 @@ export function MenCollectionSection({
               className="block h-px w-[40px] shrink-0 origin-left bg-[var(--color-accent-gold)]"
             />
           </div>
-          {subtitle ? (
-            <p className="mt-3 max-w-[52ch] font-sans text-[15px] leading-[1.55] font-normal text-[var(--color-ink-secondary)]">
-              {subtitle}
-            </p>
-          ) : null}
         </div>
 
         {/* Centered Architectural Scent-Family Filter Bar */}

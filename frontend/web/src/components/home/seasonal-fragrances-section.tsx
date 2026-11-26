@@ -137,7 +137,6 @@ export const WINTER_FRAGRANCES: readonly StorefrontProduct[] = [
 export interface SeasonalFragrancesSectionProps {
   season?: string;
   title?: string;
-  subtitle?: string;
   products?: readonly StorefrontProduct[];
   ctaLabel?: string;
   ctaHref?: string;
@@ -154,7 +153,6 @@ export interface SeasonalFragrancesSectionProps {
 export function SeasonalFragrancesSection({
   season = 'winter',
   title = 'Winter’s Most Wanted Scents',
-  subtitle = 'Rich vanilla, smoky oud & warm amber — the fragrances everyone is reaching for this winter.',
   products = WINTER_FRAGRANCES,
   ctaLabel = 'View All Winter Collection',
   ctaHref = '/shop?season=winter',
@@ -304,12 +302,6 @@ export function SeasonalFragrancesSection({
               className="block h-px w-6 shrink-0 bg-[var(--color-accent-gold)] sm:w-8 md:w-[40px]"
             />
           </div>
-
-          {subtitle ? (
-            <p className="mt-3 max-w-[580px] font-sans text-[14px] leading-[1.5] font-normal text-[var(--color-ink-secondary)] sm:text-[15px]">
-              {subtitle}
-            </p>
-          ) : null}
         </div>
 
         {/* Normal Editorial Grid: 1 Column (first 4 cards) on Mobile, 2 Columns on sm, 4 Columns on Desktop */}

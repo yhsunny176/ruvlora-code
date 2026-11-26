@@ -24,11 +24,11 @@ describe('SeasonalFragrancesSection (Section 6 — Winter’s Most Wanted Scents
     expect(html).toContain('data-season="winter"');
     expect(html).toContain('aria-label="Winter’s Most Wanted Scents"');
 
-    // Centered header with flanking gold hairlines & engaging subtitle
+    // Centered header with flanking gold hairlines & no subtitle
     expect(html).toContain('data-seasonal-header="true"');
     expect(html).toContain('Winter’s Most Wanted Scents');
     expect(html).toContain('bg-[var(--color-accent-gold)]');
-    expect(html).toContain(
+    expect(html).not.toContain(
       'Rich vanilla, smoky oud &amp; warm amber — the fragrances everyone is reaching for this winter.',
     );
 
@@ -74,7 +74,6 @@ describe('SeasonalFragrancesSection (Section 6 — Winter’s Most Wanted Scents
       <SeasonalFragrancesSection
         season="summer"
         title="Summer’s Signature Scents"
-        subtitle="Crisp citrus & aquatic scents for warm days"
         ctaLabel="View All Summer Collection"
         ctaHref="/shop?season=summer"
       />,
@@ -83,7 +82,6 @@ describe('SeasonalFragrancesSection (Section 6 — Winter’s Most Wanted Scents
     expect(html).toContain('data-season="summer"');
     expect(html).toContain('aria-label="Summer’s Signature Scents"');
     expect(html).toContain('Summer’s Signature Scents');
-    expect(html).toContain('Crisp citrus &amp; aquatic scents for warm days');
     expect(html).toContain('href="/shop?season=summer"');
     expect(html).toContain('View All Summer Collection');
   });

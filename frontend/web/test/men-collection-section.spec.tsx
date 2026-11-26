@@ -34,7 +34,7 @@ describe('MenCollectionSection (Section 11 — Hairline-Ruled 8-Card Boutique Ga
     const lineCount = (html.match(/data-men-header-line="true"/g) ?? []).length;
     expect(lineCount).toBe(2);
     expect(html).toContain('The Gentleman&#x27;s Collection');
-    expect(html).toContain(
+    expect(html).not.toContain(
       'Smoky oud, spiced vanilla, and refined woods — built for lasting presence.',
     );
     expect(html).not.toContain('CURATED FOR HIM');

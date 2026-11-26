@@ -174,9 +174,8 @@ Marks the transition to standard flat editorial product card grids (no concave 3
 
 - **Section Surface & Container:**
   - Full-bleed background in `--color-surface-warm` (`#FEF9EF`), inner container aligned to the unified storefront gutter (`max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`), vertical rhythm `py-16 md:py-20 xl:py-[96px]`.
-- **Section Header & Subtitle:**
-  - Centered `Instrument Serif` heading (`Winter’s Most Wanted Scents` for the active winter season; `26px` `320px` → `30px` `375px` → `34px` `sm` → `40px` `md` → `44px` `xl`), `--color-ink-brand` (`#26150E`), flanked symmetrically by `#CE9933` gold hairlines (`w-6 sm:w-8 md:w-[40px]`).
-  - Engaging 1-line supporting seasonal subtitle beneath (`Rich vanilla, smoky oud & warm amber — the fragrances everyone is reaching for this winter.`, `14px`–`15px` `Plus Jakarta Sans`, `--color-ink-secondary`).
+- **Section Header:**
+  - Centered `Instrument Serif` heading (`Winter’s Most Wanted Scents` for the active winter season; `26px` `320px` → `30px` `375px` → `34px` `sm` → `40px` `md` → `44px` `xl`), `--color-ink-brand` (`#26150E`), flanked symmetrically by `#CE9933` gold hairlines (`w-6 sm:w-8 md:w-[40px]`), with no supporting subtitle.
 - **Normal Responsive 12-Card Grid & Quick Actions:**
   - Flat CSS Grid showing **12 curated winter fragrances** on `sm+` (`grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-6 md:gap-6 lg:grid-cols-4 xl:gap-[24px]`: 1 card per row on mobile `< 640px` capped to the first 4 items via `hidden sm:block` on indices `4+`, 2 cards per row on `sm`/`md`, and 4 cards per row on `lg+` desktop) using the shared `ProductCard` component (`aspect-[302/360]` `#F0F0F4` frame, single-line title scaling `16px` → `17px`, `৳` (BDT) pricing, top-right Add to Favourite with micro-bloom, bottom solid Add to Cart visible on `< lg` and smoothly revealed on `lg+` hover/focus per §5.1.1).
 - **Bottom CTA & GSAP Motion:**
@@ -235,7 +234,7 @@ Desktop-first (`1440px`) architectural boutique showcase displaying all 8 men's 
 - **Surface & Container:**
   - Full-bleed porcelain background `--color-surface-background` (`#FDFDFD`) framed by `border-y border-[var(--color-border-hairline)]`, inner container aligned to the desktop storefront container (`max-w-[1440px] mx-auto px-20`, `py-20 xl:py-[96px]`).
 - **Centered Editorial Header, Filter Bar & Bottom CTA:**
-  - Centered `The Gentleman's Collection` in `Instrument Serif` (`44px` / `xl:48px`, `leading-[1.1]`, `tracking-[-0.015em]`, `--color-ink-brand` `#26150E`), flanked symmetrically by `40px` `#CE9933` gold hairlines, with a centered 1-line descriptor beneath (no eyebrows or numeric counts).
+  - Centered `The Gentleman's Collection` in `Instrument Serif` (`44px` / `xl:48px`, `leading-[1.1]`, `tracking-[-0.015em]`, `--color-ink-brand` `#26150E`), flanked symmetrically by `40px` `#CE9933` gold hairlines (title only — no eyebrows, subtitles, or numeric counts).
   - Centered architectural scent-family filter bar (`role="tablist"`: `All`, `Oud & Wood`, `Warm & Spiced`, `Fresh & Citrus`, `#CE9933` active bottom hairline over a full-width `#EEEDE9` bottom rule), plus a bottom-centered outline-to-solid `Explore All Men's` CTA (`/shop?gender=male`, `min-h-[48px]`) below the gallery grid.
 - **Hairline-Ruled 4-Column Gallery Grid (8 Cards):**
   - `grid-cols-4 border-t border-l border-[var(--color-border-hairline)]` with shared `1px` architectural grid lines, top `2px` `#CE9933` hover hairline reveal on each cell, shared `ProductCard` (`aspect-[302/360]` `#F0F0F4` frame, `৳` BDT pricing, Add to Favourite micro-bloom, and Add to Cart reveal per §5.1.1), and a quiet 1-line olfactory note summary beneath each card.
