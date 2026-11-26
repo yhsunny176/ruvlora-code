@@ -1,19 +1,18 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task A1` & `Tasks A2a`–`A2c-r` / Checkpoint A1):** Added `@ruvlora/shared` auth Zod schemas (`normalizeBdPhone`, `parseLoginIdentifier`, `evaluatePasswordStrength`, `sanitizeRedirectPath`) and clean, responsive Storefront Auth UI (`frontend/web`: `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/account`, plus Header `/login` link).
+- **Last Completed (`Tasks A3a`–`A3b` / Checkpoint A2):** Built Apothecary-styled Admin Operations Desk Auth UI (`frontend/admin`: `/login`, `/login/mfa` with 6-digit TOTP + QR enrollment, `/register` redirect to `/login`, `/forgot-password`, `/reset-password` with 12+ char policy, `/account`, and Dashboard sidebar/mobile Logout controls) + 9 new unit tests (`20/20` passing).
 - **Active Workstreams:**
-  - **Auth (Next — Phase 3):** `tasks/plan-auth.md` & `tasks/todo-auth.md` (`Task A3a` & `Task A3b` Admin Auth UI next, then Phase 4 Backend Auth).
+  - **Auth (Next — Phase 4):** `tasks/plan-auth.md` & `tasks/todo-auth.md` (`Task A4a` Drizzle auth schema tables & migration next).
   - **Vercel CI/CD:** Tasks `V1`–`V9` + runbook complete; `V10`–`V11` pending owner GitHub actions.
   - **Storefront UI:** Landing Sections 1–13 complete; `Task 4.2a` (`/shop`) queued in `tasks/todo.md`.
 
 ## Next Task
 
-1. **[ ] Next (`Task A3a`):** Admin `/login` (email + password + Remember Me 7d + Turnstile, no signup) & `/login/mfa` (6-digit TOTP + QR enrollment) (`tasks/todo-auth.md` L270–L301).
-2. **[ ] Next (`Task A3b`):** Admin `/forgot-password`, `/reset-password`, `/account` & Logout controls (`tasks/todo-auth.md` L305–L334).
+1. **[ ] Next (`Task A4a`):** Add Drizzle auth schema tables (`customer_profiles`, `auth_sessions`, `auth_tokens`, `auth_attempts`, `auth_audit_logs`) in `backend/api/src/database/schema/auth.ts` and generate SQL migration (`tasks/todo-auth.md` L293–L318).
 
-- **Files Likely Touched Next (`A3a`):** `frontend/admin/src/components/auth/admin-auth-shell.tsx`, `frontend/admin/src/components/auth/totp-input.tsx`, `frontend/admin/src/app/login/page.tsx`, `frontend/admin/src/app/login/mfa/page.tsx`, `frontend/admin/test/auth-login-mfa.spec.tsx`.
-- **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `security-and-hardening`
+- **Files Likely Touched Next (`A4a`):** `backend/api/src/database/schema/auth.ts`, `backend/api/src/database/schema/index.ts`, `backend/api/drizzle/`.
+- **Skills to Use:** `ruvlora-workflow`, `security-and-hardening`, `api-and-interface-design`
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 

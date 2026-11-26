@@ -19,6 +19,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { AdminLogoutButton } from '@/components/auth/admin-logout-controls';
 import { formatBdPhone, formatBdt } from '@/lib/utils';
 
 interface SyntheticPendingOrder {
@@ -229,7 +230,7 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
           </div>
         </nav>
 
-        <div className="border-t border-[var(--color-border-ledger)] p-4">
+        <div className="space-y-2.5 border-t border-[var(--color-border-ledger)] p-4">
           <Link
             href="/account"
             className="flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border-ledger)] bg-[var(--color-surface-paper)] px-3 py-2.5 text-xs hover:border-[var(--color-border-strong)]"
@@ -240,6 +241,7 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
             </div>
             <UserCheck className="h-4 w-4 text-[var(--color-status-success-ink)]" />
           </Link>
+          <AdminLogoutButton />
         </div>
       </aside>
 
@@ -282,6 +284,7 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
                 <span>Start Call Queue (3)</span>
               </Button>
             </Link>
+            <AdminLogoutButton className="lg:hidden" />
           </div>
         </header>
 

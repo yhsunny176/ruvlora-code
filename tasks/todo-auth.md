@@ -226,14 +226,14 @@
 
 **Acceptance criteria:**
 
-- [ ] `/login` enforces `adminLoginSchema`, shows no registration option, includes `noindex` metadata, and works cleanly on desktop (`1440px`) and mobile (`360px`).
-- [ ] `/login/mfa` supports 6-digit OTP entry (keyboard auto-advance, backspace, full-code paste) and switches cleanly to the TOTP enrollment QR + manual secret view when MFA is not yet enrolled.
-- [ ] Unit tests verify validation, no-signup invariant, and 6-digit TOTP paste/input behavior.
+- [x] `/login` enforces `adminLoginSchema`, shows no registration option, includes `noindex` metadata, and works cleanly on desktop (`1440px`) and mobile (`360px`).
+- [x] `/login/mfa` supports 6-digit OTP entry (keyboard auto-advance, backspace, full-code paste) and switches cleanly to the TOTP enrollment QR + manual secret view when MFA is not yet enrolled.
+- [x] Unit tests verify validation, no-signup invariant, and 6-digit TOTP paste/input behavior.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/admin lint; if ($?) { pnpm --filter @ruvlora/admin typecheck }; if ($?) { pnpm --filter @ruvlora/admin test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`
+- [x] Tests pass: `pnpm --filter @ruvlora/admin lint; if ($?) { pnpm --filter @ruvlora/admin typecheck }; if ($?) { pnpm --filter @ruvlora/admin test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build`
 - [ ] Manual check: Inspect `/login` and `/login/mfa` at `360px` and `1440px`.
 
 **Dependencies:** Task A1
@@ -256,14 +256,14 @@
 
 **Acceptance criteria:**
 
-- [ ] Admin `/forgot-password` and `/reset-password` use Apothecary tokens, enforce 12+ char admin password rules, and never leak account existence.
-- [ ] Admin dashboard sidebar and `/account` page expose clear Logout / Sign Out All Devices actions usable on desktop and mobile (`360px`).
-- [ ] Unit tests cover password recovery validation and Logout control rendering.
+- [x] Admin `/forgot-password` and `/reset-password` use Apothecary tokens, enforce 12+ char admin password rules, and never leak account existence.
+- [x] Admin dashboard sidebar and `/account` page expose clear Logout / Sign Out All Devices actions usable on desktop and mobile (`360px`).
+- [x] Unit tests cover password recovery validation and Logout control rendering.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/admin lint; if ($?) { pnpm --filter @ruvlora/admin typecheck }; if ($?) { pnpm --filter @ruvlora/admin test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`
+- [x] Tests pass: `pnpm --filter @ruvlora/admin lint; if ($?) { pnpm --filter @ruvlora/admin typecheck }; if ($?) { pnpm --filter @ruvlora/admin test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build`
 - [ ] Manual check: Inspect `/forgot-password`, `/reset-password`, and `/account` in `frontend/admin` at `360px` and `1440px`.
 
 **Dependencies:** Task A3a
@@ -282,7 +282,7 @@
 
 ## Checkpoint A2: After Tasks A3a–A3b (Admin Auth UI Complete)
 
-- [ ] `@ruvlora/admin` passes `lint`, `typecheck`, `test`, and `next build`
+- [x] `@ruvlora/admin` passes `lint`, `typecheck`, `test`, and `next build`
 - [ ] Admin `/login`, `/login/mfa`, `/forgot-password`, `/reset-password`, and `/account` verified on `360px` and `1440px`
 - [ ] All Storefront & Admin Auth UI screens reviewed before starting Phase 4 backend implementation
 
