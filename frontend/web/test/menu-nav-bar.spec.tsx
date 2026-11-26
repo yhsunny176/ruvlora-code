@@ -4,6 +4,7 @@ import * as React from 'react';
 import {
   BRANDS_MEGA_MENU_ID,
   MENU_NAV_ITEMS,
+  MOBILE_BRANDS_SUBMENU_ID,
   MOBILE_NAV_DRAWER_ID,
   MenuNavBar,
   resolveActiveNavId,
@@ -109,6 +110,30 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
     const mobileItemMatches = html.match(/data-mobile-nav-item="true"/g) ?? [];
     expect(mobileItemMatches).toHaveLength(7);
     expect(html).toContain('min-h-[52px]');
+
+    // Only the item with a mega-menu (BRANDS) renders a right chevron icon in mobile drawer
+    const mobileChevronMatches = html.match(/data-mobile-nav-chevron="true"/g) ?? [];
+    expect(mobileChevronMatches).toHaveLength(1);
+    expect(html).toContain(`aria-controls="${MOBILE_BRANDS_SUBMENU_ID}"`);
+    expect(html).not.toContain(`id="${MOBILE_BRANDS_SUBMENU_ID}"`);
+  });
+
+  it('renders the accessible expandable Brands accordion inside MobileNavDrawer when opened', () => {
+    const html = renderToStaticMarkup(
+      <MenuNavBar defaultMobileMenuOpen defaultMobileBrandsOpen activeId="brands" />,
+    );
+
+    expect(html).toContain(`id="${MOBILE_BRANDS_SUBMENU_ID}"`);
+    expect(html).toContain('data-mobile-brands-submenu="true"');
+    expect(html).toContain('data-lenis-prevent');
+    expect(html).toContain('min-h-[44px]');
+    expect(html).toMatch(/<a[^>]*href="\/shop\?view=brands"[^>]*>Brands A-Z<\/a>/);
+    for (const featuredBrand of ['Armaf', 'French Avenue', 'Lattafa', 'Rasasi', 'Rayhaan']) {
+      expect(html).toContain(featuredBrand);
+    }
+    expect(html).toContain('Brand of the Month');
+    expect(html).toContain('/products/product-luquid-brun-french-avenue.webp');
+    expect(html).toContain('Explore Now');
   });
 
   it('keeps the Brands mega-menu closed by default with accessible disclosure attributes on BRANDS', () => {
@@ -130,6 +155,10 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
     expect(html).toContain('aria-label="Brands directory"');
     expect(html).toContain('data-brands-mega-menu="true"');
     expect(html).toContain('data-lenis-prevent');
+    expect(html).toContain('border-t border-b border-t-[var(--color-border-navbar)]');
+    expect(html).toContain('md:px-8 md:py-9 lg:px-12 lg:py-11 xl:px-20 xl:py-[48px]');
+    expect(html).toContain('max-w-[200px]');
+    expect(html).toContain('lg:max-w-[240px] xl:max-w-[268px]');
 
     const megaMenuStart = html.indexOf(`id="${BRANDS_MEGA_MENU_ID}"`);
     const featuredSectionStart = html.indexOf('id="brands-featured-heading"');

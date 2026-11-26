@@ -5,10 +5,18 @@ import Link from 'next/link';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { MOTION_CONFIG } from '@/components/providers/smooth-scroll-provider';
+import {
+  BRAND_OF_THE_MONTH,
+  FEATURED_BRANDS_LIST,
+  type BrandDirectoryLink,
+  type BrandOfTheMonthConfig,
+} from '@/components/layout/brands-mega-menu';
 import type { MenuNavItem } from '@/components/layout/menu-nav-bar';
 import { cn } from '@/lib/utils';
 
 gsap.registerPlugin(useGSAP);
+
+export const MOBILE_BRANDS_SUBMENU_ID = 'storefront-mobile-brands-submenu';
 
 export interface MobileNavDrawerProps {
   id: string;
@@ -16,6 +24,10 @@ export interface MobileNavDrawerProps {
   items: readonly MenuNavItem[];
   activeId: string | null;
   onClose: () => void;
+  defaultBrandsExpanded?: boolean;
+  brandsAZHref?: string;
+  featuredBrands?: readonly BrandDirectoryLink[];
+  brandOfTheMonth?: BrandOfTheMonthConfig;
 }
 
 function CloseIcon({ className }: { className?: string }): React.JSX.Element {
@@ -37,7 +49,10 @@ function CloseIcon({ className }: { className?: string }): React.JSX.Element {
   );
 }
 
-function ChevronRightIcon({ className }: { className?: string }): React.JSX.Element {
+function ChevronRightIcon({
+  className,
+  ...props
+}: React.SVGProps<SVGSVGElement>): React.JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -50,6 +65,7 @@ function ChevronRightIcon({ className }: { className?: string }): React.JSX.Elem
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
+      {...props}
     >
       <path d="M6 3.5L10.5 8L6 12.5" />
     </svg>
@@ -59,7 +75,7 @@ function ChevronRightIcon({ className }: { className?: string }): React.JSX.Elem
 /**
  * Accessible mobile slide-over navigation drawer for `MenuNavBar` (`< md` viewports).
  * Includes WAI-ARIA dialog semantics, Escape/Tab focus trapping, body scroll lock,
- * `data-lenis-prevent`, and restrained GSAP slide-in entrance.
+ * `data-lenis-prevent`, expandable `Brands` submenu accordion, and restrained GSAP slide-in entrance.
  */
 export function MobileNavDrawer({
   id,
@@ -67,10 +83,21 @@ export function MobileNavDrawer({
   items,
   activeId,
   onClose,
+  defaultBrandsExpanded = false,
+  brandsAZHref = '/shop?view=brands',
+  featuredBrands = FEATURED_BRANDS_LIST,
+  brandOfTheMonth = BRAND_OF_THE_MONTH,
 }: MobileNavDrawerProps): React.JSX.Element | null {
   const overlayRef = React.useRef<HTMLDivElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
   const closeButtonRef = React.useRef<HTMLButtonElement>(null);
+  const [brandsExpanded, setBrandsExpanded] = React.useState(defaultBrandsExpanded);
+
+  React.useEffect(() => {
+    if (!isOpen) {
+      setBrandsExpanded(defaultBrandsExpanded);
+    }
+  }, [isOpen, defaultBrandsExpanded]);
 
   useGSAP(
     () => {
@@ -203,6 +230,98 @@ export function MobileNavDrawer({
         <ul className="flex flex-1 flex-col divide-y divide-[var(--color-border-hairline)] px-4 py-2 sm:px-6">
           {items.map((item) => {
             const isActive = item.id === activeId;
+            const hasSubmenu = item.id === 'brands';
+
+            if (hasSubmenu) {
+              return (
+                <li key={item.id} data-mobile-nav-item="true">
+                  <button
+                    type="button"
+                    onClick={() => setBrandsExpanded((prev) => !prev)}
+                    aria-expanded={brandsExpanded}
+                    aria-controls={MOBILE_BRANDS_SUBMENU_ID}
+                    className={cn(
+                      'flex min-h-[52px] w-full cursor-pointer items-center justify-between py-3 text-left text-[14px] leading-none tracking-[0.04em] uppercase transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none focus-visible:ring-inset motion-reduce:transition-none',
+                      isActive || brandsExpanded
+                        ? 'font-medium text-[var(--color-ink-brand)]'
+                        : 'font-normal text-[var(--color-ink-primary)]',
+                    )}
+                  >
+                    <span>{item.label}</span>
+                    <ChevronRightIcon
+                      data-mobile-nav-chevron="true"
+                      className={cn(
+                        'h-4 w-4 shrink-0 text-[var(--color-ink-muted)] transition-transform duration-[250ms] ease-[var(--ease-editorial)] motion-reduce:transition-none',
+                        brandsExpanded && 'rotate-90 text-[var(--color-ink-brand)]',
+                      )}
+                    />
+                  </button>
+
+                  {brandsExpanded ? (
+                    <div
+                      id={MOBILE_BRANDS_SUBMENU_ID}
+                      role="region"
+                      aria-label="Brands submenu"
+                      data-mobile-brands-submenu="true"
+                      className="pb-4 pl-2"
+                    >
+                      <Link
+                        href={brandsAZHref}
+                        onClick={onClose}
+                        className="flex min-h-[44px] items-center text-[14px] leading-snug font-semibold text-[var(--color-ink-primary)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none"
+                      >
+                        Brands A-Z
+                      </Link>
+
+                      <p className="mt-2 mb-1 text-[13px] font-semibold tracking-[0.02em] text-[var(--color-ink-secondary)]">
+                        Featured
+                      </p>
+                      <ul className="flex flex-col">
+                        {featuredBrands.map((brand) => (
+                          <li key={brand.id}>
+                            <Link
+                              href={brand.href}
+                              onClick={onClose}
+                              className="flex min-h-[44px] items-center text-[14px] leading-snug font-normal text-[var(--color-ink-primary)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none"
+                            >
+                              {brand.name}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <p className="mt-3 mb-2 text-[13px] font-semibold tracking-[0.02em] text-[var(--color-ink-secondary)]">
+                        Brand of the Month
+                      </p>
+                      <p className="mb-2.5 text-[14px] leading-snug font-normal text-[var(--color-ink-primary)]">
+                        {brandOfTheMonth.name}
+                      </p>
+                      <Link
+                        href={brandOfTheMonth.href}
+                        onClick={onClose}
+                        className="group block w-full max-w-[240px] overflow-hidden rounded-[2px] bg-[#F0F0F4] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none"
+                      >
+                        <div className="aspect-[16/10] w-full overflow-hidden">
+                          <img
+                            src={brandOfTheMonth.imageSrc}
+                            alt={brandOfTheMonth.imageAlt}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 ease-[var(--ease-editorial)] group-hover:scale-[1.03] motion-reduce:transition-none"
+                          />
+                        </div>
+                      </Link>
+                      <Link
+                        href={brandOfTheMonth.href}
+                        onClick={onClose}
+                        className="mt-2 inline-flex min-h-[44px] items-center text-[14px] leading-snug font-normal text-[var(--color-ink-primary)] underline decoration-[var(--color-ink-primary)]/60 underline-offset-4 transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-ink-brand)] hover:decoration-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none"
+                      >
+                        {brandOfTheMonth.ctaLabel}
+                      </Link>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            }
 
             return (
               <li key={item.id} data-mobile-nav-item="true">
@@ -211,14 +330,13 @@ export function MobileNavDrawer({
                   onClick={onClose}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'flex min-h-[52px] w-full items-center justify-between py-3 text-[14px] leading-none tracking-[0.04em] uppercase transition-colors duration-150 hover:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none focus-visible:ring-inset',
+                    'flex min-h-[52px] w-full items-center py-3 text-[14px] leading-none tracking-[0.04em] uppercase transition-colors duration-150 hover:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none focus-visible:ring-inset',
                     isActive
                       ? 'font-medium text-[var(--color-ink-brand)]'
                       : 'font-normal text-[var(--color-ink-primary)]',
                   )}
                 >
                   <span>{item.label}</span>
-                  <ChevronRightIcon className="h-4 w-4 shrink-0 text-[var(--color-ink-muted)]" />
                 </Link>
               </li>
             );

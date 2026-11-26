@@ -98,17 +98,19 @@ Measured directly from the `1440 × 93` CSS px reference:
 - **Hover Indicator:**
   - `6px` tall (`4px` on `< md`) `#CE9933` (`--color-accent-gold`) square-edge bar spanning `100%` of the hovered column (`183px` at `1440px`), positioned flush above the bottom hairline; hidden at rest (`opacity-0`) and driven on hover (pointer/mouse only, ignoring `touch` taps) via a single shared GPU-composited GSAP bar (`x`, `scaleX`, `opacity`) alongside a subtle staggered item entrance (`y: 8 → 0`, `0.45s`, `0.045s` stagger, `prefers-reduced-motion` compliant).
 - **Mobile (`320px–767px`):**
-  - Renders a `52px` (`< 640px`) / `56px` (`sm`) bar with a `44px`-tall hamburger Menu trigger (`aria-expanded`, `aria-controls="storefront-mobile-nav-drawer"`) + current section label, opening `MobileNavDrawer` (`role="dialog"`, `aria-modal="true"`, `data-lenis-prevent`, `max-w-[320px]`, `52px` touch rows, GSAP slide-in + link stagger).
+  - Renders a `52px` (`< 640px`) / `56px` (`sm`) bar with a `44px`-tall hamburger Menu trigger (`aria-expanded`, `aria-controls="storefront-mobile-nav-drawer"`) + `Menu`, opening `MobileNavDrawer` (`role="dialog"`, `aria-modal="true"`, `data-lenis-prevent`, `max-w-[320px]`, `52px` touch rows, GSAP slide-in + link stagger).
+  - Only nav items that have a mega-menu (`BRANDS`) render a chevron indicator (`ChevronRightIcon` rotating `90°` when expanded) and toggle an accessible `Brands` accordion (`aria-expanded`, `aria-controls="storefront-mobile-brands-submenu"`) with `≥ 44px` links for `Brands A-Z`, `Featured`, and `Brand of the Month`.
 
 #### 4.2.1 Expanded Brands Mega-Menu (`ruvlora-design/expanded-navbar.jpg`)
 
 - **Placement & Trigger:**
   - Full-width overlay panel (`absolute inset-x-0 top-full z-40 hidden md:block`) anchored directly beneath `MenuNavBar` on `md+` desktop viewports when hovering or keyboard-focusing `BRANDS` (`aria-expanded`, `aria-controls="storefront-brands-mega-menu"`, `aria-haspopup="true"`, `data-lenis-prevent`).
+  - Uses a `1px` top separation stroke (`border-t border-[var(--color-border-navbar)]`) directly beneath the `MenuNavBar` gold hover bar so the boundary between main nav and mega-menu remains clearly defined.
   - Keeps the `6px` `#CE9933` gold underline locked on the `BRANDS` column while pointer or keyboard focus remains inside the trigger or mega-menu panel; supports `Escape` key dismissal returning focus to `BRANDS`.
-- **3-Column Editorial Layout (`max-w-[1440px] px-8 py-10 lg:px-12 lg:py-12 xl:px-20 xl:py-[48px]`):**
-  - **Column 1 (`Brands A-Z`):** Standalone semibold `15px–16px` link navigating to `/shop?view=brands` with no brand list underneath, matching `ruvlora-design/expanded-navbar.jpg`.
-  - **Column 2 (`Featured`):** Semibold `15px–16px` heading + vertical list of the 5 featured houses in exact screenshot order (`Armaf`, `French Avenue`, `Lattafa`, `Rasasi`, `Rayhaan`).
-  - **Column 3 (`Brand of the Month`):** Semibold `15px–16px` heading, featured house name (`French Avenue`), `aspect-[16/10]` (`max-w-[268px]`) spotlight image (`/products/product-luquid-brun-french-avenue.webp`), and underlined `Explore Now` link (`/shop?brand=french-avenue`).
+- **Responsive 3-Column Editorial Layout (`max-w-[1440px] px-6 py-8 md:px-8 md:py-9 lg:px-12 lg:py-11 xl:px-20 xl:py-[48px]`):**
+  - **Column 1 (`Brands A-Z`):** Standalone semibold `14px–16px` link navigating to `/shop?view=brands` with no brand list underneath, matching `ruvlora-design/expanded-navbar.jpg`.
+  - **Column 2 (`Featured`):** Semibold `14px–16px` heading + vertical list of the 5 featured houses in exact screenshot order (`Armaf`, `French Avenue`, `Lattafa`, `Rasasi`, `Rayhaan`).
+  - **Column 3 (`Brand of the Month`):** Semibold `14px–16px` heading, featured house name (`French Avenue`), `aspect-[16/10]` spotlight image scaling smoothly across `md`/`lg`/`xl` (`max-w-[200px] lg:max-w-[240px] xl:max-w-[268px]`, `/products/product-luquid-brun-french-avenue.webp`), and underlined `Explore Now` link (`/shop?brand=french-avenue`).
 - **GSAP Reveal:** Restrained `useGSAP()` panel fade/drop (`y: -8 → 0`, `0.26s`, `power2.out`) and column stagger (`y: 8 → 0`, `0.32s`, `0.05s` stagger) wrapped in `gsap.matchMedia()` (`(min-width: 768px) and (prefers-reduced-motion: no-preference)`).
 
 ### 4.3 Hero Banner Carousel (`ruvlora-design/banner-section.jpg`)

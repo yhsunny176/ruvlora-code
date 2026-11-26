@@ -726,13 +726,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Desktop mega-menu column spacing, typography, and spotlight image scale cleanly across `768px`, `1024px`, `1280px`, and `1440px` with zero horizontal page overflow.
-- [ ] Mobile (`< md`, `320px+`) renders an accessible expandable `Brands` accordion inside `MobileNavDrawer` with `≥ 44px` touch targets and `data-lenis-prevent` preserved.
+- [x] Desktop mega-menu column spacing, typography, and spotlight image scale cleanly across `768px`, `1024px`, `1280px`, and `1440px` with zero horizontal page overflow.
+- [x] Mobile (`< md`, `320px+`) renders an accessible expandable `Brands` accordion inside `MobileNavDrawer` with `≥ 44px` touch targets and `data-lenis-prevent` preserved.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive mega-menu classes and mobile `Brands` drawer disclosure.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive mega-menu classes and mobile `Brands` drawer disclosure.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
 
 **Dependencies:** Task 4.1h  
 **Files likely touched:**

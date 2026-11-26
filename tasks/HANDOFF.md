@@ -1,17 +1,17 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task 4.1h`):** Implemented Section 7 — Expanded Brands Mega-Menu (`BrandsMegaMenu` + `MenuNavBar` hover/focus integration matching `ruvlora-design/expanded-navbar.jpg`, locked `#CE9933` underline, `Escape` dismissal, restrained GSAP entrance, and Vitest coverage).
-- **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–6 (`Task 4.1a`–`4.1g-r`) and Section 7 Desktop (`Task 4.1h`) complete.
+- **Last Completed (`Task 4.1h-r`):** Made `BrandsMegaMenu` responsive across `768px`/`1024px`/`1280px`/`1440px` with a crisp `1px` top separation stroke (`border-t border-[var(--color-border-navbar)]`), restricted mobile drawer chevrons to mega-menu items only (`BRANDS`), and added an accessible expandable `Brands` accordion inside `MobileNavDrawer`.
+- **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–7 (`Task 4.1a`–`4.1h-r`) complete.
 
 ## Next Task
 
-1. **[ ] Next (`Task 4.1h-r`):** Responsive Conversion — Section 7 Expanded Brands Mega-Menu (`tasks/todo.md` L723–L746) — adapt desktop spacing/scaling across `768px`, `1024px`, `1280px`, and `1440px`, and add accessible expandable `Brands` accordion inside `MobileNavDrawer` (`< md`, `320px+`).
-2. **Queued:** `Task 4.1i` (`tasks/todo.md` L749–L773, `ruvlora-design/footer.jpg`), `Task 4.1i-r` (`tasks/todo.md` L776–L798).
+1. **[ ] Next (`Task 4.1i`):** Build Section 8 — Storefront Footer Section (Desktop + GSAP), `tasks/todo.md` L749–L773 — upgrade `StorefrontFooter` matching `ruvlora-design/footer.jpg` (plus any owner-provided assets).
+2. **Queued:** `Task 4.1i-r` (`tasks/todo.md` L776–L798).
 
-- **Files Likely Touched Next (`4.1h-r`):** `DESIGN.md`, `frontend/web/src/components/layout/brands-mega-menu.tsx`, `frontend/web/src/components/layout/mobile-nav-drawer.tsx`, `frontend/web/test/menu-nav-bar.spec.tsx`.
+- **Files Likely Touched Next (`4.1i`):** `DESIGN.md`, `frontend/web/src/app/globals.css`, `frontend/web/src/components/layout/footer.tsx`, `frontend/web/test/footer.spec.tsx`.
 - **Responsive & Motion Context (`ruvlora-workflow` §3–4 & `DESIGN.md` §4.0, §5):** Every desktop section task is followed immediately by a `-r` responsive conversion task (`320px`, `768px`, `1024px`, `1440px`).
-- **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`, `gsap-react`, `gsap-performance`
+- **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`, `gsap-react`, `gsap-scrolltrigger`, `gsap-performance`
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 

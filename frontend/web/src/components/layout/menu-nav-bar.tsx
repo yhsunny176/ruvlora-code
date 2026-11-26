@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { MobileNavDrawer } from '@/components/layout/mobile-nav-drawer';
+import { MOBILE_BRANDS_SUBMENU_ID, MobileNavDrawer } from '@/components/layout/mobile-nav-drawer';
 import { BRANDS_MEGA_MENU_ID, BrandsMegaMenu } from '@/components/layout/brands-mega-menu';
 import { MOTION_CONFIG } from '@/components/providers/smooth-scroll-provider';
 import { cn } from '@/lib/utils';
@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 gsap.registerPlugin(useGSAP);
 
 export const MOBILE_NAV_DRAWER_ID = 'storefront-mobile-nav-drawer';
-export { BRANDS_MEGA_MENU_ID };
+export { BRANDS_MEGA_MENU_ID, MOBILE_BRANDS_SUBMENU_ID };
 
 export interface MenuNavItem {
   readonly id: string;
@@ -38,6 +38,8 @@ export interface MenuNavBarProps {
   activeId?: string;
   /** Initial open state for the mobile hamburger drawer */
   defaultMobileMenuOpen?: boolean;
+  /** Initial expanded state for the mobile Brands accordion inside the drawer */
+  defaultMobileBrandsOpen?: boolean;
   /** Initial open state for the desktop Brands mega-menu */
   defaultBrandsMenuOpen?: boolean;
   className?: string;
@@ -104,6 +106,7 @@ export function MenuNavBar({
   items = MENU_NAV_ITEMS,
   activeId,
   defaultMobileMenuOpen = false,
+  defaultMobileBrandsOpen = false,
   defaultBrandsMenuOpen = false,
   className,
 }: MenuNavBarProps): React.JSX.Element {
@@ -402,6 +405,7 @@ export function MenuNavBar({
         items={items}
         activeId={resolvedActiveId}
         onClose={handleCloseMobileMenu}
+        defaultBrandsExpanded={defaultMobileBrandsOpen}
       />
     </nav>
   );
