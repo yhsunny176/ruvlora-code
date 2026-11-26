@@ -49,7 +49,11 @@ describe('ProductsService', () => {
     (db.select as jest.Mock).mockReturnValue(mockSelectChain);
 
     // Mock count query
-    mockSelectChain.where.mockImplementationOnce(() => mockSelectChain);
+    mockSelectChain.where
+      .mockReturnValueOnce(mockSelectChain)
+      .mockResolvedValueOnce([{ count: 1 }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
 
     const result = await service.listProducts({ page: 1, limit: 10 });
     expect(result).toHaveProperty('data');

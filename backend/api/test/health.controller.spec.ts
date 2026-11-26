@@ -1,3 +1,8 @@
+jest.mock('@nestjs/terminus', () => ({
+  HealthCheck: () => () => undefined,
+  HealthCheckService: class HealthCheckService {},
+}));
+
 import { Test, TestingModule } from '@nestjs/testing';
 import { HealthCheckService } from '@nestjs/terminus';
 import { HealthController } from '../src/modules/health/health.controller';

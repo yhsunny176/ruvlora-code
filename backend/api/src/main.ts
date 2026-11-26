@@ -4,6 +4,7 @@ import fastifyHelmet from '@fastify/helmet';
 import fastifyMultipart from '@fastify/multipart';
 import { Logger } from '@nestjs/common';
 import { AppModule } from './app.module';
+import { isOriginAllowed, parseAllowedOrigins } from './config/cors.config';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -37,14 +38,11 @@ async function bootstrap() {
   });
 
   // CORS Configuration
-  const allowedOrigins = [
-    process.env.STOREFRONT_URL || 'http://localhost:3000',
-    process.env.ADMIN_URL || 'http://localhost:3001',
-  ];
+  const allowedOrigins = parseAllowedOrigins();
 
   app.enableCors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {
+      if (isOriginAllowed(origin, allowedOrigins, process.env.NODE_ENV)) {
         callback(null, true);
       } else {
         callback(new Error('Blocked by CORS policy'), false);
