@@ -57,7 +57,7 @@ function ServicePillarIcon({ icon }: { icon: ServiceIconId }): React.JSX.Element
           strokeWidth={1.65}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="h-5 w-5"
+          className="h-[18px] w-[18px] xl:h-5 xl:w-5"
         >
           <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
         </svg>
@@ -72,7 +72,7 @@ function ServicePillarIcon({ icon }: { icon: ServiceIconId }): React.JSX.Element
           strokeWidth={1.65}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="h-5 w-5"
+          className="h-[18px] w-[18px] xl:h-5 xl:w-5"
         >
           <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
           <path d="M15 18H9" />
@@ -91,7 +91,7 @@ function ServicePillarIcon({ icon }: { icon: ServiceIconId }): React.JSX.Element
           strokeWidth={1.65}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="h-5 w-5"
+          className="h-[18px] w-[18px] xl:h-5 xl:w-5"
         >
           <path d="M6 7h12l1 12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L6 7Z" />
           <path d="M9 10a3 3 0 0 0 6 0" />
@@ -108,7 +108,7 @@ function ServicePillarIcon({ icon }: { icon: ServiceIconId }): React.JSX.Element
           strokeWidth={1.65}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="h-5 w-5"
+          className="h-[18px] w-[18px] xl:h-5 xl:w-5"
         >
           <rect x="2.5" y="6" width="19" height="12" rx="2" />
           <circle cx="12" cy="12" r="2.75" />
@@ -121,8 +121,9 @@ function ServicePillarIcon({ icon }: { icon: ServiceIconId }): React.JSX.Element
 
 /**
  * Storefront Our Services Section (Section 10 — ruvlora-design/our-services.jpg).
- * Displays four trust pillars with double-ring gold icon badges and vertical hairline dividers,
- * paired with a restrained one-time GSAP ScrollTrigger staggered entrance.
+ * Displays four trust pillars across responsive breakpoints (1 col mobile, 2 cols tablet,
+ * 4 cols desktop) with double-ring gold icon badges, adaptive dividers, and a restrained
+ * one-time GSAP ScrollTrigger staggered entrance.
  */
 export function OurServicesSection({
   pillars = OUR_SERVICES_PILLARS,
@@ -161,6 +162,7 @@ export function OurServicesSection({
               trigger: sectionRef.current,
               start: 'top 85%',
               once: true,
+              invalidateOnRefresh: true,
             },
           });
         }
@@ -179,6 +181,7 @@ export function OurServicesSection({
               trigger: sectionRef.current,
               start: 'top 85%',
               once: true,
+              invalidateOnRefresh: true,
             },
           });
         }
@@ -195,47 +198,63 @@ export function OurServicesSection({
       aria-label={ariaLabel}
       data-our-services-section="true"
       className={cn(
-        'w-full overflow-x-clip bg-[var(--color-surface-services)] py-[52px]',
+        'w-full overflow-x-clip bg-[var(--color-surface-services)] py-9 sm:py-10 md:py-11 lg:py-12 xl:py-[52px]',
         className,
       )}
     >
-      <div className="mx-auto w-full max-w-[1440px] px-20">
-        <ul role="list" className="grid grid-cols-4 items-center">
-          {pillars.map((pillar, index) => (
-            <li
-              key={pillar.id}
-              data-service-pillar="true"
-              className={cn(
-                'relative flex items-center gap-[24px]',
-                index > 0 && 'pl-6',
-                index < pillars.length - 1 && 'pr-6',
-              )}
-            >
-              <div
-                data-service-badge="true"
-                className="flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[var(--color-accent-gold)]"
+      <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20">
+        <ul
+          role="list"
+          className="grid grid-cols-1 gap-y-6 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-4 lg:items-center lg:gap-y-0"
+        >
+          {pillars.map((pillar, index) => {
+            const isEvenIndex = index % 2 === 0;
+            const hasNextPillar = index < pillars.length - 1;
+
+            return (
+              <li
+                key={pillar.id}
+                data-service-pillar="true"
+                className={cn(
+                  'relative flex items-center gap-4 sm:gap-5 lg:gap-3.5 xl:gap-[24px]',
+                  hasNextPillar &&
+                    'border-b border-[var(--color-accent-gold)]/30 pb-6 sm:border-b-0 sm:pb-0',
+                  isEvenIndex && hasNextPillar && 'sm:pr-6 md:pr-8',
+                  !isEvenIndex && 'sm:pl-6 md:pl-8',
+                  index === 0 && 'lg:pr-4 lg:pl-0 xl:pr-6',
+                  index > 0 && hasNextPillar && 'lg:px-4 xl:px-6',
+                  index > 0 && !hasNextPillar && 'lg:pr-0 lg:pl-4 xl:pr-0 xl:pl-6',
+                )}
               >
-                <div className="flex h-[42px] w-[42px] items-center justify-center rounded-full bg-[var(--color-accent-gold)] text-white">
-                  <ServicePillarIcon icon={pillar.id} />
+                <div
+                  data-service-badge="true"
+                  className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[var(--color-accent-gold)] sm:h-[60px] sm:w-[60px] lg:h-[54px] lg:w-[54px] xl:h-[68px] xl:w-[68px]"
+                >
+                  <div className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[var(--color-accent-gold)] text-white sm:h-[38px] sm:w-[38px] lg:h-[34px] lg:w-[34px] xl:h-[42px] xl:w-[42px]">
+                    <ServicePillarIcon icon={pillar.id} />
+                  </div>
                 </div>
-              </div>
-              <div className="min-w-0">
-                <h3 className="font-sans text-[15px] leading-[1.35] font-semibold text-[var(--color-ink-brand)]">
-                  {pillar.title}
-                </h3>
-                <p className="mt-2 font-sans text-[14px] leading-[1.6] font-normal text-[var(--color-ink-secondary)]">
-                  {pillar.description}
-                </p>
-              </div>
-              {index < pillars.length - 1 ? (
-                <span
-                  aria-hidden="true"
-                  data-service-divider="true"
-                  className="pointer-events-none absolute top-1/2 right-0 h-[72px] w-px -translate-y-1/2 bg-[var(--color-accent-gold)]"
-                />
-              ) : null}
-            </li>
-          ))}
+                <div className="min-w-0">
+                  <h3 className="font-sans text-[15px] leading-[1.35] font-semibold text-[var(--color-ink-brand)] lg:text-[13.5px] xl:text-[15px]">
+                    {pillar.title}
+                  </h3>
+                  <p className="mt-1.5 font-sans text-[13.5px] leading-[1.55] font-normal text-[var(--color-ink-secondary)] sm:text-[14px] lg:mt-1.5 lg:text-[12.5px] lg:leading-[1.5] xl:mt-2 xl:text-[14px] xl:leading-[1.6]">
+                    {pillar.description}
+                  </p>
+                </div>
+                {hasNextPillar ? (
+                  <span
+                    aria-hidden="true"
+                    data-service-divider="true"
+                    className={cn(
+                      'pointer-events-none absolute top-1/2 right-0 h-[64px] w-px -translate-y-1/2 bg-[var(--color-accent-gold)] xl:h-[72px]',
+                      isEvenIndex ? 'hidden sm:block' : 'hidden lg:block',
+                    )}
+                  />
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>

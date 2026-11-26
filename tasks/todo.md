@@ -889,13 +889,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Pillars stack cleanly (`1 col` on `< sm`, `2 cols` on `sm`/`md`, `4 cols` on `lg+`) with unified storefront container gutters and zero horizontal overflow.
-- [ ] Vertical gold dividers adapt cleanly across breakpoints without awkward orphaned borders.
+- [x] Pillars stack cleanly (`1 col` on `< sm`, `2 cols` on `sm`/`md`, `4 cols` on `lg+`) with unified storefront container gutters and zero horizontal overflow.
+- [x] Vertical gold dividers adapt cleanly across breakpoints without awkward orphaned borders.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive grid classes and accessible structure.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive grid classes and accessible structure.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
 
 **Dependencies:** Task 4.1k  
 **Files likely touched:**

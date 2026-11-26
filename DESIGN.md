@@ -219,13 +219,14 @@ Measured directly from the `1440 × 322` CSS px reference:
 Measured directly from the `1440 × 176` CSS px reference:
 
 - **Surface & Container:**
-  - Full-bleed warm linen-sandstone surface `--color-surface-services` (`#F3EEE8`), `py-[52px]`, inner `max-w-[1440px] mx-auto px-20` container (`1280px` content width).
-- **4-Column Trust Pillar Strip:**
-  - Horizontal 4-column desktop grid (`grid-cols-4 items-center`) separated by 3 vertical `1px × 72px` `#CE9933` (`--color-accent-gold`) hairline dividers.
-  - Each pillar pairs a double-ring circular `#CE9933` gold icon badge (`68 × 68px` outer `1.5px` ring + `42 × 42px` inner filled gold circle + `20px` crisp white stroke SVG icon) `24px` to the left of `Plus Jakarta Sans` copy (`15px` semibold `#26150E` title, `14px` regular `#6E6D68` description).
+  - Full-bleed warm linen-sandstone surface `--color-surface-services` (`#F3EEE8`) with `overflow-x-clip`, responsive vertical rhythm (`py-9 sm:py-10 md:py-11 lg:py-12 xl:py-[52px]`), and inner unified storefront gutter (`max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`).
+- **Responsive Trust Pillar Grid & Adaptive Dividers:**
+  - Adapts cleanly across breakpoints (`grid-cols-1` on `< sm` → `sm:grid-cols-2` on `sm`/`md` → `lg:grid-cols-4 items-center` on `lg+`/`xl`).
+  - Stacked mobile rows (`< sm`) use subtle horizontal hairlines (`border-b border-[var(--color-accent-gold)]/30 pb-6`), `sm`/`md` renders center vertical dividers only on left-column items (`hidden sm:block` on even indices) so right-column cards never show orphaned borders, and `lg+`/`xl` renders 3 vertical `1px × 64px` (`xl:h-[72px]`) `#CE9933` (`--color-accent-gold`) hairline dividers.
+  - Each pillar pairs a double-ring circular `#CE9933` gold icon badge (`56px` mobile / `60px` `sm` / `54px` `lg` / `68 × 68px` `xl` outer `1.5px` ring + `36px` / `38px` / `34px` / `42 × 42px` inner filled gold circle + `18px` / `20px` crisp white stroke SVG icon) beside `Plus Jakarta Sans` copy (`15px` / `13.5px` `lg` / `15px` `xl` semibold `#26150E` title, `13.5px` / `14px` / `12.5px` `lg` / `14px` `xl` regular `#6E6D68` description).
   - Exact 4 pillars: `Straight From The Source` (`100% Genuine Fragrances, From Trusted Suppliers.`), `Delivered To Your Doorstep` (`Anywhere Across Bangladesh, All 64 Districts.`), `Top Brands, One Place` (`Designer, Niche & Arabian Perfumes In One Store.`), and `Cash On Delivery` (`Pay When It Reaches You.`).
 - **GSAP Scroll Reveal:**
-  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): staggered pillar lift (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `power2.out`) and vertical divider draw (`scaleY: 0 → 1`, `0.5s`, `0.07s` stagger, `delay: 0.12s`).
+  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, `invalidateOnRefresh: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): staggered pillar lift (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `power2.out`) and vertical divider draw (`scaleY: 0 → 1`, `0.5s`, `0.07s` stagger, `delay: 0.12s`).
 
 ---
 
