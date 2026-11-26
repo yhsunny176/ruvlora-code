@@ -19,7 +19,7 @@ describe('MenCollectionSection (Section 11 — Hairline-Ruled 8-Card Boutique Ga
     }
   });
 
-  it('renders architectural masthead, 4 scent-family filter tabs, and hairline-ruled 4-col grid displaying all 8 cards', () => {
+  it('renders centered title with flanking gold hairlines, centered filter bar, 8-card hairline-ruled grid, and bottom CTA', () => {
     const html = renderToStaticMarkup(<MenCollectionSection />);
 
     expect(html).toContain('<section');
@@ -27,25 +27,26 @@ describe('MenCollectionSection (Section 11 — Hairline-Ruled 8-Card Boutique Ga
     expect(html).toContain('bg-[var(--color-surface-background)]');
     expect(html).toContain('aria-label="The Gentleman&#x27;s Collection"');
 
-    // Architectural masthead (zero eyebrows/kickers, gold rule below heading, zero numeric counts)
+    // Centered editorial header with symmetrical gold hairlines (zero eyebrows or numeric counts)
     expect(html).toContain('data-men-collection-header="true"');
+    expect(html).toContain('items-center text-center');
+    expect(html).toContain('data-men-header-line="true"');
+    const lineCount = (html.match(/data-men-header-line="true"/g) ?? []).length;
+    expect(lineCount).toBe(2);
     expect(html).toContain('The Gentleman&#x27;s Collection');
-    expect(html).toContain('data-men-header-rule="true"');
     expect(html).toContain(
       'Smoky oud, spiced vanilla, and refined woods — built for lasting presence.',
     );
     expect(html).not.toContain('CURATED FOR HIM');
     expect(html).not.toContain('Curated Fragrances');
 
-    // Scent-family filter tabs & outline-to-solid CTA
+    // Centered scent-family filter bar
     expect(html).toContain('data-men-family-tabs="true"');
     expect(html).toContain('role="tablist"');
+    expect(html).toContain('justify-center');
     expect(html).toContain('Oud &amp; Wood');
     expect(html).toContain('Warm &amp; Spiced');
     expect(html).toContain('Fresh &amp; Citrus');
-    expect(html).toContain('data-men-collection-cta-link="true"');
-    expect(html).toContain('href="/shop?gender=male"');
-    expect(html).toContain('Explore All Men&#x27;s');
 
     // Hairline-ruled 4-column boutique gallery grid displaying all 8 fragrances at once
     expect(html).toContain('data-men-gallery-grid="true"');
@@ -55,6 +56,12 @@ describe('MenCollectionSection (Section 11 — Hairline-Ruled 8-Card Boutique Ga
     expect(cardCount).toBe(8);
     expect(html).toContain('Cinnamon · Bourbon Vanilla · Guaiac Wood');
     expect(html).toContain('Pink Pepper · Cambodian Oud · Vetiver');
+
+    // Bottom-centered outline-to-solid CTA
+    expect(html).toContain('data-men-collection-cta="true"');
+    expect(html).toContain('data-men-collection-cta-link="true"');
+    expect(html).toContain('href="/shop?gender=male"');
+    expect(html).toContain('Explore All Men&#x27;s');
 
     // Shared ProductCard tokens, BDT pricing, and mandatory quick-action animations
     expect(html).toContain('bg-[#F0F0F4]');

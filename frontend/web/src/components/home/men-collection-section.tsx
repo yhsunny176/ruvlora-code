@@ -248,10 +248,9 @@ export function MenCollectionSection({
           },
         });
 
-        gsap.from('[data-men-header-rule="true"]', {
+        gsap.from('[data-men-header-line="true"]', {
           scaleX: 0,
-          transformOrigin: 'left center',
-          duration: 0.65,
+          duration: 0.6,
           ease: 'power2.out',
           clearProps: 'transform',
           scrollTrigger: {
@@ -281,6 +280,24 @@ export function MenCollectionSection({
                 clearProps: 'transform,opacity',
                 overwrite: true,
               });
+            },
+          });
+        }
+
+        const ctaEl = sectionRef.current?.querySelector<HTMLElement>(
+          '[data-men-collection-cta="true"]',
+        );
+        if (ctaEl) {
+          gsap.from(ctaEl, {
+            y: 12,
+            opacity: 0,
+            duration: 0.5,
+            ease: 'power2.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: ctaEl,
+              start: 'top 92%',
+              once: true,
             },
           });
         }
@@ -340,66 +357,57 @@ export function MenCollectionSection({
       )}
     >
       <div className="mx-auto w-full max-w-[1440px] px-20">
-        {/* Architectural Masthead + Scent-Family Filter Tabs */}
-        <div
-          data-men-collection-header="true"
-          className="flex items-end justify-between gap-10 pb-10"
-        >
-          <div>
-            <h2 className="font-serif text-[48px] leading-[1.05] font-normal tracking-[-0.02em] text-[var(--color-ink-brand)] xl:text-[52px]">
+        {/* Centered Editorial Header */}
+        <div data-men-collection-header="true" className="flex flex-col items-center text-center">
+          <div className="flex items-center justify-center gap-6">
+            <span
+              aria-hidden="true"
+              data-men-header-line="true"
+              className="block h-px w-[40px] shrink-0 origin-right bg-[var(--color-accent-gold)]"
+            />
+            <h2 className="font-serif text-[44px] leading-[1.1] font-normal tracking-[-0.015em] text-[var(--color-ink-brand)] xl:text-[48px]">
               {title}
             </h2>
             <span
               aria-hidden="true"
-              data-men-header-rule="true"
-              className="mt-4 block h-[2px] w-14 bg-[var(--color-accent-gold)]"
+              data-men-header-line="true"
+              className="block h-px w-[40px] shrink-0 origin-left bg-[var(--color-accent-gold)]"
             />
-            {subtitle ? (
-              <p className="mt-4 max-w-[46ch] font-sans text-[15px] leading-[1.55] font-normal text-[var(--color-ink-secondary)]">
-                {subtitle}
-              </p>
-            ) : null}
           </div>
+          {subtitle ? (
+            <p className="mt-3 max-w-[52ch] font-sans text-[15px] leading-[1.55] font-normal text-[var(--color-ink-secondary)]">
+              {subtitle}
+            </p>
+          ) : null}
+        </div>
 
-          <div className="flex flex-col items-end gap-5">
-            <div
-              role="tablist"
-              aria-label="Filter men's collection by scent family"
-              data-men-family-tabs="true"
-              className="flex items-center gap-6"
-            >
-              {MEN_SCENT_FAMILY_TABS.map((tab) => {
-                const isSelected = activeFamily === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => handleSelectFamily(tab)}
-                    className={cn(
-                      'inline-flex min-h-[44px] cursor-pointer items-center border-b-2 pb-1 font-sans text-[14px] leading-none tracking-[0.02em] transition-[color,border-color] duration-[250ms] ease-[var(--ease-editorial)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)] motion-reduce:transition-none',
-                      isSelected
-                        ? 'border-[var(--color-accent-gold)] font-medium text-[var(--color-ink-brand)]'
-                        : 'border-transparent font-normal text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-brand)]',
-                    )}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {ctaLabel && ctaHref ? (
-              <Link
-                href={ctaHref}
-                data-men-collection-cta-link="true"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-[4px] border-[1.5px] border-[var(--color-ink-brand)] bg-transparent px-7 py-3 font-sans text-[14px] leading-none font-medium tracking-[0.02em] text-[var(--color-ink-brand)] transition-[color,background-color,border-color,transform] duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-brand)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)] active:scale-[0.98] active:bg-[#1A0E09] motion-reduce:transition-none"
+        {/* Centered Architectural Scent-Family Filter Bar */}
+        <div
+          role="tablist"
+          aria-label="Filter men's collection by scent family"
+          data-men-family-tabs="true"
+          className="mt-8 mb-10 flex w-full items-center justify-center gap-8 border-b border-[var(--color-border-hairline)]"
+        >
+          {MEN_SCENT_FAMILY_TABS.map((tab) => {
+            const isSelected = activeFamily === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => handleSelectFamily(tab)}
+                className={cn(
+                  '-mb-px inline-flex min-h-[44px] cursor-pointer items-center border-b-2 px-1 pb-2.5 font-sans text-[14px] leading-none tracking-[0.02em] transition-[color,border-color] duration-[250ms] ease-[var(--ease-editorial)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)] motion-reduce:transition-none',
+                  isSelected
+                    ? 'border-[var(--color-accent-gold)] font-medium text-[var(--color-ink-brand)]'
+                    : 'border-transparent font-normal text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-brand)]',
+                )}
               >
-                {ctaLabel}
-              </Link>
-            ) : null}
-          </div>
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Hairline-Ruled 8-Card Boutique Gallery Grid */}
@@ -430,6 +438,19 @@ export function MenCollectionSection({
             </div>
           ))}
         </div>
+
+        {/* Bottom-Centered Outline-to-Solid CTA */}
+        {ctaLabel && ctaHref ? (
+          <div data-men-collection-cta="true" className="mt-12 flex justify-center">
+            <Link
+              href={ctaHref}
+              data-men-collection-cta-link="true"
+              className="inline-flex min-h-[48px] items-center justify-center rounded-[4px] border-[1.5px] border-[var(--color-ink-brand)] bg-transparent px-8 py-3 font-sans text-[15px] leading-none font-normal tracking-[0.02em] text-[var(--color-ink-brand)] transition-[color,background-color,border-color,transform] duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-brand)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)] active:scale-[0.98] active:bg-[#1A0E09] motion-reduce:transition-none"
+            >
+              {ctaLabel}
+            </Link>
+          </div>
+        ) : null}
       </div>
 
       <p className="sr-only" aria-live="polite" aria-atomic="true">

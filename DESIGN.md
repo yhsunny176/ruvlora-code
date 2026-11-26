@@ -234,13 +234,13 @@ Desktop-first (`1440px`) architectural boutique showcase displaying all 8 men's 
 
 - **Surface & Container:**
   - Full-bleed porcelain background `--color-surface-background` (`#FDFDFD`) framed by `border-y border-[var(--color-border-hairline)]`, inner container aligned to the desktop storefront container (`max-w-[1440px] mx-auto px-20`, `py-20 xl:py-[96px]`).
-- **Architectural Masthead & Scent-Family Filter Tabs:**
-  - Left column renders `The Gentleman's Collection` in `Instrument Serif` (`48px` / `xl:52px`, `leading-[1.05]`, `tracking-[-0.02em]`, `--color-ink-brand` `#26150E`), a `56px × 2px` `#CE9933` gold rule below the title, and a 1-line descriptor (no eyebrows or numeric counts).
-  - Right column houses clean scent-family filter tabs (`role="tablist"`: `All`, `Oud & Wood`, `Warm & Spiced`, `Fresh & Citrus`, `#CE9933` active bottom hairline) and an outline-to-solid `Explore All Men's` CTA (`/shop?gender=male`, `min-h-[48px]`).
+- **Centered Editorial Header, Filter Bar & Bottom CTA:**
+  - Centered `The Gentleman's Collection` in `Instrument Serif` (`44px` / `xl:48px`, `leading-[1.1]`, `tracking-[-0.015em]`, `--color-ink-brand` `#26150E`), flanked symmetrically by `40px` `#CE9933` gold hairlines, with a centered 1-line descriptor beneath (no eyebrows or numeric counts).
+  - Centered architectural scent-family filter bar (`role="tablist"`: `All`, `Oud & Wood`, `Warm & Spiced`, `Fresh & Citrus`, `#CE9933` active bottom hairline over a full-width `#EEEDE9` bottom rule), plus a bottom-centered outline-to-solid `Explore All Men's` CTA (`/shop?gender=male`, `min-h-[48px]`) below the gallery grid.
 - **Hairline-Ruled 4-Column Gallery Grid (8 Cards):**
   - `grid-cols-4 border-t border-l border-[var(--color-border-hairline)]` with shared `1px` architectural grid lines, top `2px` `#CE9933` hover hairline reveal on each cell, shared `ProductCard` (`aspect-[302/360]` `#F0F0F4` frame, `৳` BDT pricing, Add to Favourite micro-bloom, and Add to Cart reveal per §5.1.1), and a quiet 1-line olfactory note summary beneath each card.
 - **GSAP Scroll & Interactive Motion:**
-  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): masthead lift + gold rule draw (`scaleX: 0 → 1`), `ScrollTrigger.batch()` (`batchMax: 4`) staggered gallery cell entrance (`y: 18 → 0`, `0.55s`, `0.055s` stagger), and `contextSafe` fade-lift transitions when switching scent families.
+  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): centered header lift + symmetrical gold hairline draw (`scaleX: 0 → 1`), `ScrollTrigger.batch()` (`batchMax: 4`) staggered gallery cell entrance (`y: 18 → 0`, `0.55s`, `0.055s` stagger), subtle bottom CTA reveal (`y: 12 → 0`), and `contextSafe` fade-lift transitions when switching scent families.
 
 ---
 
@@ -295,7 +295,7 @@ Each storefront section should include a suitable, restrained GSAP animation cho
 8. **Our Services Section (`Task 4.1k`):**
    - One-time (`once: true`) `ScrollTrigger` staggered pillar lift (`y: 16 → 0`, `0.6s`, `0.07s` stagger) and vertical divider draw (`scaleY: 0 → 1`, `0.5s`, `0.07s` stagger) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 9. **Men Collection Section (`Task 4.1l`):**
-   - One-time (`once: true`) `ScrollTrigger` masthead lift (`y: 16 → 0`, `0.6s`, `power2.out`) + gold rule draw (`scaleX: 0 → 1`, `0.65s`), `ScrollTrigger.batch()` (`batchMax: 4`) staggered gallery cell entrance (`y: 18 → 0`, `0.55s`, `0.055s` stagger, `clearProps: 'transform,opacity'`), and `contextSafe` scent-family filter fade-lift (`y: 10 → 0`, `0.32s`, `0.04s` stagger) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
+   - One-time (`once: true`) `ScrollTrigger` centered header lift (`y: 16 → 0`, `0.6s`, `power2.out`) + symmetrical gold hairline draw (`scaleX: 0 → 1`, `0.6s`), `ScrollTrigger.batch()` (`batchMax: 4`) staggered gallery cell entrance (`y: 18 → 0`, `0.55s`, `0.055s` stagger, `clearProps: 'transform,opacity'`), bottom CTA reveal (`y: 12 → 0`, `0.5s`), and `contextSafe` scent-family filter fade-lift (`y: 10 → 0`, `0.32s`, `0.04s` stagger) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 
 ### 5.3 Strict Guardrails for AI Agents (What NOT to Do)
 
