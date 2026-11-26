@@ -994,13 +994,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Photo and editorial copy panel stack cleanly on `< lg` with proper `aspect` framing (`object-cover`) and align side-by-side on `lg+` (`1440px` fidelity).
-- [ ] `Shop Your Fragrance` link meets `≥ 44px` tap target on mobile (`< md`) with zero horizontal overflow.
+- [x] Photo and editorial copy panel stack cleanly on `< lg` with proper `aspect` framing (`object-cover`) and align side-by-side on `lg+` (`1440px` fidelity).
+- [x] `Shop Your Fragrance` link meets `≥ 44px` tap target on mobile (`< md`) with zero horizontal overflow.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive stacking classes, gutters, and accessible CTA markup.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive stacking classes, gutters, and accessible CTA markup.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
 
 **Dependencies:** Task 4.1m  
 **Files likely touched:**

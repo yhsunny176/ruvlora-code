@@ -32,8 +32,8 @@ export interface PromotionBannerSectionProps {
 
 /**
  * Storefront Promotion Banner Section (Section 12 — ruvlora-design/promotion-banner-section.jpg).
- * Opens with full-screen portrait immersion and pulls back via GPU transforms into the
- * 845 × 459 left card slot, drawing an architectural gold seam and unveiling the editorial panel.
+ * Stacks image above copy cleanly on mobile/tablet (< lg) without zoom-out animation, and
+ * pairs the side-by-side split on lg+ with a GPU-composited full-width-to-card zoom-out reveal.
  */
 export function PromotionBannerSection({
   heading = PROMOTION_BANNER_HEADING,
@@ -68,7 +68,7 @@ export function PromotionBannerSection({
 
       const mm = gsap.matchMedia();
 
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
+      mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
         const imageEl = sectionEl.querySelector<HTMLElement>('[data-promo-image="true"]');
         const veilEl = sectionEl.querySelector<HTMLElement>('[data-promo-veil="true"]');
         const seamEl = sectionEl.querySelector<HTMLElement>('[data-promo-seam="true"]');
@@ -210,6 +210,85 @@ export function PromotionBannerSection({
         }
       });
 
+      mm.add('(max-width: 1023px) and (prefers-reduced-motion: no-preference)', () => {
+        const seamEl = sectionEl.querySelector<HTMLElement>('[data-promo-seam="true"]');
+        const headingWordEls = gsap.utils.toArray<HTMLElement>(
+          '[data-promo-heading-word="true"]',
+          sectionEl,
+        );
+        const copyItems = gsap.utils.toArray<HTMLElement>(
+          '[data-promo-copy-item="true"]',
+          sectionEl,
+        );
+        const ctaEl = sectionEl.querySelector<HTMLElement>('[data-promo-cta="true"]');
+
+        const mobileTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: bannerEl,
+            start: 'top 85%',
+            once: true,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        if (seamEl) {
+          mobileTl.fromTo(
+            seamEl,
+            { scaleX: 0, opacity: 0, transformOrigin: 'left center' },
+            {
+              scaleX: 1,
+              opacity: 1,
+              ease: 'power2.out',
+              duration: 0.45,
+              clearProps: 'transform,opacity',
+            },
+            0,
+          );
+        }
+
+        if (headingWordEls.length > 0) {
+          mobileTl.from(
+            headingWordEls,
+            {
+              yPercent: 100,
+              stagger: 0.05,
+              ease: 'power3.out',
+              duration: 0.5,
+              clearProps: 'transform',
+            },
+            0.06,
+          );
+        }
+
+        if (copyItems.length > 0) {
+          mobileTl.from(
+            copyItems,
+            {
+              y: 12,
+              opacity: 0,
+              ease: 'power2.out',
+              duration: 0.45,
+              clearProps: 'transform,opacity',
+            },
+            0.16,
+          );
+        }
+
+        if (ctaEl) {
+          mobileTl.from(
+            ctaEl,
+            {
+              y: 10,
+              opacity: 0,
+              ease: 'power2.out',
+              duration: 0.4,
+              clearProps: 'transform,opacity',
+            },
+            0.24,
+          );
+        }
+      });
+
       return () => mm.revert();
     },
     { dependencies: [heading], scope: sectionRef },
@@ -221,25 +300,25 @@ export function PromotionBannerSection({
       aria-label={ariaLabel}
       data-promotion-banner-section="true"
       className={cn(
-        'relative w-full overflow-hidden bg-[var(--color-surface-background)] py-[80px]',
+        'relative w-full overflow-hidden bg-[var(--color-surface-background)] py-10 sm:py-12 md:py-16 lg:py-20 xl:py-[80px]',
         className,
       )}
     >
-      <div className="mx-auto w-full max-w-[1440px] px-20">
+      <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20">
         <div
           ref={bannerRef}
           data-promo-banner="true"
-          className="relative grid min-h-[459px] w-full grid-cols-[845fr_435fr] bg-[var(--color-surface-promo)]"
+          className="relative grid w-full grid-cols-1 bg-[var(--color-surface-promo)] lg:min-h-[420px] lg:grid-cols-[1.55fr_1fr] xl:min-h-[459px] xl:grid-cols-[845fr_435fr]"
         >
           <div
             ref={mediaSlotRef}
             data-promo-media-slot="true"
-            className="relative h-[459px] w-full"
+            className="relative aspect-[16/10] w-full sm:aspect-[16/9] lg:aspect-auto lg:h-full lg:min-h-[420px] xl:h-[459px]"
           >
             <div
               ref={mediaFrameRef}
               data-promo-media-frame="true"
-              className="absolute inset-0 z-20 overflow-hidden bg-[#2C1E10] will-change-transform"
+              className="absolute inset-0 z-20 overflow-hidden bg-[#2C1E10] lg:will-change-transform"
             >
               <img
                 data-promo-image="true"
@@ -247,7 +326,7 @@ export function PromotionBannerSection({
                 alt={imageAlt}
                 loading="lazy"
                 decoding="async"
-                className="h-full w-full object-cover object-[center_20%] will-change-transform"
+                className="h-full w-full object-cover object-[center_20%] lg:will-change-transform"
               />
               <div
                 aria-hidden="true"
@@ -259,16 +338,16 @@ export function PromotionBannerSection({
 
           <div
             data-promo-panel="true"
-            className="relative z-10 flex flex-col justify-between bg-[var(--color-surface-promo)] px-[48px] pt-[52px] pb-[48px] text-[var(--color-ink-on-dark)]"
+            className="relative z-10 flex flex-col justify-between bg-[var(--color-surface-promo)] px-5 pt-7 pb-6 text-[var(--color-ink-on-dark)] sm:px-8 sm:pt-9 sm:pb-8 md:px-10 md:pt-10 md:pb-9 lg:px-9 lg:pt-10 lg:pb-9 xl:px-[48px] xl:pt-[52px] xl:pb-[48px]"
           >
             <span
               aria-hidden="true"
               data-promo-seam="true"
-              className="pointer-events-none absolute top-0 left-0 h-full w-px bg-[var(--color-accent-gold)]/35"
+              className="pointer-events-none absolute top-0 left-0 h-px w-full bg-[var(--color-accent-gold)]/35 lg:h-full lg:w-px"
             />
 
             <div>
-              <h2 className="font-serif text-[44px] leading-[1.15] font-normal tracking-[-0.01em] text-[var(--color-ink-on-dark)]">
+              <h2 className="font-serif text-[32px] leading-[1.15] font-normal tracking-[-0.01em] text-[var(--color-ink-on-dark)] sm:text-[36px] md:text-[40px] lg:text-[38px] xl:text-[44px]">
                 {headingWords.map((word, index) => (
                   <React.Fragment key={`${word}-${index}`}>
                     <span
@@ -288,24 +367,26 @@ export function PromotionBannerSection({
               </h2>
               <p
                 data-promo-copy-item="true"
-                className="mt-[28px] font-sans text-[15px] leading-[1.6] font-normal text-[var(--color-ink-on-dark-muted)]"
+                className="mt-4 font-sans text-[14px] leading-[1.6] font-normal text-[var(--color-ink-on-dark-muted)] sm:mt-5 sm:text-[15px] lg:mt-6 xl:mt-[28px]"
               >
                 {description}
               </p>
             </div>
 
-            <div className="mt-8">
+            <div className="mt-6 sm:mt-7 lg:mt-8">
               <Link
                 href={ctaHref}
                 data-promo-cta="true"
-                className="group/cta relative inline-flex items-center pb-[6px] font-sans text-[16px] leading-none font-medium text-[var(--color-ink-on-dark)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] active:scale-[0.98] motion-reduce:transition-none"
+                className="group/cta inline-flex min-h-[44px] items-center font-sans text-[15px] leading-none font-medium text-[var(--color-ink-on-dark)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] active:scale-[0.98] motion-reduce:transition-none sm:text-[16px] md:min-h-0"
               >
-                <span>{ctaLabel}</span>
-                <span
-                  aria-hidden="true"
-                  data-promo-cta-line="true"
-                  className="pointer-events-none absolute right-0 bottom-0 left-0 h-[1.5px] bg-current transition-colors duration-[250ms] ease-[var(--ease-editorial)] motion-reduce:transition-none"
-                />
+                <span className="relative inline-block pb-[6px]">
+                  <span>{ctaLabel}</span>
+                  <span
+                    aria-hidden="true"
+                    data-promo-cta-line="true"
+                    className="pointer-events-none absolute right-0 bottom-0 left-0 h-[1.5px] bg-current transition-colors duration-[250ms] ease-[var(--ease-editorial)] motion-reduce:transition-none"
+                  />
+                </span>
               </Link>
             </div>
           </div>

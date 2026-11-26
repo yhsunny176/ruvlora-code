@@ -27,23 +27,25 @@ describe('PromotionBannerSection (Section 12 — ruvlora-design/promotion-banner
     expect(PROMOTION_BANNER_ZOOM_FROM).toBe(1.08);
   });
 
-  it('renders semantic section landmark, 1440px split banner grid, and bronze-umber panel surface', () => {
+  it('renders semantic section landmark, unified responsive gutters, and 1440px split banner grid', () => {
     const html = renderToStaticMarkup(<PromotionBannerSection />);
 
     expect(html).toContain('<section');
     expect(html).toContain('aria-label="Scent for Everyone promotion"');
     expect(html).toContain('data-promotion-banner-section="true"');
     expect(html).toContain('bg-[var(--color-surface-background)]');
-    expect(html).toContain('py-[80px]');
+    expect(html).toContain('py-10 sm:py-12 md:py-16 lg:py-20 xl:py-[80px]');
     expect(html).toContain('overflow-hidden');
     expect(html).toContain('max-w-[1440px]');
-    expect(html).toContain('px-20');
+    expect(html).toContain('px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20');
     expect(html).toContain('data-promo-banner="true"');
-    expect(html).toContain('grid-cols-[845fr_435fr]');
+    expect(html).toContain('grid-cols-1');
+    expect(html).toContain('lg:grid-cols-[1.55fr_1fr]');
+    expect(html).toContain('xl:grid-cols-[845fr_435fr]');
     expect(html).toContain('bg-[var(--color-surface-promo)]');
   });
 
-  it('renders left portrait slot, atmospheric veil, gold seam, masked heading words, and animated CTA underline', () => {
+  it('renders left portrait slot, atmospheric veil, adaptive seam, masked heading words, and CTA underline', () => {
     const html = renderToStaticMarkup(<PromotionBannerSection />);
     const decodedHtml = html.replaceAll('&#x27;', "'");
 
@@ -65,7 +67,7 @@ describe('PromotionBannerSection (Section 12 — ruvlora-design/promotion-banner
     expect(decodedHtml).toContain('Everyone');
     expect(decodedHtml).toContain(PROMOTION_BANNER_DESCRIPTION);
     expect(html).toContain('font-serif');
-    expect(html).toContain('text-[44px]');
+    expect(html).toContain('xl:text-[44px]');
 
     expect(html).toContain('data-promo-cta="true"');
     expect(html).toContain('data-promo-cta-line="true"');
@@ -73,6 +75,33 @@ describe('PromotionBannerSection (Section 12 — ruvlora-design/promotion-banner
     expect(html).toContain(PROMOTION_BANNER_CTA_LABEL);
     expect(html).toContain('ease-[var(--ease-editorial)]');
     expect(html).toContain('motion-reduce:transition-none');
+  });
+
+  it('applies responsive stacking, aspect framing, ≥44px mobile CTA target, and desktop-only zoom-out motion', () => {
+    const html = renderToStaticMarkup(<PromotionBannerSection />);
+    const componentSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/home/promotion-banner-section.tsx'),
+      'utf8',
+    );
+
+    expect(html).toContain('aspect-[16/10]');
+    expect(html).toContain('sm:aspect-[16/9]');
+    expect(html).toContain('xl:h-[459px]');
+    expect(html).toContain('h-px w-full');
+    expect(html).toContain('lg:h-full lg:w-px');
+    expect(html).toContain('text-[32px]');
+    expect(html).toContain('sm:text-[36px]');
+    expect(html).toContain('md:text-[40px]');
+    expect(html).toContain('lg:text-[38px]');
+    expect(html).toContain('min-h-[44px]');
+    expect(html).toContain('md:min-h-0');
+
+    expect(componentSource).toContain(
+      '(min-width: 1024px) and (prefers-reduced-motion: no-preference)',
+    );
+    expect(componentSource).toContain(
+      '(max-width: 1023px) and (prefers-reduced-motion: no-preference)',
+    );
   });
 
   it('supports custom prop overrides cleanly', () => {
@@ -112,7 +141,6 @@ describe('PromotionBannerSection (Section 12 — ruvlora-design/promotion-banner
     expect(componentSource).toContain('useGSAP');
     expect(componentSource).toContain('ScrollTrigger');
     expect(componentSource).toContain('gsap.matchMedia');
-    expect(componentSource).toContain('(prefers-reduced-motion: no-preference)');
     expect(componentSource).toContain('getFullBleedMetrics');
     expect(componentSource).toContain('scrub: 0.9');
     expect(componentSource).toContain('power2.inOut');
