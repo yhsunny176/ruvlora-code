@@ -17,8 +17,8 @@ export class AntiFraudService {
   }
 
   async verifyTurnstileToken(token: string, ip: string): Promise<boolean> {
-    // Test bypass for automated tests and local dev
-    if (token.startsWith('test-') || process.env.NODE_ENV === 'test') {
+    // Test bypass strictly limited to automated test environment (NEVER production)
+    if (process.env.NODE_ENV === 'test') {
       return true;
     }
 

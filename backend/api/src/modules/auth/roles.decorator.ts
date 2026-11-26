@@ -10,9 +10,9 @@ export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
 
 export interface AuthenticatedUser {
   id: string;
-  email?: string;
+  email?: string | undefined;
   role: UserRole;
-  phone?: string;
+  phone?: string | undefined;
   rawClaims: Record<string, unknown>;
 }
 

@@ -9,7 +9,7 @@ import {
   brands,
   productImages,
 } from '../../database/schema';
-import type { Product, Brand, FragranceNote } from '@ruvlora/shared';
+import type { Product } from '@ruvlora/shared';
 
 export interface ProductQueryFilters {
   search?: string;
@@ -117,8 +117,8 @@ export class ProductsService {
 
     // Fetch primary images and variants for listed products
     const productIds = productList.map((p) => p.id);
-    let variantsMap: Record<string, unknown[]> = {};
-    let imagesMap: Record<string, string> = {};
+    const variantsMap: Record<string, unknown[]> = {};
+    const imagesMap: Record<string, string> = {};
 
     if (productIds.length > 0) {
       const allVariants = await db

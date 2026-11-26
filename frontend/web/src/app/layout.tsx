@@ -1,0 +1,50 @@
+import type { Metadata } from 'next';
+import { Instrument_Serif, Plus_Jakarta_Sans } from 'next/font/google';
+import { ScrollToTopButton } from '@/components/layout/scroll-to-top-button';
+import { SmoothScrollProvider } from '@/components/providers/smooth-scroll-provider';
+import './globals.css';
+
+const storefrontSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700'],
+  variable: '--font-storefront-sans',
+  display: 'swap',
+});
+
+const storefrontSerif = Instrument_Serif({
+  subsets: ['latin'],
+  weight: ['400'],
+  style: ['normal', 'italic'],
+  variable: '--font-storefront-serif',
+  display: 'swap',
+});
+
+export const metadata: Metadata = {
+  title: {
+    default: 'Ruvlora — Authentic Perfumes at Affordable Prices',
+    template: '%s — Ruvlora',
+  },
+  description:
+    'Discover authentic designer, niche, and artisanal perfumes in Bangladesh. Cash on Delivery (BDT) across Inside Dhaka, Sub-Dhaka, and Outside Dhaka.',
+  icons: {
+    icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
+    shortcut: ['/favicon.svg'],
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>): React.JSX.Element {
+  return (
+    <html lang="en" className={`${storefrontSans.variable} ${storefrontSerif.variable}`}>
+      <body className="flex min-h-screen flex-col bg-[var(--color-surface-background)] font-sans text-[var(--color-ink-primary)] antialiased">
+        <SmoothScrollProvider>
+          {children}
+          <ScrollToTopButton />
+        </SmoothScrollProvider>
+      </body>
+    </html>
+  );
+}

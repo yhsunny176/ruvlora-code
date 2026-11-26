@@ -2,10 +2,14 @@
   "name": "@ruvlora/eslint-config",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./nest": "./nest.js"
+  },
   "files": [
     "index.js",
-    "next.js",
     "nest.js"
   ],
   "dependencies": {

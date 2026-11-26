@@ -370,18 +370,22 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Phase 4: Customer Storefront Application (`frontend/web`)
 
-### Task 4.1a: Scaffold Storefront shell, Next.js 16 App Router & Google Fonts
+> **Planning Strategy ([ADR-001](../docs/decisions/ADR-001-page-by-page-section-driven-storefront-plan.md)) & Motion Architecture ([ADR-002](../docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md)):** Phase 4 is built **page by page, section by section**, starting with the **Landing Page (`/`)**. Every section must match the owner's reference design screenshot in `ruvlora-design/` (or owner-approved visual specification), pair with a suitable GSAP animation via `.agents/skills/gsap-*`, and record new tokens in `DESIGN.md`. **Desktop → Responsive Paired Rule:** Immediately after each desktop section task is completed, the very next task (`-r`) converts that section into a fully responsive layout across Tailwind CSS breakpoints (`320px`, `sm`, `md`, `lg`, `xl`, `1440px`) using `frontend-ui-engineering`. Smooth scroll is powered by **Lenis** (`SmoothScrollProvider` synced with `gsap.ticker`), and **GSAP** (`gsap` + `@gsap/react`) is used with strict editorial restraint ("not too much") per `DESIGN.md` §5.
 
-**Description:** Initialize `frontend/web` on Next.js 16 App Router with Tailwind CSS 4, Google Font optimization (`display: swap`), and homepage shell.
+### Page 1: Landing Page (`/`) — Sections 1–8
+
+### Task 4.1a: Scaffold Storefront shell, Next.js 16 App Router, Google Fonts & Lenis + GSAP Motion Foundation
+
+**Description:** Initialize `frontend/web` on Next.js 16 App Router with Tailwind CSS 4, Google Font optimization (`display: swap`), `SmoothScrollProvider` (`lenis` synced with `gsap.ticker`), and homepage shell.
 
 **Acceptance criteria:**
 
-- [ ] Root layout with optimized font subsets (`display: swap`).
-- [ ] Storefront home page renders cleanly.
+- [x] Root layout with optimized font subsets (`display: swap`) and `SmoothScrollProvider` (`lenis` + `gsap`).
+- [x] Storefront home page renders cleanly with restrained `MOTION_CONFIG` defaults.
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
 **Dependencies:** Task 3.4  
 **Files likely touched:**
@@ -394,19 +398,19 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 4.1b: Build Storefront Header & Footer
+### Task 4.1b: Build Landing Page Section 1 — Storefront Menu Header (& Base Footer)
 
-**Description:** Build responsive storefront Header (search trigger, brand logo, cart drawer icon with item count badge) and Footer (delivery terms, customer service phone, BDT currency indicator, copyright).
+**Description:** Build responsive storefront Menu Header matching `ruvlora-design/menu.jpg` (brand logo, centered search box `Try Searching “liquid brun”`, `3 Items` + folded-top shopping bag, wishlist heart, user profile icon) and base Storefront Footer.
 
 **Acceptance criteria:**
 
-- [ ] Header includes search trigger, brand logo, and cart drawer icon with item count badge.
-- [ ] Footer contains delivery terms, customer service phone, BDT indicator, and copyright.
+- [x] Header matches `ruvlora-design/menu.jpg` layout, typography, colors, and iconography (`1440×91` desktop bar, `#FDFDFD` background, `#EEEDE9` bottom hairline, `384×42` search input).
+- [x] Footer contains delivery terms, customer service phone, BDT indicator, and copyright.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` passes header/footer component tests.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` passes header/footer component tests.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
 **Dependencies:** Task 4.1a  
 **Files likely touched:**
@@ -418,56 +422,673 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 4.2a: Build RSC Fragrance Note Pyramid & Image Gallery components
+### Task 4.1c: Build Landing Page Section 2 — Menu Navigation Buttons Bar
 
-**Description:** Create server-rendered Fragrance Note Pyramid visualizer (top, heart, base notes with category badges) and responsive product image gallery.
+**Description:** Build the storefront Menu Navigation Buttons section positioned directly beneath the top Menu Header (`StorefrontHeader`), rendering primary storefront category/collection navigation buttons and active/hover states matching the owner's design reference, and document its layout/typography tokens in `DESIGN.md`.
 
 **Acceptance criteria:**
 
-- [ ] Visual fragrance note pyramid clearly displays top, heart, and base notes with category badges.
-- [ ] Image gallery displays perfume photography with WebP/AVIF support.
+- [x] Renders accessible navigation landmark (`<nav aria-label="Primary">`) with category/menu buttons matching owner's screenshot layout, spacing, border/pill styling, and typography.
+- [x] Supports responsive behavior across desktop (`1440px`) and mobile viewports (clean horizontal scroll or collapsible trigger without horizontal page overflow).
+- [x] Integrated into the Landing Page (`frontend/web/src/app/page.tsx`) directly below `StorefrontHeader` and documented in `DESIGN.md`.
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies navigation links/buttons, active state, and accessibility attributes.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
 **Dependencies:** Task 4.1b  
 **Files likely touched:**
 
-- `frontend/web/src/components/product/note-pyramid.tsx`
-- `frontend/web/src/components/product/image-gallery.tsx`
+- `DESIGN.md`
+- `frontend/web/src/components/layout/menu-nav-bar.tsx`
+- `frontend/web/src/components/layout/mobile-nav-drawer.tsx`
+- `frontend/web/src/app/page.tsx`
+- `frontend/web/test/menu-nav-bar.spec.tsx`
 
-**Estimated scope:** Small (2 files)
+**Estimated scope:** Small (4 files)
 
 ---
 
-### Task 4.2b: Build Variant Picker & RSC Product Detail Page (`/product/[slug]`)
+### Task 4.1c-r: Responsive Conversion — Sections 1–2 & Storefront Shell (Tailwind Breakpoints)
 
-**Description:** Create interactive bottle variant picker (ml, BDT price, stock availability) and 100% RSC `/product/[slug]` page with zero client JS hydration for static description.
+**Description:** Convert the existing customer storefront (`StorefrontHeader`, `MenuNavBar`, `StorefrontFooter`, `StorefrontHomePage`) into a fully responsive layout across all Tailwind CSS breakpoints (`320px` base, `sm: 640px`, `md: 768px`, `lg: 1024px`, `xl: 1280px`, `1440px` max container) while keeping `1440px` desktop 100% compliant with `menu.jpg` and `navbar.jpg`.
 
 **Acceptance criteria:**
 
-- [ ] Server-rendered product detail page with zero client JS hydration for static description.
-- [ ] Variant selector switches bottle sizes (e.g. 50ml, 100ml) and dynamically updates BDT price and stock availability.
+- [x] Unified container gutter scale (`px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`) applied across Header, Primary Navbar, Main shell (`overflow-x-clip`), and Footer.
+- [x] Header scales cleanly down to `320px` with compact mobile cart label (`{count}` `< 380px`, `{count} Items` `380px+`), responsive logo/search widths (`260px`/`360px`/`384px`), and `40px` mobile icon tap targets.
+- [x] `MenuNavBar` renders an accessible mobile hamburger trigger (`< md`) opening a slide-over `MobileNavDrawer` (`role="dialog"`, `data-lenis-prevent`, `52px` touch rows, GSAP slide-in), while keeping the `md+` 7-column layout (`md` `12px`, `lg` `14px`, `xl`/`1440px` `16px`) and touch-safe GSAP hover underline.
+- [x] Desktop → Responsive paired task workflow documented in `.agents/skills/ruvlora-workflow/SKILL.md`, `DESIGN.md`, `SKILLS.md`, `tasks/plan.md`, `tasks/todo.md`, and `tasks/HANDOFF.md`.
 
 **Verification:**
 
-- [ ] Manual check: Inspect page source in browser; verify note pyramid is pre-rendered in HTML.
-- [ ] Build succeeds: Next.js RSC compilation succeeds.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive breakpoint classes in `header.spec.ts` and `menu-nav-bar.spec.tsx`.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
 
-**Dependencies:** Task 4.2a  
+**Dependencies:** Task 4.1c  
 **Files likely touched:**
 
-- `frontend/web/src/components/product/variant-picker.tsx`
-- `frontend/web/src/app/product/[slug]/page.tsx`
+- `frontend/web/src/components/layout/header.tsx`
+- `frontend/web/src/components/layout/menu-nav-bar.tsx`
+- `frontend/web/src/components/layout/mobile-nav-drawer.tsx`
+- `frontend/web/src/components/layout/footer.tsx`
+- `frontend/web/src/app/page.tsx`
+- `DESIGN.md`, `SKILLS.md`, `.agents/skills/ruvlora-workflow/SKILL.md`
 
-**Estimated scope:** Small (2 files)
+**Estimated scope:** Medium (6–8 files)
 
 ---
 
-### Task 4.3a: Configure `nuqs` search params & Desktop Filter Sidebar
+### Task 4.1d: Build Landing Page Section 3 — Banner / Hero Section (Desktop + GSAP)
 
-**Description:** Define `nuqs` URL search param parsers (brand, concentration, fragrance notes, gender, price range) and build the desktop filter sidebar.
+**Description:** Build the above-the-fold Landing Page Banner / Hero Section featuring editorial fragrance imagery, headline/subheadline hierarchy, and primary call-to-action button(s) matching the owner's design reference, optimized for Mobile LCP < 2.0s.
+
+**Acceptance criteria:**
+
+- [x] Matches owner's Banner / Hero screenshot dimensions, grid/overlay alignment, typography scale, and CTA button styling (documented in `DESIGN.md`).
+- [x] Hero visual uses LCP-priority loading (`fetchPriority="high"` / eager loading, explicit dimensions to prevent CLS = 0) and is NEVER hidden at `opacity: 0` on initial paint; any GSAP entrance animation is strictly limited to subtle editorial copy/CTA reveal (`DESIGN.md` §5).
+- [x] Integrated into `frontend/web/src/app/page.tsx` as Section 3 directly below the Menu Navigation Buttons bar.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies hero heading, CTA link(s), and image attributes.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+
+**Dependencies:** Task 4.1c-r  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/hero-banner.tsx`
+- `frontend/web/src/app/page.tsx`
+- `frontend/web/test/hero-banner.spec.tsx`
+
+**Estimated scope:** Small (4 files)
+
+---
+
+### Task 4.1d-r: Responsive Conversion — Section 3 Banner / Hero (Tailwind Breakpoints)
+
+**Description:** Convert `HeroBanner` into a responsive layout across `320px`, `sm`, `md`, `lg`, `xl`, and `1440px` using Tailwind CSS breakpoints while preserving `1440px` desktop alignment, zero CLS, and Mobile LCP < 2.0s.
+
+**Acceptance criteria:**
+
+- [x] Hero height, focal framing, typography scale, and CTA touch targets adapt cleanly across `320px`, `768px`, `1024px`, and `1440px` with zero horizontal overflow.
+- [x] GSAP copy reveal and responsive media sizing respect `prefers-reduced-motion` and keep `1440px` desktop layout compliant.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive Tailwind classes and accessible CTA/image markup.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1d  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/hero-banner.tsx`
+- `frontend/web/test/hero-banner.spec.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 4.1e: Build Landing Page Section 4 — Brand Logo Marquee Section (Desktop + GSAP)
+
+**Description:** Build the Brand Logo Marquee section showcasing partner/featured perfume house logos directly below the Hero Banner, matching the owner's design reference with smooth, accessible motion (`prefers-reduced-motion` compliant).
+
+**Acceptance criteria:**
+
+- [x] Displays fragrance brand logos with exact spacing, container borders/background, monochrome/ink treatment, and sizing from the owner's design reference (documented in `DESIGN.md`).
+- [x] Marquee animation uses a restrained GSAP horizontal loop (or CSS/GSAP hybrid) that pauses/decelerates smoothly on hover/focus and respects `prefers-reduced-motion: reduce` (falls back to static or scrollable track without layout shift).
+- [x] Duplicate marquee tracks (if animated) mark cloned nodes `aria-hidden="true"` so screen readers announce each brand once.
+- [x] Integrated into `frontend/web/src/app/page.tsx` as Section 4 below `HeroBanner`.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies brand logo rendering, links/labels, and accessible duplicate track handling.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+
+**Dependencies:** Task 4.1d-r  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/brand-logo-marquee.tsx`
+- `frontend/web/src/app/page.tsx`
+- `frontend/web/test/brand-logo-marquee.spec.tsx`
+
+**Estimated scope:** Small (4 files)
+
+---
+
+### Task 4.1e-r: Responsive Conversion — Section 4 Brand Logo Marquee (Tailwind Breakpoints)
+
+**Description:** Convert `BrandLogoMarquee` into a responsive layout across `320px`, `sm`, `md`, `lg`, `xl`, and `1440px` using Tailwind CSS breakpoints while preserving `1440px` desktop layout and accessible `prefers-reduced-motion` behavior.
+
+**Acceptance criteria:**
+
+- [x] Logo sizing, inter-item gaps, edge masks, and marquee container padding adapt cleanly across `320px`, `768px`, `1024px`, and `1440px` with zero horizontal page overflow.
+- [x] Touch/reduced-motion fallback remains usable and accessible on mobile devices.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive Tailwind classes and accessible marquee markup.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1e  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/brand-logo-marquee.tsx`
+- `frontend/web/test/brand-logo-marquee.spec.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 4.1f: Build Section 5 — Best Selling Fragrances (Custom GSAP Concave Carousel)
+
+**Description:** Build the Best Selling Fragrances section (`BestSellingSection`) matching the product card and header typography in `ruvlora-design/best-selling.jpg` while showcasing products in a custom GSAP 3D concave gallery-wall carousel (with zero React Bits dependencies).
+
+**Acceptance criteria:**
+
+- [x] Section header centered with flanking `#CE9933` hairlines + `Instrument Serif` `Best Selling Fragrances` and bottom outline-to-solid `Explore All Fragrances` CTA linking to `/shop?sort=best-selling`.
+- [x] Product cards preserve `best-selling.jpg` visual geometry (`aspect-[302/360]` `#F0F0F4` frame, studio `.webp` photography, single-line title, `Tk.` BDT strikethrough + sale pricing).
+- [x] Custom GSAP 3D concave gallery wall (`useGSAP`, `ScrollTrigger` reveal, pointer drag with momentum snap, keyboard arrows, Prev/Next + hairline pagination, `prefers-reduced-motion: reduce` 4-column grid fallback) integrated into `frontend/web/src/app/page.tsx`.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies concave 3D math helpers and SSR markup.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+
+**Dependencies:** Task 4.1e-r  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/best-selling-section.tsx`
+- `frontend/web/src/app/page.tsx`
+- `frontend/web/test/best-selling-section.spec.tsx`
+
+**Estimated scope:** Small (4 files)
+
+---
+
+### Task 4.1f-r: Responsive Conversion — Section 5 Best Selling Fragrances (Tailwind Breakpoints)
+
+**Description:** Convert `BestSellingSection` into a fully responsive layout across `320px`, `sm`, `md`, `lg`, `xl`, and `1440px` using Tailwind CSS breakpoints while preserving desktop `1440px` concave gallery fidelity and zero horizontal overflow.
+
+**Acceptance criteria:**
+
+- [x] Concave card sizing, 3D radius/perspective scaling, header stacking, and controls adapt cleanly across `320px`, `768px`, `1024px`, and `1440px` with zero horizontal page overflow and `≥ 44px` touch targets (edge gradient masks isolated to card viewport; mobile controls inset inward).
+- [x] Mobile touch swipe and reduced-motion grid fallback remain smooth and accessible on small viewports.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive layout classes and accessible markup.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1f  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/best-selling-section.tsx`
+- `frontend/web/test/best-selling-section.spec.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 4.1g: Build Section 6 — Seasonal Fragrances (`Winter’s Most Wanted Scents`, Warm Ivory `#FEF9EF`)
+
+**Description:** Add `--color-surface-warm` (`#FEF9EF`) to `DESIGN.md` and `globals.css`, extract reusable `ProductCard` from `BestSellingSection`, and build Section 6 (`SeasonalFragrancesSection`) highlighting **Winter’s Most Wanted Scents** with 12 winter-demanded cards in a normal 4-column desktop editorial grid (no concave 3D design) and restrained GSAP `ScrollTrigger.batch()` row reveals.
+
+**Acceptance criteria:**
+
+- [x] `--color-surface-warm` (`#FEF9EF`) added to `globals.css` (`:root` + `@theme inline`) and documented in `DESIGN.md` (§2 & §4.6).
+- [x] Reusable `ProductCard` extracted to `frontend/web/src/components/product/product-card.tsx` preserving `DESIGN.md` §4.5 & §5.1.1 quick-action hover/focus animations and reused in `BestSellingSection` and `SeasonalFragrancesSection`.
+- [x] `SeasonalFragrancesSection` renders centered `Winter’s Most Wanted Scents` heading with flanking `#CE9933` hairlines, engaging seasonal subtitle, 12-card grid on `#FEF9EF`, outline-to-solid `View All Winter Collection` CTA (`/shop?season=winter`), and `useGSAP` + `ScrollTrigger.batch()` reveal integrated in `frontend/web/src/app/page.tsx`.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies warm ivory surface, 12-card normal grid, card quick actions, and prop overrides.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+
+**Dependencies:** Task 4.1f-r  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/app/globals.css`
+- `frontend/web/src/components/product/product-card.tsx`
+- `frontend/web/src/components/home/best-selling-section.tsx`
+- `frontend/web/src/components/home/seasonal-fragrances-section.tsx`
+- `frontend/web/src/app/page.tsx`
+- `frontend/web/test/seasonal-fragrances-section.spec.tsx`
+
+**Estimated scope:** Medium (7 files)
+
+---
+
+### Task 4.1g-r: Responsive Conversion — Section 6 Seasonal Fragrances (Tailwind Breakpoints)
+
+**Description:** Ensure `SeasonalFragrancesSection` and `ProductCard` adapt cleanly across `320px`, `768px`, `1024px`, and `1440px` using Tailwind CSS breakpoints (`grid-cols-1` capped to first 4 cards on `< sm`, `sm:grid-cols-2` on tablet, `lg:grid-cols-4` on desktop), unified storefront gutter, `≥ 44px` mobile touch targets, and `View All Winter Collection` CTA.
+
+**Acceptance criteria:**
+
+- [x] Card grid renders 1 column (`grid-cols-1`, first 4 cards) on mobile (`< 640px`), 2 columns (`sm:grid-cols-2`, all 12 cards) on tablet, and 4 columns (`lg:grid-cols-4`, all 12 cards) on desktop across `320px–1440px` with zero horizontal overflow and `≥ 44px` touch targets.
+- [x] Reduced-motion users see header, visible cards, and `View All Winter Collection` CTA immediately without waiting for scroll triggers.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive 1-col mobile / 2-col tablet / 4-col desktop grid classes and accessible markup.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1g  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/product/product-card.tsx`
+- `frontend/web/src/components/home/seasonal-fragrances-section.tsx`
+- `frontend/web/test/seasonal-fragrances-section.spec.tsx`
+
+**Estimated scope:** Small (4 files)
+
+---
+
+### Task 4.1h: Build Section 7 — Expanded Brands Mega-Menu on Hover (Desktop + GSAP)
+
+**Description:** Build the full-width expanded `Brands` mega-menu dropdown anchored below `MenuNavBar` when hovering or keyboard-focusing the `BRANDS` navigation item, matching `ruvlora-design/expanded-navbar.jpg` and any updated/spotlight images provided by the owner before implementation.
+
+**Acceptance criteria:**
+
+- [x] Full-width dropdown panel opens cleanly below `MenuNavBar` on desktop (`md+`) when hovering or keyboard-focusing `BRANDS`, keeping the `#CE9933` gold underline locked on `BRANDS` while pointer or focus remains within the trigger or panel.
+- [x] Renders the 3-column layout matching `ruvlora-design/expanded-navbar.jpg` (`Brands A-Z`, `Featured` — `Armaf`, `French Avenue`, `Lattafa`, `Rasasi`, `Rayhaan`, and `Brand of the Month` — `French Avenue` spotlight with owner-provided image and `Explore Now` link).
+- [x] Uses restrained GSAP (`useGSAP`) reveal/dismiss animation respecting `prefers-reduced-motion: reduce`, supports `Escape` key dismissal, and provides WCAG-compliant disclosure/menu semantics (`aria-expanded`, `aria-controls`).
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies Brands mega-menu content, accessibility attributes, and hover/focus interaction.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+
+**Dependencies:** Task 4.1g-r  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/layout/menu-nav-bar.tsx`
+- `frontend/web/src/components/layout/brands-mega-menu.tsx`
+- `frontend/web/test/menu-nav-bar.spec.tsx`
+
+**Estimated scope:** Small (4 files)
+
+---
+
+### Task 4.1h-r: Responsive Conversion — Section 7 Expanded Brands Mega-Menu (Tailwind Breakpoints)
+
+**Description:** Adapt the Brands mega-menu across `md` (`768px`), `lg` (`1024px`), `xl` (`1280px`), and `1440px` without horizontal overflow, and add an accessible expandable `Brands` section/accordion inside `MobileNavDrawer` (`< md`, `320px+`).
+
+**Acceptance criteria:**
+
+- [x] Desktop mega-menu column spacing, typography, and spotlight image scale cleanly across `768px`, `1024px`, `1280px`, and `1440px` with zero horizontal page overflow.
+- [x] Mobile (`< md`, `320px+`) renders an accessible expandable `Brands` accordion inside `MobileNavDrawer` with `≥ 44px` touch targets and `data-lenis-prevent` preserved.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive mega-menu classes and mobile `Brands` drawer disclosure.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1h  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/layout/brands-mega-menu.tsx`
+- `frontend/web/src/components/layout/mobile-nav-drawer.tsx`
+- `frontend/web/test/menu-nav-bar.spec.tsx`
+
+**Estimated scope:** Small (4 files)
+
+---
+
+### Task 4.1i: Build Section 8 — Storefront Footer Section (Desktop + GSAP)
+
+**Description:** Upgrade `StorefrontFooter` from the Task 4.1b base placeholder to the full dark-surface luxury footer matching `ruvlora-design/footer.jpg` and any additional/updated images provided by the owner before implementation.
+
+**Acceptance criteria:**
+
+- [x] Dark footer surface tokens documented in `DESIGN.md` and `frontend/web/src/app/globals.css`.
+- [x] Left column renders the gold Ruvlora emblem/wordmark and authentic fragrances tagline; right area renders three columns (`Information`: Refund & Returns, Shipping Details, Cancellation Policy, Privacy Policy, Terms & Conditions; `Useful Links`: All Perfumes, Brands, Men, Women, Sale; `Get In Touch`: phone, Bashundhara R/A, 1219, Dhaka, Bangladesh).
+- [x] Full-width bottom hairline divider separates copyright (`© 2026 Ruvlora. All Rights Reserved.`) on the left and `Follow Us:` (`Facebook`, `Instagram` with icons) on the right, paired with a restrained GSAP `ScrollTrigger` reveal (`once: true`, `prefers-reduced-motion` compliant).
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies footer columns, links, contact details, social links, and accessibility landmarks.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+
+**Dependencies:** Task 4.1h-r  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/app/globals.css`
+- `frontend/web/src/components/layout/footer.tsx`
+- `frontend/web/test/footer.spec.tsx`
+
+**Estimated scope:** Small (4 files)
+
+---
+
+### Task 4.1i-r: Responsive Conversion — Section 8 Storefront Footer (Tailwind Breakpoints)
+
+**Description:** Convert `StorefrontFooter` across `320px`, `sm` (`640px`), `md` (`768px`), `lg` (`1024px`), `xl` (`1280px`), and `1440px` using unified storefront container gutters, clean multi-column stacking on mobile/tablet, `≥ 44px` mobile tap targets, and zero horizontal overflow while preserving strict `1440px` desktop fidelity.
+
+**Acceptance criteria:**
+
+- [x] Footer columns stack cleanly across `320px`, `sm`, `md`, `lg`, `xl`, and `1440px` with unified container gutters and zero horizontal overflow.
+- [x] All footer links, phone link, and social links meet `≥ 44px` touch target height on mobile (`< md`) while preserving exact `1440px` desktop proportions.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive grid/stacking classes and accessible markup.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1i  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/layout/footer.tsx`
+- `frontend/web/test/footer.spec.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 4.1j: Build Section 9 — Text Section (Desktop + GSAP)
+
+**Description:** Build `TextSection` (`frontend/web/src/components/home/text-section.tsx`) matching `ruvlora-design/text-section.jpg` and mount it on the storefront landing page (`frontend/web/src/app/page.tsx`) in the editorial cadence.
+
+**Acceptance criteria:**
+
+- [x] Section typography, centered layout, and muted/active editorial statement tokens documented in `DESIGN.md` and `frontend/web/src/app/globals.css`.
+- [x] Renders centered `Instrument Serif` statement (`"Bringing together Middle Eastern, niche and designer fragrances under RUVLORA, with every bottle 100% authentic and a collection curated for those who want to smell as premium as they look."`) with dark active emphasis (`#26150E` / `#343430`) transitioning from muted warm stone (`#9E9D99`).
+- [x] Restrained GSAP `ScrollTrigger` word-by-word contrast reveal (`scrub` or `once: true` progressive ink transition) wrapped in `gsap.matchMedia()` so `prefers-reduced-motion: reduce` displays full readable contrast immediately.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies statement copy, editorial serif typography, GSAP animation hooks, and accessible markup.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+
+**Dependencies:** Task 4.1i-r  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/app/globals.css`
+- `frontend/web/src/components/home/text-section.tsx`
+- `frontend/web/src/app/page.tsx`
+- `frontend/web/test/text-section.spec.tsx`
+
+**Estimated scope:** Small (5 files)
+
+---
+
+### Task 4.1j-r: Responsive Conversion — Section 9 Text Section (Tailwind Breakpoints)
+
+**Description:** Convert `TextSection` across `320px`, `sm` (`640px`), `md` (`768px`), `lg` (`1024px`), `xl` (`1280px`), and `1440px` using unified storefront container gutters, fluid serif font sizing/line-height, and zero horizontal overflow while preserving strict `1440px` desktop proportions.
+
+**Acceptance criteria:**
+
+- [x] Fluid `Instrument Serif` scale and vertical padding adapt cleanly across `320px`, `sm`, `md`, `lg`, `xl`, and `1440px` with unified storefront gutters and zero horizontal overflow.
+- [x] Preserves crisp line balance and readable contrast at all viewport widths without clipping.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive typography, container gutters, and accessible markup.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1j  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/text-section.tsx`
+- `frontend/web/test/text-section.spec.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 4.1k: Build Section 10 — Our Services Section (Desktop + GSAP)
+
+**Description:** Build `OurServicesSection` (`frontend/web/src/components/home/our-services-section.tsx`) matching `ruvlora-design/our-services.jpg` and mount it on `frontend/web/src/app/page.tsx`.
+
+**Acceptance criteria:**
+
+- [x] Warm surface tokens (`#F7F3EC` / `--color-surface-subtle` or `#F6F2EA` matching `our-services.jpg`) documented in `DESIGN.md` and `frontend/web/src/app/globals.css`.
+- [x] Renders 4 trust pillars separated by vertical `#CE9933` gold hairlines:
+  1. `Straight From The Source` — `100% Genuine Fragrances, From Trusted Suppliers.`
+  2. `Delivered To Your Doorstep` — `Anywhere Across Bangladesh, All 64 Districts.`
+  3. `Top Brands, One Place` — `Designer, Niche & Arabian Perfumes In One Store.`
+  4. `Cash On Delivery` — `Pay When It Reaches You.`
+- [x] Each pillar renders the double-ring circular `#CE9933` gold icon badge (`@deemlol/next-icons` or exact vector match) paired with a restrained GSAP `ScrollTrigger` staggered pillar entrance (`once: true`, `prefers-reduced-motion` compliant).
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies all 4 service pillars, copy, icon badges, dividers, and GSAP hooks.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+
+**Dependencies:** Task 4.1j-r  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/app/globals.css`
+- `frontend/web/src/components/home/our-services-section.tsx`
+- `frontend/web/src/app/page.tsx`
+- `frontend/web/test/our-services-section.spec.tsx`
+
+**Estimated scope:** Small (5 files)
+
+---
+
+### Task 4.1k-r: Responsive Conversion — Section 10 Our Services (Tailwind Breakpoints)
+
+**Description:** Convert `OurServicesSection` across `320px`, `sm` (`640px`), `md` (`768px`), `lg` (`1024px`), `xl` (`1280px`), and `1440px` using unified storefront gutters, 1-column mobile → 2-column tablet → 4-column desktop grid, adaptive dividers, and zero horizontal overflow.
+
+**Acceptance criteria:**
+
+- [x] Pillars stack cleanly (`1 col` on `< sm`, `2 cols` on `sm`/`md`, `4 cols` on `lg+`) with unified storefront container gutters and zero horizontal overflow.
+- [x] Vertical gold dividers adapt cleanly across breakpoints without awkward orphaned borders.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive grid classes and accessible structure.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1k  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/our-services-section.tsx`
+- `frontend/web/test/our-services-section.spec.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 4.1l: Build Section 11 — Men Collection (`The Gentleman's Collection`, Desktop + GSAP)
+
+**Description:** Build `MenCollectionSection` (`frontend/web/src/components/home/men-collection-section.tsx`) matching `ruvlora-design/gentleman's-collection.jpg` using the shared `ProductCard` component (`৳` BDT pricing + mandatory quick-action animations) and mount it on `frontend/web/src/app/page.tsx`.
+
+**Acceptance criteria:**
+
+- [x] Centered `Instrument Serif` heading (`The Gentleman's Collection`) flanked symmetrically by `#CE9933` gold hairlines.
+- [x] 4-column desktop editorial product grid using shared `ProductCard` (`aspect-[302/360]` `#F0F0F4` frame, `৳` BDT pricing with compare-at strikethrough, top-right Add to Favourite micro-bloom, bottom Add to Cart hover/focus reveal per `DESIGN.md` §5.1.1) and optional bottom CTA (`/shop?gender=male`) if applicable.
+- [x] Restrained GSAP `ScrollTrigger.batch` staggered card entrance (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `once: true`, `prefers-reduced-motion` compliant).
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies section heading, 4 men's fragrance cards, `৳` BDT pricing, quick-action animations, and GSAP hooks.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+
+**Dependencies:** Task 4.1k-r  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/men-collection-section.tsx`
+- `frontend/web/src/app/page.tsx`
+- `frontend/web/test/men-collection-section.spec.tsx`
+
+**Estimated scope:** Small (4 files)
+
+---
+
+### Task 4.1l-r: Responsive Conversion — Section 11 Men Collection (Tailwind Breakpoints)
+
+**Description:** Convert `MenCollectionSection` across `320px`, `sm` (`640px`), `md` (`768px`), `lg` (`1024px`), `xl` (`1280px`), and `1440px` using unified storefront container gutters, `1-col` (`< sm`) / `2-col` (`sm`/`md`) / `4-col` (`lg+`) grid, visible mobile Add to Cart buttons (`≥ 44px`), and zero horizontal overflow.
+
+**Acceptance criteria:**
+
+- [x] Responsive product grid adapts cleanly across `320px–1440px` with unified gutters and zero horizontal overflow.
+- [x] Mobile & tablet cards show solid `≥ 44px` Add to Cart controls while desktop (`lg+`) preserves hover/focus reveal.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive grid classes and accessible controls.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1l  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/men-collection-section.tsx`
+- `frontend/web/test/men-collection-section.spec.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 4.1m: Build Section 12 — Promotion Banner Section (`Scent for Everyone`, Desktop + GSAP)
+
+**Description:** Build `PromotionBannerSection` (`frontend/web/src/components/home/promotion-banner-section.tsx`) matching `ruvlora-design/promotion-banner-section.jpg` using `frontend/web/public/banner/couple-holding-perfumes.webp` and mount it on `frontend/web/src/app/page.tsx`.
+
+**Acceptance criteria:**
+
+- [x] Warm bronze-umber panel surface token documented in `DESIGN.md` and `frontend/web/src/app/globals.css`.
+- [x] Split editorial banner inside the unified `1440px` container: left photographic panel (`/banner/couple-holding-perfumes.webp`), right warm dark-olive/bronze panel with `Instrument Serif` heading (`Scent for Everyone`), supporting copy (`"Perfumes for him, for her and for everyone. Explore Middle Eastern, niche and designer fragrances, all 100% authentic and made to last. There's a note for every mood and every moment. Whether it's your daily signature or a scent for special occasions, you'll find it here. Delivered across Bangladesh."`), and underlined `Shop Your Fragrance` CTA link (`/shop`).
+- [x] Restrained GSAP `ScrollTrigger` editorial reveal (`once: true`, `prefers-reduced-motion` compliant) on copy/CTA without hiding the visual behind long delays.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies banner image, heading, copy, `Shop Your Fragrance` link, tokens, and GSAP hooks.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+
+**Dependencies:** Task 4.1l-r  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/app/globals.css`
+- `frontend/web/src/components/home/promotion-banner-section.tsx`
+- `frontend/web/src/app/page.tsx`
+- `frontend/web/test/promotion-banner-section.spec.tsx`
+
+**Estimated scope:** Small (5 files)
+
+---
+
+### Task 4.1m-r: Responsive Conversion — Section 12 Promotion Banner (Tailwind Breakpoints)
+
+**Description:** Convert `PromotionBannerSection` across `320px`, `sm` (`640px`), `md` (`768px`), `lg` (`1024px`), `xl` (`1280px`), and `1440px` with stacked image-above-copy on mobile/tablet (`< lg`), side-by-side split on `lg+`, unified container gutters, `≥ 44px` mobile CTA tap target, and zero horizontal overflow.
+
+**Acceptance criteria:**
+
+- [x] Photo and editorial copy panel stack cleanly on `< lg` with proper `aspect` framing (`object-cover`) and align side-by-side on `lg+` (`1440px` fidelity).
+- [x] `Shop Your Fragrance` link meets `≥ 44px` tap target on mobile (`< md`) with zero horizontal overflow.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive stacking classes, gutters, and accessible CTA markup.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1m  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/promotion-banner-section.tsx`
+- `frontend/web/test/promotion-banner-section.spec.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 4.1n: Build Section 13 — Women Collection (`Her Signature Scent`, Desktop + GSAP)
+
+**Description:** Build `WomenCollectionSection` (`frontend/web/src/components/home/women-collection-section.tsx`) matching `ruvlora-design/her-signature-scent.jpg` using the shared `ProductCard` component (`৳` BDT pricing + mandatory quick-action animations) and mount it on `frontend/web/src/app/page.tsx`.
+
+**Acceptance criteria:**
+
+- [x] Centered `Instrument Serif` heading (`Her Signature Scent`) flanked symmetrically by `#CE9933` gold hairlines.
+- [x] 4-column desktop editorial product grid using shared `ProductCard` (`aspect-[302/360]` `#F0F0F4` frame, `৳` BDT pricing with compare-at strikethrough, top-right Add to Favourite micro-bloom, bottom Add to Cart hover/focus reveal per `DESIGN.md` §5.1.1) linking women's collection discovery cleanly (`/shop?gender=female`).
+- [x] Restrained GSAP `ScrollTrigger.batch` staggered card entrance (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `once: true`, `prefers-reduced-motion` compliant).
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies section heading, 4 women's fragrance cards, `৳` BDT pricing, quick-action animations, and GSAP hooks.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+
+**Dependencies:** Task 4.1m-r  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/women-collection-section.tsx`
+- `frontend/web/src/app/page.tsx`
+- `frontend/web/test/women-collection-section.spec.tsx`
+
+**Estimated scope:** Small (4 files)
+
+---
+
+### Task 4.1n-r: Responsive Conversion — Section 13 Women Collection (Tailwind Breakpoints)
+
+**Description:** Convert `WomenCollectionSection` across `320px`, `sm` (`640px`), `md` (`768px`), `lg` (`1024px`), `xl` (`1280px`), and `1440px` using unified storefront container gutters, `1-col` (`< sm`) / `2-col` (`sm`/`md`) / `4-col` (`lg+`) grid, visible mobile Add to Cart buttons (`≥ 44px`), and zero horizontal overflow.
+
+**Acceptance criteria:**
+
+- [x] Responsive product grid adapts cleanly across `320px–1440px` with unified gutters and zero horizontal overflow.
+- [x] Mobile & tablet cards show solid `≥ 44px` Add to Cart controls while desktop (`lg+`) preserves hover/focus reveal.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive grid classes and accessible controls.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.1n  
+**Files likely touched:**
+
+- `DESIGN.md`
+- `frontend/web/src/components/home/women-collection-section.tsx`
+- `frontend/web/test/women-collection-section.spec.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+## Checkpoint: Landing Page Sections 1–13 (4.1)
+
+- [x] Section 1: Menu Header (`StorefrontHeader`) matches `ruvlora-design/menu.jpg` and is responsive across `320px–1440px`.
+- [x] Section 2: Menu Navigation Buttons (`MenuNavBar`) matches `ruvlora-design/navbar.jpg`, uses GSAP entrance + hover-only gliding underline, and is responsive across `320px–1440px`.
+- [x] Section 3: Banner / Hero Section (`HeroBanner`) matches owner design (`4.1d`) and passes responsive breakpoints (`4.1d-r`) with zero CLS and high-priority LCP image.
+- [x] Section 4: Brand Logo Marquee (`BrandLogoMarquee`) matches owner design (`4.1e`) and passes responsive breakpoints (`4.1e-r`) while honouring `prefers-reduced-motion`.
+- [x] Section 5: Best Selling Fragrances (`BestSellingSection`) built with custom GSAP 3D concave carousel (`4.1f`) and passes responsive breakpoints (`4.1f-r`).
+- [x] Section 6: Seasonal Fragrances — `Winter’s Most Wanted Scents` (`SeasonalFragrancesSection`) built as 12-card normal editorial grid (`grid-cols-1` capped to 4 on `< sm` / `sm:grid-cols-2` / `lg:grid-cols-4`) on `#FEF9EF` (`--color-surface-warm`) with `View All Winter Collection` CTA (`4.1g` & `4.1g-r`).
+- [x] Section 7: Expanded Brands Mega-Menu on hover/focus (`4.1h` & `4.1h-r`) matches `ruvlora-design/expanded-navbar.jpg` + owner-provided images and is responsive across `320px–1440px`.
+- [x] Section 8: Storefront Footer Section (`StorefrontFooter`, `4.1i` & `4.1i-r`) matches `ruvlora-design/footer.jpg` + owner-provided images and is responsive across `320px–1440px`.
+- [x] Section 9: Text Section (`TextSection`, `4.1j` & `4.1j-r`) matches `ruvlora-design/text-section.jpg` with restrained GSAP contrast reveal and is responsive across `320px–1440px`.
+- [x] Section 10: Our Services (`OurServicesSection`, `4.1k` & `4.1k-r`) matches `ruvlora-design/our-services.jpg` with 4 gold-badge trust pillars and is responsive across `320px–1440px`.
+- [x] Section 11: Men Collection — `The Gentleman's Collection` (`MenCollectionSection`, `4.1l` & `4.1l-r`) matches `ruvlora-design/gentleman's-collection.jpg` with `৳` BDT pricing and is responsive across `320px–1440px`.
+- [x] Section 12: Promotion Banner — `Scent for Everyone` (`PromotionBannerSection`, `4.1m` & `4.1m-r`) matches `ruvlora-design/promotion-banner-section.jpg` using `/banner/couple-holding-perfumes.webp` and is responsive across `320px–1440px`.
+- [x] Section 13: Women Collection — `Her Signature Scent` (`WomenCollectionSection`, `4.1n` & `4.1n-r`) matches `ruvlora-design/her-signature-scent.jpg` with `৳` BDT pricing and is responsive across `320px–1440px`.
+- [ ] Plan any remaining Landing Page sections with owner (Desktop → Responsive `-r` paired tasks) or advance to Page 2 (`/shop`).
+
+---
+
+### Page 2: Shop & Catalog Page (`/shop`)
+
+### Task 4.2a: Configure `nuqs` search params & Desktop Filter Sidebar
+
+**Description:** Define `nuqs` URL search param parsers (brand, concentration, fragrance notes, gender, price range) and build the desktop filter sidebar for `/shop`.
 
 **Acceptance criteria:**
 
@@ -478,7 +1099,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
-**Dependencies:** Task 4.2b  
+**Dependencies:** Checkpoint 4.1  
 **Files likely touched:**
 
 - `frontend/web/src/lib/search-params.ts`
@@ -488,7 +1109,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 4.3b: Build Mobile `vaul` Filter Drawer & `/shop` catalog grid page
+### Task 4.2b: Build Mobile `vaul` Filter Drawer & `/shop` catalog grid page
 
 **Description:** Build mobile bottom-sheet filter drawer (`vaul`) and `/shop` responsive product grid with WebP/AVIF images, concentration badge, and BDT pricing.
 
@@ -502,7 +1123,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [ ] Manual check: Filter by "Woody" notes and "EDP"; verify URL reflects params and products update.
 - [ ] Build succeeds: Next.js page build completes cleanly.
 
-**Dependencies:** Task 4.3a  
+**Dependencies:** Task 4.2a  
 **Files likely touched:**
 
 - `frontend/web/src/components/shop/filter-drawer.tsx`
@@ -511,6 +1132,57 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 **Estimated scope:** Small (2 files)
 
 ---
+
+### Page 3: Product Detail Page (`/product/[slug]`)
+
+### Task 4.3a: Build RSC Fragrance Note Pyramid & Image Gallery components
+
+**Description:** Create server-rendered Fragrance Note Pyramid visualizer (top, heart, base notes with category badges) and responsive product image gallery.
+
+**Acceptance criteria:**
+
+- [ ] Visual fragrance note pyramid clearly displays top, heart, and base notes with category badges.
+- [ ] Image gallery displays perfume photography with WebP/AVIF support.
+
+**Verification:**
+
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+
+**Dependencies:** Task 4.2b  
+**Files likely touched:**
+
+- `frontend/web/src/components/product/note-pyramid.tsx`
+- `frontend/web/src/components/product/image-gallery.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Task 4.3b: Build Variant Picker & RSC Product Detail Page (`/product/[slug]`)
+
+**Description:** Create interactive bottle variant picker (ml, BDT price, stock availability) and 100% RSC `/product/[slug]` page with zero client JS hydration for static description.
+
+**Acceptance criteria:**
+
+- [ ] Server-rendered product detail page with zero client JS hydration for static description.
+- [ ] Variant selector switches bottle sizes (e.g. 50ml, 100ml) and dynamically updates BDT price and stock availability.
+
+**Verification:**
+
+- [ ] Manual check: Inspect page source in browser; verify note pyramid is pre-rendered in HTML.
+- [ ] Build succeeds: Next.js RSC compilation succeeds.
+
+**Dependencies:** Task 4.3a  
+**Files likely touched:**
+
+- `frontend/web/src/components/product/variant-picker.tsx`
+- `frontend/web/src/app/product/[slug]/page.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+### Cart Drawer & Page 4: Guest COD Checkout (`/checkout`)
 
 ### Task 4.4a: Build Persistent Zustand 5.1 Cart Store with stock cap & Vitest tests
 

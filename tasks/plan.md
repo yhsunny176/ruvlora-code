@@ -33,9 +33,9 @@ Decompose and orchestrate the full engineering lifecycle for a lean, ultra-fast 
    - Invoicing and packing slips avoid heavy server-side PDF engines (Puppeteer/PDFKit).
    - Implemented via pure print CSS (`@media print`) supporting a dynamic toggle between **Standard A4** format and **80mm POS Thermal Receipt** format.
 
-6. **Next.js 16 React Server Components (RSC):**
+6. **Next.js 16 React Server Components (RSC) + Restrained GSAP & Lenis Motion ([ADR-002](../docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md)):**
    - Storefront catalog and product pages render 100% on the server.
-   - Client-side JavaScript is strictly isolated to interactive leaf nodes (cart drawer, filter drawer, search modal), ensuring first-load JS remains < 80 KB.
+   - Client-side JavaScript is strictly isolated to interactive leaf nodes (cart drawer, filter drawer, search modal, `SmoothScrollProvider` with `lenis`, and restrained `@gsap/react` reveal/marquee islands), ensuring first-load JS remains within budget and LCP images are never delayed by initial `opacity: 0` animations.
 
 7. **Media Optimization Pipeline:**
    - Multi-part uploads stream through `backend/api` where Sharp re-encodes images to WebP/AVIF in 3 responsive widths (150px, 600px, 1200px) and uploads to Cloudflare R2 via `aws4fetch`.
@@ -71,14 +71,43 @@ The work is sequentially decomposed into 6 phases with strict quality checkpoint
 - **Task 3.3:** Implement Order Lifecycle transitions and stock restoration engine
 - **Task 3.4:** Implement Delivery Zones (3 tiers), 301 Redirects & Site Settings
 
-### Phase 4: Customer Storefront Application (`frontend/web`) — **NEXT**
+### Phase 4: Customer Storefront Application (`frontend/web`) — **IN PROGRESS (Page-by-Page Plan, see [ADR-001](../docs/decisions/ADR-001-page-by-page-section-driven-storefront-plan.md))**
 
-- **Task 4.1:** Establish new UI design system from owner screenshots (`DESIGN.md`), scaffold `frontend/web` (Next.js 16, Tailwind CSS 4, fonts), Header & Footer
-- **Task 4.2:** Build RSC Product Detail Page (`/product/[slug]`) with Fragrance Note Pyramid, Image Gallery & Variant Picker
-- **Task 4.3:** Build `/shop` catalog browsing & multi-attribute filters (`nuqs` + mobile `vaul` drawer)
-- **Task 4.4:** Build Persistent Zustand Cart store & sliding drawer (`vaul`)
-- **Task 4.5:** Build Streamlined Guest COD Checkout (`/checkout`) with Cloudflare Turnstile & `/order-success/[orderNumber]`
-- **Task 4.6:** Implement Dynamic SEO metadata, JSON-LD schemas, `sitemap.ts` & `robots.ts`
+Storefront development proceeds **page by page, section by section**, matching owner-provided design screenshots in `ruvlora-design/`:
+
+- **Task 4.1 — Page 1: Landing Page (`/`) — Landing Page Sections (Paired Desktop → Responsive Cadence):**
+  - **Task 4.1a _(Completed)_:** Scaffold `frontend/web` (Next.js 16 App Router, Tailwind CSS 4, `Plus Jakarta Sans`, `lenis` + restrained `gsap`/`@gsap/react` motion foundation via `SmoothScrollProvider`) and establish `DESIGN.md`
+  - **Task 4.1b _(Completed)_:** **Section 1 — Menu Header** (`StorefrontHeader` matching `ruvlora-design/menu.jpg`) & base `StorefrontFooter`
+  - **Task 4.1c _(Completed)_:** **Section 2 — Menu Navigation Buttons (Desktop + GSAP)** (`MenuNavBar` matching `ruvlora-design/navbar.jpg`, hover-only gold underline + GSAP motion)
+  - **Task 4.1c-r _(Completed)_:** **Responsive Conversion — Sections 1–2 & Storefront Shell** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
+  - **Task 4.1d _(Completed)_:** **Section 3 — Banner / Hero Section (Desktop + GSAP)** (editorial hero showcase, typography, subtle GSAP copy reveal without delaying LCP-priority hero media)
+  - **Task 4.1d-r _(Completed)_:** **Responsive Conversion — Section 3 Banner / Hero** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`)
+  - **Task 4.1e _(Completed)_:** **Section 4 — Brand Logo Marquee Section (Desktop + GSAP)** (fragrance house logo strip with smooth GSAP ticker loop / hover pause & `prefers-reduced-motion` fallback)
+  - **Task 4.1e-r _(Completed)_:** **Responsive Conversion — Section 4 Brand Logo Marquee** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`)
+  - **Task 4.1f _(Completed)_:** **Section 5 — Best Selling Fragrances (Custom GSAP Concave Carousel)** (`BestSellingSection` matching `ruvlora-design/best-selling.jpg` cards & typography in a custom GSAP 3D concave gallery wall)
+  - **Task 4.1f-r _(Completed)_:** **Responsive Conversion — Section 5 Best Selling Fragrances** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`)
+  - **Task 4.1g _(Completed)_:** **Section 6 — Seasonal Fragrances (`Winter’s Most Wanted Scents`)** (`SeasonalFragrancesSection` 12-card editorial grid on `#FEF9EF` warm ivory surface + reusable `ProductCard`)
+  - **Task 4.1g-r _(Completed)_:** **Responsive Conversion — Section 6 Seasonal Fragrances** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`)
+  - **Task 4.1h _(Completed)_:** **Section 7 — Expanded Brands Mega-Menu (Desktop + GSAP)** (hover/focus mega-menu dropdown under `BRANDS` in `MenuNavBar`, matching owner-provided design / `ruvlora-design/expanded-navbar.jpg` plus any owner-provided brand spotlight images: 3-column layout with `Brands A–Z`, `Featured` brands list, and `Brand of the Month` spotlight card + restrained GSAP open/close transition)
+  - **Task 4.1h-r _(Completed)_:** **Responsive Conversion — Section 7 Expanded Brands Mega-Menu** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`, plus accessible mobile `Brands` expandable sub-menu inside `MobileNavDrawer`)
+  - **Task 4.1i _(Completed)_:** **Section 8 — Storefront Footer Section (Desktop + GSAP)** (replace base footer placeholder with full dark luxury `StorefrontFooter` matching owner-provided design / `ruvlora-design/footer.jpg` plus any owner-provided assets: Ruvlora gold crest + brand tagline, `Information` / `Useful Links` / `Get In Touch` columns, bottom hairline with copyright & `Follow Us` social links + restrained GSAP scroll reveal)
+  - **Task 4.1i-r _(Completed)_:** **Responsive Conversion — Section 8 Storefront Footer** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`, stacked mobile columns, `≥ 44px` touch targets, zero horizontal overflow)
+  - **Task 4.1j _(Next)_:** **Section 9 — Text Section (Desktop + GSAP)** (`TextSection` matching `ruvlora-design/text-section.jpg`: centered `Instrument Serif` brand statement with progressive two-tone GSAP `ScrollTrigger` word-reveal and `prefers-reduced-motion` fallback)
+  - **Task 4.1j-r:** **Responsive Conversion — Section 9 Text Section** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
+  - **Task 4.1k:** **Section 10 — Our Services Section (Desktop + GSAP)** (`OurServicesSection` matching `ruvlora-design/our-services.jpg`: 4 trust pillars with double-ring gold circular icons and vertical gold hairlines + restrained GSAP staggered reveal)
+  - **Task 4.1k-r:** **Responsive Conversion — Section 10 Our Services** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
+  - **Task 4.1l:** **Section 11 — Men Collection (`The Gentleman's Collection`, Desktop + GSAP)** (`MenCollectionSection` matching `ruvlora-design/gentleman's-collection.jpg` with `৳` BDT pricing, shared `ProductCard` quick-action animations, and GSAP `ScrollTrigger.batch` reveal)
+  - **Task 4.1l-r:** **Responsive Conversion — Section 11 Men Collection** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
+  - **Task 4.1m:** **Section 12 — Promotion Banner Section (`Scent for Everyone`, Desktop + GSAP)** (`PromotionBannerSection` matching `ruvlora-design/promotion-banner-section.jpg` using `/banner/couple-holding-perfumes.webp`, warm bronze-umber editorial panel, `Shop Your Fragrance` CTA, and GSAP `ScrollTrigger` reveal)
+  - **Task 4.1m-r:** **Responsive Conversion — Section 12 Promotion Banner** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
+  - **Task 4.1n:** **Section 13 — Women Collection (`Her Signature Scent`, Desktop + GSAP)** (`WomenCollectionSection` matching `ruvlora-design/her-signature-scent.jpg` with `৳` BDT pricing, shared `ProductCard` quick-action animations, and GSAP `ScrollTrigger.batch` reveal)
+  - **Task 4.1n-r:** **Responsive Conversion — Section 13 Women Collection** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
+  - _(Subsequent Landing Page sections follow the same Desktop → Responsive `-r` paired workflow before advancing to Page 2)_
+- **Task 4.2 — Page 2: Shop & Catalog Page (`/shop`):** Multi-attribute filters (`nuqs` + desktop filter sidebar + mobile `vaul` drawer) and responsive product grid
+- **Task 4.3 — Page 3: Product Detail Page (`/product/[slug]`):** RSC Fragrance Note Pyramid, Image Gallery & interactive Bottle Variant Picker
+- **Task 4.4 — Cart Drawer & State:** Persistent Zustand Cart store & sliding cart drawer (`vaul`)
+- **Task 4.5 — Page 4: Guest COD Checkout (`/checkout` & `/order-success/[orderNumber]`):** Cloudflare Turnstile widget, BD phone validation & dynamic delivery zone fee calculation
+- **Task 4.6 — Storefront SEO & Discovery:** Dynamic SEO metadata, JSON-LD schemas, `sitemap.ts` & `robots.ts`
 
 #### Checkpoint 4: Storefront Verified
 
@@ -117,9 +146,12 @@ Page spec: [spec/SPEC-admin-pages.md](../spec/SPEC-admin-pages.md) (UI design to
 1. **User Design Screenshots (Primary):**
    - For every frontend UI screen and component (in `frontend/web` and `frontend/admin`), the user will provide design screenshots.
    - The implementation must strictly match the user's provided visual design, layout, spacing, typography, and styling.
-2. **Design System Reset & Documentation:**
-   - The previous admin-only `DESIGN.md` has been retired. A new `DESIGN.md` will be authored from the user's storefront screenshots before building `frontend/web`.
+2. **Design System & Restrained Motion Protocol:**
+   - `DESIGN.md` is authored from the user's storefront screenshots before building `frontend/web` sections.
+   - **GSAP + Lenis ([ADR-002](../docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md) & `DESIGN.md` §5):** Lenis provides global smooth scrolling (`SmoothScrollProvider` synced with `gsap.ticker`). GSAP animations (`gsap` + `@gsap/react`) must remain subtle and restrained ("not too much"): gentle `16px` fade-up reveals (`0.6s`, `power2.out`), smooth marquee loops, and note pyramid reveals — never scroll-jacking, never bounce/elastic easings, and never hiding LCP hero images at `opacity: 0`.
    - Frontend tasks use `frontend-ui-engineering` + `impeccable` and `accessibility-engineering` at checkpoints.
+3. **Paired Desktop → Responsive Cadence (`frontend/web`):**
+   - Each storefront section is built in a mandatory 2-task pair: first the desktop implementation (`1440px` screenshot fidelity + section-suitable GSAP animation), followed immediately by its responsive conversion task (`-r`) using Tailwind CSS breakpoints (`320px`, `sm`, `md`, `lg`, `xl`, `1440px`).
 
 ---
 

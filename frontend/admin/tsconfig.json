@@ -1,7 +1,6 @@
 {
   "extends": "@ruvlora/typescript-config/nextjs.json",
   "compilerOptions": {
-    "baseUrl": ".",
     "jsx": "react-jsx",
     "paths": {
       "@/*": ["./src/*"]
@@ -13,7 +12,8 @@
     "src/**/*.tsx",
     "test/**/*.ts",
     "test/**/*.tsx",
-    ".next/types/**/*.ts"
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules", ".next", "dist"]
 }

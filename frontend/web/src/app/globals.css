@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+:root {
+  /* Ruvlora Storefront Tokens (extracted from ruvlora-design/menu.jpg) */
+  --color-surface-background: #fdfdfd;
+  --color-surface-elevated: #ffffff;
+  --color-surface-subtle: #f7f6f2;
+  --color-surface-warm: #fef9ef;
+  --color-surface-services: #f3eee8;
+  --color-surface-promo: #4a320c;
+
+  /* Ink & Brand Typography Tokens */
+  --color-ink-brand: #26150e;
+  --color-ink-primary: #343430;
+  --color-ink-secondary: #6e6d68;
+  --color-ink-muted: #86837c;
+  --color-ink-placeholder: #9e9d99;
+  --color-ink-editorial-active: #26150e;
+  --color-ink-editorial-muted: #9e9d99;
+
+  /* Border & Focus Tokens */
+  --color-border-hairline: #eeede9;
+  --color-border-navbar: #c3c2c0;
+  --color-border-input: #a1a09c;
+  --color-border-focus: #26150e;
+
+  /* Accent Tokens */
+  --color-accent-gold: #ce9933;
+
+  /* Dark Footer Surface & Ink Tokens (extracted from ruvlora-design/footer.jpg) */
+  --color-surface-footer: #1c1505;
+  --color-ink-on-dark: #ffffff;
+  --color-ink-on-dark-muted: #eeede9;
+  --color-border-footer: #eeede9;
+
+  /* Shape & Motion */
+  --radius-input: 4px;
+  --duration-fast: 150ms;
+  --duration-button: 250ms;
+  --duration-card-action: 300ms;
+  --duration-reveal: 600ms;
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --color-surface: var(--color-surface-background);
+  --color-surface-warm: var(--color-surface-warm);
+  --color-services-surface: var(--color-surface-services);
+  --color-promo-surface: var(--color-surface-promo);
+  --color-brand: var(--color-ink-brand);
+  --color-primary: var(--color-ink-primary);
+  --color-secondary: var(--color-ink-secondary);
+  --color-muted: var(--color-ink-muted);
+  --color-placeholder: var(--color-ink-placeholder);
+  --color-editorial-active: var(--color-ink-editorial-active);
+  --color-editorial-muted: var(--color-ink-editorial-muted);
+  --color-hairline: var(--color-border-hairline);
+  --color-navbar-border: var(--color-border-navbar);
+  --color-input-border: var(--color-border-input);
+  --color-accent-gold: var(--color-accent-gold);
+  --color-footer-surface: var(--color-surface-footer);
+  --color-on-dark: var(--color-ink-on-dark);
+  --color-on-dark-muted: var(--color-ink-on-dark-muted);
+  --color-footer-border: var(--color-border-footer);
+  --font-sans: var(--font-storefront-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-storefront-serif), Georgia, 'Times New Roman', serif;
+}
+
+::selection {
+  background-color: #f1ece2;
+  color: var(--color-ink-brand);
+}
+
+html {
+  background-color: var(--color-surface-background);
+  color: var(--color-ink-primary);
+  caret-color: var(--color-ink-brand);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: var(--color-surface-background);
+  color: var(--color-ink-primary);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+/* Lenis Smooth Scroll Foundation */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}

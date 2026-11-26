@@ -1,27 +1,20 @@
 # Session Handoff — Ruvlora
 
-- **Branch:** `dev` (synced with `main`)
-- **Last Completed:** Monorepo restructure (`frontend/web`, `frontend/admin`, `backend/api`, `packages/*`), UI design system reset (`DESIGN.md`), `.gitignore` update, `pnpm-lock.yaml` tracked, and `dev` synced to `main`.
-- **Progress:** Phases 1–3 complete (`backend/api` + `packages/shared`); Phase 4 (`frontend/web`) ready to start.
+- **Branch:** `dev`
+- **Last Completed (`Docs / Runbook for Task V10 & V11`):** Created `docs/vercel-cicd-runbook.md` covering GitHub branch/environment protection rules, Secret Isolation Matrix, release verification, instant rollback runbook, and deferred post-demo cutover steps.
+- **Progress:** Vercel CI/CD Tasks `V1`–`V9` + runbook complete; Storefront Landing Page Sections 1–13 (`4.1a`–`4.1n-r`) complete.
 
 ## Next Task
 
-- **Task 4.1a:** Establish new Storefront UI design system from owner screenshots & scaffold `frontend/web` (Next.js 16 App Router, Tailwind CSS 4, Google Fonts)
-- **Prerequisite:** Owner to provide Storefront design screenshots so `DESIGN.md` and `frontend/web` match the exact visual system.
-- **Spec / Acceptance Criteria:** `tasks/todo.md` (Phase 4)
-- **Files Likely Touched:** `DESIGN.md`, `frontend/web/package.json`, `frontend/web/src/app/layout.tsx`, `frontend/web/src/app/globals.css`, `frontend/web/src/app/page.tsx`
+1. **[ ] Next (`Task V10` — Owner-Gated GitHub UI):** Configure branch protection (`main`, `dev`) and `production` Environment approval gate per `docs/vercel-cicd-runbook.md` §3.
+2. **[ ] Next (`Task V11`):** Open/merge `dev` → `main` PR, approve `production` gate, and verify live `*.vercel.app` Production URLs + rollback runbook (`tasks/todo-vercel-cicd.md` L351–L379).
+3. **[ ] Next (Storefront `Task 4.2a`):** Page 2 (`/shop`) — Configure `nuqs` search params & Desktop Filter Sidebar (`tasks/todo.md` L1089–L1108).
+
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`
-
-## Resolved Decisions & Brand Assets
-
-- Official logo placed at `assets/logo/ruvlora-logo-primary.svg` (and `frontend/admin/public/logo/ruvlora-logo-primary.svg`); primary ink is `#26150E`.
-- Build order: **Customer Storefront (`frontend/web`) first** (Phase 4) → **Admin Panel (`frontend/admin`) second** (Phase 5).
-- `frontend/admin` Task 5.1a scaffold exists, but its UI/design system will be refreshed to match the new screenshot-driven design system.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 
-- Local Node is `23.5.0` (warnings about `>=26.0.0` are expected).
-- Focused API tests: `pnpm --filter @ruvlora/api exec jest test/<spec>.spec.ts`
-- Admin checks: `pnpm --filter @ruvlora/admin test`, `pnpm --filter @ruvlora/admin lint`, `pnpm --filter @ruvlora/admin typecheck`, `pnpm --filter @ruvlora/admin build`.
-- API typecheck: `pnpm --filter @ruvlora/api exec tsc --noEmit` (1 pre-existing `TS2375` in `src/modules/auth/auth.service.ts:55`, unrelated).
+- Local Node is `26.13.1` with `pnpm@12.21.0` (`pnpm ci:check` runs lint/typecheck/test/build).
+- Windows note: `npx vercel build` fails locally with `EPERM` symlink in `builders-vlt`; `ubuntu-latest` in `deploy.yml` runs `vercel build` natively.
 - PowerShell 5.1: chain with `; if ($?) { ... }`, not `&&`.
+- Pre-Next-Task GitHub Sync Check: run `git status -sb` & `git status --short` before starting any next task.

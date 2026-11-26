@@ -34,6 +34,7 @@ node_modules/
 .turbo/
 dist/
 .next/
+.vercel/
 out/
 build/
 .tsbuildinfo
@@ -96,3 +97,9 @@ desktop.ini
 .agent/
 .agents/hooks.json
 .impeccable/
+
+# ==============================================================================
+# Folders
+# ==============================================================================
+
+ruvlora-design/

@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@deemlol/next-icons": "^0.3.0",
     "@ruvlora/shared": "workspace:*",
     "@tanstack/react-query": "5.108.4",
     "class-variance-authority": "^0.7.1",
