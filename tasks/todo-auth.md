@@ -13,15 +13,15 @@
 
 **Acceptance criteria:**
 
-- [ ] `packages/shared/src/schemas/auth.ts` exports `normalizeBdPhone`, `parseLoginIdentifier`, `customerRegisterSchema`, `customerLoginSchema`, `adminLoginSchema`, `totpCodeSchema`, `forgotPasswordSchema`, `resetPasswordSchema`, `sanitizeRedirectPath`, and inferred TypeScript types.
-- [ ] `sanitizeRedirectPath` accepts safe relative paths (`/account`, `/orders?status=pending`) and rejects external URLs, `//evil.com`, `/\evil.com`, and `javascript:` schemes by falling back to `/`.
-- [ ] Unit tests cover valid/invalid BD phones (`017...`, `+88017...`, `88017...`), email normalization, password policy boundaries, and open-redirect edge cases.
+- [x] `packages/shared/src/schemas/auth.ts` exports `normalizeBdPhone`, `parseLoginIdentifier`, `customerRegisterSchema`, `customerLoginSchema`, `adminLoginSchema`, `totpCodeSchema`, `forgotPasswordSchema`, `resetPasswordSchema`, `sanitizeRedirectPath`, and inferred TypeScript types.
+- [x] `sanitizeRedirectPath` accepts safe relative paths (`/account`, `/orders?status=pending`) and rejects external URLs, `//evil.com`, `/\evil.com`, and `javascript:` schemes by falling back to `/`.
+- [x] Unit tests cover valid/invalid BD phones (`017...`, `+88017...`, `88017...`), email normalization, password policy boundaries, and open-redirect edge cases.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/shared lint; if ($?) { pnpm --filter @ruvlora/shared typecheck }; if ($?) { pnpm --filter @ruvlora/shared test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/shared build`
-- [ ] Manual check: Verify all auth schemas import cleanly from `@ruvlora/shared`.
+- [x] Tests pass: `pnpm --filter @ruvlora/shared lint; if ($?) { pnpm --filter @ruvlora/shared typecheck }; if ($?) { pnpm --filter @ruvlora/shared test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/shared build`
+- [x] Manual check: Verify all auth schemas import cleanly from `@ruvlora/shared`.
 
 **Dependencies:** None
 
@@ -43,14 +43,14 @@
 
 **Acceptance criteria:**
 
-- [ ] `/login` renders `AuthShell` with `noindex` metadata (`robots: { index: false, follow: false }`), single unified `Email or Phone Number` field, password visibility toggle, `Remember me` checkbox, Turnstile container, and link to `/register`.
-- [ ] Client validation uses `customerLoginSchema` from `@ruvlora/shared` and displays calm, accessible field errors without revealing sensitive details.
-- [ ] GSAP entrance respects `prefers-reduced-motion: reduce` and never obscures inputs on initial render if JS is slow.
+- [x] `/login` renders `AuthShell` with `noindex` metadata (`robots: { index: false, follow: false }`), single unified `Email or Phone Number` field, password visibility toggle, `Remember me` checkbox, Turnstile container, and link to `/register`.
+- [x] Client validation uses `customerLoginSchema` from `@ruvlora/shared` and displays calm, accessible field errors without revealing sensitive details.
+- [x] GSAP entrance respects `prefers-reduced-motion: reduce` and never obscures inputs on initial render if JS is slow.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build`
+- [x] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build`
 - [ ] Manual check: Inspect `/login` at `1440px` desktop viewport for `DESIGN.md` fidelity and keyboard tab order.
 
 **Dependencies:** Task A1
@@ -73,14 +73,14 @@
 
 **Acceptance criteria:**
 
-- [ ] Zero horizontal overflow across `320px`, `375px`, `768px`, `1024px`, and `1440px`.
-- [ ] All interactive controls (inputs, password toggle, Remember Me tap area, primary submit CTA, links) meet `≥ 44px` height/touch target rules on mobile.
-- [ ] Responsive layout tests verify structure and accessibility attributes.
+- [x] Zero horizontal overflow across `320px`, `375px`, `768px`, `1024px`, and `1440px`.
+- [x] All interactive controls (inputs, password toggle, Remember Me tap area, primary submit CTA, links) meet `≥ 44px` height/touch target rules on mobile.
+- [x] Responsive layout tests verify structure and accessibility attributes.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build`
+- [x] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build`
 - [ ] Manual check: Inspect `/login` in browser responsive mode at `320px`, `768px`, `1024px`, and `1440px`.
 
 **Dependencies:** Task A2a
@@ -101,14 +101,14 @@
 
 **Acceptance criteria:**
 
-- [ ] `/register` enforces `customerRegisterSchema`, shows live password requirements, clearly marks Email verification as required and Phone as optional (noting future SMS OTP), and transitions to the check-inbox state on submit.
-- [ ] `/verify-email` gracefully renders pending-inbox, token-verified, and expired-token states with accessible status announcements (`role="status"` / `aria-live="polite"`).
-- [ ] Unit tests cover form validation, password strength feedback, and `/verify-email` state rendering.
+- [x] `/register` enforces `customerRegisterSchema`, shows live password requirements, clearly marks Email verification as required and Phone as optional (noting future SMS OTP), and transitions to the check-inbox state on submit.
+- [x] `/verify-email` gracefully renders pending-inbox, token-verified, and expired-token states with accessible status announcements (`role="status"` / `aria-live="polite"`).
+- [x] Unit tests cover form validation, password strength feedback, and `/verify-email` state rendering.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build`
+- [x] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build`
 - [ ] Manual check: Inspect `/register` and `/verify-email` at `1440px`.
 
 **Dependencies:** Task A2a
@@ -131,13 +131,13 @@
 
 **Acceptance criteria:**
 
-- [ ] `/register` and `/verify-email` fit cleanly at `320px`, `768px`, `1024px`, and `1440px` with zero horizontal overflow.
-- [ ] Phone input uses `inputMode="tel"` and `autoComplete="tel"`; email uses `type="email"` and `autoComplete="email"`; password fields use `autoComplete="new-password"`.
+- [x] `/register` and `/verify-email` fit cleanly at `320px`, `768px`, `1024px`, and `1440px` with zero horizontal overflow.
+- [x] Phone input uses `inputMode="tel"` and `autoComplete="tel"`; email uses `type="email"` and `autoComplete="email"`; password fields use `autoComplete="new-password"`.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build`
+- [x] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build`
 - [ ] Manual check: Verify `/register` and `/verify-email` at `320px`, `768px`, and `1440px`.
 
 **Dependencies:** Task A2b
@@ -158,14 +158,14 @@
 
 **Acceptance criteria:**
 
-- [ ] `/forgot-password` always displays an enumeration-safe confirmation message after valid submit.
-- [ ] `/reset-password` validates `resetPasswordSchema` and handles missing/expired `?token=` cleanly with a link back to `/forgot-password`.
-- [ ] `StorefrontHeader` account action routes guests to `/login` and shows Sign Out / Account actions when signed in, with `/account` preview page wired.
+- [x] `/forgot-password` always displays an enumeration-safe confirmation message after valid submit.
+- [x] `/reset-password` validates `resetPasswordSchema` and handles missing/expired `?token=` cleanly with a link back to `/forgot-password`.
+- [x] `StorefrontHeader` account action routes guests to `/login` and shows Sign Out / Account actions when signed in, with `/account` preview page wired.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build`
+- [x] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build`
 - [ ] Manual check: Verify `/forgot-password`, `/reset-password`, `/account`, and header account navigation at `1440px`.
 
 **Dependencies:** Task A2b
@@ -188,13 +188,13 @@
 
 **Acceptance criteria:**
 
-- [ ] All recovery and account pages render cleanly across `320px`, `768px`, `1024px`, and `1440px` with zero horizontal overflow.
-- [ ] Header account menu/link remains accessible on both mobile (`320px`) and desktop (`1440px`).
+- [x] All recovery and account pages render cleanly across `320px`, `768px`, `1024px`, and `1440px` with zero horizontal overflow.
+- [x] Header account menu/link remains accessible on both mobile (`320px`) and desktop (`1440px`).
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build`
+- [x] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build`
 - [ ] Manual check: Inspect all storefront auth routes across `320px`, `768px`, `1024px`, and `1440px`.
 
 **Dependencies:** Task A2c
@@ -212,8 +212,8 @@
 
 ## Checkpoint A1: After Tasks A1–A2c-r (Storefront Auth UI Complete)
 
-- [ ] `@ruvlora/shared` and `@ruvlora/web` pass `lint`, `typecheck`, `test`, and `next build`
-- [ ] All Storefront auth routes (`/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/account`) verified across `320px–1440px`
+- [x] `@ruvlora/shared` and `@ruvlora/web` pass `lint`, `typecheck`, `test`, and `next build`
+- [x] All Storefront auth routes (`/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/account`) verified across `320px–1440px`
 - [ ] Owner reviews Storefront Auth UI before or alongside Admin Auth UI
 
 ---

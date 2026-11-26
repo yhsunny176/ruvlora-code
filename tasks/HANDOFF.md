@@ -1,19 +1,19 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (Auth Planning & Task Breakdown):** Created `tasks/plan-auth.md` (OWASP ASVS production auth architecture, UI-first phased order, deferred SMS OTP roadmap) and `tasks/todo-auth.md` (small S/M tasks `Task A1`–`Task A6` with checkpoints).
+- **Last Completed (`Task A1` & `Tasks A2a`–`A2c-r` / Checkpoint A1):** Added `@ruvlora/shared` auth Zod schemas (`normalizeBdPhone`, `parseLoginIdentifier`, `evaluatePasswordStrength`, `sanitizeRedirectPath`) and clean, responsive Storefront Auth UI (`frontend/web`: `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/account`, plus Header `/login` link).
 - **Active Workstreams:**
-  - **Auth (New — Awaiting Owner UI Approval):** `tasks/plan-auth.md` & `tasks/todo-auth.md` (`Task A1` → `Task A2a` next).
-  - **Vercel CI/CD:** Tasks `V1`–`V9` + `docs/vercel-cicd-runbook.md` complete; `V10`–`V11` (branch protection & `main` cutover) pending owner GitHub actions.
-  - **Storefront UI:** Landing Sections 1–13 (`4.1a`–`4.1n-r`) complete; `Task 4.2a` (`/shop`) queued in `tasks/todo.md`.
+  - **Auth (Next — Phase 3):** `tasks/plan-auth.md` & `tasks/todo-auth.md` (`Task A3a` & `Task A3b` Admin Auth UI next, then Phase 4 Backend Auth).
+  - **Vercel CI/CD:** Tasks `V1`–`V9` + runbook complete; `V10`–`V11` pending owner GitHub actions.
+  - **Storefront UI:** Landing Sections 1–13 complete; `Task 4.2a` (`/shop`) queued in `tasks/todo.md`.
 
 ## Next Task
 
-1. **[ ] Next (`Task A1`):** Shared Auth Zod schemas, BD phone/identifier normalizer & safe redirect helper (`tasks/todo-auth.md` L11–L37).
-2. **[ ] Next (`Task A2a` & `A2a-r` after owner approves autonomous UI):** Storefront `AuthShell` & `/login` (`tasks/todo-auth.md` L41–L94).
+1. **[ ] Next (`Task A3a`):** Admin `/login` (email + password + Remember Me 7d + Turnstile, no signup) & `/login/mfa` (6-digit TOTP + QR enrollment) (`tasks/todo-auth.md` L270–L301).
+2. **[ ] Next (`Task A3b`):** Admin `/forgot-password`, `/reset-password`, `/account` & Logout controls (`tasks/todo-auth.md` L305–L334).
 
-- **Files Likely Touched Next (`A1`):** `packages/shared/src/schemas/auth.ts`, `packages/shared/src/index.ts`, `packages/shared/tests/auth.test.ts`.
-- **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`, `security-and-hardening`
+- **Files Likely Touched Next (`A3a`):** `frontend/admin/src/components/auth/admin-auth-shell.tsx`, `frontend/admin/src/components/auth/totp-input.tsx`, `frontend/admin/src/app/login/page.tsx`, `frontend/admin/src/app/login/mfa/page.tsx`, `frontend/admin/test/auth-login-mfa.spec.tsx`.
+- **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `security-and-hardening`
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 
