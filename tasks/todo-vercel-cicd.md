@@ -109,15 +109,15 @@
 
 **Acceptance criteria:**
 
-- [ ] `GET /api/health` returns HTTP `200` with `{ status: "ok", app: "web" }` and `Cache-Control: no-store`.
-- [ ] `error.tsx`, `global-error.tsx`, and `not-found.tsx` render safe branded fallback UI without leaking error stacks or env values.
-- [ ] Unit tests verify `/api/health` response payload and `Cache-Control: no-store` header.
+- [x] `GET /api/health` returns HTTP `200` with `{ status: "ok", app: "web" }` and `Cache-Control: no-store`.
+- [x] `error.tsx`, `global-error.tsx`, and `not-found.tsx` render safe branded fallback UI without leaking error stacks or env values.
+- [x] Unit tests verify `/api/health` response payload and `Cache-Control: no-store` header.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build`
-- [ ] Manual check: Visit `/api/health` and an unknown route `/non-existent-check` on local `next start`.
+- [x] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build`
+- [x] Manual check: Visit `/api/health` and an unknown route `/non-existent-check` on local `next start`.
 
 **Dependencies:** Task V3
 
@@ -139,15 +139,15 @@
 
 **Acceptance criteria:**
 
-- [ ] `GET /api/health` returns HTTP `200` with `{ status: "ok", app: "admin" }` and `Cache-Control: no-store`.
-- [ ] `error.tsx`, `global-error.tsx`, and `not-found.tsx` render safe fallback UI without exposing stack traces or internal API payloads.
-- [ ] Unit tests verify `/api/health` response payload and `Cache-Control: no-store` header.
+- [x] `GET /api/health` returns HTTP `200` with `{ status: "ok", app: "admin" }` and `Cache-Control: no-store`.
+- [x] `error.tsx`, `global-error.tsx`, and `not-found.tsx` render safe fallback UI without exposing stack traces or internal API payloads.
+- [x] Unit tests verify `/api/health` response payload and `Cache-Control: no-store` header.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/admin lint; if ($?) { pnpm --filter @ruvlora/admin typecheck }; if ($?) { pnpm --filter @ruvlora/admin test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`
-- [ ] Manual check: Visit `/api/health` and an unknown route on local `next start` (`port 3001`).
+- [x] Tests pass: `pnpm --filter @ruvlora/admin lint; if ($?) { pnpm --filter @ruvlora/admin typecheck }; if ($?) { pnpm --filter @ruvlora/admin test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build`
+- [x] Manual check: Visit `/api/health` and an unknown route on local `next start` (`port 3001`).
 
 **Dependencies:** Task V3
 
@@ -165,9 +165,9 @@
 
 ## Checkpoint 2: After Tasks V3–V4b
 
-- [ ] Both `@ruvlora/web` and `@ruvlora/admin` pass lint, typecheck, unit tests, and production `next build`
-- [ ] Security headers (`CSP`, `HSTS`, `X-Frame-Options`, `X-Content-Type-Options`) and `/api/health` verified locally on both apps
-- [ ] `X-Robots-Tag: noindex, nofollow, noarchive` verified on `@ruvlora/admin`
+- [x] Both `@ruvlora/web` and `@ruvlora/admin` pass lint, typecheck, unit tests, and production `next build`
+- [x] Security headers (`CSP`, `HSTS`, `X-Frame-Options`, `X-Content-Type-Options`) and `/api/health` verified locally on both apps
+- [x] `X-Robots-Tag: noindex, nofollow, noarchive` verified on `@ruvlora/admin`
 
 ---
 

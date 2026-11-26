@@ -110,10 +110,10 @@ Detailed tasks with acceptance criteria, exact verification commands, dependenci
 
 ### Phase 2: Next.js Security Headers, Error Boundaries & Health Probes
 
-- [ ] **Task V3:** Configure strict HTTP security headers, CSP, and R2 `images.remotePatterns` in `next.config.ts` for both apps
-- [ ] **Task V4a:** Add `/api/health` route and `error.tsx` / `global-error.tsx` / `not-found.tsx` boundaries to `frontend/web` _(parallelizable with V4b)_
-- [ ] **Task V4b:** Add `/api/health` route and `error.tsx` / `global-error.tsx` / `not-found.tsx` boundaries to `frontend/admin` _(parallelizable with V4a)_
-- [ ] **Checkpoint 2:** Both Next.js apps build cleanly in production mode with verified headers, health probes, and error boundaries
+- [x] **Task V3:** Configure strict HTTP security headers, CSP, and R2 `images.remotePatterns` in `next.config.ts` for both apps
+- [x] **Task V4a:** Add `/api/health` route and `error.tsx` / `global-error.tsx` / `not-found.tsx` boundaries to `frontend/web` _(parallelizable with V4b)_
+- [x] **Task V4b:** Add `/api/health` route and `error.tsx` / `global-error.tsx` / `not-found.tsx` boundaries to `frontend/admin` _(parallelizable with V4a)_
+- [x] **Checkpoint 2:** Both Next.js apps build cleanly in production mode with verified headers, health probes, and error boundaries
 
 ### Phase 3: Vercel Project Configuration & Provisioning
 

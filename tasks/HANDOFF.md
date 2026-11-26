@@ -1,21 +1,21 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task 4.1n` & `4.1n-r` + Mobile Horizontal Collection Cards + Scroll-to-Top Button):** Added global editorial `ScrollToTopButton` (`frontend/web/src/components/layout/scroll-to-top-button.tsx`) mounted in `frontend/web/src/app/layout.tsx` and wired to `useSmoothScroll().scrollToTop()` in `SmoothScrollProvider` (`Lenis` + reduced-motion fallback), with `h-11 w-11 sm:h-12 sm:w-12` WCAG tap target and unit tests in `frontend/web/test/scroll-to-top-button.spec.tsx`.
-- **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–13 (`Task 4.1a`–`4.1n-r`) complete.
+- **Last Completed (`Task V4a` & `Task V4b` + Checkpoint 2):** Added non-cached `GET /api/health` probes (`Cache-Control: no-store`), safe `error.tsx`, `global-error.tsx`, and `not-found.tsx` boundaries, and unit tests (`test/health-route.spec.ts`) in both `frontend/web` and `frontend/admin`. Verified lint, typecheck, tests, `next build`, security headers, `X-Robots-Tag` (admin), and 404 boundaries locally.
+- **Progress:** Vercel CI/CD Phases 1–2 (`V1`–`V4b`) complete; Storefront Landing Page Sections 1–13 (`4.1a`–`4.1n-r`) complete.
 
 ## Next Task
 
-1. **[ ] Next (`Task 4.2a`):** Page 2 (`/shop`) — Configure `nuqs` search params & Desktop Filter Sidebar (`tasks/todo.md` L1089–L1108).
-2. **Queued:** `Task 4.2b` (`tasks/todo.md` L1112–L1132), `Task 4.3a` (`tasks/todo.md` L1138+).
+1. **[ ] Next (Vercel CI/CD `Task V5`):** Configure `vercel.json` for monorepo Turborepo builds and disable Git auto-deploy (`tasks/todo-vercel-cicd.md` L176–L200).
+2. **[ ] Next (Storefront `Task 4.2a`):** Page 2 (`/shop`) — Configure `nuqs` search params & Desktop Filter Sidebar (`tasks/todo.md` L1089–L1108).
 
+- **Files Likely Touched Next (`V5`):** `frontend/web/vercel.json`, `frontend/admin/vercel.json`, `package.json` (if Node `26.x` pin needed).
 - **Files Likely Touched Next (`4.2a`):** `frontend/web/src/lib/search-params.ts`, `frontend/web/src/components/shop/filter-sidebar.tsx`.
-- **Responsive & Motion Context (`ruvlora-workflow` §3–4 & `DESIGN.md` §4.0, §5):** Paired Desktop → Responsive (`-r`) rule applies. Reuse shared `ProductCard` (`aspect-[302/360]`, Add to Favourite micro-bloom, solid mobile / hover-reveal desktop Add to Cart).
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 
 - Local Node is `26.13.1` with `pnpm@12.21.0` (matches `engines` `>=26.0.0` / `>=12.21.0`).
-- Storefront checks: `pnpm --filter @ruvlora/web lint`, `pnpm --filter @ruvlora/web typecheck`, `pnpm --filter @ruvlora/web test`, `pnpm --filter @ruvlora/web build`.
+- App checks: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }; if ($?) { pnpm --filter @ruvlora/web build }` (same for `@ruvlora/admin`).
 - PowerShell 5.1: chain with `; if ($?) { ... }`, not `&&`.
 - Pre-Next-Task GitHub Sync Check: run `git status -sb` & `git status --short` before starting any next task to confirm zero uncommitted project files and `dev` synced with `origin/dev`.
