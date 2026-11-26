@@ -23,6 +23,12 @@
   /* Accent Tokens */
   --color-accent-gold: #ce9933;
 
+  /* Dark Footer Surface & Ink Tokens (extracted from ruvlora-design/footer.jpg) */
+  --color-surface-footer: #1c1505;
+  --color-ink-on-dark: #ffffff;
+  --color-ink-on-dark-muted: #eeede9;
+  --color-border-footer: #eeede9;
+
   /* Shape & Motion */
   --radius-input: 4px;
   --duration-fast: 150ms;
@@ -44,6 +50,10 @@
   --color-navbar-border: var(--color-border-navbar);
   --color-input-border: var(--color-border-input);
   --color-accent-gold: var(--color-accent-gold);
+  --color-footer-surface: var(--color-surface-footer);
+  --color-on-dark: var(--color-ink-on-dark);
+  --color-on-dark-muted: var(--color-ink-on-dark-muted);
+  --color-footer-border: var(--color-border-footer);
   --font-sans: var(--font-storefront-sans), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-storefront-serif), Georgia, 'Times New Roman', serif;
 }

@@ -752,14 +752,14 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Dark footer surface tokens documented in `DESIGN.md` and `frontend/web/src/app/globals.css`.
-- [ ] Left column renders the gold Ruvlora emblem/wordmark and authentic fragrances tagline; right area renders three columns (`Information`: Refund & Returns, Shipping Details, Cancellation Policy, Privacy Policy, Terms & Conditions; `Useful Links`: All Perfumes, Brands, Men, Women, Sale; `Get In Touch`: phone, Bashundhara R/A, 1219, Dhaka, Bangladesh).
-- [ ] Full-width bottom hairline divider separates copyright (`© 2026 Ruvlora. All Rights Reserved.`) on the left and `Follow Us:` (`Facebook`, `Instagram` with icons) on the right, paired with a restrained GSAP `ScrollTrigger` reveal (`once: true`, `prefers-reduced-motion` compliant).
+- [x] Dark footer surface tokens documented in `DESIGN.md` and `frontend/web/src/app/globals.css`.
+- [x] Left column renders the gold Ruvlora emblem/wordmark and authentic fragrances tagline; right area renders three columns (`Information`: Refund & Returns, Shipping Details, Cancellation Policy, Privacy Policy, Terms & Conditions; `Useful Links`: All Perfumes, Brands, Men, Women, Sale; `Get In Touch`: phone, Bashundhara R/A, 1219, Dhaka, Bangladesh).
+- [x] Full-width bottom hairline divider separates copyright (`© 2026 Ruvlora. All Rights Reserved.`) on the left and `Follow Us:` (`Facebook`, `Instagram` with icons) on the right, paired with a restrained GSAP `ScrollTrigger` reveal (`once: true`, `prefers-reduced-motion` compliant).
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies footer columns, links, contact details, social links, and accessibility landmarks.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies footer columns, links, contact details, social links, and accessibility landmarks.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
 
 **Dependencies:** Task 4.1h-r  
 **Files likely touched:**

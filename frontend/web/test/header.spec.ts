@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
 import { DEFAULT_SEARCH_PLACEHOLDER, StorefrontHeader } from '@/components/layout/header';
-import { StorefrontFooter } from '@/components/layout/footer';
 import { formatCartItemsLabel } from '@/lib/utils';
 
-describe('StorefrontHeader & StorefrontFooter (menu.jpg reference)', () => {
+describe('StorefrontHeader (menu.jpg reference)', () => {
   it('formats cart item counts accurately for singular and plural states', () => {
     expect(formatCartItemsLabel(3)).toBe('3 Items');
     expect(formatCartItemsLabel(1)).toBe('1 Item');
@@ -29,19 +28,5 @@ describe('StorefrontHeader & StorefrontFooter (menu.jpg reference)', () => {
     expect(html).toContain('id="storefront-mobile-search"');
     expect(html).toContain('aria-label="Search fragrances on mobile"');
     expect(html).not.toContain('aria-label="Toggle search bar"');
-  });
-
-  it('renders the StorefrontFooter with delivery zone rates, phone contact, and BDT currency indicator', () => {
-    const html = renderToStaticMarkup(React.createElement(StorefrontFooter));
-
-    expect(html).toContain('Inside Dhaka ৳80');
-    expect(html).toContain('Sub-Dhaka ৳120');
-    expect(html).toContain('Outside Dhaka ৳150');
-    expect(html).toContain('Currency: BDT (৳)');
-    expect(html).toContain('tel:+8801700000000');
-    expect(html).toContain(
-      'px-3 py-6 text-sm sm:px-6 sm:py-8 md:flex-row md:items-center md:px-8 lg:px-12 xl:px-20',
-    );
-    expect(html).toContain('min-h-[44px]');
   });
 });

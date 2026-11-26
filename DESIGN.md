@@ -35,6 +35,10 @@ Ruvlora's customer storefront uses a **minimal, quiet-luxury editorial aesthetic
 | `--color-border-input`       | `#A1A09C` | Search box resting border (`1px solid`)                       |
 | `--color-border-focus`       | `#26150E` | Focused input border & keyboard focus ring                    |
 | `--color-accent-gold`        | `#CE9933` | Primary nav hover underline (`6px` bar) & gold accents        |
+| `--color-surface-footer`     | `#1C1505` | Dark espresso-obsidian storefront footer background           |
+| `--color-ink-on-dark`        | `#FFFFFF` | Primary headings, tagline & bottom-bar text on dark footer    |
+| `--color-ink-on-dark-muted`  | `#EEEDE9` | Footer navigation links & contact details on dark footer      |
+| `--color-border-footer`      | `#EEEDE9` | Full-bleed `1px` footer bottom hairline divider               |
 
 ---
 
@@ -176,6 +180,24 @@ Marks the transition to standard flat editorial product card grids (no concave 3
   - Bottom centered outline-to-solid CTA (`View All Winter Collection` → `/shop?season=winter`, `min-h-[48px]`, `1.5px solid #26150E`) allowing mobile and desktop visitors to explore the full winter collection on `/shop`.
   - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): header reveal (`y: 16 → 0`, `0.6s`), `ScrollTrigger.batch()` (`batchMax: 4`) row-by-row staggered `0.07s` card entrance (`y: 16 → 0`, `0.6s`, `power2.out`, `clearProps: 'transform,opacity'`), and subtle CTA fade-in (`y: 12 → 0`, `0.5s`). Users with `prefers-reduced-motion: reduce` see all elements immediately at rest.
 
+### 4.7 Storefront Footer (`ruvlora-design/footer.jpg`)
+
+Measured directly from the `2880 × 802` (`1440 × 401` CSS px @ 2x) reference:
+
+- **Surface & Geometry:**
+  - Full-bleed dark espresso-obsidian background `--color-surface-footer` (`#1C1505`), `text-[var(--color-ink-on-dark)]` (`#FFFFFF`), aligned to the unified storefront container (`max-w-[1440px] mx-auto px-6 lg:px-12 xl:px-20`, `xl:pt-[64px] xl:pb-[48px]`).
+- **Left — Gold Brand Crest & Tagline:**
+  - `192 × 41px` gold Ruvlora emblem/wordmark (`--color-accent-gold` `#CE9933`) rendered via CSS `mask-image: url(/logo/ruvlora-logo-primary.svg)` so the shared espresso source SVG remains untouched.
+  - Authentic fragrances tagline (`mt-[30px] max-w-[404px]`, `15px`, `leading-[1.6]`, `#FFFFFF`): `Your Scent, Sourced From The World’s Best. Arabian, Designer & Niche Fragrances, 100% Authentic, Brought In From Authentic Sources To Your Doorstep In Bangladesh.`
+- **Right — Three Navigation & Contact Columns (`xl:w-[628px] xl:grid-cols-[218px_217px_193px]`):**
+  - **Column 1 (`Information`):** `Refund & Returns`, `Shipping Details`, `Cancellation Policy`, `Privacy Policy`, `Terms & Conditions` (`16px` medium heading `#FFFFFF`, `14px` `#EEEDE9` links with `18px` vertical rhythm).
+  - **Column 2 (`Useful Links`):** `All Perfumes`, `Brands`, `Men`, `Women`, `Sale`.
+  - **Column 3 (`Get In Touch`):** Phone `+8801751832763` (`tel:+8801751832763`), `Bashundhara R/A, 1219`, `Dhaka, Bangladesh` inside `<address>`.
+- **Full-Bleed Bottom Hairline & Bar (`xl:py-[32px]`):**
+  - Full-width `1px solid #EEEDE9` (`--color-border-footer`) hairline divider separating copyright (`© 2026 Ruvlora. All Rights Reserved.`) on the left and `Follow Us:` (`Facebook`, `Instagram` with `@deemlol/next-icons` thin-stroke icons) on the right.
+- **GSAP Scroll Reveal:**
+  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): column stagger (`y: 16 → 0`, `0.6s`, `0.07s` stagger) and bottom bar reveal (`y: 10 → 0`, `0.5s`, `power2.out`, `clearProps: 'transform,opacity'`).
+
 ---
 
 ## 5. Motion & Smooth Scroll System (GSAP + Lenis — "Not Too Much")
@@ -222,6 +244,8 @@ Each storefront section should include a suitable, restrained GSAP animation cho
    - GSAP `xPercent` horizontal slide transitions (`0.6s`, `power2.out`) with live pointer-drag tracking and subtle staggered entrance on hero text/CTA only (while the primary Slide 0 LCP image renders immediately at full opacity).
 5. **Fragrance Note Pyramid (`Task 4.3a`):**
    - Gentle sequential reveal of Top, Heart, and Base note tiers when scrolled into view on `/product/[slug]`.
+6. **Storefront Footer (`Task 4.1i`):**
+   - One-time (`once: true`) `ScrollTrigger` staggered column reveal (`y: 16 → 0`, `0.6s`, `0.07s` stagger) and bottom copyright/social bar fade-lift (`y: 10 → 0`, `0.5s`, `power2.out`) wrapped in `gsap.matchMedia()`.
 
 ### 5.3 Strict Guardrails for AI Agents (What NOT to Do)
 
