@@ -1,0 +1,188 @@
+name: Vercel Deployment (Preview & Production)
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Target Vercel environment
+        required: true
+        default: preview
+        type: choice
+        options:
+          - preview
+          - production
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  ci-gate:
+    name: CI & Security Gate
+    uses: ./.github/workflows/ci.yml
+
+  deploy-preview:
+    name: Deploy Preview (${{ matrix.app }})
+    needs: [ci-gate]
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/dev') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'preview')
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: web
+            project_id_secret: VERCEL_WEB_PROJECT_ID
+          - app: admin
+            project_id_secret: VERCEL_ADMIN_PROJECT_ID
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets[matrix.project_id_secret] }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js 26
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 26
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 12.21.0
+          run_install: false
+
+      - name: Get pnpm store directory
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+
+      - name: Setup pnpm cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel
+
+      - name: Pull Vercel Preview Environment & Project Settings
+        run: vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+
+      - name: Build Prebuilt Vercel Output (${{ matrix.app }})
+        run: vercel build --token="$VERCEL_TOKEN"
+
+      - name: Deploy Prebuilt Preview (${{ matrix.app }})
+        id: deploy
+        shell: bash
+        run: |
+          DEPLOY_OUT=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
+          echo "$DEPLOY_OUT"
+          DEPLOY_URL=$(printf '%s\n' "$DEPLOY_OUT" | tr -d '\r' | grep -Eo 'https://[^[:space:]]+' | tail -n 1)
+          if [ -z "$DEPLOY_URL" ]; then
+            echo "Failed to capture Vercel deployment URL" >&2
+            exit 1
+          fi
+          echo "url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Verify Preview Deployment (${{ matrix.app }})
+        run: node scripts/verify-deployment.mjs --app=${{ matrix.app }} --url="${{ steps.deploy.outputs.url }}"
+
+      - name: Write Deployment Summary
+        shell: bash
+        run: |
+          echo "Deployed **ruvlora-${{ matrix.app }}** (Preview): ${{ steps.deploy.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-production:
+    name: Deploy Production (${{ matrix.app }})
+    needs: [ci-gate]
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'production' && github.ref == 'refs/heads/main')
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    concurrency:
+      group: deploy-production-${{ matrix.app }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: web
+            project_id_secret: VERCEL_WEB_PROJECT_ID
+          - app: admin
+            project_id_secret: VERCEL_ADMIN_PROJECT_ID
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets[matrix.project_id_secret] }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js 26
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 26
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 12.21.0
+          run_install: false
+
+      - name: Get pnpm store directory
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+
+      - name: Setup pnpm cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel
+
+      - name: Pull Vercel Production Environment & Project Settings
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Build Prebuilt Vercel Output (${{ matrix.app }})
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy Prebuilt Production (${{ matrix.app }})
+        id: deploy
+        shell: bash
+        run: |
+          DEPLOY_OUT=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "$DEPLOY_OUT"
+          DEPLOY_URL=$(printf '%s\n' "$DEPLOY_OUT" | tr -d '\r' | grep -Eo 'https://[^[:space:]]+' | tail -n 1)
+          if [ -z "$DEPLOY_URL" ]; then
+            echo "Failed to capture Vercel deployment URL" >&2
+            exit 1
+          fi
+          echo "url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Verify Production Deployment (${{ matrix.app }})
+        run: node scripts/verify-deployment.mjs --app=${{ matrix.app }} --url="${{ steps.deploy.outputs.url }}"
+
+      - name: Write Deployment Summary
+        shell: bash
+        run: |
+          echo "Deployed **ruvlora-${{ matrix.app }}** (Production): ${{ steps.deploy.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
