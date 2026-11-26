@@ -966,14 +966,14 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Warm bronze-umber panel surface token documented in `DESIGN.md` and `frontend/web/src/app/globals.css`.
-- [ ] Split editorial banner inside the unified `1440px` container: left photographic panel (`/banner/couple-holding-perfumes.webp`), right warm dark-olive/bronze panel with `Instrument Serif` heading (`Scent for Everyone`), supporting copy (`"Perfumes for him, for her and for everyone. Explore Middle Eastern, niche and designer fragrances, all 100% authentic and made to last. There's a note for every mood and every moment. Whether it's your daily signature or a scent for special occasions, you'll find it here. Delivered across Bangladesh."`), and underlined `Shop Your Fragrance` CTA link (`/shop`).
-- [ ] Restrained GSAP `ScrollTrigger` editorial reveal (`once: true`, `prefers-reduced-motion` compliant) on copy/CTA without hiding the visual behind long delays.
+- [x] Warm bronze-umber panel surface token documented in `DESIGN.md` and `frontend/web/src/app/globals.css`.
+- [x] Split editorial banner inside the unified `1440px` container: left photographic panel (`/banner/couple-holding-perfumes.webp`), right warm dark-olive/bronze panel with `Instrument Serif` heading (`Scent for Everyone`), supporting copy (`"Perfumes for him, for her and for everyone. Explore Middle Eastern, niche and designer fragrances, all 100% authentic and made to last. There's a note for every mood and every moment. Whether it's your daily signature or a scent for special occasions, you'll find it here. Delivered across Bangladesh."`), and underlined `Shop Your Fragrance` CTA link (`/shop`).
+- [x] Restrained GSAP `ScrollTrigger` editorial reveal (`once: true`, `prefers-reduced-motion` compliant) on copy/CTA without hiding the visual behind long delays.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies banner image, heading, copy, `Shop Your Fragrance` link, tokens, and GSAP hooks.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies banner image, heading, copy, `Shop Your Fragrance` link, tokens, and GSAP hooks.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` compile cleanly.
 
 **Dependencies:** Task 4.1l-r  
 **Files likely touched:**

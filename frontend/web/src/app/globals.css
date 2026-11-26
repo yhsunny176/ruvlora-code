@@ -7,6 +7,7 @@
   --color-surface-subtle: #f7f6f2;
   --color-surface-warm: #fef9ef;
   --color-surface-services: #f3eee8;
+  --color-surface-promo: #4a320c;
 
   /* Ink & Brand Typography Tokens */
   --color-ink-brand: #26150e;
@@ -45,6 +46,7 @@
   --color-surface: var(--color-surface-background);
   --color-surface-warm: var(--color-surface-warm);
   --color-services-surface: var(--color-surface-services);
+  --color-promo-surface: var(--color-surface-promo);
   --color-brand: var(--color-ink-brand);
   --color-primary: var(--color-ink-primary);
   --color-secondary: var(--color-ink-secondary);

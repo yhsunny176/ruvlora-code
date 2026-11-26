@@ -26,6 +26,7 @@ Ruvlora's customer storefront uses a **minimal, quiet-luxury editorial aesthetic
 | `--color-surface-subtle`       | `#F7F6F2` | Subtle hover states & secondary containers                    |
 | `--color-surface-warm`         | `#FEF9EF` | Warm ivory alternate section background (Seasonal Fragrances) |
 | `--color-surface-services`     | `#F3EEE8` | Warm linen-sandstone background (Our Services trust strip)    |
+| `--color-surface-promo`        | `#4A320C` | Warm dark bronze-umber editorial panel (Promotion Banner)     |
 | `--color-ink-brand`            | `#26150E` | Ruvlora crest & wordmark primary ink                          |
 | `--color-ink-primary`          | `#343430` | Primary UI text, item count (`3 Items`), and action icons     |
 | `--color-ink-secondary`        | `#6E6D68` | Secondary labels and supporting copy                          |
@@ -241,6 +242,21 @@ Responsive (`320px–1440px`) architectural boutique showcase displaying all 8 m
 - **GSAP Scroll & Interactive Motion:**
   - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): centered header lift + symmetrical gold hairline draw (`scaleX: 0 → 1`), `ScrollTrigger.batch()` (`batchMax: 4`) staggered gallery cell entrance (`y: 18 → 0`, `0.55s`, `0.055s` stagger), subtle bottom CTA reveal (`y: 12 → 0`), and `contextSafe` fade-lift transitions with `ScrollTrigger.refresh()` when switching scent families.
 
+### 4.11 Promotion Banner Section (`ruvlora-design/promotion-banner-section.jpg`)
+
+Measured directly from the `1440 × 619` CSS px reference:
+
+- **Surface & Container:**
+  - Full-bleed porcelain outer background `--color-surface-background` (`#FDFDFD`) with `overflow-x-clip`, vertical padding `py-[80px]`, and unified `max-w-[1440px] px-20` desktop container framing a `1280 × 459px` split banner.
+- **Split Editorial Card (`grid-cols-[845fr_435fr]`):**
+  - **Left Photographic Panel (`845px` at `1440px`, `h-[459px]`):** Edge-cropped editorial portrait (`/banner/couple-holding-perfumes.webp`, `object-cover object-center`) inside an `overflow-hidden` frame.
+  - **Right Editorial Copy Panel (`435px` at `1440px`):** Solid warm dark bronze-umber surface `--color-surface-promo` (`#4A320C`), `px-[48px] pt-[52px] pb-[48px]`, vertical `justify-between` alignment:
+    - Heading: `Scent for Everyone` in `Instrument Serif` (`44px`, `leading-[1.15]`, `tracking-[-0.01em]`, `#FFFFFF`).
+    - Body Copy: `15px` `Plus Jakarta Sans` (`leading-[1.6]`, `--color-ink-on-dark-muted` `#EEEDE9`, `mt-[28px]`).
+    - Bottom CTA: Underlined `Shop Your Fragrance` link (`/shop`, `16px` medium `#FFFFFF`, `decoration-[1.5px] underline-offset-[5px]`, shifting smoothly to `--color-accent-gold` `#CE9933` on hover).
+- **GSAP Scroll Reveal:**
+  - Smooth scroll-scrubbed zoom-out reveal on the portrait (`scale: 1.16 → 1`, `scrub: 0.8`, `start: 'top 88%'`, `end: 'bottom 38%'`, `ease: 'none'`) paired with a one-time (`once: true`) editorial copy & CTA fade-lift (`y: 16 → 0`, `0.65s`, `0.08s` stagger, `power2.out`) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
+
 ---
 
 ## 5. Motion & Smooth Scroll System (GSAP + Lenis — "Not Too Much")
@@ -295,6 +311,8 @@ Each storefront section should include a suitable, restrained GSAP animation cho
    - One-time (`once: true`) `ScrollTrigger` staggered pillar lift (`y: 16 → 0`, `0.6s`, `0.07s` stagger) and vertical divider draw (`scaleY: 0 → 1`, `0.5s`, `0.07s` stagger) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 9. **Men Collection Section (`Task 4.1l`):**
    - One-time (`once: true`) `ScrollTrigger` centered header lift (`y: 16 → 0`, `0.6s`, `power2.out`) + symmetrical gold hairline draw (`scaleX: 0 → 1`, `0.6s`), `ScrollTrigger.batch()` (`batchMax: 4`) staggered gallery cell entrance (`y: 18 → 0`, `0.55s`, `0.055s` stagger, `clearProps: 'transform,opacity'`), bottom CTA reveal (`y: 12 → 0`, `0.5s`), and `contextSafe` scent-family filter fade-lift (`y: 10 → 0`, `0.32s`, `0.04s` stagger) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
+10. **Promotion Banner Section (`Task 4.1m`):**
+    - Smooth scroll-scrubbed portrait zoom-out reveal (`scale: 1.16 → 1`, `scrub: 0.8`, `start: 'top 88%'`, `end: 'bottom 38%'`, `ease: 'none'`) paired with a one-time (`once: true`) copy & CTA fade-lift (`y: 16 → 0`, `0.65s`, `0.08s` stagger, `power2.out`, `clearProps: 'transform,opacity'`) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 
 ### 5.3 Strict Guardrails for AI Agents (What NOT to Do)
 

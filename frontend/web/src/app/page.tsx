@@ -8,6 +8,7 @@ import { SeasonalFragrancesSection } from '@/components/home/seasonal-fragrances
 import { TextSection } from '@/components/home/text-section';
 import { OurServicesSection } from '@/components/home/our-services-section';
 import { MenCollectionSection } from '@/components/home/men-collection-section';
+import { PromotionBannerSection } from '@/components/home/promotion-banner-section';
 import { StorefrontFooter } from '@/components/layout/footer';
 
 export default function StorefrontHomePage(): React.JSX.Element {
@@ -23,6 +24,7 @@ export default function StorefrontHomePage(): React.JSX.Element {
         <TextSection />
         <OurServicesSection />
         <MenCollectionSection />
+        <PromotionBannerSection />
       </main>
       <StorefrontFooter />
     </div>
