@@ -40,26 +40,39 @@ describe('MenCollectionSection (Section 11 — Hairline-Ruled 8-Card Boutique Ga
     expect(html).not.toContain('CURATED FOR HIM');
     expect(html).not.toContain('Curated Fragrances');
 
-    // Centered scent-family filter bar
+    // Centered scent-family filter bar (horizontally scrollable on narrow mobile, centered on sm+)
     expect(html).toContain('data-men-family-tabs="true"');
     expect(html).toContain('role="tablist"');
-    expect(html).toContain('justify-center');
+    expect(html).toContain('overflow-x-auto');
+    expect(html).toContain('scrollbar-none');
+    expect(html).toContain('sm:justify-center');
+    expect(html).toContain('shrink-0');
+    expect(html).toContain('whitespace-nowrap');
+    expect(html).toContain('min-h-[44px]');
     expect(html).toContain('Oud &amp; Wood');
     expect(html).toContain('Warm &amp; Spiced');
     expect(html).toContain('Fresh &amp; Citrus');
 
-    // Hairline-ruled 4-column boutique gallery grid displaying all 8 fragrances at once
+    // Hairline-ruled responsive boutique gallery grid (1-col mobile, 2-col sm/md, 4-col lg+)
     expect(html).toContain('data-men-gallery-grid="true"');
-    expect(html).toContain('grid-cols-4');
+    expect(html).toContain('grid-cols-1');
+    expect(html).toContain('sm:grid-cols-2');
+    expect(html).toContain('lg:grid-cols-4');
+    expect(html).toContain('min-w-0');
     expect(html).toContain('border-t border-l');
     const cardCount = (html.match(/data-men-collection-card="true"/g) ?? []).length;
     expect(cardCount).toBe(8);
     expect(html).toContain('Cinnamon · Bourbon Vanilla · Guaiac Wood');
     expect(html).toContain('Pink Pepper · Cambodian Oud · Vetiver');
 
-    // Bottom-centered outline-to-solid CTA
+    // Unified storefront responsive container gutters
+    expect(html).toContain('px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20');
+
+    // Bottom-centered outline-to-solid CTA (full-width thumb-friendly on mobile, auto-width on sm+)
     expect(html).toContain('data-men-collection-cta="true"');
     expect(html).toContain('data-men-collection-cta-link="true"');
+    expect(html).toContain('w-full max-w-[320px]');
+    expect(html).toContain('sm:w-auto sm:max-w-none');
     expect(html).toContain('href="/shop?gender=male"');
     expect(html).toContain('Explore All Men&#x27;s');
 
@@ -76,10 +89,12 @@ describe('MenCollectionSection (Section 11 — Hairline-Ruled 8-Card Boutique Ga
     expect(html).toContain('tabular-nums');
     expect(html).toContain('data-favorite-btn="true"');
     expect(html).toContain('data-add-to-cart-btn="true"');
+    expect(html).toContain('min-h-[44px]');
     expect(html).toContain('duration-300');
     expect(html).toContain('ease-[var(--ease-editorial)]');
     expect(html).toContain('lg:opacity-0');
     expect(html).toContain('lg:group-hover:opacity-100');
+    expect(html).toContain('lg:group-focus-within:opacity-100');
   });
 
   it('supports overriding title and CTA props cleanly', () => {

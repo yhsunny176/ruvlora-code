@@ -1,16 +1,16 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task 4.1l` Desktop Redesign — Pending User Confirmation):** Rebuilt Section 11 `MenCollectionSection` (`frontend/web/src/components/home/men-collection-section.tsx`) as a desktop (`1440px`) Hairline-Ruled 8-Card Boutique Gallery: architectural masthead (`The Gentleman's Collection` + `#CE9933` gold rule below + scent-family filter tabs `All / Oud & Wood / Warm & Spiced / Fresh & Citrus` + `Explore All Men's` CTA), 4-column hairline-ruled gallery grid showing all 8 men's fragrances simultaneously with top gold hover accents and 1-line olfactory notes, and GSAP `ScrollTrigger.batch` + `contextSafe` transitions.
-- **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–10 + Section 11 Desktop (`Task 4.1a`–`4.1l`) complete; `Task 4.1l-r` paused pending user confirmation of this desktop design.
+- **Last Completed (`Task 4.1l-r` Responsive Conversion):** Converted Section 11 `MenCollectionSection` (`frontend/web/src/components/home/men-collection-section.tsx`) cleanly across `320px–1440px` using unified storefront gutters (`px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`), responsive serif title & flanking gold hairlines, touch-safe horizontally scrollable-to-centered scent-family filter tabs (`min-h-[44px]`), `1-col / 2-col / 4-col` hairline-ruled grid (`min-w-0`), full-width mobile / auto-width desktop CTA, and `ScrollTrigger.refresh()` on filter change.
+- **Progress:** Phases 1–3 complete; Phase 4 Landing Page Sections 1–10 + Section 11 Desktop & Responsive (`Task 4.1a`–`4.1l-r`) complete.
 
 ## Next Task
 
-1. **[ ] Next (`Task 4.1l-r`, Wait for User Confirmation):** Responsive Conversion — Section 11 Men Collection (Tailwind Breakpoints), `tasks/todo.md` L938–L960 — once the user confirms the Hairline-Ruled 8-Card Boutique Gallery desktop design, convert it cleanly across `320px`–`1440px` so mobile/tablet keep the same unified gallery identity.
-2. **Queued:** `Task 4.1m`–`4.1n-r` (`tasks/todo.md` L963–L1065).
+1. **[ ] Next (`Task 4.1m`):** Build Section 12 — Promotion Banner Section (`Scent for Everyone`, Desktop + GSAP), `tasks/todo.md` L963–L1005 — split editorial banner matching `ruvlora-design/promotion-banner-section.jpg` using `frontend/web/public/banner/couple-holding-perfumes.webp`.
+2. **Queued:** `Task 4.1m-r`, `Task 4.1n`–`4.1n-r` (`tasks/todo.md` L1008–L1065).
 
-- **Files Likely Touched Next (`4.1l-r`):** `DESIGN.md`, `frontend/web/src/components/home/men-collection-section.tsx`, `frontend/web/test/men-collection-section.spec.tsx`.
-- **Responsive & Motion Context (`ruvlora-workflow` §3–4 & `DESIGN.md` §4.0, §5):** Do NOT run `4.1l-r` until the user confirms the new desktop design. Note: untracked `frontend/web/public/banner/couple-holding-perfumes.webp` is intentionally left untracked for upcoming `Task 4.1m`.
+- **Files Likely Touched Next (`4.1m`):** `DESIGN.md`, `frontend/web/src/app/globals.css`, `frontend/web/src/components/home/promotion-banner-section.tsx`, `frontend/web/src/app/page.tsx`, `frontend/web/test/promotion-banner-section.spec.tsx`.
+- **Responsive & Motion Context (`ruvlora-workflow` §3–4 & `DESIGN.md` §4.0, §5):** Paired Desktop → Responsive (`-r`) rule applies. Note: untracked `frontend/web/public/banner/couple-holding-perfumes.webp` is intentionally reserved for `Task 4.1m`.
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `impeccable`, `gsap-react`, `gsap-scrolltrigger`
 
 ## Environment & Tooling Notes (Do Not Re-Debug)

@@ -140,8 +140,9 @@ export interface MenCollectionSectionProps {
 
 /**
  * Storefront Men Collection Section (Section 11 — Architectural Hairline-Ruled
- * 8-Card Boutique Gallery, Desktop 1440px). Displays all 8 men's fragrances in a
- * unified 4-column hairline-ruled showcase with scent-family filtering.
+ * 8-Card Boutique Gallery, Responsive 320px–1440px). Displays all 8 men's
+ * fragrances in a 1-col / 2-col / 4-col hairline-ruled showcase with
+ * scent-family filtering.
  */
 export function MenCollectionSection({
   title = "The Gentleman's Collection",
@@ -334,6 +335,7 @@ export function MenCollectionSection({
         },
       );
     }
+    ScrollTrigger.refresh();
   });
 
   const handleSelectFamily = (tab: MenScentFamilyTab): void => {
@@ -350,26 +352,26 @@ export function MenCollectionSection({
       aria-label={title}
       data-men-collection-section="true"
       className={cn(
-        'w-full overflow-x-clip border-y border-[var(--color-border-hairline)] bg-[var(--color-surface-background)] py-20 xl:py-[96px]',
+        'w-full overflow-x-clip border-y border-[var(--color-border-hairline)] bg-[var(--color-surface-background)] py-14 sm:py-16 md:py-20 xl:py-[96px]',
         className,
       )}
     >
-      <div className="mx-auto w-full max-w-[1440px] px-20">
+      <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20">
         {/* Centered Editorial Header */}
         <div data-men-collection-header="true" className="flex flex-col items-center text-center">
-          <div className="flex items-center justify-center gap-6">
+          <div className="flex items-center justify-center gap-3 sm:gap-4 md:gap-6">
             <span
               aria-hidden="true"
               data-men-header-line="true"
-              className="block h-px w-[40px] shrink-0 origin-right bg-[var(--color-accent-gold)]"
+              className="block h-px w-6 shrink-0 origin-right bg-[var(--color-accent-gold)] sm:w-8 md:w-[40px]"
             />
-            <h2 className="font-serif text-[44px] leading-[1.1] font-normal tracking-[-0.015em] text-[var(--color-ink-brand)] xl:text-[48px]">
+            <h2 className="font-serif text-[26px] leading-[1.15] font-normal tracking-[-0.015em] text-[var(--color-ink-brand)] min-[375px]:text-[30px] sm:text-[36px] md:text-[42px] lg:text-[44px] xl:text-[48px] xl:leading-[1.1]">
               {title}
             </h2>
             <span
               aria-hidden="true"
               data-men-header-line="true"
-              className="block h-px w-[40px] shrink-0 origin-left bg-[var(--color-accent-gold)]"
+              className="block h-px w-6 shrink-0 origin-left bg-[var(--color-accent-gold)] sm:w-8 md:w-[40px]"
             />
           </div>
         </div>
@@ -379,7 +381,7 @@ export function MenCollectionSection({
           role="tablist"
           aria-label="Filter men's collection by scent family"
           data-men-family-tabs="true"
-          className="mt-8 mb-10 flex w-full items-center justify-center gap-8 border-b border-[var(--color-border-hairline)]"
+          className="mt-6 mb-8 flex w-full max-w-full scrollbar-none items-center justify-start gap-5 overflow-x-auto border-b border-[var(--color-border-hairline)] sm:mt-8 sm:mb-10 sm:justify-center sm:gap-8"
         >
           {MEN_SCENT_FAMILY_TABS.map((tab) => {
             const isSelected = activeFamily === tab.id;
@@ -391,7 +393,7 @@ export function MenCollectionSection({
                 aria-selected={isSelected}
                 onClick={() => handleSelectFamily(tab)}
                 className={cn(
-                  '-mb-px inline-flex min-h-[44px] cursor-pointer items-center border-b-2 px-1 pb-2.5 font-sans text-[14px] leading-none tracking-[0.02em] transition-[color,border-color] duration-[250ms] ease-[var(--ease-editorial)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)] motion-reduce:transition-none',
+                  '-mb-px inline-flex min-h-[44px] shrink-0 cursor-pointer items-center border-b-2 px-1.5 pb-2.5 font-sans text-[13px] leading-none tracking-[0.02em] whitespace-nowrap transition-[color,border-color] duration-[250ms] ease-[var(--ease-editorial)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)] motion-reduce:transition-none sm:px-1 sm:text-[14px]',
                   isSelected
                     ? 'border-[var(--color-accent-gold)] font-medium text-[var(--color-ink-brand)]'
                     : 'border-transparent font-normal text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-brand)]',
@@ -406,17 +408,17 @@ export function MenCollectionSection({
         {/* Hairline-Ruled 8-Card Boutique Gallery Grid */}
         <div
           data-men-gallery-grid="true"
-          className="grid grid-cols-4 border-t border-l border-[var(--color-border-hairline)]"
+          className="grid grid-cols-1 border-t border-l border-[var(--color-border-hairline)] sm:grid-cols-2 lg:grid-cols-4"
         >
           {filteredProducts.map((product) => (
             <div
               key={product.id}
               data-men-collection-card="true"
-              className="group/cell relative border-r border-b border-[var(--color-border-hairline)] bg-[var(--color-surface-background)] p-5 transition-colors duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-surface-subtle)] motion-reduce:transition-none xl:p-6"
+              className="group/cell relative min-w-0 border-r border-b border-[var(--color-border-hairline)] bg-[var(--color-surface-background)] p-3.5 transition-colors duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-surface-subtle)] motion-reduce:transition-none sm:p-4 lg:p-5 xl:p-6"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-[2px] origin-left scale-x-0 bg-[var(--color-accent-gold)] transition-transform duration-300 ease-[var(--ease-editorial)] group-hover/cell:scale-x-100 motion-reduce:transition-none"
+                className="pointer-events-none absolute inset-x-0 top-0 h-[2px] origin-left scale-x-0 bg-[var(--color-accent-gold)] transition-transform duration-300 ease-[var(--ease-editorial)] group-focus-within/cell:scale-x-100 group-hover/cell:scale-x-100 motion-reduce:transition-none"
               />
               <ProductCard
                 product={product}
@@ -425,7 +427,7 @@ export function MenCollectionSection({
                 onToggleFavorite={handleToggleFavorite}
                 onAddToCart={handleAddToCart}
               />
-              <p className="mt-3 truncate border-t border-[var(--color-border-hairline)]/80 pt-2.5 font-sans text-[12px] leading-[1.4] tracking-[0.015em] text-[var(--color-ink-secondary)]">
+              <p className="mt-2.5 truncate border-t border-[var(--color-border-hairline)]/80 pt-2 font-sans text-[12px] leading-[1.4] tracking-[0.015em] text-[var(--color-ink-secondary)] sm:mt-3 sm:pt-2.5">
                 {product.noteSummary}
               </p>
             </div>
@@ -434,11 +436,14 @@ export function MenCollectionSection({
 
         {/* Bottom-Centered Outline-to-Solid CTA */}
         {ctaLabel && ctaHref ? (
-          <div data-men-collection-cta="true" className="mt-12 flex justify-center">
+          <div
+            data-men-collection-cta="true"
+            className="mt-8 flex justify-center sm:mt-10 md:mt-12"
+          >
             <Link
               href={ctaHref}
               data-men-collection-cta-link="true"
-              className="inline-flex min-h-[48px] items-center justify-center rounded-[4px] border-[1.5px] border-[var(--color-ink-brand)] bg-transparent px-8 py-3 font-sans text-[15px] leading-none font-normal tracking-[0.02em] text-[var(--color-ink-brand)] transition-[color,background-color,border-color,transform] duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-brand)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)] active:scale-[0.98] active:bg-[#1A0E09] motion-reduce:transition-none"
+              className="inline-flex min-h-[48px] w-full max-w-[320px] items-center justify-center rounded-[4px] border-[1.5px] border-[var(--color-ink-brand)] bg-transparent px-8 py-3 font-sans text-[15px] leading-none font-normal tracking-[0.02em] text-[var(--color-ink-brand)] transition-[color,background-color,border-color,transform] duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-brand)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)] active:scale-[0.98] active:bg-[#1A0E09] motion-reduce:transition-none sm:w-auto sm:max-w-none"
             >
               {ctaLabel}
             </Link>

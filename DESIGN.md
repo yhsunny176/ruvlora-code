@@ -229,17 +229,17 @@ Measured directly from the `1440 × 176` CSS px reference:
 
 ### 4.10 Men Collection — Hairline-Ruled 8-Card Boutique Gallery (`The Gentleman's Collection`)
 
-Desktop-first (`1440px`) architectural boutique showcase displaying all 8 men's fragrances simultaneously inside a single unified gallery section (pending user confirmation before responsive conversion `Task 4.1l-r`):
+Responsive (`320px–1440px`) architectural boutique showcase displaying all 8 men's fragrances simultaneously inside a single unified gallery section (`Task 4.1l` + `Task 4.1l-r`):
 
 - **Surface & Container:**
-  - Full-bleed porcelain background `--color-surface-background` (`#FDFDFD`) framed by `border-y border-[var(--color-border-hairline)]`, inner container aligned to the desktop storefront container (`max-w-[1440px] mx-auto px-20`, `py-20 xl:py-[96px]`).
+  - Full-bleed porcelain background `--color-surface-background` (`#FDFDFD`) framed by `border-y border-[var(--color-border-hairline)]`, inner container aligned to the unified storefront gutter scale (`max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`, `py-14 sm:py-16 md:py-20 xl:py-[96px]`).
 - **Centered Editorial Header, Filter Bar & Bottom CTA:**
-  - Centered `The Gentleman's Collection` in `Instrument Serif` (`44px` / `xl:48px`, `leading-[1.1]`, `tracking-[-0.015em]`, `--color-ink-brand` `#26150E`), flanked symmetrically by `40px` `#CE9933` gold hairlines (title only — no eyebrows, subtitles, or numeric counts).
-  - Centered architectural scent-family filter bar (`role="tablist"`: `All`, `Oud & Wood`, `Warm & Spiced`, `Fresh & Citrus`, `#CE9933` active bottom hairline over a full-width `#EEEDE9` bottom rule), plus a bottom-centered outline-to-solid `Explore All Men's` CTA (`/shop?gender=male`, `min-h-[48px]`) below the gallery grid.
-- **Hairline-Ruled 4-Column Gallery Grid (8 Cards):**
-  - `grid-cols-4 border-t border-l border-[var(--color-border-hairline)]` with shared `1px` architectural grid lines, top `2px` `#CE9933` hover hairline reveal on each cell, shared `ProductCard` (`aspect-[302/360]` `#F0F0F4` frame, `৳` BDT pricing, Add to Favourite micro-bloom, and Add to Cart reveal per §5.1.1), and a quiet 1-line olfactory note summary beneath each card.
+  - Centered `The Gentleman's Collection` in `Instrument Serif` (`26px` / `min-[375px]:30px` / `sm:36px` / `md:42px` / `lg:44px` / `xl:48px`, `leading-[1.15]` / `xl:leading-[1.1]`, `tracking-[-0.015em]`, `--color-ink-brand` `#26150E`), flanked symmetrically by `24px` (`sm:32px`, `md:40px`) `#CE9933` gold hairlines (title only — no eyebrows, subtitles, or numeric counts).
+  - Architectural scent-family filter bar (`role="tablist"`: `All`, `Oud & Wood`, `Warm & Spiced`, `Fresh & Citrus`, `min-h-[44px]` touch-safe `shrink-0 whitespace-nowrap` tabs, horizontally scrollable with `overflow-x-auto scrollbar-none` on `< sm` and centered on `sm+`, `#CE9933` active bottom hairline over a full-width `#EEEDE9` bottom rule), plus a bottom-centered outline-to-solid `Explore All Men's` CTA (`/shop?gender=male`, `min-h-[48px]`, `w-full max-w-[320px] sm:w-auto`) below the gallery grid.
+- **Hairline-Ruled Responsive Gallery Grid (8 Cards):**
+  - `grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-[var(--color-border-hairline)]` (`min-w-0` and `p-3.5 sm:p-4 lg:p-5 xl:p-6` per cell) with shared `1px` architectural grid lines, top `2px` `#CE9933` hover/focus hairline reveal on each cell, shared `ProductCard` (`aspect-[302/360]` `#F0F0F4` frame, `৳` BDT pricing, Add to Favourite micro-bloom, and solid `≥ 44px` mobile/tablet Add to Cart button with `lg+` hover/focus reveal per §5.1.1), and a quiet 1-line olfactory note summary beneath each card.
 - **GSAP Scroll & Interactive Motion:**
-  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): centered header lift + symmetrical gold hairline draw (`scaleX: 0 → 1`), `ScrollTrigger.batch()` (`batchMax: 4`) staggered gallery cell entrance (`y: 18 → 0`, `0.55s`, `0.055s` stagger), subtle bottom CTA reveal (`y: 12 → 0`), and `contextSafe` fade-lift transitions when switching scent families.
+  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): centered header lift + symmetrical gold hairline draw (`scaleX: 0 → 1`), `ScrollTrigger.batch()` (`batchMax: 4`) staggered gallery cell entrance (`y: 18 → 0`, `0.55s`, `0.055s` stagger), subtle bottom CTA reveal (`y: 12 → 0`), and `contextSafe` fade-lift transitions with `ScrollTrigger.refresh()` when switching scent families.
 
 ---
 
