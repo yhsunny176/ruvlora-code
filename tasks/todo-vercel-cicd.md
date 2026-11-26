@@ -82,15 +82,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Both `next.config.ts` files export `async headers()` applying HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and `CSP` without crashing when `NEXT_PUBLIC_API_URL` or `NEXT_PUBLIC_MEDIA_URL` is unset.
-- [ ] `frontend/admin/next.config.ts` additionally emits `X-Robots-Tag: noindex, nofollow, noarchive` on `/(.*)`.
-- [ ] `images.remotePatterns` dynamically adds only the configured valid R2 hostname when `NEXT_PUBLIC_MEDIA_URL` is set (no wildcard `**` hostname).
+- [x] Both `next.config.ts` files export `async headers()` applying HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and `CSP` without crashing when `NEXT_PUBLIC_API_URL` or `NEXT_PUBLIC_MEDIA_URL` is unset.
+- [x] `frontend/admin/next.config.ts` additionally emits `X-Robots-Tag: noindex, nofollow, noarchive` on `/(.*)`.
+- [x] `images.remotePatterns` dynamically adds only the configured valid R2 hostname when `NEXT_PUBLIC_MEDIA_URL` is set (no wildcard `**` hostname).
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/admin lint }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build; if ($?) { pnpm --filter @ruvlora/admin build }`
-- [ ] Manual check: Run `next start` locally and inspect response headers with `curl -I http://localhost:3000` and `curl -I http://localhost:3001`.
+- [x] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/admin lint }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build; if ($?) { pnpm --filter @ruvlora/admin build }`
+- [x] Manual check: Run `next start` locally and inspect response headers with `curl -I http://localhost:3000` and `curl -I http://localhost:3001`.
 
 **Dependencies:** Task V2
 

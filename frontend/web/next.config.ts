@@ -1,9 +1,132 @@
 import type { NextConfig } from 'next';
 
+interface ImageRemotePattern {
+  protocol: 'http' | 'https';
+  hostname: string;
+  port?: string;
+  pathname: string;
+}
+
+function parseOrigin(rawUrl: string | undefined): string | null {
+  const trimmed = rawUrl?.trim();
+  if (!trimmed) {
+    return null;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+function parseRemotePattern(rawUrl: string | undefined): ImageRemotePattern | null {
+  const trimmed = rawUrl?.trim();
+  if (!trimmed) {
+    return null;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    const pattern: ImageRemotePattern = {
+      protocol: parsed.protocol === 'https:' ? 'https' : 'http',
+      hostname: parsed.hostname,
+      pathname: '/**',
+    };
+    if (parsed.port) {
+      pattern.port = parsed.port;
+    }
+    return pattern;
+  } catch {
+    return null;
+  }
+}
+
+function buildContentSecurityPolicy(): string {
+  const apiOrigin = parseOrigin(process.env.NEXT_PUBLIC_API_URL);
+  const mediaOrigin = parseOrigin(process.env.NEXT_PUBLIC_MEDIA_URL);
+  const isVercelRuntime = process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
+
+  const imgSrc = ["'self'", 'data:', 'blob:', ...(mediaOrigin ? [mediaOrigin] : [])].join(' ');
+  const connectSrc = [
+    "'self'",
+    'https://challenges.cloudflare.com',
+    ...(apiOrigin ? [apiOrigin] : []),
+    ...(mediaOrigin ? [mediaOrigin] : []),
+  ].join(' ');
+
+  const directives = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
+    `img-src ${imgSrc}`,
+    `connect-src ${connectSrc}`,
+    'frame-src https://challenges.cloudflare.com',
+  ];
+
+  if (isVercelRuntime) {
+    directives.push('upgrade-insecure-requests');
+  }
+
+  return directives.join('; ');
+}
+
+const mediaRemotePattern = parseRemotePattern(process.env.NEXT_PUBLIC_MEDIA_URL);
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ['@ruvlora/shared'],
+  images: {
+    remotePatterns: mediaRemotePattern ? [mediaRemotePattern] : [],
+  },
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=63072000; includeSubDomains; preload',
+          },
+          {
+            key: 'X-Frame-Options',
+            value: 'DENY',
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+          },
+          {
+            key: 'Cross-Origin-Opener-Policy',
+            value: 'same-origin',
+          },
+          {
+            key: 'Content-Security-Policy',
+            value: buildContentSecurityPolicy(),
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
