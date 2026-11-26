@@ -90,7 +90,7 @@ export function TextSection({
       <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20">
         <p
           data-editorial-statement="true"
-          className="mx-auto max-w-[360px] text-center font-serif text-[24px] leading-[1.42] font-normal tracking-[-0.005em] text-balance text-[var(--color-ink-editorial-active)] min-[375px]:text-[26px] sm:max-w-[560px] sm:text-[28px] sm:leading-[1.4] md:max-w-[680px] md:text-[31px] md:leading-[1.4] lg:max-w-[780px] lg:text-[34px] lg:leading-[1.38] xl:max-w-[840px] xl:text-[36px] xl:leading-[1.38]"
+          className="mx-auto max-w-[380px] text-center font-serif text-[30px] leading-[1.34] font-normal tracking-[-0.005em] text-balance text-[var(--color-ink-editorial-active)] min-[375px]:text-[32px] sm:max-w-[600px] sm:text-[34px] sm:leading-[1.35] md:max-w-[720px] md:text-[36px] md:leading-[1.36] lg:max-w-[800px] lg:text-[38px] lg:leading-[1.36] xl:max-w-[860px] xl:text-[38px] xl:leading-[1.38]"
         >
           {words.map((word, index) => (
             <React.Fragment key={`${word}-${index}`}>

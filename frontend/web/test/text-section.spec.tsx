@@ -34,10 +34,10 @@ describe('TextSection (Section 9 — ruvlora-design/text-section.jpg)', () => {
 
     expect(html).toContain('data-editorial-statement="true"');
     expect(html).toContain('font-serif');
-    expect(html).toContain('xl:text-[36px]');
+    expect(html).toContain('xl:text-[38px]');
     expect(html).toContain('xl:leading-[1.38]');
     expect(html).toContain('text-center');
-    expect(html).toContain('xl:max-w-[840px]');
+    expect(html).toContain('xl:max-w-[860px]');
     expect(html).toContain('text-[var(--color-ink-editorial-active)]');
 
     const expectedWords = EDITORIAL_STATEMENT.split(/\s+/);
@@ -64,11 +64,11 @@ describe('TextSection (Section 9 — ruvlora-design/text-section.jpg)', () => {
     expect(html).toContain('md:px-8');
     expect(html).toContain('lg:px-12');
     expect(html).toContain('xl:px-20');
-    expect(html).toContain('text-[24px]');
-    expect(html).toContain('min-[375px]:text-[26px]');
-    expect(html).toContain('sm:text-[28px]');
-    expect(html).toContain('md:text-[31px]');
-    expect(html).toContain('lg:text-[34px]');
+    expect(html).toContain('text-[30px]');
+    expect(html).toContain('min-[375px]:text-[32px]');
+    expect(html).toContain('sm:text-[34px]');
+    expect(html).toContain('md:text-[36px]');
+    expect(html).toContain('lg:text-[38px]');
     expect(html).toContain('text-balance');
   });
 
