@@ -250,7 +250,7 @@
 
 - [x] Tests pass: `pnpm ci:check`
 - [x] Build succeeds: `npx actionlint` or YAML syntax validation passes on `.github/workflows/ci.yml`.
-- [ ] Manual check: Inspect GitHub Actions run log on `dev` PR/push to confirm all jobs (`lint`, `typecheck`, `test`, `security-scan`, `build`) pass.
+- [x] Manual check: Inspect GitHub Actions run log on `dev` PR/push to confirm all jobs (`lint`, `typecheck`, `test`, `security-scan`, `build`) pass.
 
 **Dependencies:** Checkpoint 3
 
@@ -276,7 +276,7 @@
 **Verification:**
 
 - [x] Build succeeds: YAML validation (`actionlint` / parser) passes on `.github/workflows/deploy.yml`.
-- [ ] Manual check: Trigger a Preview deployment from `dev`/PR and verify distinct Preview URLs are generated for both `ruvlora-web` and `ruvlora-admin`.
+- [x] Manual check: Trigger a Preview deployment from `dev`/PR and verify distinct Preview URLs are generated for both `ruvlora-web` and `ruvlora-admin`.
 
 **Dependencies:** Task V7, Task V9
 
@@ -301,7 +301,7 @@
 **Verification:**
 
 - [x] Tests pass: `node --test scripts/verify-deployment.test.mjs` (or Vitest unit test)
-- [ ] Manual check: Run `node scripts/verify-deployment.mjs` against local `next start` or a Vercel Preview URL.
+- [x] Manual check: Run `node scripts/verify-deployment.mjs` against local `next start` or a Vercel Preview URL.
 
 **Dependencies:** Task V4a, Task V4b
 
@@ -316,8 +316,8 @@
 
 ## Checkpoint 4: After Tasks V7–V9
 
-- [ ] Full GitHub Actions CI + Security Scan + Vercel Preview CD workflow passes end-to-end on a PR / `dev` push
-- [ ] `scripts/verify-deployment.mjs` passes against both Preview URLs
+- [x] Full GitHub Actions CI + Security Scan + Vercel Preview CD workflow passes end-to-end on a PR / `dev` push
+- [x] `scripts/verify-deployment.mjs` passes against both Preview URLs
 - [ ] Browser inspection confirms zero CSP violations or console/hydration errors on both Preview URLs
 
 ---
