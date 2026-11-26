@@ -99,7 +99,7 @@ Measured directly from the `1440 × 93` CSS px reference:
   - `6px` tall (`4px` on `< md`) `#CE9933` (`--color-accent-gold`) square-edge bar spanning `100%` of the hovered column (`183px` at `1440px`), positioned flush above the bottom hairline; hidden at rest (`opacity-0`) and driven on hover (pointer/mouse only, ignoring `touch` taps) via a single shared GPU-composited GSAP bar (`x`, `scaleX`, `opacity`) alongside a subtle staggered item entrance (`y: 8 → 0`, `0.45s`, `0.045s` stagger, `prefers-reduced-motion` compliant).
 - **Mobile (`320px–767px`):**
   - Renders a `52px` (`< 640px`) / `56px` (`sm`) bar with a `44px`-tall hamburger Menu trigger (`aria-expanded`, `aria-controls="storefront-mobile-nav-drawer"`) + `Menu`, opening `MobileNavDrawer` (`role="dialog"`, `aria-modal="true"`, `data-lenis-prevent`, `max-w-[320px]`, `52px` touch rows, GSAP slide-in + link stagger).
-  - Only nav items that have a mega-menu (`BRANDS`) render a chevron indicator (`ChevronRightIcon` rotating `90°` when expanded) and toggle an accessible `Brands` accordion (`aria-expanded`, `aria-controls="storefront-mobile-brands-submenu"`) with `≥ 44px` links for `Brands A-Z`, `Featured`, and `Brand of the Month`.
+  - Only nav items that have a mega-menu (`BRANDS`) render a chevron indicator (`ChevronRightIcon` rotating `90°` when expanded) and toggle an accessible `Brands` accordion (`aria-expanded`, `aria-controls="storefront-mobile-brands-submenu"`) with `≥ 44px` links for `Brands A-Z`, `Featured`, and `Brand of the Month`, separated by `gap-6` and bold (`font-bold`) section titles.
 
 #### 4.2.1 Expanded Brands Mega-Menu (`ruvlora-design/expanded-navbar.jpg`)
 

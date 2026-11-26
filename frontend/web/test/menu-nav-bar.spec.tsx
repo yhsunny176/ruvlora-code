@@ -127,11 +127,22 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
     expect(html).toContain('data-mobile-brands-submenu="true"');
     expect(html).toContain('data-lenis-prevent');
     expect(html).toContain('min-h-[44px]');
-    expect(html).toMatch(/<a[^>]*href="\/shop\?view=brands"[^>]*>Brands A-Z<\/a>/);
+
+    const mobileSubmenuStart = html.indexOf(`id="${MOBILE_BRANDS_SUBMENU_ID}"`);
+    expect(mobileSubmenuStart).toBeGreaterThan(-1);
+    const mobileSubmenuSlice = html.slice(mobileSubmenuStart);
+    expect(mobileSubmenuSlice).toContain('flex flex-col gap-6');
+    expect(mobileSubmenuSlice).toMatch(
+      /<a[^>]*class="[^"]*font-bold[^"]*"[^>]*href="\/shop\?view=brands"[^>]*>Brands A-Z<\/a>/,
+    );
+    expect(mobileSubmenuSlice).toMatch(/<p[^>]*class="[^"]*font-bold[^"]*"[^>]*>Featured<\/p>/);
+    expect(mobileSubmenuSlice).toMatch(
+      /<p[^>]*class="[^"]*font-bold[^"]*"[^>]*>Brand of the Month<\/p>/,
+    );
+
     for (const featuredBrand of ['Armaf', 'French Avenue', 'Lattafa', 'Rasasi', 'Rayhaan']) {
       expect(html).toContain(featuredBrand);
     }
-    expect(html).toContain('Brand of the Month');
     expect(html).toContain('/products/product-luquid-brun-french-avenue.webp');
     expect(html).toContain('Explore Now');
   });

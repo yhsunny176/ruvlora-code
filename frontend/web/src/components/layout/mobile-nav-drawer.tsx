@@ -263,60 +263,66 @@ export function MobileNavDrawer({
                       role="region"
                       aria-label="Brands submenu"
                       data-mobile-brands-submenu="true"
-                      className="pb-4 pl-2"
+                      className="flex flex-col gap-6 pt-1 pb-5 pl-2"
                     >
-                      <Link
-                        href={brandsAZHref}
-                        onClick={onClose}
-                        className="flex min-h-[44px] items-center text-[14px] leading-snug font-semibold text-[var(--color-ink-primary)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none"
-                      >
-                        Brands A-Z
-                      </Link>
+                      <div>
+                        <Link
+                          href={brandsAZHref}
+                          onClick={onClose}
+                          className="flex min-h-[44px] items-center text-[14px] leading-snug font-bold text-[var(--color-ink-primary)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none"
+                        >
+                          Brands A-Z
+                        </Link>
+                      </div>
 
-                      <p className="mt-2 mb-1 text-[13px] font-semibold tracking-[0.02em] text-[var(--color-ink-secondary)]">
-                        Featured
-                      </p>
-                      <ul className="flex flex-col">
-                        {featuredBrands.map((brand) => (
-                          <li key={brand.id}>
-                            <Link
-                              href={brand.href}
-                              onClick={onClose}
-                              className="flex min-h-[44px] items-center text-[14px] leading-snug font-normal text-[var(--color-ink-primary)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none"
-                            >
-                              {brand.name}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
+                      <div>
+                        <p className="mb-1.5 text-[14px] leading-snug font-bold text-[var(--color-ink-primary)]">
+                          Featured
+                        </p>
+                        <ul className="flex flex-col">
+                          {featuredBrands.map((brand) => (
+                            <li key={brand.id}>
+                              <Link
+                                href={brand.href}
+                                onClick={onClose}
+                                className="flex min-h-[44px] items-center text-[14px] leading-snug font-normal text-[var(--color-ink-primary)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none"
+                              >
+                                {brand.name}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
 
-                      <p className="mt-3 mb-2 text-[13px] font-semibold tracking-[0.02em] text-[var(--color-ink-secondary)]">
-                        Brand of the Month
-                      </p>
-                      <p className="mb-2.5 text-[14px] leading-snug font-normal text-[var(--color-ink-primary)]">
-                        {brandOfTheMonth.name}
-                      </p>
-                      <Link
-                        href={brandOfTheMonth.href}
-                        onClick={onClose}
-                        className="group block w-full max-w-[240px] overflow-hidden rounded-[2px] bg-[#F0F0F4] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none"
-                      >
-                        <div className="aspect-[16/10] w-full overflow-hidden">
-                          <img
-                            src={brandOfTheMonth.imageSrc}
-                            alt={brandOfTheMonth.imageAlt}
-                            loading="lazy"
-                            className="h-full w-full object-cover transition-transform duration-300 ease-[var(--ease-editorial)] group-hover:scale-[1.03] motion-reduce:transition-none"
-                          />
-                        </div>
-                      </Link>
-                      <Link
-                        href={brandOfTheMonth.href}
-                        onClick={onClose}
-                        className="mt-2 inline-flex min-h-[44px] items-center text-[14px] leading-snug font-normal text-[var(--color-ink-primary)] underline decoration-[var(--color-ink-primary)]/60 underline-offset-4 transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-ink-brand)] hover:decoration-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none"
-                      >
-                        {brandOfTheMonth.ctaLabel}
-                      </Link>
+                      <div>
+                        <p className="mb-2 text-[14px] leading-snug font-bold text-[var(--color-ink-primary)]">
+                          Brand of the Month
+                        </p>
+                        <p className="mb-2.5 text-[14px] leading-snug font-normal text-[var(--color-ink-primary)]">
+                          {brandOfTheMonth.name}
+                        </p>
+                        <Link
+                          href={brandOfTheMonth.href}
+                          onClick={onClose}
+                          className="group block w-full max-w-[240px] overflow-hidden rounded-[2px] bg-[#F0F0F4] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none"
+                        >
+                          <div className="aspect-[16/10] w-full overflow-hidden">
+                            <img
+                              src={brandOfTheMonth.imageSrc}
+                              alt={brandOfTheMonth.imageAlt}
+                              loading="lazy"
+                              className="h-full w-full object-cover transition-transform duration-300 ease-[var(--ease-editorial)] group-hover:scale-[1.03] motion-reduce:transition-none"
+                            />
+                          </div>
+                        </Link>
+                        <Link
+                          href={brandOfTheMonth.href}
+                          onClick={onClose}
+                          className="mt-2 inline-flex min-h-[44px] items-center text-[14px] leading-snug font-normal text-[var(--color-ink-primary)] underline decoration-[var(--color-ink-primary)]/60 underline-offset-4 transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-ink-brand)] hover:decoration-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none"
+                        >
+                          {brandOfTheMonth.ctaLabel}
+                        </Link>
+                      </div>
                     </div>
                   ) : null}
                 </li>
