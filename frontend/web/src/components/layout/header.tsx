@@ -223,14 +223,24 @@ export function StorefrontHeader({
           </button>
 
           {/* Account Trigger */}
-          <button
-            type="button"
-            onClick={onAccountClick}
-            aria-label="Customer account"
-            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75 md:h-auto md:w-auto md:py-1.5"
-          >
-            <UserProfileIcon className="h-[20px] w-[18px] shrink-0" />
-          </button>
+          {onAccountClick ? (
+            <button
+              type="button"
+              onClick={onAccountClick}
+              aria-label="Customer account"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75 md:h-auto md:w-auto md:py-1.5"
+            >
+              <UserProfileIcon className="h-[20px] w-[18px] shrink-0" />
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              aria-label="Customer account"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-[4px] text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75 md:h-auto md:w-auto md:py-1.5"
+            >
+              <UserProfileIcon className="h-[20px] w-[18px] shrink-0" />
+            </Link>
+          )}
         </nav>
       </div>
 

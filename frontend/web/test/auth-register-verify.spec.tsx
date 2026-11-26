@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import * as React from 'react';
+import { RegisterForm } from '@/components/auth/register-form';
+import { VerifyEmailCard } from '@/components/auth/verify-email-card';
+
+describe('Storefront /register & /verify-email UI', () => {
+  it('renders required email, optional phone with SMS OTP note, and password strength meter', () => {
+    const html = renderToStaticMarkup(<RegisterForm />);
+
+    expect(html).toContain('id="register-full-name"');
+    expect(html).toContain('id="register-email"');
+    expect(html).toContain('type="email"');
+    expect(html).toContain('id="register-phone"');
+    expect(html).toContain('inputMode="tel"');
+    expect(html).toContain('Optional');
+    expect(html).toContain('SMS OTP coming soon');
+    expect(html).toContain('Password strength');
+    expect(html).toContain('id="register-terms"');
+    expect(html).toContain('Create account');
+  });
+
+  it('renders check-inbox, token-ready, and expired states on /verify-email', () => {
+    const inboxHtml = renderToStaticMarkup(<VerifyEmailCard email="sani@example.com" />);
+    expect(inboxHtml).toContain('Check your inbox');
+    expect(inboxHtml).toContain('sani@example.com');
+    expect(inboxHtml).toContain('Resend verification email');
+
+    const tokenHtml = renderToStaticMarkup(<VerifyEmailCard token={'a'.repeat(32)} />);
+    expect(tokenHtml).toContain('Email verification ready');
+    expect(tokenHtml).toContain('href="/login"');
+
+    const expiredHtml = renderToStaticMarkup(<VerifyEmailCard status="expired" />);
+    expect(expiredHtml).toContain('invalid or has expired');
+    expect(expiredHtml).toContain('Resend verification email');
+  });
+});
