@@ -3,19 +3,23 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
 import {
   MEN_COLLECTION_PRODUCTS,
+  MEN_SCENT_FAMILY_TABS,
   MenCollectionSection,
 } from '@/components/home/men-collection-section';
 
-describe('MenCollectionSection (Section 11 — Responsive Editorial Lookbook Split)', () => {
-  it('defines 8 curated men fragrances using real studio .webp assets and BDT pricing', () => {
+describe('MenCollectionSection (Section 11 — Hairline-Ruled 8-Card Boutique Gallery)', () => {
+  it('defines 8 curated men fragrances using real studio .webp assets, BDT pricing, scent families, and note summaries', () => {
     expect(MEN_COLLECTION_PRODUCTS.length).toBe(8);
+    expect(MEN_SCENT_FAMILY_TABS.length).toBe(4);
     for (const product of MEN_COLLECTION_PRODUCTS) {
       expect(product.imageSrc).toMatch(/^\/products\/.*\.webp$/);
       expect(product.priceBdt).toBeGreaterThan(0);
+      expect(product.family).toMatch(/^(oud-wood|warm-spiced|fresh-citrus)$/);
+      expect(product.noteSummary.length).toBeGreaterThan(0);
     }
   });
 
-  it('renders responsive gutters, stacked-to-split lookbook layout, 8 pure ProductCards, and zero count label', () => {
+  it('renders architectural masthead, 4 scent-family filter tabs, and hairline-ruled 4-col grid displaying all 8 cards', () => {
     const html = renderToStaticMarkup(<MenCollectionSection />);
 
     expect(html).toContain('<section');
@@ -23,53 +27,36 @@ describe('MenCollectionSection (Section 11 — Responsive Editorial Lookbook Spl
     expect(html).toContain('bg-[var(--color-surface-background)]');
     expect(html).toContain('aria-label="The Gentleman&#x27;s Collection"');
 
-    // Unified storefront gutters & responsive split layout (320px -> 1440px)
-    expect(html).toContain('px-3');
-    expect(html).toContain('sm:px-6');
-    expect(html).toContain('md:px-8');
-    expect(html).toContain('lg:px-12');
-    expect(html).toContain('xl:px-20');
-    expect(html).toContain('grid-cols-1');
-    expect(html).toContain('lg:grid-cols-12');
-    expect(html).toContain('lg:col-span-5');
-    expect(html).toContain('lg:col-span-7');
-
-    // Left portrait lookbook feature panel (responsive height & serif type, no eyebrow/kicker)
-    expect(html).toContain('data-men-lookbook-feature="true"');
-    expect(html).toContain('data-men-feature-image="true"');
-    expect(html).toContain('min-h-[380px]');
-    expect(html).toContain('xl:min-h-[540px]');
-    expect(html).toContain('text-[30px]');
-    expect(html).toContain('xl:text-[48px]');
-    expect(html).toContain('/products/product-rayhaan-lion.webp');
+    // Architectural masthead (zero eyebrows/kickers, gold rule below heading, zero numeric counts)
+    expect(html).toContain('data-men-collection-header="true"');
     expect(html).toContain('The Gentleman&#x27;s Collection');
+    expect(html).toContain('data-men-header-rule="true"');
     expect(html).toContain(
-      'Spiced woods, smoked leather, and warm amber — curated for lasting presence.',
+      'Smoky oud, spiced vanilla, and refined woods — built for lasting presence.',
     );
+    expect(html).not.toContain('CURATED FOR HIM');
+    expect(html).not.toContain('Curated Fragrances');
+
+    // Scent-family filter tabs & outline-to-solid CTA
+    expect(html).toContain('data-men-family-tabs="true"');
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('Oud &amp; Wood');
+    expect(html).toContain('Warm &amp; Spiced');
+    expect(html).toContain('Fresh &amp; Citrus');
     expect(html).toContain('data-men-collection-cta-link="true"');
     expect(html).toContain('href="/shop?gender=male"');
-    expect(html).toContain('Shop Men&#x27;s Collection');
-    expect(html).toContain('min-h-[48px]');
+    expect(html).toContain('Explore All Men&#x27;s');
 
-    // Right horizontal strip controls (>= 44px touch targets), progress hairline, and 8 responsive cards
-    expect(html).not.toContain('Curated Fragrances');
-    expect(html).toContain('data-men-strip-prev="true"');
-    expect(html).toContain('data-men-strip-next="true"');
-    expect(html).toContain('h-11 w-11');
-    expect(html).toContain('data-men-strip="true"');
-    expect(html).toContain('data-men-strip-progress="true"');
-    expect(html).toContain('w-[248px]');
-    expect(html).toContain('xl:w-[264px]');
-
+    // Hairline-ruled 4-column boutique gallery grid displaying all 8 fragrances at once
+    expect(html).toContain('data-men-gallery-grid="true"');
+    expect(html).toContain('grid-cols-4');
+    expect(html).toContain('border-t border-l');
     const cardCount = (html.match(/data-men-collection-card="true"/g) ?? []).length;
     expect(cardCount).toBe(8);
+    expect(html).toContain('Cinnamon · Bourbon Vanilla · Guaiac Wood');
+    expect(html).toContain('Pink Pepper · Cambodian Oud · Vetiver');
 
-    // Zero extra card chrome or mood tabs
-    expect(html).not.toContain('data-inspect-notes-btn');
-    expect(html).not.toContain('data-men-mood-tabs');
-    expect(html).not.toContain('CURATED FOR HIM');
-
-    // Shared ProductCard tokens, BDT pricing, visible mobile Add to Cart (>= 44px), and desktop hover reveal
+    // Shared ProductCard tokens, BDT pricing, and mandatory quick-action animations
     expect(html).toContain('bg-[#F0F0F4]');
     expect(html).toContain('aspect-[302/360]');
     expect(html).toContain('French Avenue Liquid Brun');
@@ -82,27 +69,24 @@ describe('MenCollectionSection (Section 11 — Responsive Editorial Lookbook Spl
     expect(html).toContain('tabular-nums');
     expect(html).toContain('data-favorite-btn="true"');
     expect(html).toContain('data-add-to-cart-btn="true"');
-    expect(html).toContain('min-h-[44px]');
     expect(html).toContain('duration-300');
     expect(html).toContain('ease-[var(--ease-editorial)]');
     expect(html).toContain('lg:opacity-0');
     expect(html).toContain('lg:group-hover:opacity-100');
   });
 
-  it('supports overriding title, feature image, and CTA props cleanly', () => {
+  it('supports overriding title and CTA props cleanly', () => {
     const html = renderToStaticMarkup(
       <MenCollectionSection
         title="Signature Men"
-        featureImageSrc="/products/product-luquid-brun-french-avenue.webp"
-        ctaLabel="Explore Men's"
+        ctaLabel="Browse Men's"
         ctaHref="/shop?gender=male&sort=featured"
       />,
     );
 
     expect(html).toContain('aria-label="Signature Men"');
     expect(html).toContain('Signature Men');
-    expect(html).toContain('/products/product-luquid-brun-french-avenue.webp');
     expect(html).toContain('href="/shop?gender=male&amp;sort=featured"');
-    expect(html).toContain('Explore Men&#x27;s');
+    expect(html).toContain('Browse Men&#x27;s');
   });
 });

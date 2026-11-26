@@ -941,13 +941,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [x] Responsive product grid adapts cleanly across `320px–1440px` with unified gutters and zero horizontal overflow.
-- [x] Mobile & tablet cards show solid `≥ 44px` Add to Cart controls while desktop (`lg+`) preserves hover/focus reveal.
+- [ ] Responsive product grid adapts cleanly across `320px–1440px` with unified gutters and zero horizontal overflow.
+- [ ] Mobile & tablet cards show solid `≥ 44px` Add to Cart controls while desktop (`lg+`) preserves hover/focus reveal.
 
 **Verification:**
 
-- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive grid classes and accessible controls.
-- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive grid classes and accessible controls.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
 
 **Dependencies:** Task 4.1l  
 **Files likely touched:**

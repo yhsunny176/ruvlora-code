@@ -228,17 +228,19 @@ Measured directly from the `1440 × 176` CSS px reference:
 - **GSAP Scroll Reveal:**
   - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, `invalidateOnRefresh: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): staggered pillar lift (`y: 16 → 0`, `0.6s`, `0.07s` stagger, `power2.out`) and vertical divider draw (`scaleY: 0 → 1`, `0.5s`, `0.07s` stagger, `delay: 0.12s`).
 
-### 4.10 Men Collection — Editorial Lookbook Split (`The Gentleman's Collection`)
+### 4.10 Men Collection — Hairline-Ruled 8-Card Boutique Gallery (`The Gentleman's Collection`)
 
-Creative luxury-editorial departure from Section 5 (3D Concave Carousel) and Section 6 (Warm Ivory flat grid), built on Ruvlora's `#FDFDFD` canvas with 8 curated men's fragrances:
+Desktop-first (`1440px`) architectural boutique showcase displaying all 8 men's fragrances simultaneously inside a single unified gallery section (pending user confirmation before responsive conversion `Task 4.1l-r`):
 
 - **Surface & Container:**
-  - Full-bleed porcelain background `--color-surface-background` (`#FDFDFD`), inner container aligned to the unified storefront gutter (`max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`), responsive vertical rhythm (`py-12 sm:py-14 md:py-16 lg:py-20 xl:py-[96px]`).
-- **Responsive Editorial Lookbook Split (`grid-cols-1` → `lg:grid-cols-12`):**
-  - **Left Column (`lg:col-span-5`) — Seamless Portrait Feature Panel:** Responsive height (`min-h-[380px] sm:min-h-[420px] md:min-h-[460px] lg:min-h-[520px] xl:min-h-[540px]`) studio bottle photography (`/products/product-rayhaan-lion.webp`) with bottom dark espresso gradient scrim (`from-[#1C1505]/85`), fluid `Instrument Serif` title (`The Gentleman's Collection`, `30px` `320px` → `34px` `375px` → `38px` `sm` → `42px` `md` → `40px` `lg` → `48px` `xl`), concise descriptor, and outline-to-gold `Shop Men's Collection` CTA (`/shop?gender=male`, `min-h-[48px]`).
-  - **Right Column (`lg:col-span-7`) — Horizontal 8-Card Strip:** Minimal right-aligned `44 × 44px` `ChevronLeft`/`ChevronRight` scroll controls (zero count label), crisp snap-scrolling horizontal strip (`gap-4 sm:gap-5 lg:gap-6`, `w-[248px] min-[375px]:w-[260px] sm:w-[252px] md:w-[260px] lg:w-[244px] xl:w-[264px]` cards) of 8 pure shared `ProductCard`s (`aspect-[302/360]` `#F0F0F4` frame, `৳` BDT pricing, Add to Favourite micro-bloom, visible `≥ 44px` Add to Cart on `< lg` and hover/focus reveal on `lg+` per §5.1.1), and a `#CE9933` hairline scroll-progress bar.
-- **GSAP Scroll Motion:**
-  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, `invalidateOnRefresh: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): portrait feature clip-path unveil (`inset(0 0 10% 0)` → `inset(0 0 0% 0)`) paired with image scale settle (`1.06 → 1`, `0.75s`, `power2.out`) and horizontal card glide (`x: 24 → 0`, `opacity: 0 → 1`, `0.6s`, `0.07s` stagger).
+  - Full-bleed porcelain background `--color-surface-background` (`#FDFDFD`) framed by `border-y border-[var(--color-border-hairline)]`, inner container aligned to the desktop storefront container (`max-w-[1440px] mx-auto px-20`, `py-20 xl:py-[96px]`).
+- **Architectural Masthead & Scent-Family Filter Tabs:**
+  - Left column renders `The Gentleman's Collection` in `Instrument Serif` (`48px` / `xl:52px`, `leading-[1.05]`, `tracking-[-0.02em]`, `--color-ink-brand` `#26150E`), a `56px × 2px` `#CE9933` gold rule below the title, and a 1-line descriptor (no eyebrows or numeric counts).
+  - Right column houses clean scent-family filter tabs (`role="tablist"`: `All`, `Oud & Wood`, `Warm & Spiced`, `Fresh & Citrus`, `#CE9933` active bottom hairline) and an outline-to-solid `Explore All Men's` CTA (`/shop?gender=male`, `min-h-[48px]`).
+- **Hairline-Ruled 4-Column Gallery Grid (8 Cards):**
+  - `grid-cols-4 border-t border-l border-[var(--color-border-hairline)]` with shared `1px` architectural grid lines, top `2px` `#CE9933` hover hairline reveal on each cell, shared `ProductCard` (`aspect-[302/360]` `#F0F0F4` frame, `৳` BDT pricing, Add to Favourite micro-bloom, and Add to Cart reveal per §5.1.1), and a quiet 1-line olfactory note summary beneath each card.
+- **GSAP Scroll & Interactive Motion:**
+  - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): masthead lift + gold rule draw (`scaleX: 0 → 1`), `ScrollTrigger.batch()` (`batchMax: 4`) staggered gallery cell entrance (`y: 18 → 0`, `0.55s`, `0.055s` stagger), and `contextSafe` fade-lift transitions when switching scent families.
 
 ---
 
@@ -293,7 +295,7 @@ Each storefront section should include a suitable, restrained GSAP animation cho
 8. **Our Services Section (`Task 4.1k`):**
    - One-time (`once: true`) `ScrollTrigger` staggered pillar lift (`y: 16 → 0`, `0.6s`, `0.07s` stagger) and vertical divider draw (`scaleY: 0 → 1`, `0.5s`, `0.07s` stagger) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 9. **Men Collection Section (`Task 4.1l`):**
-   - One-time (`once: true`) `ScrollTrigger` portrait clip-path unveil (`inset(0 0 10% 0)` → `inset(0 0 0% 0)`) + bottle scale settle (`1.06 → 1`, `0.75s`, `power2.out`) and horizontal strip card glide (`x: 24 → 0`, `opacity: 0 → 1`, `0.6s`, `0.07s` stagger, `clearProps: 'transform,opacity'`) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
+   - One-time (`once: true`) `ScrollTrigger` masthead lift (`y: 16 → 0`, `0.6s`, `power2.out`) + gold rule draw (`scaleX: 0 → 1`, `0.65s`), `ScrollTrigger.batch()` (`batchMax: 4`) staggered gallery cell entrance (`y: 18 → 0`, `0.55s`, `0.055s` stagger, `clearProps: 'transform,opacity'`), and `contextSafe` scent-family filter fade-lift (`y: 10 → 0`, `0.32s`, `0.04s` stagger) wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`.
 
 ### 5.3 Strict Guardrails for AI Agents (What NOT to Do)
 
