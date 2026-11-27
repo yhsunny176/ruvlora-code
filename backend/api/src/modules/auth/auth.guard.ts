@@ -1,10 +1,16 @@
-import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { FastifyRequest } from 'fastify';
 import type { AuthAppScope } from '../../database/schema';
 import { readScopedAuthCookie } from './auth-cookies.util';
 import { AuthService } from './auth.service';
-import { AUTH_SCOPE_KEY, IS_PUBLIC_KEY } from './roles.decorator';
+import { AUTH_SCOPE_KEY, IS_PUBLIC_KEY, type AuthenticatedUser } from './roles.decorator';
 
 function isAdminRoutePath(rawUrl: string | undefined): boolean {
   if (!rawUrl) {
@@ -12,6 +18,18 @@ function isAdminRoutePath(rawUrl: string | undefined): boolean {
   }
   const pathOnly = rawUrl.split('?')[0] ?? '';
   return pathOnly === '/admin' || pathOnly.startsWith('/admin/');
+}
+
+function assertAdminMfaAssurance(
+  user: AuthenticatedUser,
+  inferredScope: AuthAppScope | undefined,
+): void {
+  if (inferredScope === 'admin' && user.aal !== 'aal2') {
+    throw new ForbiddenException({
+      code: 'MFA_REQUIRED',
+      message: 'Mandatory multi-factor authentication (aal2) is required for admin access.',
+    });
+  }
 }
 
 @Injectable()
@@ -47,6 +65,7 @@ export class AuthGuard implements CanActivate {
 
     if (cookieToken) {
       const user = await this.authService.verifyToken(cookieToken, cookieLookupScope);
+      assertAdminMfaAssurance(user, inferredScope);
       request.user = user;
       return true;
     }
@@ -62,6 +81,7 @@ export class AuthGuard implements CanActivate {
     }
 
     const user = await this.authService.verifyToken(bearerToken, inferredScope);
+    assertAdminMfaAssurance(user, inferredScope);
     request.user = user;
 
     return true;

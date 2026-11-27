@@ -408,19 +408,19 @@
 
 ## Task A4e: Implement Admin Auth + TOTP MFA API and Next.js Route Guards
 
-**Description:** Implement `/admin/auth/login` (Turnstile + email/password + `Remember me (7d max)` + role check `owner|manager|staff`), `/admin/auth/mfa/enroll`, `/admin/auth/mfa/verify` (mandatory 6-digit TOTP issuing final MFA-verified `aal2` HttpOnly cookies), `/admin/auth/refresh`, `/admin/auth/logout`, `/admin/auth/me`, and add Next.js Edge middleware (`frontend/web/src/middleware.ts` and `frontend/admin/src/middleware.ts`) protecting private routes (`/account` on web; all non-`/login`/`/forgot-password`/`/reset-password` routes on admin when API URL is configured).
+**Description:** Implement `/admin/auth/login` (Turnstile + email/password + `Remember me (7d max)` + role check `owner|manager|staff`), `/admin/auth/mfa/enroll`, `/admin/auth/mfa/verify` (mandatory 6-digit TOTP issuing final MFA-verified `aal2` HttpOnly cookies), `/admin/auth/refresh`, `/admin/auth/logout`, `/admin/auth/me`, and add Next.js Edge middleware (`frontend/web/src/proxy.ts` and `frontend/admin/src/proxy.ts`) protecting private routes (`/account` on web; all non-`/login`/`/forgot-password`/`/reset-password` routes on admin when API URL is configured).
 
 **Acceptance criteria:**
 
-- [ ] Admin session without verified MFA (`aal2`) cannot access `/admin/*` API endpoints or protected admin routes.
-- [ ] Failed MFA attempts (`5` in `15m`) invalidate the pending `mfa_challenge` token and force fresh password login.
-- [ ] Next.js middleware validates `sanitizeRedirectPath` on `?next=` and leaves Vercel client-demo mode working cleanly if `NEXT_PUBLIC_API_URL` is unset until backend cutover.
+- [x] Admin session without verified MFA (`aal2`) cannot access `/admin/*` API endpoints or protected admin routes.
+- [x] Failed MFA attempts (`5` in `15m`) invalidate the pending `mfa_challenge` token and force fresh password login.
+- [x] Next.js middleware validates `sanitizeRedirectPath` on `?next=` and leaves Vercel client-demo mode working cleanly if `NEXT_PUBLIC_API_URL` is unset until backend cutover.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm ci:check`
-- [ ] Build succeeds: `pnpm turbo run build`
-- [ ] Manual check: Verify `admin` routes reject `web` customer tokens with `401/403`.
+- [x] Tests pass: `pnpm ci:check`
+- [x] Build succeeds: `pnpm turbo run build`
+- [x] Manual check: Verify `admin` routes reject `web` customer tokens with `401/403`.
 
 **Dependencies:** Task A4c, Task A4d
 
@@ -428,18 +428,19 @@
 
 - `backend/api/src/modules/auth/admin-auth.controller.ts`
 - `backend/api/src/modules/auth/admin-auth.service.ts`
-- `frontend/web/src/middleware.ts`
-- `frontend/admin/src/middleware.ts`
+- `backend/api/src/modules/auth/totp.util.ts`
+- `frontend/web/src/proxy.ts`
+- `frontend/admin/src/proxy.ts`
 - `backend/api/test/admin-auth.spec.ts`
 
-**Estimated scope:** Medium (5 files)
+**Estimated scope:** Medium (6 files)
 
 ---
 
 ## Checkpoint A3: After Tasks A4a–A4e (Backend Auth & Security Complete)
 
-- [ ] `pnpm ci:check` passes across `@ruvlora/shared`, `@ruvlora/api`, `@ruvlora/web`, and `@ruvlora/admin`
-- [ ] All backend auth unit & integration tests (lockout, Turnstile, email verification, refresh reuse detection, MFA `aal2`, cookie isolation) pass
+- [x] `pnpm ci:check` passes across `@ruvlora/shared`, `@ruvlora/api`, `@ruvlora/web`, and `@ruvlora/admin`
+- [x] All backend auth unit & integration tests (lockout, Turnstile, email verification, refresh reuse detection, MFA `aal2`, cookie isolation) pass
 
 ---
 

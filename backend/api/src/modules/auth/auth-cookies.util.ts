@@ -4,6 +4,7 @@ import { isOriginAllowed } from '../../config/cors.config';
 import type { AuthAppScope } from '../../database/schema';
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes
+export const MFA_CHALLENGE_COOKIE_TTL_SECONDS = 10 * 60; // 10 minutes
 export const WEB_SESSION_TTL_SECONDS = 24 * 60 * 60; // 24 hours (browser session server ceiling)
 export const WEB_REMEMBER_ME_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 days
 export const ADMIN_SESSION_TTL_SECONDS = 12 * 60 * 60; // 12 hours (browser session server ceiling)
@@ -122,6 +123,43 @@ export function buildClearAuthCookies(
     serializeCookie(names.access, '', { isSecure, maxAgeSeconds: 0, expires: epoch }),
     serializeCookie(names.refresh, '', { isSecure, maxAgeSeconds: 0, expires: epoch }),
   ];
+}
+
+export function getAdminMfaCookieName(isSecure = true): string {
+  return `${isSecure ? '__Host-' : ''}ruvlora_admin_mfa`;
+}
+
+export function buildAdminMfaChallengeCookie(
+  rawChallengeToken: string,
+  isSecure: boolean = isSecureCookieEnv(),
+): string {
+  return serializeCookie(getAdminMfaCookieName(isSecure), rawChallengeToken, {
+    isSecure,
+    maxAgeSeconds: MFA_CHALLENGE_COOKIE_TTL_SECONDS,
+  });
+}
+
+export function buildClearAdminMfaChallengeCookie(isSecure: boolean = isSecureCookieEnv()): string {
+  return serializeCookie(getAdminMfaCookieName(isSecure), '', {
+    isSecure,
+    maxAgeSeconds: 0,
+    expires: new Date(0),
+  });
+}
+
+export function readAdminMfaChallengeCookie(
+  cookieHeader: string | undefined,
+  nodeEnv: string = process.env.NODE_ENV || 'development',
+): string | null {
+  const cookies = parseCookieHeader(cookieHeader);
+  const hostValue = cookies[getAdminMfaCookieName(true)];
+  if (hostValue) {
+    return hostValue;
+  }
+  if (nodeEnv === 'production') {
+    return null;
+  }
+  return cookies[getAdminMfaCookieName(false)] || null;
 }
 
 export function applySetCookies(reply: FastifyReply, cookies: string[]): void {

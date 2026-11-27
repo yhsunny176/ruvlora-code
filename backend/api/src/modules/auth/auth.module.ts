@@ -12,6 +12,8 @@ import {
   AdminPasswordRecoveryController,
   CustomerPasswordRecoveryController,
 } from './password-recovery.controller';
+import { AdminAuthService } from './admin-auth.service';
+import { AdminAuthController } from './admin-auth.controller';
 
 @Global()
 @Module({
@@ -19,6 +21,7 @@ import {
     CustomerAuthController,
     CustomerPasswordRecoveryController,
     AdminPasswordRecoveryController,
+    AdminAuthController,
   ],
   providers: [
     AuthService,
@@ -28,6 +31,7 @@ import {
     AuthMailerService,
     CustomerAuthService,
     PasswordRecoveryService,
+    AdminAuthService,
     AntiFraudService,
   ],
   exports: [
@@ -38,6 +42,7 @@ import {
     AuthMailerService,
     CustomerAuthService,
     PasswordRecoveryService,
+    AdminAuthService,
   ],
 })
 export class AuthModule {}
