@@ -1,10 +1,41 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
 import { RegisterForm } from '@/components/auth/register-form';
-import { VerifyEmailCard } from '@/components/auth/verify-email-card';
+import {
+  VerifyEmailCard,
+  clearVerifyEmailPromiseCache,
+  verifyCustomerEmailOnce,
+} from '@/components/auth/verify-email-card';
 
 describe('Storefront /register & /verify-email UI', () => {
+  const originalFetch = global.fetch;
+
+  afterEach(() => {
+    clearVerifyEmailPromiseCache();
+    global.fetch = originalFetch;
+    vi.restoreAllMocks();
+  });
+
+  it('deduplicates single-use email verification calls across React Strict Mode double-mounts', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ verified: true, message: 'Your email address has been verified.' }),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const token = 'single_use_verify_token_1234567890';
+    const [first, second] = await Promise.all([
+      verifyCustomerEmailOnce(token),
+      verifyCustomerEmailOnce(token),
+    ]);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(first).toEqual({ verified: true, message: 'Your email address has been verified.' });
+    expect(second).toEqual(first);
+  });
+
   it('renders required email, optional phone with SMS OTP note, and password strength meter', () => {
     const html = renderToStaticMarkup(<RegisterForm />);
 

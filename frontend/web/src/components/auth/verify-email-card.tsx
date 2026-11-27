@@ -11,6 +11,29 @@ import {
 } from '@/lib/auth-client';
 import { TurnstileField } from './turnstile-field';
 
+/**
+ * Deduplicates single-use email verification requests per token across React 19 Strict Mode
+ * double-mount lifecycles so the second mount reuses the first request's result instead of
+ * re-submitting an already-consumed single-use token.
+ */
+const verifyEmailPromiseCache = new Map<string, Promise<{ verified: boolean; message: string }>>();
+
+export function verifyCustomerEmailOnce(
+  token: string,
+): Promise<{ verified: boolean; message: string }> {
+  const existing = verifyEmailPromiseCache.get(token);
+  if (existing) {
+    return existing;
+  }
+  const request = verifyCustomerEmail(token);
+  verifyEmailPromiseCache.set(token, request);
+  return request;
+}
+
+export function clearVerifyEmailPromiseCache(): void {
+  verifyEmailPromiseCache.clear();
+}
+
 export interface VerifyEmailCardProps {
   token?: string | undefined;
   email?: string | undefined;
@@ -42,7 +65,7 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
     }
 
     let cancelled = false;
-    verifyCustomerEmail(token.trim())
+    verifyCustomerEmailOnce(token.trim())
       .then((res) => {
         if (!cancelled) {
           setVerifyState('verified');
