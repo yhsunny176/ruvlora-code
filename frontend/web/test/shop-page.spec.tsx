@@ -175,8 +175,9 @@ describe('Task 4.2a — /shop nuqs search params, filtering & desktop layout', (
     expect(html).toContain('Concentration');
     expect(html).toContain('Fragrance Notes');
 
-    // Mobile Utility Bar (vaul Filter Drawer Trigger + Mobile Sort Select) & Desktop Toolbar
+    // Mobile Utility Bar (Live Search + vaul Filter Drawer Trigger + Mobile Sort Select) & Desktop Toolbar
     expect(html).toContain('data-shop-mobile-toolbar="true"');
+    expect(html).toContain('data-shop-mobile-search="true"');
     expect(html).toContain('data-shop-filter-drawer-trigger="true"');
     expect(html).toContain('Sort products on mobile');
     expect(html).toContain('Try Searching “Liquid Brun”');

@@ -28,7 +28,7 @@ function ShopCatalogFallback(): React.JSX.Element {
 export default function ShopPage(): React.JSX.Element {
   return (
     <div className="bg-surface flex min-h-screen flex-col overflow-x-clip">
-      <StorefrontHeader cartItemCount={3} />
+      <StorefrontHeader cartItemCount={3} hideMobileSearch />
       <MenuNavBar activeId="all-perfumes" />
       <main className="w-full flex-1">
         <React.Suspense fallback={<ShopCatalogFallback />}>

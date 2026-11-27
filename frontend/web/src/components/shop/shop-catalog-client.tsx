@@ -311,45 +311,86 @@ export function ShopCatalogClient(): React.JSX.Element {
         />
 
         <section aria-label="Perfume catalog" className="min-w-0 flex-1">
-          {/* Mobile & Tablet Single-Row Action Bar (Filter Drawer + Sort) */}
-          <div data-shop-mobile-toolbar="true" className="grid grid-cols-2 gap-2.5 lg:hidden">
-            <ShopFilterDrawer
-              state={queryState}
-              hasActiveFilters={hasFilters}
-              activeFilterCount={activeChips.length}
-              totalCount={totalCount}
-              onCategoryChange={handleCategoryChange}
-              onToggleBrand={handleToggleBrand}
-              onTogglePriceRange={handleTogglePriceRange}
-              onToggleSize={handleToggleSize}
-              onGenderChange={handleGenderChange}
-              onToggleConcentration={handleToggleConcentration}
-              onToggleNote={handleToggleNote}
-              onClearAll={handleClearAll}
-            />
-
-            <div className="relative flex items-center">
-              <select
-                aria-label="Sort products on mobile"
-                value={queryState.sort}
-                onChange={(event) => {
-                  void setQueryState({
-                    sort: event.target.value as ShopSortOption,
-                    page: 1,
-                  });
-                }}
-                className="border-hairline bg-surface-elevated text-brand focus:border-focus h-[44px] w-full cursor-pointer appearance-none rounded-[4px] border pr-8 pl-3 font-sans text-[13.5px] font-medium focus:outline-none"
-              >
-                {SHOP_SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
+          {/* Mobile & Tablet Toolbar (Live Search + Filter Drawer + Sort) */}
+          <div data-shop-mobile-toolbar="true" className="space-y-2.5 lg:hidden">
+            <form
+              role="search"
+              aria-label="Filter catalog by keyword on mobile"
+              onSubmit={handleSearchSubmit}
+              data-shop-mobile-search="true"
+              className="relative flex h-[44px] w-full items-center"
+            >
+              <Search
                 aria-hidden="true"
-                className="text-muted pointer-events-none absolute right-2.5 h-4 w-4"
+                className="text-muted pointer-events-none absolute left-3.5 h-4 w-4"
               />
+              <input
+                type="search"
+                name="mobileShopSearch"
+                value={searchInput}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setSearchInput(next);
+                  void setQueryState({ q: next, page: 1 });
+                }}
+                placeholder="Try Searching “Liquid Brun”"
+                aria-label="Search within collection on mobile"
+                className="border-input-border bg-surface-elevated text-primary placeholder:text-placeholder focus:border-focus h-full w-full rounded-[4px] border pr-9 pl-10 font-sans text-[14px] transition-colors duration-150 focus:outline-none"
+              />
+              {searchInput.length > 0 ? (
+                <button
+                  type="button"
+                  aria-label="Clear mobile search query"
+                  onClick={() => {
+                    setSearchInput('');
+                    void setQueryState({ q: '', page: 1 });
+                  }}
+                  className="text-muted hover:text-brand absolute right-2 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors duration-150"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              ) : null}
+            </form>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <ShopFilterDrawer
+                state={queryState}
+                hasActiveFilters={hasFilters}
+                activeFilterCount={activeChips.length}
+                totalCount={totalCount}
+                onCategoryChange={handleCategoryChange}
+                onToggleBrand={handleToggleBrand}
+                onTogglePriceRange={handleTogglePriceRange}
+                onToggleSize={handleToggleSize}
+                onGenderChange={handleGenderChange}
+                onToggleConcentration={handleToggleConcentration}
+                onToggleNote={handleToggleNote}
+                onClearAll={handleClearAll}
+              />
+
+              <div className="relative flex items-center">
+                <select
+                  aria-label="Sort products on mobile"
+                  value={queryState.sort}
+                  onChange={(event) => {
+                    void setQueryState({
+                      sort: event.target.value as ShopSortOption,
+                      page: 1,
+                    });
+                  }}
+                  className="border-hairline bg-surface-elevated text-brand focus:border-focus h-[44px] w-full cursor-pointer appearance-none rounded-[4px] border pr-8 pl-3 font-sans text-[13.5px] font-medium focus:outline-none"
+                >
+                  {SHOP_SORT_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="text-muted pointer-events-none absolute right-2.5 h-4 w-4"
+                />
+              </div>
             </div>
           </div>
 

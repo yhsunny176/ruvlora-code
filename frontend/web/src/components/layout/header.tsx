@@ -22,6 +22,8 @@ export interface StorefrontHeaderProps {
   onWishlistClick?: () => void;
   /** Callback when the account/profile button is clicked */
   onAccountClick?: () => void;
+  /** Hide the header's mobile search bar on routes (like `/shop`) that provide live in-page filtering */
+  hideMobileSearch?: boolean;
   className?: string;
 }
 
@@ -102,6 +104,7 @@ export function StorefrontHeader({
   onCartClick,
   onWishlistClick,
   onAccountClick,
+  hideMobileSearch = false,
   className,
 }: StorefrontHeaderProps): React.JSX.Element {
   const [searchQuery, setSearchQuery] = React.useState(defaultSearchQuery);
@@ -212,28 +215,30 @@ export function StorefrontHeader({
       </div>
 
       {/* Always-Visible Mobile Search Bar (320px–767px viewports) */}
-      <div
-        id="storefront-mobile-search"
-        className="border-hairline bg-surface border-t px-3 py-3 sm:px-6 md:hidden"
-      >
-        <form
-          role="search"
-          aria-label="Search fragrances on mobile"
-          onSubmit={handleFormSubmit}
-          className="relative flex h-[42px] w-full items-center"
+      {!hideMobileSearch ? (
+        <div
+          id="storefront-mobile-search"
+          className="border-hairline bg-surface border-t px-3 py-3 sm:px-6 md:hidden"
         >
-          <SearchIcon className="text-muted pointer-events-none absolute left-[18px] h-5 w-5" />
-          <input
-            type="search"
-            name="q"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder={searchPlaceholder}
-            aria-label="Search fragrances"
-            className="border-input-border bg-surface text-primary placeholder:text-placeholder focus:border-focus focus:bg-surface-elevated h-full w-full rounded-[4px] border pr-3.5 pl-[46px] text-[15px] font-normal focus:outline-none"
-          />
-        </form>
-      </div>
+          <form
+            role="search"
+            aria-label="Search fragrances on mobile"
+            onSubmit={handleFormSubmit}
+            className="relative flex h-[42px] w-full items-center"
+          >
+            <SearchIcon className="text-muted pointer-events-none absolute left-[18px] h-5 w-5" />
+            <input
+              type="search"
+              name="q"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder={searchPlaceholder}
+              aria-label="Search fragrances"
+              className="border-input-border bg-surface text-primary placeholder:text-placeholder focus:border-focus focus:bg-surface-elevated h-full w-full rounded-[4px] border pr-3.5 pl-[46px] text-[15px] font-normal focus:outline-none"
+            />
+          </form>
+        </div>
+      ) : null}
     </header>
   );
 }
