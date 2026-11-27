@@ -612,4 +612,45 @@ describe('AdminAuthController, TOTP MFA & aal2 Enforcement (Task A4e)', () => {
       .send({ code: generateTotpCode(secret) });
     expect([401, 429]).toContain(afterInvalidated.status);
   });
+
+  it('returns idempotent TOTP secret and %20-encoded otpauth URI across repeated enroll calls', async () => {
+    const server = app.getHttpServer();
+
+    const loginRes = await request(server).post('/admin/auth/login').send({
+      email: 'owner@ruvlora.com',
+      password: 'OwnerBootstrap#2026!',
+      rememberMe: false,
+      turnstileToken: 'valid-turnstile-token-12345',
+    });
+    expect(loginRes.status).toBe(200);
+
+    const challengeCookie = extractCookieValue(
+      loginRes.headers['set-cookie'] as unknown as string[],
+      'ruvlora_admin_mfa',
+    )!;
+    expect(challengeCookie).toBeTruthy();
+
+    const firstEnroll = await request(server)
+      .post('/admin/auth/mfa/enroll')
+      .set('Cookie', `ruvlora_admin_mfa=${challengeCookie}`)
+      .send({});
+    expect(firstEnroll.status).toBe(200);
+    expect(firstEnroll.body.otpauthUri).toContain('issuer=Ruvlora%20Admin');
+    expect(firstEnroll.body.otpauthUri).not.toContain('+');
+
+    // React Strict Mode double-mount issues a second enroll request on the same challenge
+    const secondEnroll = await request(server)
+      .post('/admin/auth/mfa/enroll')
+      .set('Cookie', `ruvlora_admin_mfa=${challengeCookie}`)
+      .send({});
+    expect(secondEnroll.status).toBe(200);
+    expect(secondEnroll.body).toEqual(firstEnroll.body);
+
+    // TOTP generated from the first response verifies cleanly
+    const verifyRes = await request(server)
+      .post('/admin/auth/mfa/verify')
+      .set('Cookie', `ruvlora_admin_mfa=${challengeCookie}`)
+      .send({ code: generateTotpCode(firstEnroll.body.secret as string) });
+    expect(verifyRes.status).toBe(200);
+  });
 });

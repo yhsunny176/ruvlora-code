@@ -575,14 +575,24 @@ export class AdminAuthService {
       });
     }
 
-    const secret = generateTotpSecret();
-    const encrypted = encryptTotpSecret(secret, this.resolveTotpEncryptionKey());
     const existingMeta = challenge.metadataJson ?? {};
+    const existingPendingEncrypted =
+      typeof existingMeta['pendingTotpSecretEncrypted'] === 'string' &&
+      existingMeta['pendingTotpSecretEncrypted'].length > 0
+        ? existingMeta['pendingTotpSecretEncrypted']
+        : null;
 
-    await this.repo.updateMfaChallengeMetadata(challenge.id, {
-      ...existingMeta,
-      pendingTotpSecretEncrypted: encrypted,
-    });
+    const secret = existingPendingEncrypted
+      ? decryptTotpSecret(existingPendingEncrypted, this.resolveTotpEncryptionKey())
+      : generateTotpSecret();
+
+    if (!existingPendingEncrypted) {
+      const encrypted = encryptTotpSecret(secret, this.resolveTotpEncryptionKey());
+      await this.repo.updateMfaChallengeMetadata(challenge.id, {
+        ...existingMeta,
+        pendingTotpSecretEncrypted: encrypted,
+      });
+    }
 
     return {
       secret,

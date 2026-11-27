@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { TotpCodeSchema, sanitizeRedirectPath } from '@ruvlora/shared';
 import { Check, CheckCircle2, Copy, KeyRound, ShieldCheck } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,6 +19,7 @@ export interface AdminMfaFormProps {
   initialMode?: 'verify' | 'enroll';
   nextPath?: string | undefined;
   manualSetupCode?: string | undefined;
+  otpauthUri?: string | undefined;
 }
 
 const PLACEHOLDER_SETUP_CODE = 'XXXX-XXXX-XXXX-XXXX';
@@ -29,10 +31,15 @@ export function AdminMfaForm({
   initialMode = 'verify',
   nextPath,
   manualSetupCode = PLACEHOLDER_SETUP_CODE,
+  otpauthUri,
 }: AdminMfaFormProps): React.JSX.Element {
   const safeNext = sanitizeRedirectPath(nextPath, '/');
+  const apiConfigured = isAdminAuthApiConfigured();
   const [mode, setMode] = React.useState<'verify' | 'enroll'>(initialMode);
   const [liveSetupCode, setLiveSetupCode] = React.useState<string>(manualSetupCode);
+  const [liveOtpauthUri, setLiveOtpauthUri] = React.useState<string | null>(otpauthUri ?? null);
+  const [isEnrolling, setIsEnrolling] = React.useState(false);
+  const [enrollRetryCount, setEnrollRetryCount] = React.useState(0);
   const [code, setCode] = React.useState('');
   const [error, setError] = React.useState<string | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -40,31 +47,52 @@ export function AdminMfaForm({
   const [copied, setCopied] = React.useState(false);
 
   React.useEffect(() => {
-    if (mode !== 'enroll' || !isAdminAuthApiConfigured()) {
+    if (mode !== 'enroll' || !apiConfigured) {
       return;
     }
 
     let cancelled = false;
+    setIsEnrolling(true);
+    setError(undefined);
+
     enrollAdminMfa()
       .then((payload) => {
         if (!cancelled) {
           setLiveSetupCode(payload.manualSetupCode);
+          setLiveOtpauthUri(payload.otpauthUri);
         }
       })
       .catch((err: unknown) => {
-        if (!cancelled && err instanceof AdminAuthApiError) {
-          if (err.code === 'MFA_ALREADY_ENROLLED') {
-            setMode('verify');
+        if (!cancelled) {
+          setLiveOtpauthUri(null);
+          if (err instanceof AdminAuthApiError) {
+            if (err.code === 'MFA_ALREADY_ENROLLED') {
+              setMode('verify');
+            } else {
+              setError(err.message);
+            }
           } else {
-            setError(err.message);
+            setError('Unable to initialize authenticator setup. Please try again.');
           }
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsEnrolling(false);
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [mode]);
+  }, [apiConfigured, mode, enrollRetryCount]);
+
+  const previewSecret = liveSetupCode.replace(/[^A-Z2-7]/gi, '') || 'JBSWY3DPEHPK3PXP';
+  const qrValue =
+    liveOtpauthUri ??
+    (!apiConfigured
+      ? `otpauth://totp/Ruvlora%20Admin:preview%40ruvlora.com?secret=${previewSecret}&issuer=Ruvlora%20Admin&algorithm=SHA1&digits=6&period=30`
+      : null);
 
   const handleModeSwitch = (nextMode: 'verify' | 'enroll'): void => {
     setMode(nextMode);
@@ -179,44 +207,42 @@ export function AdminMfaForm({
           </ol>
 
           <div className="flex flex-col items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] p-4 sm:flex-row">
-            {/* Geometric TOTP QR code preview for enrollment UI */}
             <div className="shrink-0 rounded-[var(--radius-sm)] border border-[var(--color-border-ledger)] bg-white p-2">
-              <svg
-                role="img"
-                aria-label="TOTP authenticator setup QR code"
-                viewBox="0 0 84 84"
-                width={108}
-                height={108}
-                className="h-[108px] w-[108px]"
-              >
-                <rect width="84" height="84" fill="#FFFFFF" />
-                <rect x="6" y="6" width="24" height="24" fill="#26150E" />
-                <rect x="10" y="10" width="16" height="16" fill="#FFFFFF" />
-                <rect x="14" y="14" width="8" height="8" fill="#26150E" />
-                <rect x="54" y="6" width="24" height="24" fill="#26150E" />
-                <rect x="58" y="10" width="16" height="16" fill="#FFFFFF" />
-                <rect x="62" y="14" width="8" height="8" fill="#26150E" />
-                <rect x="6" y="54" width="24" height="24" fill="#26150E" />
-                <rect x="10" y="58" width="16" height="16" fill="#FFFFFF" />
-                <rect x="14" y="62" width="8" height="8" fill="#26150E" />
-                <rect x="36" y="8" width="6" height="6" fill="#26150E" />
-                <rect x="44" y="14" width="6" height="6" fill="#26150E" />
-                <rect x="36" y="22" width="6" height="6" fill="#26150E" />
-                <rect x="8" y="36" width="6" height="6" fill="#26150E" />
-                <rect x="20" y="36" width="10" height="6" fill="#26150E" />
-                <rect x="36" y="36" width="12" height="12" fill="#9A5B13" />
-                <rect x="54" y="36" width="8" height="6" fill="#26150E" />
-                <rect x="68" y="36" width="8" height="6" fill="#26150E" />
-                <rect x="14" y="44" width="6" height="6" fill="#26150E" />
-                <rect x="54" y="46" width="6" height="6" fill="#26150E" />
-                <rect x="66" y="48" width="10" height="6" fill="#26150E" />
-                <rect x="36" y="54" width="6" height="10" fill="#26150E" />
-                <rect x="46" y="58" width="10" height="6" fill="#26150E" />
-                <rect x="62" y="60" width="6" height="6" fill="#26150E" />
-                <rect x="72" y="62" width="6" height="14" fill="#26150E" />
-                <rect x="38" y="70" width="12" height="6" fill="#26150E" />
-                <rect x="56" y="70" width="10" height="6" fill="#26150E" />
-              </svg>
+              {isEnrolling ? (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="flex h-[160px] w-[160px] items-center justify-center text-center text-xs font-medium text-[var(--color-ink-muted)]"
+                >
+                  Generating QR...
+                </div>
+              ) : qrValue ? (
+                <QRCodeSVG
+                  value={qrValue}
+                  size={160}
+                  level="M"
+                  marginSize={2}
+                  bgColor="#FFFFFF"
+                  fgColor="#26150E"
+                  role="img"
+                  aria-label="TOTP authenticator setup QR code"
+                  className="h-[160px] w-[160px]"
+                />
+              ) : (
+                <div className="flex h-[160px] w-[160px] flex-col items-center justify-center gap-2 px-2 text-center">
+                  <span className="text-xs text-[var(--color-status-danger-ink)]">
+                    QR setup unavailable
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEnrollRetryCount((c) => c + 1)}
+                  >
+                    Retry QR setup
+                  </Button>
+                </div>
+              )}
             </div>
 
             <div className="w-full space-y-2 text-left">
@@ -230,6 +256,7 @@ export function AdminMfaForm({
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={isEnrolling || (apiConfigured && !liveOtpauthUri)}
                 onClick={() => void handleCopyCode()}
                 className="w-full sm:w-auto"
               >

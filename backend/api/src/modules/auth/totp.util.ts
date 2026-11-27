@@ -83,7 +83,7 @@ export function buildOtpAuthUri(params: {
     digits: String(DEFAULT_DIGITS),
     period: String(DEFAULT_STEP_SECONDS),
   });
-  return `otpauth://totp/${label}?${query.toString()}`;
+  return `otpauth://totp/${label}?${query.toString().replace(/\+/g, '%20')}`;
 }
 
 /**

@@ -72,6 +72,19 @@ describe('Admin /login and /login/mfa UI (Task A3a)', () => {
     expect(enrollHtml).toContain('XXXX-XXXX-XXXX-XXXX');
     expect(enrollHtml).toContain('Copy setup key');
     expect(enrollHtml).toContain('Confirm enrollment &amp; sign in');
+
+    const liveQrHtml = renderToStaticMarkup(
+      <AdminMfaForm
+        initialMode="enroll"
+        manualSetupCode="JBSW-Y3DP-EHPK-3PXP"
+        otpauthUri="otpauth://totp/Ruvlora%20Admin:owner%40ruvlora.com?secret=JBSWY3DPEHPK3PXP&issuer=Ruvlora%20Admin&algorithm=SHA1&digits=6&period=30"
+      />,
+    );
+    expect(liveQrHtml).toContain('role="img"');
+    expect(liveQrHtml).toContain('aria-label="TOTP authenticator setup QR code"');
+    expect(liveQrHtml).toContain('<path');
+    expect(liveQrHtml).not.toContain('viewBox="0 0 84 84"');
+    expect(liveQrHtml).toContain('JBSW-Y3DP-EHPK-3PXP');
   });
 
   it('handles 6-digit TOTP parsing, paste behavior, and TotpCodeSchema validation', () => {
