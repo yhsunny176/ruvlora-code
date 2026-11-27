@@ -186,8 +186,9 @@ describe('Task 4.2a — /shop nuqs search params, filtering & desktop layout', (
     expect(html).toContain('data-shop-results-count="true"');
     expect(html).toContain('Products Found');
 
-    // Product Cards & Pagination
+    // Product Cards & Pagination (2-col mobile grid -> 3-col lg -> 4-col xl)
     expect(html).toContain('data-shop-product-grid="true"');
+    expect(html).toContain('grid-cols-2');
     expect(html).toContain('data-shop-product-card="true"');
     expect(html).toContain('Buy Now');
     expect(html).toContain('data-shop-add-to-cart="true"');

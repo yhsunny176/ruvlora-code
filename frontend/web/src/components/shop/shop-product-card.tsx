@@ -58,7 +58,7 @@ export function ShopProductCard({
         {discountPercent > 0 ? (
           <span
             data-discount-badge="true"
-            className="bg-badge-discount pointer-events-none absolute top-2.5 left-2.5 z-10 inline-flex items-center rounded-[2px] px-2 py-1 font-sans text-[11px] leading-none font-medium text-white tabular-nums"
+            className="bg-badge-discount pointer-events-none absolute top-2 left-2 z-10 inline-flex items-center rounded-[2px] px-2 py-1 font-sans text-[11px] leading-none font-medium text-white tabular-nums sm:top-2.5 sm:left-2.5"
           >
             {discountPercent}% Off
           </span>
@@ -76,7 +76,7 @@ export function ShopProductCard({
           }
           onClick={() => onToggleFavorite(product)}
           className={cn(
-            'group/fav bg-surface-elevated/95 ease-editorial hover:bg-surface-elevated focus-visible:outline-focus absolute top-2.5 right-2.5 z-20 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full shadow-[0_1px_4px_rgba(38,21,14,0.08)] transition-[transform,background-color,color,box-shadow] duration-[250ms] hover:scale-110 hover:shadow-[0_4px_12px_rgba(38,21,14,0.14)] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none',
+            'group/fav bg-surface-elevated/95 ease-editorial hover:bg-surface-elevated focus-visible:outline-focus absolute top-2 right-2 z-20 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full shadow-[0_1px_4px_rgba(38,21,14,0.08)] transition-[transform,background-color,color,box-shadow] duration-[250ms] hover:scale-110 hover:shadow-[0_4px_12px_rgba(38,21,14,0.14)] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none sm:top-2.5 sm:right-2.5 sm:h-9 sm:w-9',
             isFavorite ? 'text-accent-gold' : 'text-primary hover:text-brand',
           )}
         >
@@ -98,26 +98,26 @@ export function ShopProductCard({
       </div>
 
       {/* Product Info */}
-      <div className="pt-3.5">
+      <div className="pt-2.5 sm:pt-3.5">
         <Link
           href={`/product/${product.slug}`}
           className="focus-visible:outline-focus block rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          <h3 className="text-brand group-hover:text-accent-gold line-clamp-2 min-h-[40px] font-sans text-[14.5px] leading-[1.35] font-medium transition-colors duration-150">
+          <h3 className="text-brand group-hover:text-accent-gold line-clamp-2 min-h-[36px] font-sans text-[13px] leading-[1.35] font-medium transition-colors duration-150 sm:min-h-[40px] sm:text-[14.5px]">
             {product.name}
           </h3>
         </Link>
 
-        <p className="text-secondary mt-1 truncate font-sans text-[12px] leading-[1.3]">
+        <p className="text-secondary mt-1 truncate font-sans text-[11px] leading-[1.3] sm:text-[12px]">
           {product.brand} · {product.concentration} · {product.defaultSizeMl} ml
         </p>
 
         <p className="mt-2 flex items-baseline gap-2 font-sans leading-none tabular-nums">
-          <span className="text-brand text-[15px] font-semibold">
+          <span className="text-brand text-[13.5px] font-semibold sm:text-[15px]">
             ৳ {product.priceBdt.toLocaleString('en-US')}
           </span>
           {product.compareAtPriceBdt && product.compareAtPriceBdt > product.priceBdt ? (
-            <span className="text-secondary text-[13.5px] font-normal line-through">
+            <span className="text-secondary text-[12px] font-normal line-through sm:text-[13.5px]">
               {product.compareAtPriceBdt.toLocaleString('en-US')}
             </span>
           ) : null}
@@ -125,14 +125,14 @@ export function ShopProductCard({
       </div>
 
       {/* Dual Action Row: Outlined Gold Cart Icon + Solid Gold Buy Now */}
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-3 flex items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           data-shop-add-to-cart="true"
           aria-label={isAdded ? `Added ${product.name} to cart` : `Add ${product.name} to cart`}
           onClick={() => onAddToCart(product)}
           className={cn(
-            'ease-editorial focus-visible:outline-focus inline-flex h-[40px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] border transition-[background-color,color,border-color,transform] duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none',
+            'ease-editorial focus-visible:outline-focus inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] border transition-[background-color,color,border-color,transform] duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none sm:h-[40px] sm:w-[44px]',
             isAdded
               ? 'border-brand bg-brand text-white'
               : 'border-accent-gold text-accent-gold hover:bg-accent-gold hover:text-white',
@@ -148,7 +148,7 @@ export function ShopProductCard({
         <Link
           href={`/checkout?buyNow=${product.slug}`}
           data-shop-buy-now="true"
-          className="bg-accent-gold hover:bg-brand ease-editorial focus-visible:outline-focus inline-flex h-[40px] flex-1 items-center justify-center rounded-[4px] px-4 font-sans text-[13px] leading-none font-medium text-white transition-[background-color,transform] duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] motion-reduce:transition-none"
+          className="bg-accent-gold hover:bg-brand ease-editorial focus-visible:outline-focus inline-flex h-[38px] flex-1 items-center justify-center rounded-[4px] px-2 font-sans text-[12px] leading-none font-medium whitespace-nowrap text-white transition-[background-color,transform] duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] motion-reduce:transition-none sm:h-[40px] sm:px-4 sm:text-[13px]"
         >
           Buy Now
         </Link>

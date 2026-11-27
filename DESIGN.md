@@ -252,8 +252,9 @@ Measured from `ruvlora-design/shop.jpg` (`Task 4.2a` desktop catalog & `nuqs` se
   - Top hairline-separated header row aligns the breadcrumb (`Home > Shop > All Products`, `lg:w-[244px]`) above the filter sidebar and the `Instrument Serif` title (`Our Collection of Perfumes “For You”`, `28px`–`32px`) above the catalog grid.
 - **Desktop Filter Sidebar (`ShopFilterSidebar`, `w-[244px]`):**
   - `Filters` + `Clear All` header, `Categories` (`< All Categories`, `< Middle Eastern`, `< Designer`, `< Niche`), `Brands` (top 7 with gold `#CE9933` checkboxes + `+{N} More` toggle), 8 `Price` brackets (`৳500 to ৳1,499` through `৳60,000 to ৳100,000`), `Sizes` (`10 ml`–`200 ml`), and collapsible `Gender`, `Concentration`, and `Fragrance Notes` sections synced via `nuqs`.
-- **Toolbar, Active Filter Chips & 4-Column Catalog Grid:**
+- **Toolbar, Active Filter Chips & 2→4 Column Catalog Grid:**
   - Toolbar pairs keyword search (`Try Searching “Liquid Brun”`), `Showing [20] Per Page`, and `Sort by: [Most Popular]` controls above removable filter pills (`Brand: Afnan ×`, `Size: 100 ml ×`) and `{count} Products Found`.
+  - Product grid renders `grid-cols-2` (`gap-x-3 gap-y-6`) on mobile (`320px+`), scaling to `lg:grid-cols-3` and `xl:grid-cols-4` (`gap-x-5 gap-y-8`) with compact mobile card spacing/typography so two cards fit side-by-side cleanly on `320px`.
   - `ShopProductCard` renders a `302:320` `#F0F0F4` studio frame, top-left `--color-badge-discount` (`#B92B27`) discount badge, top-right circular favourite toggle (§5.1.1 micro-bloom), 2-line title, quiet brand/concentration/size metadata, `৳` BDT pricing with compare-at strikethrough, outlined gold Cart button, and solid `--color-accent-gold` `Buy Now` CTA, followed by `Showing {current} of {total} pages` pagination.
 - **GSAP Motion:**
   - One-time (`once: true`, `prefers-reduced-motion: no-preference`) header lift (`y: 12 → 0`, `0.5s`) and `ScrollTrigger.batch()` (`batchMax: 4`) staggered card entrance (`y: 14 → 0`, `0.5s`, `0.045s` stagger, `clearProps: 'transform,opacity'`).
@@ -297,8 +298,9 @@ Measured from `ruvlora-design/shop.jpg` (`Task 4.2a` desktop catalog & `nuqs` se
   - Top hairline-separated header row aligns the breadcrumb (`Home > Shop > All Products`, `lg:w-[244px]`) above the filter sidebar and the `Instrument Serif` title (`Our Collection of Perfumes “For You”`, `28px`–`32px`) above the catalog grid.
 - **Desktop Filter Sidebar (`ShopFilterSidebar`, `w-[244px]`):**
   - `Filters` + `Clear All` header, `Categories` (`< All Categories`, `< Middle Eastern`, `< Designer`, `< Niche`), `Brands` (top 7 with gold `#CE9933` checkboxes + `+{N} More` toggle), 8 `Price` brackets (`৳500 to ৳1,499` through `৳60,000 to ৳100,000`), `Sizes` (`10 ml`–`200 ml`), and collapsible `Gender`, `Concentration`, and `Fragrance Notes` sections synced via `nuqs`.
-- **Toolbar, Active Filter Chips & 4-Column Catalog Grid:**
+- **Toolbar, Active Filter Chips & 2→4 Column Catalog Grid:**
   - Toolbar pairs keyword search (`Try Searching “Liquid Brun”`), `Showing [20] Per Page`, and `Sort by: [Most Popular]` controls above removable filter pills (`Brand: Afnan ×`, `Size: 100 ml ×`) and `{count} Products Found`.
+  - Product grid renders `grid-cols-2` (`gap-x-3 gap-y-6`) on mobile (`320px+`), scaling to `lg:grid-cols-3` and `xl:grid-cols-4` (`gap-x-5 gap-y-8`) with compact mobile card spacing/typography so two cards fit side-by-side cleanly on `320px`.
   - `ShopProductCard` renders a `302:320` `#F0F0F4` studio frame, top-left `--color-badge-discount` (`#B92B27`) discount badge, top-right circular favourite toggle (§5.1.1 micro-bloom), 2-line title, quiet brand/concentration/size metadata, `৳` BDT pricing with compare-at strikethrough, outlined gold Cart button, and solid `--color-accent-gold` `Buy Now` CTA, followed by `Showing {current} of {total} pages` pagination.
 - **GSAP Motion:**
   - One-time (`once: true`, `prefers-reduced-motion: no-preference`) header lift (`y: 12 → 0`, `0.5s`) and `ScrollTrigger.batch()` (`batchMax: 4`) staggered card entrance (`y: 14 → 0`, `0.5s`, `0.045s` stagger, `clearProps: 'transform,opacity'`).

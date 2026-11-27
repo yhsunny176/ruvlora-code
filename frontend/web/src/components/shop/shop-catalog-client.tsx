@@ -420,10 +420,10 @@ export function ShopCatalogClient(): React.JSX.Element {
           {pageItems.length > 0 ? (
             <div
               data-shop-product-grid="true"
-              className="mt-6 grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+              className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4"
             >
               {pageItems.map((product) => (
-                <div key={product.id} data-shop-grid-item="true">
+                <div key={product.id} data-shop-grid-item="true" className="min-w-0">
                   <ShopProductCard
                     product={product}
                     isFavorite={favoriteIds.has(product.id)}
