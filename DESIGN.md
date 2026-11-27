@@ -39,6 +39,7 @@ Ruvlora's customer storefront uses a **minimal, quiet-luxury editorial aesthetic
 | `--color-border-input`         | `#A1A09C` | Search box resting border (`1px solid`)                       |
 | `--color-border-focus`         | `#26150E` | Focused input border & keyboard focus ring                    |
 | `--color-accent-gold`          | `#CE9933` | Primary nav hover underline (`6px` bar) & gold accents        |
+| `--color-badge-discount`       | `#B92B27` | Catalog discount pill badge (`17% Off`) & `+N More` highlight |
 | `--color-surface-footer`       | `#1C1505` | Dark espresso-obsidian storefront footer background           |
 | `--color-ink-on-dark`          | `#FFFFFF` | Primary headings, tagline & bottom-bar text on dark footer    |
 | `--color-ink-on-dark-muted`    | `#EEEDE9` | Footer navigation links & contact details on dark footer      |
@@ -242,6 +243,21 @@ Responsive (`320px–1440px`) architectural boutique showcase displaying all 8 m
 - **GSAP Scroll & Interactive Motion:**
   - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): centered header lift + symmetrical gold hairline draw (`scaleX: 0 → 1`), `ScrollTrigger.batch()` (`batchMax: 4`) staggered gallery cell entrance (`y: 18 → 0`, `0.55s`, `0.055s` stagger), subtle bottom CTA reveal (`y: 12 → 0`), and `contextSafe` fade-lift transitions with `ScrollTrigger.refresh()` when switching scent families.
 
+### 4.13 Shop & Catalog Page (`ruvlora-design/shop.jpg`)
+
+Measured from `ruvlora-design/shop.jpg` (`Task 4.2a` desktop catalog & `nuqs` search-param filters):
+
+- **Container & Header Row:**
+  - Unified storefront container (`max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`, `pt-7 pb-20`).
+  - Top hairline-separated header row aligns the breadcrumb (`Home > Shop > All Products`, `lg:w-[244px]`) above the filter sidebar and the `Instrument Serif` title (`Our Collection of Perfumes “For You”`, `28px`–`32px`) above the catalog grid.
+- **Desktop Filter Sidebar (`ShopFilterSidebar`, `w-[244px]`):**
+  - `Filters` + `Clear All` header, `Categories` (`< All Categories`, `< Middle Eastern`, `< Designer`, `< Niche`), `Brands` (top 7 with gold `#CE9933` checkboxes + `+{N} More` toggle), 8 `Price` brackets (`৳500 to ৳1,499` through `৳60,000 to ৳100,000`), `Sizes` (`10 ml`–`200 ml`), and collapsible `Gender`, `Concentration`, and `Fragrance Notes` sections synced via `nuqs`.
+- **Toolbar, Active Filter Chips & 4-Column Catalog Grid:**
+  - Toolbar pairs keyword search (`Try Searching “Liquid Brun”`), `Showing [20] Per Page`, and `Sort by: [Most Popular]` controls above removable filter pills (`Brand: Afnan ×`, `Size: 100 ml ×`) and `{count} Products Found`.
+  - `ShopProductCard` renders a `302:320` `#F0F0F4` studio frame, top-left `--color-badge-discount` (`#B92B27`) discount badge, top-right circular favourite toggle (§5.1.1 micro-bloom), 2-line title, quiet brand/concentration/size metadata, `৳` BDT pricing with compare-at strikethrough, outlined gold Cart button, and solid `--color-accent-gold` `Buy Now` CTA, followed by `Showing {current} of {total} pages` pagination.
+- **GSAP Motion:**
+  - One-time (`once: true`, `prefers-reduced-motion: no-preference`) header lift (`y: 12 → 0`, `0.5s`) and `ScrollTrigger.batch()` (`batchMax: 4`) staggered card entrance (`y: 14 → 0`, `0.5s`, `0.045s` stagger, `clearProps: 'transform,opacity'`).
+
 ### 4.11 Promotion Banner Section (`ruvlora-design/promotion-banner-section.jpg`)
 
 Measured directly from the `1440 × 619` CSS px reference:
@@ -271,6 +287,21 @@ Responsive (`320px–1440px`) architectural boutique showcase displaying 8 women
   - `grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-[var(--color-border-hairline)]` (`min-w-0` and `p-3 sm:p-4 lg:p-5 xl:p-6` per cell) with shared `1px` architectural grid lines, top `2px` `#CE9933` hover/focus hairline reveal on each cell, and shared `ProductCard` (`mobileLayout="horizontal"` rendering a `< sm` horizontal split card with a left `114px` / `min-[375px]:128px` `aspect-[302/360]` `#F0F0F4` frame and right-side title, `৳` BDT pricing, quiet 1-line olfactory `noteSummary`, and solid `≥ 44px` Add to Cart button, transitioning at `sm+` to the vertical editorial gallery card with `lg+` hover/focus Add to Cart reveal per §5.1.1 and Add to Favourite micro-bloom).
 - **GSAP Scroll & Interactive Motion:**
   - Restrained `useGSAP()` + `ScrollTrigger` (`once: true`, wrapped in `gsap.matchMedia()` for `(prefers-reduced-motion: no-preference)`): centered header lift + symmetrical gold hairline draw (`scaleX: 0 → 1`), `ScrollTrigger.batch()` (`batchMax: 4`) staggered gallery cell entrance (`y: 18 → 0`, `0.55s`, `0.055s` stagger), subtle bottom CTA reveal (`y: 12 → 0`), and `contextSafe` fade-lift transitions with `ScrollTrigger.refresh()` when switching scent families.
+
+### 4.13 Shop & Catalog Page (`ruvlora-design/shop.jpg`)
+
+Measured from `ruvlora-design/shop.jpg` (`Task 4.2a` desktop catalog & `nuqs` search-param filters):
+
+- **Container & Header Row:**
+  - Unified storefront container (`max-w-[1440px] mx-auto px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20`, `pt-7 pb-20`).
+  - Top hairline-separated header row aligns the breadcrumb (`Home > Shop > All Products`, `lg:w-[244px]`) above the filter sidebar and the `Instrument Serif` title (`Our Collection of Perfumes “For You”`, `28px`–`32px`) above the catalog grid.
+- **Desktop Filter Sidebar (`ShopFilterSidebar`, `w-[244px]`):**
+  - `Filters` + `Clear All` header, `Categories` (`< All Categories`, `< Middle Eastern`, `< Designer`, `< Niche`), `Brands` (top 7 with gold `#CE9933` checkboxes + `+{N} More` toggle), 8 `Price` brackets (`৳500 to ৳1,499` through `৳60,000 to ৳100,000`), `Sizes` (`10 ml`–`200 ml`), and collapsible `Gender`, `Concentration`, and `Fragrance Notes` sections synced via `nuqs`.
+- **Toolbar, Active Filter Chips & 4-Column Catalog Grid:**
+  - Toolbar pairs keyword search (`Try Searching “Liquid Brun”`), `Showing [20] Per Page`, and `Sort by: [Most Popular]` controls above removable filter pills (`Brand: Afnan ×`, `Size: 100 ml ×`) and `{count} Products Found`.
+  - `ShopProductCard` renders a `302:320` `#F0F0F4` studio frame, top-left `--color-badge-discount` (`#B92B27`) discount badge, top-right circular favourite toggle (§5.1.1 micro-bloom), 2-line title, quiet brand/concentration/size metadata, `৳` BDT pricing with compare-at strikethrough, outlined gold Cart button, and solid `--color-accent-gold` `Buy Now` CTA, followed by `Showing {current} of {total} pages` pagination.
+- **GSAP Motion:**
+  - One-time (`once: true`, `prefers-reduced-motion: no-preference`) header lift (`y: 12 → 0`, `0.5s`) and `ScrollTrigger.batch()` (`batchMax: 4`) staggered card entrance (`y: 14 → 0`, `0.5s`, `0.045s` stagger, `clearProps: 'transform,opacity'`).
 
 ---
 

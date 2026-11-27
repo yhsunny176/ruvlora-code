@@ -1,16 +1,15 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task A5e-r` — Phase 5b Complete):** Made Storefront `/profile` and `AccountMenu` responsive across `320px–1440px` (`overflow-x-clip`, mobile single-column stacking, `min-w-0` / `break-all` email handling, `>= 44px` touch targets on all inputs/CTAs/menu controls). Full `pnpm ci:check` passed (16/16 tasks).
+- **Last Completed (`Task 4.2a` — `/shop` Desktop Catalog & `nuqs` Filters):** Added `nuqs` URL search params (`frontend/web/src/lib/search-params.ts`), `NuqsAdapter` in `layout.tsx`, curated BDT perfume dataset (`shop-catalog.ts`), desktop `ShopFilterSidebar` (`filter-sidebar.tsx`), `ShopProductCard` (`shop-product-card.tsx`), `ShopCatalogClient`, and `/shop` page matching `ruvlora-design/shop.jpg` + `DESIGN.md` §4.13.
 - **Active Workstreams:**
-  - **Auth (`tasks/plan-auth.md`):** Phases 1–5 & 5b (`A1`–`A5e-r` / Checkpoints `A1`–`A4`) **100% COMPLETE**! Only Phase 6 (`Task A6`: Bangladesh SMS OTP) remains in deferred backlog.
-  - **Storefront UI (Next Queued):** Landing Sections 1–13 complete; `Task 4.2a` (`/shop` desktop catalog & filter page) next in `tasks/todo.md`.
-  - **Vercel CI/CD:** `V1`–`V9` + `ruvlora-api` serverless adapter ready; `V10`–`V11` pending owner deployment actions.
+  - **Storefront UI:** Landing Sections 1–13 & `Task 4.2a` (`/shop` desktop) complete; **`Task 4.2b`** (Mobile `vaul` Filter Drawer & responsive `/shop` across `320px–1440px`) is next in `tasks/todo.md`.
+  - **Auth (`tasks/plan-auth.md`):** Phases 1–5b complete; Phase 6 (`Task A6`: Bangladesh SMS OTP) deferred.
+  - **Vercel CI/CD:** `V1`–`V9` complete; `V10`–`V11` pending owner deployment actions.
 
 ## Next Task
 
-1. **[ ] Next (`Task 4.2a` in `tasks/todo.md`):** Build Storefront `/shop` catalog & filter page (desktop), followed by `Task 4.2a-r` (responsive `/shop`).
-2. **[ ] Optional (`Task A5e` manual check):** Sign in on `/login`, confirm `/` redirect & header menu, and test saving `/profile` locally against `backend/api`.
+1. **[ ] Next (`Task 4.2b` in `tasks/todo.md` lines 1118–1140):** Build Mobile `vaul` Filter Drawer (`frontend/web/src/components/shop/filter-drawer.tsx`) and responsive `/shop` refinements across `320px–1440px`.
 
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `gsap-react`
 

@@ -1092,20 +1092,26 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Filter selections update URL query parameters seamlessly via `nuqs`.
-- [ ] Multi-filter sidebar works on desktop viewports.
+- [x] Filter selections update URL query parameters seamlessly via `nuqs`.
+- [x] Multi-filter sidebar works on desktop viewports.
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies `nuqs` filtering/sorting/pagination helpers and desktop `/shop` SSR rendering.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
 **Dependencies:** Checkpoint 4.1  
 **Files likely touched:**
 
 - `frontend/web/src/lib/search-params.ts`
+- `frontend/web/src/lib/shop-catalog.ts`
 - `frontend/web/src/components/shop/filter-sidebar.tsx`
+- `frontend/web/src/components/shop/shop-product-card.tsx`
+- `frontend/web/src/components/shop/shop-catalog-client.tsx`
+- `frontend/web/src/app/shop/page.tsx`
+- `frontend/web/test/shop-page.spec.tsx`
 
-**Estimated scope:** Small (2 files)
+**Estimated scope:** Medium (7 files)
 
 ---
 
