@@ -41,13 +41,13 @@ describe('StorefrontFooter (Section 8 — ruvlora-design/footer.jpg)', () => {
     expect(html).toContain('<footer');
     expect(html).toContain('aria-label="Storefront footer"');
     expect(html).toContain('data-storefront-footer="true"');
-    expect(html).toContain('bg-[var(--color-surface-footer)]');
-    expect(html).toContain('text-[var(--color-ink-on-dark)]');
+    expect(html).toContain('bg-footer-surface');
+    expect(html).toContain('text-on-dark');
 
     // Gold masked logo linking home
     expect(html).toContain('aria-label="Ruvlora home"');
     expect(html).toContain('href="/"');
-    expect(html).toContain('bg-[var(--color-accent-gold)]');
+    expect(html).toContain('bg-accent-gold');
     expect(html).toContain('/logo/ruvlora-logo-primary.svg');
 
     // Exact tagline copy (HTML-encoded ampersand in static markup)
@@ -81,7 +81,7 @@ describe('StorefrontFooter (Section 8 — ruvlora-design/footer.jpg)', () => {
   it('renders full-width bottom hairline divider, copyright, Follow Us social links, and GSAP reveal targets', () => {
     const html = renderToStaticMarkup(<StorefrontFooter />);
 
-    expect(html).toContain('border-t border-[var(--color-border-footer)]');
+    expect(html).toContain('border-footer-border w-full border-t');
     expect(html).toContain('Ruvlora. All Rights Reserved.');
     expect(html).toContain('Follow Us:');
     expect(html).toContain('rel="noopener noreferrer"');

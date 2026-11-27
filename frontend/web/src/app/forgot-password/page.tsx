@@ -23,7 +23,7 @@ export default function ForgotPasswordPage(): React.JSX.Element {
           Remembered your password?{' '}
           <Link
             href="/login"
-            className="font-medium text-[var(--color-ink-brand)] underline underline-offset-4 hover:opacity-80"
+            className="text-brand font-medium underline underline-offset-4 hover:opacity-80"
           >
             Back to sign in
           </Link>

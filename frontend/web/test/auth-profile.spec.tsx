@@ -92,9 +92,8 @@ describe('Storefront /profile page & Header Account Menu (Task A5e)', () => {
     expect(pageHtml).toContain('sm:w-auto');
 
     // Every input, Save CTA, Reset password link, Sign out button, and header AccountMenu meets >= 44px
-    expect(pageHtml).toContain(
-      'h-11 w-full rounded-[4px] border border-[var(--color-border-input)]',
-    );
+    expect(pageHtml).toContain('border-input-border');
+    expect(pageHtml).toContain('h-11 w-full rounded-[4px] border');
     expect(pageHtml).toContain('inline-flex h-11 w-full cursor-pointer');
     expect(pageHtml).toContain('inline-flex min-h-11 w-full');
     expect(pageHtml).toContain('h-11 min-w-11');

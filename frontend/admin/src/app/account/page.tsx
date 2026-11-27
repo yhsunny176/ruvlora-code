@@ -17,8 +17,8 @@ export const metadata: Metadata = {
 
 export default function AdminAccountPage(): React.JSX.Element {
   return (
-    <div className="min-h-screen bg-[var(--color-surface-canvas)] text-[var(--color-ink-espresso)]">
-      <header className="border-b border-[var(--color-border-ledger)] bg-[var(--color-surface-paper)] px-4 py-3.5 sm:px-6">
+    <div className="bg-canvas text-espresso min-h-screen">
+      <header className="border-ledger bg-paper border-b px-4 py-3.5 sm:px-6">
         <div className="mx-auto flex w-full max-w-[880px] flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Link href="/" className="inline-flex items-center gap-2">
@@ -45,10 +45,10 @@ export default function AdminAccountPage(): React.JSX.Element {
       <main className="mx-auto w-full max-w-[880px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-[var(--color-ink-espresso)]">
+            <h1 className="text-espresso text-xl font-semibold tracking-tight">
               Account &amp; Session Security
             </h1>
-            <p className="mt-1 text-sm text-[var(--color-ink-walnut)]">
+            <p className="text-walnut mt-1 text-sm">
               Read-only staff identity, TOTP two-factor enrollment, and device session revocation.
             </p>
           </div>
@@ -58,30 +58,30 @@ export default function AdminAccountPage(): React.JSX.Element {
         {/* Profile & Role Summary */}
         <section
           aria-label="Admin profile details"
-          className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] shadow-[var(--shadow-sheet)]"
+          className="border-strong bg-paper shadow-sheet overflow-hidden rounded-lg border"
         >
-          <div className="flex items-center justify-between border-b border-[var(--color-border-ledger)] bg-[var(--color-surface-linen)] px-5 py-3">
-            <h2 className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-ink-espresso)]">
-              <UserCheck className="h-4 w-4 text-[var(--color-accent-amber)]" aria-hidden="true" />
+          <div className="border-ledger bg-linen flex items-center justify-between border-b px-5 py-3">
+            <h2 className="text-espresso inline-flex items-center gap-2 text-sm font-semibold">
+              <UserCheck className="text-amber h-4 w-4" aria-hidden="true" />
               Personnel Identity (Read-Only)
             </h2>
             <Badge variant="confirmed">Owner</Badge>
           </div>
 
-          <dl className="grid grid-cols-1 divide-y divide-[var(--color-border-ledger)] text-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <dl className="divide-ledger grid grid-cols-1 divide-y text-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             <div className="p-4">
-              <dt className="text-xs font-medium text-[var(--color-ink-muted)]">Staff Name</dt>
-              <dd className="mt-1 font-semibold text-[var(--color-ink-espresso)]">Ruvlora Owner</dd>
+              <dt className="text-muted text-xs font-medium">Staff Name</dt>
+              <dd className="text-espresso mt-1 font-semibold">Ruvlora Owner</dd>
             </div>
             <div className="p-4">
-              <dt className="text-xs font-medium text-[var(--color-ink-muted)]">Email Address</dt>
-              <dd className="mt-1 font-mono text-xs font-medium text-[var(--color-ink-espresso)]">
+              <dt className="text-muted text-xs font-medium">Email Address</dt>
+              <dd className="text-espresso mt-1 font-mono text-xs font-medium">
                 owner@ruvlora.com
               </dd>
             </div>
             <div className="p-4">
-              <dt className="text-xs font-medium text-[var(--color-ink-muted)]">Session Policy</dt>
-              <dd className="mt-1 font-mono text-xs font-medium text-[var(--color-ink-espresso)]">
+              <dt className="text-muted text-xs font-medium">Session Policy</dt>
+              <dd className="text-espresso mt-1 font-mono text-xs font-medium">
                 12h idle / 7d max
               </dd>
             </div>
@@ -91,14 +91,11 @@ export default function AdminAccountPage(): React.JSX.Element {
         {/* MFA & Credentials */}
         <section
           aria-label="Two-factor authentication and password controls"
-          className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] shadow-[var(--shadow-sheet)]"
+          className="border-strong bg-paper shadow-sheet overflow-hidden rounded-lg border"
         >
-          <div className="flex items-center justify-between border-b border-[var(--color-border-ledger)] bg-[var(--color-surface-linen)] px-5 py-3">
-            <h2 className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-ink-espresso)]">
-              <ShieldCheck
-                className="h-4 w-4 text-[var(--color-status-success-ink)]"
-                aria-hidden="true"
-              />
+          <div className="border-ledger bg-linen flex items-center justify-between border-b px-5 py-3">
+            <h2 className="text-espresso inline-flex items-center gap-2 text-sm font-semibold">
+              <ShieldCheck className="text-status-success-ink h-4 w-4" aria-hidden="true" />
               Mandatory TOTP MFA &amp; Password
             </h2>
             <Badge variant="confirmed">TOTP MFA Verified</Badge>
@@ -106,10 +103,10 @@ export default function AdminAccountPage(): React.JSX.Element {
 
           <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
             <div className="space-y-1">
-              <p className="text-sm font-medium text-[var(--color-ink-espresso)]">
+              <p className="text-espresso text-sm font-medium">
                 6-digit Authenticator Protection Active
               </p>
-              <p className="text-xs text-[var(--color-ink-walnut)]">
+              <p className="text-walnut text-xs">
                 Re-enroll a new authenticator QR secret if you switch phones or reset your 12+
                 character admin password.
               </p>
@@ -134,22 +131,17 @@ export default function AdminAccountPage(): React.JSX.Element {
         {/* Active Sessions & Sign Out */}
         <section
           aria-label="Active session controls"
-          className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] shadow-[var(--shadow-sheet)]"
+          className="border-strong bg-paper shadow-sheet overflow-hidden rounded-lg border"
         >
-          <div className="border-b border-[var(--color-border-ledger)] bg-[var(--color-surface-linen)] px-5 py-3">
-            <h2 className="text-sm font-semibold text-[var(--color-ink-espresso)]">
-              Session Revocation
-            </h2>
+          <div className="border-ledger bg-linen border-b px-5 py-3">
+            <h2 className="text-espresso text-sm font-semibold">Session Revocation</h2>
           </div>
 
           <div className="space-y-4 p-5">
-            <p className="text-xs leading-relaxed text-[var(--color-ink-walnut)]">
+            <p className="text-walnut text-xs leading-relaxed">
               Signing out immediately clears your HttpOnly Operations Desk cookies on this browser.
-              Use{' '}
-              <strong className="font-semibold text-[var(--color-ink-espresso)]">
-                Sign out all devices
-              </strong>{' '}
-              if a phone or desk workstation is lost or shared.
+              Use <strong className="text-espresso font-semibold">Sign out all devices</strong> if a
+              phone or desk workstation is lost or shared.
             </p>
             <AdminSessionActions />
           </div>

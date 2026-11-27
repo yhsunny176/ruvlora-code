@@ -90,26 +90,26 @@ export function RegisterForm(): React.JSX.Element {
   if (submittedEmail) {
     return (
       <div role="status" aria-live="polite" className="space-y-5 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] text-[var(--color-ink-brand)]">
+        <div className="border-hairline bg-surface-subtle text-brand mx-auto flex h-12 w-12 items-center justify-center rounded-full border">
           <MailCheck className="h-5 w-5" aria-hidden="true" />
         </div>
         <div className="space-y-1.5">
-          <h2 className="text-lg font-semibold text-[var(--color-ink-brand)]">Verify your email</h2>
-          <p className="text-sm leading-relaxed text-[var(--color-ink-secondary)]">
+          <h2 className="text-brand text-lg font-semibold">Verify your email</h2>
+          <p className="text-secondary text-sm leading-relaxed">
             Email verification is required before signing in. We prepared a verification link for{' '}
-            <span className="font-medium text-[var(--color-ink-brand)]">{submittedEmail}</span>.
+            <span className="text-brand font-medium">{submittedEmail}</span>.
           </p>
         </div>
         <div className="flex flex-col gap-2.5">
           <Link
             href={`/verify-email?email=${encodeURIComponent(submittedEmail)}`}
-            className="inline-flex h-11 w-full items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] motion-reduce:transition-none"
+            className="bg-brand ease-editorial hover:bg-primary inline-flex h-11 w-full items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] motion-reduce:transition-none"
           >
             Continue to email verification
           </Link>
           <Link
             href="/login"
-            className="inline-flex h-11 w-full items-center justify-center rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-elevated)] px-5 text-sm font-medium text-[var(--color-ink-brand)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:border-[var(--color-ink-brand)] motion-reduce:transition-none"
+            className="border-hairline bg-surface-elevated text-brand ease-editorial hover:border-brand inline-flex h-11 w-full items-center justify-center rounded-[4px] border px-5 text-sm font-medium transition-colors duration-[250ms] motion-reduce:transition-none"
           >
             Back to sign in
           </Link>
@@ -133,10 +133,7 @@ export function RegisterForm(): React.JSX.Element {
       {/* Row 1: Full Name + Optional BD Phone (2 columns on sm+) */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <div className="space-y-1">
-          <label
-            htmlFor="register-full-name"
-            className="block text-sm font-medium text-[var(--color-ink-brand)]"
-          >
+          <label htmlFor="register-full-name" className="text-brand block text-sm font-medium">
             Full Name
           </label>
           <input
@@ -149,7 +146,7 @@ export function RegisterForm(): React.JSX.Element {
             onChange={(event) => setFullName(event.target.value)}
             aria-invalid={Boolean(errors.fullName)}
             aria-describedby={errors.fullName ? 'register-full-name-error' : undefined}
-            className="h-11 w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] px-3.5 text-sm text-[var(--color-ink-primary)] transition-colors duration-150 placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
+            className="border-input-border bg-surface text-primary placeholder:text-placeholder focus:border-focus focus:bg-surface-elevated h-11 w-full rounded-[4px] border px-3.5 text-sm transition-colors duration-150 focus:outline-none"
           />
           {errors.fullName ? (
             <p id="register-full-name-error" role="alert" className="text-xs text-[#9b2c2c]">
@@ -160,16 +157,10 @@ export function RegisterForm(): React.JSX.Element {
 
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-1.5">
-            <label
-              htmlFor="register-phone"
-              className="block text-sm font-medium text-[var(--color-ink-brand)]"
-            >
+            <label htmlFor="register-phone" className="text-brand block text-sm font-medium">
               Phone Number
             </label>
-            <span
-              title="SMS OTP coming soon"
-              className="text-[11px] text-[var(--color-ink-secondary)]"
-            >
+            <span title="SMS OTP coming soon" className="text-secondary text-[11px]">
               Optional
             </span>
           </div>
@@ -184,7 +175,7 @@ export function RegisterForm(): React.JSX.Element {
             onChange={(event) => setPhone(event.target.value)}
             aria-invalid={Boolean(errors.phone)}
             aria-describedby={errors.phone ? 'register-phone-error' : undefined}
-            className="h-11 w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] px-3.5 text-sm text-[var(--color-ink-primary)] transition-colors duration-150 placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
+            className="border-input-border bg-surface text-primary placeholder:text-placeholder focus:border-focus focus:bg-surface-elevated h-11 w-full rounded-[4px] border px-3.5 text-sm transition-colors duration-150 focus:outline-none"
           />
           {errors.phone ? (
             <p id="register-phone-error" role="alert" className="text-xs text-[#9b2c2c]">
@@ -196,10 +187,7 @@ export function RegisterForm(): React.JSX.Element {
 
       {/* Row 2: Full-width Email Address */}
       <div className="space-y-1">
-        <label
-          htmlFor="register-email"
-          className="block text-sm font-medium text-[var(--color-ink-brand)]"
-        >
+        <label htmlFor="register-email" className="text-brand block text-sm font-medium">
           Email Address
         </label>
         <input
@@ -212,7 +200,7 @@ export function RegisterForm(): React.JSX.Element {
           onChange={(event) => setEmail(event.target.value)}
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? 'register-email-error' : undefined}
-          className="h-11 w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] px-3.5 text-sm text-[var(--color-ink-primary)] transition-colors duration-150 placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
+          className="border-input-border bg-surface text-primary placeholder:text-placeholder focus:border-focus focus:bg-surface-elevated h-11 w-full rounded-[4px] border px-3.5 text-sm transition-colors duration-150 focus:outline-none"
         />
         {errors.email ? (
           <p id="register-email-error" role="alert" className="text-xs text-[#9b2c2c]">
@@ -261,21 +249,15 @@ export function RegisterForm(): React.JSX.Element {
             onChange={(event) => setAcceptTerms(event.target.checked)}
             aria-invalid={Boolean(errors.acceptTerms)}
             aria-describedby={errors.acceptTerms ? 'register-terms-error' : undefined}
-            className="h-4 w-4 shrink-0 rounded-[2px] border border-[var(--color-border-input)] accent-[var(--color-ink-brand)]"
+            className="border-input-border accent-brand h-4 w-4 shrink-0 rounded-[2px] border"
           />
-          <span className="text-xs leading-snug text-[var(--color-ink-secondary)]">
+          <span className="text-secondary text-xs leading-snug">
             I agree to Ruvlora&apos;s{' '}
-            <Link
-              href="/terms"
-              className="text-[var(--color-ink-brand)] underline underline-offset-4"
-            >
+            <Link href="/terms" className="text-brand underline underline-offset-4">
               Terms of Service
             </Link>{' '}
             and{' '}
-            <Link
-              href="/privacy"
-              className="text-[var(--color-ink-brand)] underline underline-offset-4"
-            >
+            <Link href="/privacy" className="text-brand underline underline-offset-4">
               Privacy Policy
             </Link>
             .
@@ -293,7 +275,7 @@ export function RegisterForm(): React.JSX.Element {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+        className="bg-brand ease-editorial hover:bg-primary focus-visible:outline-focus inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
         {isSubmitting ? 'Creating account...' : 'Create account'}
       </button>

@@ -173,7 +173,7 @@ export function AdminMfaForm({
         <div
           role="status"
           aria-live="polite"
-          className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-status-success-border)] bg-[var(--color-status-success-bg)] px-3.5 py-3 text-xs text-[var(--color-status-success-ink)]"
+          className="border-status-success-border bg-status-success-bg text-status-success-ink space-y-2 rounded-md border px-3.5 py-3 text-xs"
         >
           <div className="flex items-start gap-2">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -188,31 +188,28 @@ export function AdminMfaForm({
       ) : null}
 
       {mode === 'enroll' ? (
-        <div className="space-y-4 rounded-[var(--radius-md)] border border-[var(--color-border-ledger)] bg-[var(--color-surface-canvas)] p-4">
+        <div className="border-ledger bg-canvas space-y-4 rounded-md border p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-ink-espresso)]">
-              <KeyRound
-                className="h-3.5 w-3.5 text-[var(--color-accent-amber)]"
-                aria-hidden="true"
-              />
+            <span className="text-espresso inline-flex items-center gap-1.5 text-xs font-semibold">
+              <KeyRound className="text-amber h-3.5 w-3.5" aria-hidden="true" />
               First-Login Authenticator Setup
             </span>
             <Badge variant="pending">Enrollment Required</Badge>
           </div>
 
-          <ol className="space-y-1 text-xs text-[var(--color-ink-walnut)]">
+          <ol className="text-walnut space-y-1 text-xs">
             <li>1. Scan the QR code with 1Password, Google Authenticator, or Authy.</li>
             <li>2. Or copy the manual setup key into your authenticator app.</li>
             <li>3. Enter the generated 6-digit code below to activate MFA.</li>
           </ol>
 
-          <div className="flex flex-col items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] p-4 sm:flex-row">
-            <div className="shrink-0 rounded-[var(--radius-sm)] border border-[var(--color-border-ledger)] bg-white p-2">
+          <div className="border-strong bg-elevated flex flex-col items-center gap-3 rounded-md border p-4 sm:flex-row">
+            <div className="border-ledger shrink-0 rounded-sm border bg-white p-2">
               {isEnrolling ? (
                 <div
                   role="status"
                   aria-live="polite"
-                  className="flex h-[160px] w-[160px] items-center justify-center text-center text-xs font-medium text-[var(--color-ink-muted)]"
+                  className="text-muted flex h-[160px] w-[160px] items-center justify-center text-center text-xs font-medium"
                 >
                   Generating QR...
                 </div>
@@ -230,9 +227,7 @@ export function AdminMfaForm({
                 />
               ) : (
                 <div className="flex h-[160px] w-[160px] flex-col items-center justify-center gap-2 px-2 text-center">
-                  <span className="text-xs text-[var(--color-status-danger-ink)]">
-                    QR setup unavailable
-                  </span>
+                  <span className="text-status-danger-ink text-xs">QR setup unavailable</span>
                   <Button
                     type="button"
                     variant="outline"
@@ -246,10 +241,10 @@ export function AdminMfaForm({
             </div>
 
             <div className="w-full space-y-2 text-left">
-              <div className="text-[11px] font-semibold tracking-wide text-[var(--color-ink-muted)] uppercase">
+              <div className="text-muted text-[11px] font-semibold tracking-wide uppercase">
                 Manual Setup Secret
               </div>
-              <div className="rounded-[var(--radius-sm)] border border-[var(--color-border-ledger)] bg-[var(--color-surface-linen)] px-2.5 py-1.5 font-mono text-xs font-semibold break-all text-[var(--color-ink-espresso)]">
+              <div className="border-ledger bg-linen text-espresso rounded-sm border px-2.5 py-1.5 font-mono text-xs font-semibold break-all">
                 {liveSetupCode}
               </div>
               <Button
@@ -262,7 +257,7 @@ export function AdminMfaForm({
               >
                 {copied ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-[var(--color-status-success-ink)]" />
+                    <Check className="text-status-success-ink h-3.5 w-3.5" />
                     <span>Copied</span>
                   </>
                 ) : (
@@ -276,11 +271,8 @@ export function AdminMfaForm({
           </div>
         </div>
       ) : (
-        <div className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-border-ledger)] bg-[var(--color-surface-canvas)] px-3.5 py-2.5 text-xs text-[var(--color-ink-walnut)]">
-          <ShieldCheck
-            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-accent-amber)]"
-            aria-hidden="true"
-          />
+        <div className="border-ledger bg-canvas text-walnut flex items-start gap-2.5 rounded-md border px-3.5 py-2.5 text-xs">
+          <ShieldCheck className="text-amber mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             Enter the current 6-digit code from your authenticator app. You can paste all 6 digits
             at once.
@@ -290,12 +282,8 @@ export function AdminMfaForm({
 
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-medium text-[var(--color-ink-espresso)]">
-            Authenticator Code
-          </span>
-          <span className="font-mono text-[11px] text-[var(--color-ink-muted)]">
-            6 DIGITS · TOTP
-          </span>
+          <span className="text-espresso text-sm font-medium">Authenticator Code</span>
+          <span className="text-muted font-mono text-[11px]">6 DIGITS · TOTP</span>
         </div>
         <TotpInput value={code} onChange={setCode} error={error} />
       </div>
@@ -308,11 +296,11 @@ export function AdminMfaForm({
             : 'Verify & enter Operations Desk'}
       </Button>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border-ledger)] pt-3 text-xs">
+      <div className="border-ledger flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs">
         <button
           type="button"
           onClick={() => handleModeSwitch(mode === 'verify' ? 'enroll' : 'verify')}
-          className="cursor-pointer font-medium text-[var(--color-accent-amber)] underline-offset-4 hover:underline"
+          className="text-amber cursor-pointer font-medium underline-offset-4 hover:underline"
         >
           {mode === 'verify'
             ? 'First-time login? Enroll authenticator app'
@@ -321,7 +309,7 @@ export function AdminMfaForm({
 
         <Link
           href="/login"
-          className="font-medium text-[var(--color-ink-walnut)] underline-offset-4 hover:text-[var(--color-ink-espresso)] hover:underline"
+          className="text-walnut hover:text-espresso font-medium underline-offset-4 hover:underline"
         >
           Back to password sign-in
         </Link>

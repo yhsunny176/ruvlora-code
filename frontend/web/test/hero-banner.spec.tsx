@@ -53,7 +53,7 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     const pMatches = html.match(/<p\b[^>]*>/g) ?? [];
     expect(pMatches).toHaveLength(1);
     expect(pMatches[0]).toContain('aria-live="polite"');
-    expect(html).toContain('bg-[var(--color-accent-gold)]');
+    expect(html).toContain('bg-accent-gold');
   });
 
   it('configures LCP-priority attributes on Slide 0 image and lazy loading on subsequent slides', () => {

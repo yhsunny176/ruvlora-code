@@ -42,7 +42,7 @@ export function AdminResetPasswordForm({ token }: AdminResetPasswordFormProps): 
     return (
       <div
         role="alert"
-        className="space-y-4 rounded-[var(--radius-md)] border border-[var(--color-status-danger-border)] bg-[var(--color-status-danger-bg)] p-4 text-xs text-[var(--color-status-danger-ink)]"
+        className="border-status-danger-border bg-status-danger-bg text-status-danger-ink space-y-4 rounded-md border p-4 text-xs"
       >
         <div className="flex items-start gap-2.5">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -67,7 +67,7 @@ export function AdminResetPasswordForm({ token }: AdminResetPasswordFormProps): 
       <div
         role="status"
         aria-live="polite"
-        className="space-y-4 rounded-[var(--radius-md)] border border-[var(--color-status-success-border)] bg-[var(--color-status-success-bg)] p-4 text-xs text-[var(--color-status-success-ink)]"
+        className="border-status-success-border bg-status-success-bg text-status-success-ink space-y-4 rounded-md border p-4 text-xs"
       >
         <div className="flex items-start gap-2.5">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -153,7 +153,7 @@ export function AdminResetPasswordForm({ token }: AdminResetPasswordFormProps): 
       {errors.form ? (
         <div
           role="alert"
-          className="rounded-[var(--radius-md)] border border-[var(--color-status-danger-border)] bg-[var(--color-status-danger-bg)] px-3.5 py-2.5 text-xs text-[var(--color-status-danger-ink)]"
+          className="border-status-danger-border bg-status-danger-bg text-status-danger-ink rounded-md border px-3.5 py-2.5 text-xs"
         >
           {errors.form}
         </div>
@@ -170,11 +170,9 @@ export function AdminResetPasswordForm({ token }: AdminResetPasswordFormProps): 
         error={errors.password}
       />
 
-      <div className="space-y-2.5 rounded-[var(--radius-md)] border border-[var(--color-border-ledger)] bg-[var(--color-surface-canvas)] p-3.5">
+      <div className="border-ledger bg-canvas space-y-2.5 rounded-md border p-3.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[var(--color-ink-espresso)]">
-            Admin Password Policy
-          </span>
+          <span className="text-espresso text-xs font-semibold">Admin Password Policy</span>
           <Badge variant={password ? strengthBadgeVariant : 'neutral'}>
             {password ? strength.label : '12+ chars required'}
           </Badge>
@@ -186,8 +184,8 @@ export function AdminResetPasswordForm({ token }: AdminResetPasswordFormProps): 
               key={rule.label}
               className={
                 rule.met
-                  ? 'inline-flex items-center gap-1.5 font-medium text-[var(--color-status-success-ink)]'
-                  : 'inline-flex items-center gap-1.5 text-[var(--color-ink-muted)]'
+                  ? 'text-status-success-ink inline-flex items-center gap-1.5 font-medium'
+                  : 'text-muted inline-flex items-center gap-1.5'
               }
             >
               <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -208,7 +206,7 @@ export function AdminResetPasswordForm({ token }: AdminResetPasswordFormProps): 
         error={errors.confirmPassword}
       />
 
-      <div className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-status-warning-border)] bg-[var(--color-status-warning-bg)] px-3 py-2.5 text-xs text-[var(--color-status-warning-ink)]">
+      <div className="border-status-warning-border bg-status-warning-bg text-status-warning-ink flex items-start gap-2 rounded-md border px-3 py-2.5 text-xs">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
           Saving a new password immediately revokes all active Operations Desk sessions on every

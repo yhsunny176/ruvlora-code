@@ -3,20 +3,17 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface-canvas)] disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
   {
     variants: {
       variant: {
         primary:
-          'bg-[var(--color-accent-amber)] text-[var(--color-surface-paper)] border border-[var(--color-accent-amber-deep)] hover:bg-[var(--color-accent-amber-deep)] active:translate-y-[0.5px]',
-        espresso:
-          'bg-[var(--color-ink-espresso)] text-[var(--color-surface-paper)] border border-[var(--color-ink-espresso)] hover:bg-[var(--color-ink-walnut)]',
-        outline:
-          'bg-[var(--color-surface-paper)] text-[var(--color-ink-espresso)] border border-[var(--color-border-strong)] hover:bg-[var(--color-surface-linen)]',
-        ghost:
-          'bg-transparent text-[var(--color-ink-walnut)] hover:bg-[var(--color-surface-linen)] hover:text-[var(--color-ink-espresso)]',
+          'bg-amber text-paper border border-amber-deep hover:bg-amber-deep active:translate-y-[0.5px]',
+        espresso: 'bg-espresso text-paper border border-espresso hover:bg-walnut',
+        outline: 'bg-paper text-espresso border border-strong hover:bg-linen',
+        ghost: 'bg-transparent text-walnut hover:bg-linen hover:text-espresso',
         danger:
-          'bg-[var(--color-status-danger-bg)] text-[var(--color-status-danger-ink)] border border-[var(--color-status-danger-border)] hover:bg-[#f5d5d2]',
+          'bg-status-danger-bg text-status-danger-ink border border-status-danger-border hover:bg-[#f5d5d2]',
       },
       size: {
         sm: 'h-8 px-3 text-xs',

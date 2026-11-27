@@ -172,16 +172,13 @@ export function TurnstileField({
         <div
           data-turnstile-slot="true"
           data-turnstile-configured="false"
-          className="flex min-h-10 items-center justify-between gap-3 rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] px-3 py-2 text-xs text-[var(--color-ink-secondary)]"
+          className="border-hairline bg-surface-subtle text-secondary flex min-h-10 items-center justify-between gap-3 rounded-[4px] border px-3 py-2 text-xs"
         >
           <span className="inline-flex items-center gap-2">
-            <ShieldCheck
-              className="h-4 w-4 shrink-0 text-[var(--color-ink-brand)]"
-              aria-hidden="true"
-            />
+            <ShieldCheck className="text-brand h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Bot protection active (Cloudflare Turnstile ready)</span>
           </span>
-          <span className="shrink-0 font-medium text-[var(--color-ink-brand)]">Ready</span>
+          <span className="text-brand shrink-0 font-medium">Ready</span>
         </div>
         {error ? (
           <p role="alert" className="text-xs text-[#9b2c2c]">

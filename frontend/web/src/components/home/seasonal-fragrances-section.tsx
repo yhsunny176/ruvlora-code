@@ -281,7 +281,7 @@ export function SeasonalFragrancesSection({
       ref={sectionRef}
       aria-label={title}
       data-season={season}
-      className={cn('w-full bg-[var(--color-surface-warm)] py-16 md:py-20 xl:py-[96px]', className)}
+      className={cn('bg-surface-warm w-full py-16 md:py-20 xl:py-[96px]', className)}
     >
       <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20">
         {/* Centered Editorial Section Header */}
@@ -292,14 +292,14 @@ export function SeasonalFragrancesSection({
           <div className="flex items-center justify-center gap-3 text-center sm:gap-4 md:gap-6">
             <span
               aria-hidden="true"
-              className="block h-px w-6 shrink-0 bg-[var(--color-accent-gold)] sm:w-8 md:w-[40px]"
+              className="bg-accent-gold block h-px w-6 shrink-0 sm:w-8 md:w-[40px]"
             />
-            <h2 className="font-serif text-[26px] leading-[1.15] font-normal tracking-[-0.01em] text-[var(--color-ink-brand)] min-[375px]:text-[30px] sm:text-[34px] md:text-[40px] xl:text-[44px]">
+            <h2 className="text-brand font-serif text-[26px] leading-[1.15] font-normal tracking-[-0.01em] min-[375px]:text-[30px] sm:text-[34px] md:text-[40px] xl:text-[44px]">
               {title}
             </h2>
             <span
               aria-hidden="true"
-              className="block h-px w-6 shrink-0 bg-[var(--color-accent-gold)] sm:w-8 md:w-[40px]"
+              className="bg-accent-gold block h-px w-6 shrink-0 sm:w-8 md:w-[40px]"
             />
           </div>
         </div>
@@ -331,7 +331,7 @@ export function SeasonalFragrancesSection({
           <Link
             href={ctaHref}
             data-seasonal-cta-link="true"
-            className="inline-flex min-h-[48px] items-center justify-center rounded-[4px] border-[1.5px] border-[var(--color-ink-brand)] bg-transparent px-8 py-3 font-sans text-[15px] leading-none font-normal tracking-[0.02em] text-[var(--color-ink-brand)] transition-[color,background-color,border-color,transform] duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-brand)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-border-focus)] active:scale-[0.98] active:bg-[#1A0E09] motion-reduce:transition-none"
+            className="border-brand text-brand ease-editorial hover:bg-brand focus-visible:outline-focus inline-flex min-h-[48px] items-center justify-center rounded-[4px] border-[1.5px] bg-transparent px-8 py-3 font-sans text-[15px] leading-none font-normal tracking-[0.02em] transition-[color,background-color,border-color,transform] duration-300 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 active:scale-[0.98] active:bg-[#1A0E09] motion-reduce:transition-none"
           >
             {ctaLabel}
           </Link>

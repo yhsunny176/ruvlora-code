@@ -14,7 +14,7 @@ import { StorefrontFooter } from '@/components/layout/footer';
 
 export default function StorefrontHomePage(): React.JSX.Element {
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-[var(--color-surface-background)]">
+    <div className="bg-surface flex min-h-screen flex-col overflow-x-clip">
       <StorefrontHeader cartItemCount={3} />
       <MenuNavBar activeId="home" />
       <main className="w-full flex-1">

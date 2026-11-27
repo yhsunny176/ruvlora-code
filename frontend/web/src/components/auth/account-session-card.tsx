@@ -36,7 +36,7 @@ export function AccountSessionCard(): React.JSX.Element {
       {user ? (
         <div className="space-y-1.5 rounded-[4px] border border-[#b7d9c4] bg-[#f3faf5] p-4 text-sm">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 font-semibold text-[var(--color-ink-brand)]">
+            <span className="text-brand inline-flex items-center gap-2 font-semibold">
               <UserCheck className="h-4 w-4 text-[#1e5631]" aria-hidden="true" />
               {user.fullName}
             </span>
@@ -44,14 +44,12 @@ export function AccountSessionCard(): React.JSX.Element {
               Active Session
             </span>
           </div>
-          <p className="text-xs text-[var(--color-ink-secondary)]">{user.email}</p>
-          {user.phone ? (
-            <p className="text-xs text-[var(--color-ink-secondary)]">COD Phone: {user.phone}</p>
-          ) : null}
+          <p className="text-secondary text-xs">{user.email}</p>
+          {user.phone ? <p className="text-secondary text-xs">COD Phone: {user.phone}</p> : null}
           <div className="pt-2">
             <Link
               href="/profile"
-              className="inline-flex min-h-11 items-center text-xs font-semibold text-[var(--color-ink-brand)] underline underline-offset-4 transition-opacity hover:opacity-75"
+              className="text-brand inline-flex min-h-11 items-center text-xs font-semibold underline underline-offset-4 transition-opacity hover:opacity-75"
             >
               Edit profile →
             </Link>
@@ -70,9 +68,9 @@ export function AccountSessionCard(): React.JSX.Element {
         </div>
       ) : null}
 
-      <div className="space-y-3 rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] p-4">
+      <div className="border-hairline bg-surface-subtle space-y-3 rounded-[4px] border p-4">
         <div className="flex items-center justify-between gap-2 text-sm">
-          <span className="inline-flex items-center gap-2 font-medium text-[var(--color-ink-brand)]">
+          <span className="text-brand inline-flex items-center gap-2 font-medium">
             <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
             Email Verification
           </span>
@@ -81,11 +79,11 @@ export function AccountSessionCard(): React.JSX.Element {
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-sm">
-          <span className="inline-flex items-center gap-2 font-medium text-[var(--color-ink-brand)]">
+          <span className="text-brand inline-flex items-center gap-2 font-medium">
             <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
             Phone SMS OTP
           </span>
-          <span className="rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-elevated)] px-2 py-0.5 text-xs text-[var(--color-ink-secondary)]">
+          <span className="border-hairline bg-surface-elevated text-secondary rounded-[4px] border px-2 py-0.5 text-xs">
             Coming soon
           </span>
         </div>
@@ -95,26 +93,26 @@ export function AccountSessionCard(): React.JSX.Element {
         <div className="space-y-2.5">
           <Link
             href="/login"
-            className="inline-flex h-11 w-full items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] motion-reduce:transition-none"
+            className="bg-brand ease-editorial hover:bg-primary inline-flex h-11 w-full items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] motion-reduce:transition-none"
           >
             Sign in
           </Link>
           <Link
             href="/register"
-            className="inline-flex h-11 w-full items-center justify-center rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-elevated)] px-5 text-sm font-medium text-[var(--color-ink-brand)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:border-[var(--color-ink-brand)] motion-reduce:transition-none"
+            className="border-input-border bg-surface-elevated text-brand ease-editorial hover:border-brand inline-flex h-11 w-full items-center justify-center rounded-[4px] border px-5 text-sm font-medium transition-colors duration-[250ms] motion-reduce:transition-none"
           >
             Create an account
           </Link>
         </div>
       ) : null}
 
-      <div className="border-t border-[var(--color-border-hairline)] pt-4">
+      <div className="border-hairline border-t pt-4">
         <div className="flex flex-col gap-2 sm:flex-row">
           <button
             type="button"
             disabled={!canSignOut || busyAction !== null}
             onClick={() => void handleSignOut('single')}
-            className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] px-4 text-xs font-medium text-[var(--color-ink-brand)] transition-colors duration-150 hover:border-[var(--color-ink-brand)] disabled:cursor-not-allowed disabled:text-[var(--color-ink-secondary)] disabled:opacity-70"
+            className="border-hairline bg-surface-subtle text-brand hover:border-brand disabled:text-secondary inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[4px] border px-4 text-xs font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-70"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             {busyAction === 'single' ? 'Signing out...' : 'Sign out'}
@@ -123,7 +121,7 @@ export function AccountSessionCard(): React.JSX.Element {
             type="button"
             disabled={!canSignOut || busyAction !== null}
             onClick={() => void handleSignOut('all')}
-            className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] px-4 text-xs font-medium text-[var(--color-ink-brand)] transition-colors duration-150 hover:border-[var(--color-ink-brand)] disabled:cursor-not-allowed disabled:text-[var(--color-ink-secondary)] disabled:opacity-70"
+            className="border-hairline bg-surface-subtle text-brand hover:border-brand disabled:text-secondary inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[4px] border px-4 text-xs font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-70"
           >
             {busyAction === 'all' ? 'Signing out all...' : 'Sign out all devices'}
           </button>

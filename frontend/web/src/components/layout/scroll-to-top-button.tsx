@@ -43,7 +43,7 @@ export function ScrollToTopButton({
       tabIndex={isVisible ? 0 : -1}
       onClick={scrollToTop}
       className={cn(
-        'group fixed right-4 bottom-5 z-40 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[var(--color-accent-gold)]/55 bg-[var(--color-surface-elevated)]/95 text-[var(--color-ink-brand)] shadow-[0_8px_24px_rgba(38,21,14,0.12)] backdrop-blur-sm transition-[opacity,transform,background-color,border-color,color,box-shadow] duration-300 ease-[var(--ease-editorial)] hover:border-[var(--color-ink-brand)] hover:bg-[var(--color-ink-brand)] hover:text-white hover:shadow-[0_10px_28px_rgba(38,21,14,0.2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] active:scale-95 motion-reduce:transition-none sm:right-6 sm:bottom-6 sm:h-12 sm:w-12 lg:right-8 lg:bottom-8',
+        'group border-accent-gold/55 bg-surface-elevated/95 text-brand ease-editorial hover:border-brand hover:bg-brand focus-visible:outline-focus fixed right-4 bottom-5 z-40 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border shadow-[0_8px_24px_rgba(38,21,14,0.12)] backdrop-blur-sm transition-[opacity,transform,background-color,border-color,color,box-shadow] duration-300 hover:text-white hover:shadow-[0_10px_28px_rgba(38,21,14,0.2)] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none sm:right-6 sm:bottom-6 sm:h-12 sm:w-12 lg:right-8 lg:bottom-8',
         isVisible
           ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
           : 'pointer-events-none translate-y-3 scale-95 opacity-0',
@@ -60,7 +60,7 @@ export function ScrollToTopButton({
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="transition-transform duration-300 ease-[var(--ease-editorial)] group-hover:-translate-y-0.5 motion-reduce:transition-none"
+        className="ease-editorial transition-transform duration-300 group-hover:-translate-y-0.5 motion-reduce:transition-none"
       >
         <path d="M12 19V5" />
         <path d="m5 12 7-7 7 7" />

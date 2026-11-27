@@ -173,13 +173,10 @@ export function AdminTurnstileField({
         <div
           data-turnstile-slot="true"
           data-turnstile-configured="false"
-          className="flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border-ledger)] bg-[var(--color-surface-linen)] px-3.5 py-2.5 text-xs text-[var(--color-ink-walnut)]"
+          className="border-ledger bg-linen text-walnut flex min-h-11 items-center justify-between gap-3 rounded-md border px-3.5 py-2.5 text-xs"
         >
           <span className="inline-flex items-center gap-2">
-            <ShieldCheck
-              className="h-4 w-4 shrink-0 text-[var(--color-accent-amber)]"
-              aria-hidden="true"
-            />
+            <ShieldCheck className="text-amber h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Bot protection active (Cloudflare Turnstile ready)</span>
           </span>
           <Badge variant="code" className="shrink-0">
@@ -187,7 +184,7 @@ export function AdminTurnstileField({
           </Badge>
         </div>
         {error ? (
-          <p role="alert" className="text-xs text-[var(--color-status-danger-ink)]">
+          <p role="alert" className="text-status-danger-ink text-xs">
             {error}
           </p>
         ) : null}
@@ -202,12 +199,12 @@ export function AdminTurnstileField({
       <div
         data-turnstile-slot="true"
         data-turnstile-configured="true"
-        className="min-h-[65px] w-full overflow-hidden rounded-[var(--radius-md)]"
+        className="min-h-[65px] w-full overflow-hidden rounded-md"
       >
         <div ref={containerRef} className="w-full" />
       </div>
       {displayError ? (
-        <p role="alert" className="text-xs text-[var(--color-status-danger-ink)]">
+        <p role="alert" className="text-status-danger-ink text-xs">
           {displayError}
         </p>
       ) : null}

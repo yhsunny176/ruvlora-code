@@ -56,19 +56,19 @@ export function ForgotPasswordForm(): React.JSX.Element {
   if (submitted) {
     return (
       <div role="status" aria-live="polite" className="space-y-5 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] text-[var(--color-ink-brand)]">
+        <div className="border-hairline bg-surface-subtle text-brand mx-auto flex h-12 w-12 items-center justify-center rounded-full border">
           <MailCheck className="h-5 w-5" aria-hidden="true" />
         </div>
         <div className="space-y-1.5">
-          <h2 className="text-lg font-semibold text-[var(--color-ink-brand)]">Check your email</h2>
-          <p className="text-sm leading-relaxed text-[var(--color-ink-secondary)]">
+          <h2 className="text-brand text-lg font-semibold">Check your email</h2>
+          <p className="text-secondary text-sm leading-relaxed">
             If an account exists for that email address, we&apos;ve sent a password reset link valid
             for 30 minutes.
           </p>
         </div>
         <Link
           href="/login"
-          className="inline-flex h-11 w-full items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] motion-reduce:transition-none"
+          className="bg-brand ease-editorial hover:bg-primary inline-flex h-11 w-full items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] motion-reduce:transition-none"
         >
           Back to sign in
         </Link>
@@ -79,10 +79,7 @@ export function ForgotPasswordForm(): React.JSX.Element {
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div className="space-y-1.5">
-        <label
-          htmlFor="forgot-email"
-          className="block text-sm font-medium text-[var(--color-ink-brand)]"
-        >
+        <label htmlFor="forgot-email" className="text-brand block text-sm font-medium">
           Email Address
         </label>
         <input
@@ -95,7 +92,7 @@ export function ForgotPasswordForm(): React.JSX.Element {
           onChange={(event) => setEmail(event.target.value)}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? 'forgot-email-error' : undefined}
-          className="h-11 w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] px-3.5 text-sm text-[var(--color-ink-primary)] transition-colors duration-150 placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
+          className="border-input-border bg-surface text-primary placeholder:text-placeholder focus:border-focus focus:bg-surface-elevated h-11 w-full rounded-[4px] border px-3.5 text-sm transition-colors duration-150 focus:outline-none"
         />
         {error ? (
           <p id="forgot-email-error" role="alert" className="text-xs text-[#9b2c2c]">
@@ -109,7 +106,7 @@ export function ForgotPasswordForm(): React.JSX.Element {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+        className="bg-brand ease-editorial hover:bg-primary focus-visible:outline-focus inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
         {isSubmitting ? 'Sending reset link...' : 'Send reset link'}
       </button>

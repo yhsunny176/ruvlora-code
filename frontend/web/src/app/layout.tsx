@@ -50,7 +50,7 @@ export default function RootLayout({
       lang="en"
       className={`${storefrontSans.variable} ${storefrontSerif.variable} ${profileManrope.variable}`}
     >
-      <body className="flex min-h-screen flex-col bg-[var(--color-surface-background)] font-sans text-[var(--color-ink-primary)] antialiased">
+      <body className="bg-surface text-primary flex min-h-screen flex-col font-sans antialiased">
         <AuthProvider>
           <SmoothScrollProvider>
             {children}

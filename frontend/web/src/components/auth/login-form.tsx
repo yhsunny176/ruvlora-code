@@ -148,10 +148,7 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
       ) : null}
 
       <div className="space-y-1.5">
-        <label
-          htmlFor="login-identifier"
-          className="block text-sm font-medium text-[var(--color-ink-brand)]"
-        >
+        <label htmlFor="login-identifier" className="text-brand block text-sm font-medium">
           Email or Phone Number
         </label>
         <input
@@ -165,7 +162,7 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
           onChange={(event) => setIdentifier(event.target.value)}
           aria-invalid={Boolean(errors.identifier)}
           aria-describedby={errors.identifier ? 'login-identifier-error' : undefined}
-          className="h-11 w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] px-3.5 text-sm text-[var(--color-ink-primary)] transition-colors duration-150 placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
+          className="border-input-border bg-surface text-primary placeholder:text-placeholder focus:border-focus focus:bg-surface-elevated h-11 w-full rounded-[4px] border px-3.5 text-sm transition-colors duration-150 focus:outline-none"
         />
         {errors.identifier ? (
           <p id="login-identifier-error" role="alert" className="text-xs text-[#9b2c2c]">
@@ -196,14 +193,14 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
             type="checkbox"
             checked={rememberMe}
             onChange={(event) => setRememberMe(event.target.checked)}
-            className="h-4 w-4 rounded-[2px] border border-[var(--color-border-input)] accent-[var(--color-ink-brand)]"
+            className="border-input-border accent-brand h-4 w-4 rounded-[2px] border"
           />
-          <span className="text-sm text-[var(--color-ink-primary)]">Remember me for 30 days</span>
+          <span className="text-primary text-sm">Remember me for 30 days</span>
         </label>
 
         <Link
           href="/forgot-password"
-          className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--color-ink-secondary)] underline-offset-4 hover:text-[var(--color-ink-brand)] hover:underline"
+          className="text-secondary hover:text-brand inline-flex min-h-11 items-center text-xs font-medium underline-offset-4 hover:underline"
         >
           Forgot password?
         </Link>
@@ -214,7 +211,7 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+        className="bg-brand ease-editorial hover:bg-primary focus-visible:outline-focus inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
         {isSubmitting ? 'Signing in...' : 'Sign in'}
       </button>

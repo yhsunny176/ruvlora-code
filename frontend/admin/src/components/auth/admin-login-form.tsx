@@ -106,7 +106,7 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
       {errors.form ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-status-danger-border)] bg-[var(--color-status-danger-bg)] px-3.5 py-3 text-xs text-[var(--color-status-danger-ink)]"
+          className="border-status-danger-border bg-status-danger-bg text-status-danger-ink flex items-start gap-2.5 rounded-md border px-3.5 py-3 text-xs"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errors.form}</span>
@@ -117,7 +117,7 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
         <div
           role="status"
           aria-live="polite"
-          className="space-y-2 rounded-[var(--radius-md)] border border-[var(--color-status-success-border)] bg-[var(--color-status-success-bg)] px-3.5 py-3 text-xs text-[var(--color-status-success-ink)]"
+          className="border-status-success-border bg-status-success-bg text-status-success-ink space-y-2 rounded-md border px-3.5 py-3 text-xs"
         >
           <div className="flex items-start gap-2">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -136,10 +136,7 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
       ) : null}
 
       <div className="space-y-1.5">
-        <label
-          htmlFor="admin-login-email"
-          className="block text-sm font-medium text-[var(--color-ink-espresso)]"
-        >
+        <label htmlFor="admin-login-email" className="text-espresso block text-sm font-medium">
           Admin Email
         </label>
         <Input
@@ -153,14 +150,10 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
           onChange={(event) => setEmail(event.target.value)}
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? 'admin-login-email-error' : undefined}
-          className={errors.email ? 'h-10 border-[var(--color-status-danger-border)]' : 'h-10'}
+          className={errors.email ? 'border-status-danger-border h-10' : 'h-10'}
         />
         {errors.email ? (
-          <p
-            id="admin-login-email-error"
-            role="alert"
-            className="text-xs text-[var(--color-status-danger-ink)]"
-          >
+          <p id="admin-login-email-error" role="alert" className="text-status-danger-ink text-xs">
             {errors.email}
           </p>
         ) : null}
@@ -188,16 +181,14 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
             type="checkbox"
             checked={rememberMe}
             onChange={(event) => setRememberMe(event.target.checked)}
-            className="h-4 w-4 rounded-[var(--radius-xs)] border border-[var(--color-border-strong)] accent-[var(--color-accent-amber)]"
+            className="border-strong accent-amber h-4 w-4 rounded-xs border"
           />
-          <span className="text-sm text-[var(--color-ink-espresso)]">
-            Remember this device (7 days)
-          </span>
+          <span className="text-espresso text-sm">Remember this device (7 days)</span>
         </label>
 
         <Link
           href="/forgot-password"
-          className="inline-flex min-h-10 items-center text-xs font-medium text-[var(--color-accent-amber)] underline-offset-4 hover:underline"
+          className="text-amber inline-flex min-h-10 items-center text-xs font-medium underline-offset-4 hover:underline"
         >
           Forgot password?
         </Link>

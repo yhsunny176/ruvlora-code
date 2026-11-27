@@ -156,15 +156,15 @@ export function TotpInput({
             onKeyDown={(event) => handleKeyDown(index, event)}
             onPaste={(event) => handlePaste(index, event)}
             className={cn(
-              'h-11 w-10 rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] text-center font-mono text-lg font-semibold text-[var(--color-ink-espresso)] tabular-nums transition-colors duration-150 focus-visible:border-[var(--color-accent-amber)] focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-[var(--color-surface-linen)] disabled:opacity-60 sm:h-12 sm:w-11',
-              error ? 'border-[var(--color-status-danger-border)]' : '',
+              'border-strong bg-paper text-espresso focus-visible:border-amber focus-visible:ring-focus-ring disabled:bg-linen h-11 w-10 rounded-md border text-center font-mono text-lg font-semibold tabular-nums transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:h-12 sm:w-11',
+              error ? 'border-status-danger-border' : '',
             )}
           />
         ))}
       </div>
 
       {error ? (
-        <p id={errorId} role="alert" className="text-xs text-[var(--color-status-danger-ink)]">
+        <p id={errorId} role="alert" className="text-status-danger-ink text-xs">
           {error}
         </p>
       ) : null}

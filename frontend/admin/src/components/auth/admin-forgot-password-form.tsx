@@ -66,7 +66,7 @@ export function AdminForgotPasswordForm(): React.JSX.Element {
       <div
         role="status"
         aria-live="polite"
-        className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-status-success-border)] bg-[var(--color-status-success-bg)] p-4 text-xs text-[var(--color-status-success-ink)]"
+        className="border-status-success-border bg-status-success-bg text-status-success-ink space-y-3 rounded-md border p-4 text-xs"
       >
         <div className="flex items-start gap-2.5">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -95,11 +95,8 @@ export function AdminForgotPasswordForm(): React.JSX.Element {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      <div className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-border-ledger)] bg-[var(--color-surface-canvas)] px-3.5 py-2.5 text-xs text-[var(--color-ink-walnut)]">
-        <Mail
-          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-accent-amber)]"
-          aria-hidden="true"
-        />
+      <div className="border-ledger bg-canvas text-walnut flex items-start gap-2.5 rounded-md border px-3.5 py-2.5 text-xs">
+        <Mail className="text-amber mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
           Enter your invited admin email. For security, confirmation is identical whether or not an
           account matches.
@@ -107,10 +104,7 @@ export function AdminForgotPasswordForm(): React.JSX.Element {
       </div>
 
       <div className="space-y-1.5">
-        <label
-          htmlFor="admin-forgot-email"
-          className="block text-sm font-medium text-[var(--color-ink-espresso)]"
-        >
+        <label htmlFor="admin-forgot-email" className="text-espresso block text-sm font-medium">
           Admin Email
         </label>
         <Input
@@ -124,14 +118,10 @@ export function AdminForgotPasswordForm(): React.JSX.Element {
           onChange={(event) => setEmail(event.target.value)}
           aria-invalid={Boolean(emailError)}
           aria-describedby={emailError ? 'admin-forgot-email-error' : undefined}
-          className={emailError ? 'h-10 border-[var(--color-status-danger-border)]' : 'h-10'}
+          className={emailError ? 'border-status-danger-border h-10' : 'h-10'}
         />
         {emailError ? (
-          <p
-            id="admin-forgot-email-error"
-            role="alert"
-            className="text-xs text-[var(--color-status-danger-ink)]"
-          >
+          <p id="admin-forgot-email-error" role="alert" className="text-status-danger-ink text-xs">
             {emailError}
           </p>
         ) : null}

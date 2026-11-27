@@ -37,7 +37,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps): React.JSX.
         </div>
         <Link
           href="/forgot-password"
-          className="inline-flex h-11 w-full items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] motion-reduce:transition-none"
+          className="bg-brand ease-editorial hover:bg-primary inline-flex h-11 w-full items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] motion-reduce:transition-none"
         >
           Request a new reset link
         </Link>
@@ -52,15 +52,15 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps): React.JSX.
           <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
         </div>
         <div className="space-y-1.5">
-          <h2 className="text-lg font-semibold text-[var(--color-ink-brand)]">Password updated</h2>
-          <p className="text-sm leading-relaxed text-[var(--color-ink-secondary)]">
+          <h2 className="text-brand text-lg font-semibold">Password updated</h2>
+          <p className="text-secondary text-sm leading-relaxed">
             Your new password is saved. For security, resetting a password signs out all previous
             active sessions.
           </p>
         </div>
         <Link
           href="/login"
-          className="inline-flex h-11 w-full items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] motion-reduce:transition-none"
+          className="bg-brand ease-editorial hover:bg-primary inline-flex h-11 w-full items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] motion-reduce:transition-none"
         >
           Sign in with new password
         </Link>
@@ -157,7 +157,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps): React.JSX.
       <button
         type="submit"
         disabled={isSubmitting}
-        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+        className="bg-brand ease-editorial hover:bg-primary focus-visible:outline-focus inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
         {isSubmitting ? 'Updating password...' : 'Update password'}
       </button>

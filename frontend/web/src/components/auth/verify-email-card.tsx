@@ -140,7 +140,7 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
           type="button"
           disabled={cooldown > 0}
           onClick={() => void handleResend()}
-          className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+          className="bg-brand ease-editorial hover:bg-primary inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
         >
           {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend verification email'}
         </button>
@@ -166,17 +166,17 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
           <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
         </div>
         <div className="space-y-1.5">
-          <h2 className="text-lg font-semibold text-[var(--color-ink-brand)]">
+          <h2 className="text-brand text-lg font-semibold">
             {verifyState === 'verified' ? 'Email verified' : 'Email verification ready'}
           </h2>
-          <p className="text-sm leading-relaxed text-[var(--color-ink-secondary)]">
+          <p className="text-secondary text-sm leading-relaxed">
             {verifyMessage ??
               'Your verification token was received. Full automatic token confirmation activates once the auth API is connected.'}
           </p>
         </div>
         <Link
           href="/login"
-          className="inline-flex h-11 w-full items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] motion-reduce:transition-none"
+          className="bg-brand ease-editorial hover:bg-primary inline-flex h-11 w-full items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] motion-reduce:transition-none"
         >
           Continue to sign in
         </Link>
@@ -186,13 +186,10 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
 
   return (
     <div role="status" aria-live="polite" className="space-y-5">
-      <div className="flex items-start gap-3 rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] p-4">
-        <MailCheck
-          className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-ink-brand)]"
-          aria-hidden="true"
-        />
-        <div className="space-y-1 text-sm text-[var(--color-ink-secondary)]">
-          <p className="font-medium text-[var(--color-ink-brand)]">Check your inbox</p>
+      <div className="border-hairline bg-surface-subtle flex items-start gap-3 rounded-[4px] border p-4">
+        <MailCheck className="text-brand mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+        <div className="text-secondary space-y-1 text-sm">
+          <p className="text-brand font-medium">Check your inbox</p>
           <p>
             {email
               ? `We sent a single-use verification link (valid for 24 hours) to ${email}.`
@@ -207,7 +204,7 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
         type="button"
         disabled={cooldown > 0}
         onClick={() => void handleResend()}
-        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-elevated)] px-5 text-sm font-medium text-[var(--color-ink-brand)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:border-[var(--color-ink-brand)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+        className="border-input-border bg-surface-elevated text-brand ease-editorial hover:border-brand inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] border px-5 text-sm font-medium transition-colors duration-[250ms] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
         {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend verification email'}
       </button>
@@ -222,7 +219,7 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
       <div className="pt-1 text-center">
         <Link
           href="/login"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--color-ink-brand)] underline underline-offset-4 hover:opacity-80"
+          className="text-brand inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 hover:opacity-80"
         >
           Return to sign in
         </Link>

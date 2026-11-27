@@ -36,7 +36,7 @@ export function AdminPasswordInput({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="block text-sm font-medium text-[var(--color-ink-espresso)]">
+        <label htmlFor={id} className="text-espresso block text-sm font-medium">
           {label}
         </label>
         {labelRight}
@@ -48,11 +48,7 @@ export function AdminPasswordInput({
           type={visible ? 'text' : 'password'}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy}
-          className={cn(
-            'h-10 pr-10',
-            error ? 'border-[var(--color-status-danger-border)]' : '',
-            className,
-          )}
+          className={cn('h-10 pr-10', error ? 'border-status-danger-border' : '', className)}
           {...props}
         />
         <button
@@ -60,7 +56,7 @@ export function AdminPasswordInput({
           onClick={() => setVisible((prev) => !prev)}
           aria-label={visible ? 'Hide password' : 'Show password'}
           aria-pressed={visible}
-          className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center rounded-r-[var(--radius-md)] text-[var(--color-ink-walnut)] transition-colors duration-150 hover:text-[var(--color-ink-espresso)] focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] focus-visible:outline-none"
+          className="text-walnut hover:text-espresso focus-visible:ring-focus-ring absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center rounded-r-md transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
         >
           {visible ? (
             <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -71,13 +67,13 @@ export function AdminPasswordInput({
       </div>
 
       {hint ? (
-        <p id={hintId} className="text-xs text-[var(--color-ink-muted)]">
+        <p id={hintId} className="text-muted text-xs">
           {hint}
         </p>
       ) : null}
 
       {error ? (
-        <p id={errorId} role="alert" className="text-xs text-[var(--color-status-danger-ink)]">
+        <p id={errorId} role="alert" className="text-status-danger-ink text-xs">
           {error}
         </p>
       ) : null}

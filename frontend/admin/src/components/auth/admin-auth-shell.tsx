@@ -27,12 +27,12 @@ export function AdminAuthShell({
   children,
 }: AdminAuthShellProps): React.JSX.Element {
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--color-surface-canvas)] text-[var(--color-ink-espresso)]">
-      <header className="border-b border-[var(--color-border-ledger)] bg-[var(--color-surface-paper)]">
+    <div className="bg-canvas text-espresso flex min-h-screen flex-col">
+      <header className="border-ledger bg-paper border-b">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
           <Link
             href="/login"
-            className="inline-flex min-h-11 items-center gap-2.5 focus-visible:rounded-[var(--radius-sm)]"
+            className="inline-flex min-h-11 items-center gap-2.5 focus-visible:rounded-sm"
           >
             <img
               src="/logo/ruvlora-logo-primary.svg"
@@ -47,7 +47,7 @@ export function AdminAuthShell({
           {backHref && backLabel ? (
             <Link
               href={backHref}
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--color-ink-walnut)] transition-colors duration-150 hover:text-[var(--color-ink-espresso)]"
+              className="text-walnut hover:text-espresso inline-flex min-h-11 items-center gap-1.5 text-sm font-medium transition-colors duration-150"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>{backLabel}</span>
@@ -64,32 +64,30 @@ export function AdminAuthShell({
         <div className="w-full max-w-[432px]">
           <section
             aria-labelledby="admin-auth-heading"
-            className="rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] p-6 shadow-[0_14px_34px_-18px_rgba(38,21,14,0.14)] sm:p-8"
+            className="border-strong bg-paper rounded-lg border p-6 shadow-[0_14px_34px_-18px_rgba(38,21,14,0.14)] sm:p-8"
           >
-            <div className="mb-6 border-b border-[var(--color-border-ledger)] pb-4 text-center">
+            <div className="border-ledger mb-6 border-b pb-4 text-center">
               <h1
                 id="admin-auth-heading"
-                className="text-2xl font-semibold tracking-tight text-[var(--color-ink-espresso)]"
+                className="text-espresso text-2xl font-semibold tracking-tight"
               >
                 {title}
               </h1>
               {subtitle ? (
-                <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-ink-walnut)]">
-                  {subtitle}
-                </p>
+                <p className="text-walnut mt-1.5 text-sm leading-relaxed">{subtitle}</p>
               ) : null}
             </div>
 
             {children}
 
             {footer ? (
-              <div className="mt-6 border-t border-[var(--color-border-ledger)] pt-4 text-center text-xs text-[var(--color-ink-walnut)]">
+              <div className="border-ledger text-walnut mt-6 border-t pt-4 text-center text-xs">
                 {footer}
               </div>
             ) : null}
           </section>
 
-          <p className="mt-5 text-center text-xs text-[var(--color-ink-muted)]">
+          <p className="text-muted mt-5 text-center text-xs">
             Authorized Ruvlora personnel only. Accounts are provisioned by Owner.
           </p>
         </div>

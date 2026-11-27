@@ -23,7 +23,7 @@ export default function CustomerRegisterPage(): React.JSX.Element {
           Already have an account?{' '}
           <Link
             href="/login"
-            className="font-medium text-[var(--color-ink-brand)] underline underline-offset-4 transition-opacity hover:opacity-75"
+            className="text-brand font-medium underline underline-offset-4 transition-opacity hover:opacity-75"
           >
             Sign in
           </Link>

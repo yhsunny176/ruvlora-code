@@ -28,7 +28,7 @@ export default async function CustomerLoginPage({
           New to Ruvlora?{' '}
           <Link
             href="/register"
-            className="font-medium text-[var(--color-ink-brand)] underline underline-offset-4 transition-opacity hover:opacity-75"
+            className="text-brand font-medium underline underline-offset-4 transition-opacity hover:opacity-75"
           >
             Create an account
           </Link>

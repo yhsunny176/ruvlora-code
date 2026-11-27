@@ -130,7 +130,7 @@ export function BrandsMegaMenu({
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
       className={cn(
-        'absolute inset-x-0 top-full z-40 hidden border-t border-b border-t-[var(--color-border-navbar)] border-b-[var(--color-border-hairline)] bg-[var(--color-surface-background)] shadow-[0_16px_32px_rgba(38,21,14,0.06)] md:block',
+        'border-t-navbar-border border-b-hairline bg-surface absolute inset-x-0 top-full z-40 hidden border-t border-b shadow-[0_16px_32px_rgba(38,21,14,0.06)] md:block',
         className,
       )}
     >
@@ -141,7 +141,7 @@ export function BrandsMegaMenu({
             <Link
               href={brandsAZHref}
               onClick={handleLinkClick}
-              className="inline-block text-[14px] leading-snug font-semibold text-[var(--color-ink-primary)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none lg:text-[15px] xl:text-[16px]"
+              className="text-primary ease-editorial hover:text-accent-gold focus-visible:text-brand focus-visible:ring-focus inline-block text-[14px] leading-snug font-semibold transition-colors duration-[250ms] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none lg:text-[15px] xl:text-[16px]"
             >
               Brands A-Z
             </Link>
@@ -151,7 +151,7 @@ export function BrandsMegaMenu({
           <div data-brands-mega-col="true" className="min-w-0">
             <p
               id="brands-featured-heading"
-              className="mb-4 text-[14px] leading-snug font-semibold text-[var(--color-ink-primary)] lg:mb-5 lg:text-[15px] xl:text-[16px]"
+              className="text-primary mb-4 text-[14px] leading-snug font-semibold lg:mb-5 lg:text-[15px] xl:text-[16px]"
             >
               Featured
             </p>
@@ -164,7 +164,7 @@ export function BrandsMegaMenu({
                   <Link
                     href={brand.href}
                     onClick={handleLinkClick}
-                    className="inline-block text-[14px] leading-snug font-normal text-[var(--color-ink-primary)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none lg:text-[15px] xl:text-[16px]"
+                    className="text-primary ease-editorial hover:text-accent-gold focus-visible:text-brand focus-visible:ring-focus inline-block text-[14px] leading-snug font-normal transition-colors duration-[250ms] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none lg:text-[15px] xl:text-[16px]"
                   >
                     {brand.name}
                   </Link>
@@ -177,31 +177,31 @@ export function BrandsMegaMenu({
           <div data-brands-mega-col="true" className="min-w-0">
             <p
               id="brands-spotlight-heading"
-              className="mb-4 text-[14px] leading-snug font-semibold text-[var(--color-ink-primary)] lg:mb-5 lg:text-[15px] xl:text-[16px]"
+              className="text-primary mb-4 text-[14px] leading-snug font-semibold lg:mb-5 lg:text-[15px] xl:text-[16px]"
             >
               Brand of the Month
             </p>
-            <p className="mb-3.5 text-[14px] leading-snug font-normal text-[var(--color-ink-primary)] lg:mb-4 lg:text-[15px] xl:text-[16px]">
+            <p className="text-primary mb-3.5 text-[14px] leading-snug font-normal lg:mb-4 lg:text-[15px] xl:text-[16px]">
               {brandOfTheMonth.name}
             </p>
             <Link
               href={brandOfTheMonth.href}
               onClick={handleLinkClick}
-              className="group block w-full max-w-[200px] overflow-hidden rounded-[2px] bg-[#F0F0F4] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none lg:max-w-[240px] xl:max-w-[268px]"
+              className="group focus-visible:ring-focus block w-full max-w-[200px] overflow-hidden rounded-[2px] bg-[#F0F0F4] focus-visible:ring-2 focus-visible:outline-none lg:max-w-[240px] xl:max-w-[268px]"
             >
               <div className="aspect-[16/10] w-full overflow-hidden">
                 <img
                   src={brandOfTheMonth.imageSrc}
                   alt={brandOfTheMonth.imageAlt}
                   loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-300 ease-[var(--ease-editorial)] group-hover:scale-[1.03] motion-reduce:transition-none"
+                  className="ease-editorial h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
                 />
               </div>
             </Link>
             <Link
               href={brandOfTheMonth.href}
               onClick={handleLinkClick}
-              className="mt-3.5 inline-block text-[13px] leading-snug font-normal text-[var(--color-ink-primary)] underline decoration-[var(--color-ink-primary)]/60 underline-offset-4 transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-ink-brand)] hover:decoration-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none lg:mt-4 lg:text-[14px] xl:text-[15px]"
+              className="text-primary decoration-primary/60 ease-editorial hover:text-brand hover:decoration-accent-gold focus-visible:ring-focus mt-3.5 inline-block text-[13px] leading-snug font-normal underline underline-offset-4 transition-colors duration-[250ms] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none lg:mt-4 lg:text-[14px] xl:text-[15px]"
             >
               {brandOfTheMonth.ctaLabel}
             </Link>

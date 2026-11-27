@@ -466,7 +466,7 @@ export function HeroBanner({
                   <Link
                     href={slide.ctaHref}
                     tabIndex={isActive ? 0 : -1}
-                    className="inline-flex h-[44px] max-w-full min-w-[124px] items-center justify-center rounded-[4px] bg-[var(--color-accent-gold)] px-5 font-sans text-[13.5px] font-normal tracking-[0.01em] whitespace-nowrap text-white transition-[color,background-color,transform] duration-300 ease-[var(--ease-editorial)] hover:bg-[#B88527] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1D1510] focus-visible:outline-none active:scale-[0.98] active:bg-[#A67620] motion-reduce:transition-none sm:h-[clamp(34px,3.1vw,59px)] sm:min-w-[clamp(112px,9vw,173px)] sm:px-[clamp(18px,2.1vw,40px)] sm:text-[clamp(12px,0.94vw,18px)]"
+                    className="bg-accent-gold ease-editorial inline-flex h-[44px] max-w-full min-w-[124px] items-center justify-center rounded-[4px] px-5 font-sans text-[13.5px] font-normal tracking-[0.01em] whitespace-nowrap text-white transition-[color,background-color,transform] duration-300 hover:bg-[#B88527] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1D1510] focus-visible:outline-none active:scale-[0.98] active:bg-[#A67620] motion-reduce:transition-none sm:h-[clamp(34px,3.1vw,59px)] sm:min-w-[clamp(112px,9vw,173px)] sm:px-[clamp(18px,2.1vw,40px)] sm:text-[clamp(12px,0.94vw,18px)]"
                   >
                     {slide.ctaLabel}
                   </Link>
@@ -485,7 +485,7 @@ export function HeroBanner({
             data-carousel-control="prev"
             aria-label="Previous banner slide"
             onClick={() => goToSlide(activeIndex - 1)}
-            className="pointer-events-none absolute top-1/2 left-2.5 z-20 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[4px] border border-white/25 bg-[#1B130E]/55 text-white opacity-0 backdrop-blur-sm transition-[opacity,background-color,border-color,transform] duration-[250ms] ease-[var(--ease-editorial)] group-hover:pointer-events-auto group-hover:opacity-100 hover:border-[var(--color-accent-gold)] hover:bg-[var(--color-accent-gold)] focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none active:scale-95 motion-reduce:transition-none md:inline-flex lg:left-3 xl:left-5"
+            className="ease-editorial hover:border-accent-gold hover:bg-accent-gold pointer-events-none absolute top-1/2 left-2.5 z-20 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[4px] border border-white/25 bg-[#1B130E]/55 text-white opacity-0 backdrop-blur-sm transition-[opacity,background-color,border-color,transform] duration-[250ms] group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none active:scale-95 motion-reduce:transition-none md:inline-flex lg:left-3 xl:left-5"
           >
             <ChevronLeft size={22} aria-hidden="true" />
           </button>
@@ -495,7 +495,7 @@ export function HeroBanner({
             data-carousel-control="next"
             aria-label="Next banner slide"
             onClick={() => goToSlide(activeIndex + 1)}
-            className="pointer-events-none absolute top-1/2 right-2.5 z-20 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[4px] border border-white/25 bg-[#1B130E]/55 text-white opacity-0 backdrop-blur-sm transition-[opacity,background-color,border-color,transform] duration-[250ms] ease-[var(--ease-editorial)] group-hover:pointer-events-auto group-hover:opacity-100 hover:border-[var(--color-accent-gold)] hover:bg-[var(--color-accent-gold)] focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none active:scale-95 motion-reduce:transition-none md:inline-flex lg:right-3 xl:right-5"
+            className="ease-editorial hover:border-accent-gold hover:bg-accent-gold pointer-events-none absolute top-1/2 right-2.5 z-20 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[4px] border border-white/25 bg-[#1B130E]/55 text-white opacity-0 backdrop-blur-sm transition-[opacity,background-color,border-color,transform] duration-[250ms] group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none active:scale-95 motion-reduce:transition-none md:inline-flex lg:right-3 xl:right-5"
           >
             <ChevronRight size={22} aria-hidden="true" />
           </button>
@@ -523,9 +523,7 @@ export function HeroBanner({
                     aria-hidden="true"
                     className={cn(
                       'block h-[3px] transition-all duration-200',
-                      isActive
-                        ? 'w-8 bg-[var(--color-accent-gold)]'
-                        : 'w-6 bg-white/45 hover:bg-white/75',
+                      isActive ? 'bg-accent-gold w-8' : 'w-6 bg-white/45 hover:bg-white/75',
                     )}
                   />
                 </button>

@@ -49,13 +49,9 @@ export function AdminLogoutButton({ className }: AdminLogoutButtonProps): React.
         <span>{isBusy ? 'Signing out...' : 'Sign out'}</span>
       </Button>
       {signedOutNotice ? (
-        <p
-          role="status"
-          aria-live="polite"
-          className="mt-1.5 text-[11px] leading-snug text-[var(--color-ink-walnut)]"
-        >
+        <p role="status" aria-live="polite" className="text-walnut mt-1.5 text-[11px] leading-snug">
           Session ended.{' '}
-          <Link href="/login" className="font-semibold text-[var(--color-accent-amber)] underline">
+          <Link href="/login" className="text-amber font-semibold underline">
             Go to /login
           </Link>
         </p>
@@ -130,13 +126,10 @@ export function AdminSessionActions(): React.JSX.Element {
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-ledger)] bg-[var(--color-surface-linen)] px-3.5 py-2.5 text-xs text-[var(--color-ink-espresso)]"
+          className="border-ledger bg-linen text-espresso flex flex-wrap items-center justify-between gap-2 rounded-md border px-3.5 py-2.5 text-xs"
         >
           <span>{feedback}</span>
-          <Link
-            href="/login"
-            className="font-semibold text-[var(--color-accent-amber)] underline underline-offset-4"
-          >
+          <Link href="/login" className="text-amber font-semibold underline underline-offset-4">
             Return to /login
           </Link>
         </div>

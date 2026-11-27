@@ -24,7 +24,7 @@ describe('WomenCollectionSection (Section 13 — Hairline-Ruled 8-Card Boutique 
 
     expect(html).toContain('<section');
     expect(html).toContain('data-women-collection-section="true"');
-    expect(html).toContain('bg-[var(--color-surface-background)]');
+    expect(html).toContain('bg-surface');
     expect(html).toContain('aria-label="Her Signature Scent"');
 
     // Centered editorial header with symmetrical gold hairlines (zero eyebrows or numeric counts)
@@ -91,7 +91,7 @@ describe('WomenCollectionSection (Section 13 — Hairline-Ruled 8-Card Boutique 
     expect(html).toContain('data-add-to-cart-btn="true"');
     expect(html).toContain('min-h-[44px]');
     expect(html).toContain('duration-300');
-    expect(html).toContain('ease-[var(--ease-editorial)]');
+    expect(html).toContain('ease-editorial');
     expect(html).toContain('lg:opacity-0');
     expect(html).toContain('lg:group-hover:opacity-100');
     expect(html).toContain('lg:group-focus-within:opacity-100');

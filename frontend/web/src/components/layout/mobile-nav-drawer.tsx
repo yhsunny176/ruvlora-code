@@ -207,12 +207,12 @@ export function MobileNavDrawer({
         aria-labelledby="mobile-nav-drawer-title"
         data-lenis-prevent
         data-mobile-nav-panel="true"
-        className="relative flex h-full w-[84vw] max-w-[320px] flex-col overflow-y-auto border-r border-[var(--color-border-hairline)] bg-[var(--color-surface-background)] text-[var(--color-ink-primary)]"
+        className="border-hairline bg-surface text-primary relative flex h-full w-[84vw] max-w-[320px] flex-col overflow-y-auto border-r"
       >
-        <div className="flex h-[64px] shrink-0 items-center justify-between border-b border-[var(--color-border-hairline)] px-4 sm:px-6">
+        <div className="border-hairline flex h-[64px] shrink-0 items-center justify-between border-b px-4 sm:px-6">
           <span
             id="mobile-nav-drawer-title"
-            className="text-[13px] font-medium tracking-[0.08em] text-[var(--color-ink-brand)] uppercase"
+            className="text-brand text-[13px] font-medium tracking-[0.08em] uppercase"
           >
             Menu
           </span>
@@ -221,13 +221,13 @@ export function MobileNavDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close navigation menu"
-            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[4px] text-[var(--color-ink-primary)] transition-colors duration-150 hover:bg-[var(--color-surface-subtle)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none"
+            className="text-primary hover:bg-surface-subtle focus-visible:ring-focus inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[4px] transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
           >
             <CloseIcon className="h-5 w-5" />
           </button>
         </div>
 
-        <ul className="flex flex-1 flex-col divide-y divide-[var(--color-border-hairline)] px-4 py-2 sm:px-6">
+        <ul className="divide-hairline flex flex-1 flex-col divide-y px-4 py-2 sm:px-6">
           {items.map((item) => {
             const isActive = item.id === activeId;
             const hasSubmenu = item.id === 'brands';
@@ -241,18 +241,18 @@ export function MobileNavDrawer({
                     aria-expanded={brandsExpanded}
                     aria-controls={MOBILE_BRANDS_SUBMENU_ID}
                     className={cn(
-                      'flex min-h-[52px] w-full cursor-pointer items-center justify-between py-3 text-left text-[14px] leading-none tracking-[0.04em] uppercase transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none focus-visible:ring-inset motion-reduce:transition-none',
+                      'ease-editorial hover:text-brand focus-visible:ring-focus flex min-h-[52px] w-full cursor-pointer items-center justify-between py-3 text-left text-[14px] leading-none tracking-[0.04em] uppercase transition-colors duration-[250ms] focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset motion-reduce:transition-none',
                       isActive || brandsExpanded
-                        ? 'font-medium text-[var(--color-ink-brand)]'
-                        : 'font-normal text-[var(--color-ink-primary)]',
+                        ? 'text-brand font-medium'
+                        : 'text-primary font-normal',
                     )}
                   >
                     <span>{item.label}</span>
                     <ChevronRightIcon
                       data-mobile-nav-chevron="true"
                       className={cn(
-                        'h-4 w-4 shrink-0 text-[var(--color-ink-muted)] transition-transform duration-[250ms] ease-[var(--ease-editorial)] motion-reduce:transition-none',
-                        brandsExpanded && 'rotate-90 text-[var(--color-ink-brand)]',
+                        'text-muted ease-editorial h-4 w-4 shrink-0 transition-transform duration-[250ms] motion-reduce:transition-none',
+                        brandsExpanded && 'text-brand rotate-90',
                       )}
                     />
                   </button>
@@ -269,14 +269,14 @@ export function MobileNavDrawer({
                         <Link
                           href={brandsAZHref}
                           onClick={onClose}
-                          className="flex min-h-[44px] items-center text-[14px] leading-snug font-bold text-[var(--color-ink-primary)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none"
+                          className="text-primary ease-editorial hover:text-accent-gold focus-visible:ring-focus flex min-h-[44px] items-center text-[14px] leading-snug font-bold transition-colors duration-[250ms] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
                         >
                           Brands A-Z
                         </Link>
                       </div>
 
                       <div>
-                        <p className="mb-1.5 text-[14px] leading-snug font-bold text-[var(--color-ink-primary)]">
+                        <p className="text-primary mb-1.5 text-[14px] leading-snug font-bold">
                           Featured
                         </p>
                         <ul className="flex flex-col">
@@ -285,7 +285,7 @@ export function MobileNavDrawer({
                               <Link
                                 href={brand.href}
                                 onClick={onClose}
-                                className="flex min-h-[44px] items-center text-[14px] leading-snug font-normal text-[var(--color-ink-primary)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none"
+                                className="text-primary ease-editorial hover:text-accent-gold focus-visible:ring-focus flex min-h-[44px] items-center text-[14px] leading-snug font-normal transition-colors duration-[250ms] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
                               >
                                 {brand.name}
                               </Link>
@@ -295,30 +295,30 @@ export function MobileNavDrawer({
                       </div>
 
                       <div>
-                        <p className="mb-2 text-[14px] leading-snug font-bold text-[var(--color-ink-primary)]">
+                        <p className="text-primary mb-2 text-[14px] leading-snug font-bold">
                           Brand of the Month
                         </p>
-                        <p className="mb-2.5 text-[14px] leading-snug font-normal text-[var(--color-ink-primary)]">
+                        <p className="text-primary mb-2.5 text-[14px] leading-snug font-normal">
                           {brandOfTheMonth.name}
                         </p>
                         <Link
                           href={brandOfTheMonth.href}
                           onClick={onClose}
-                          className="group block w-full max-w-[240px] overflow-hidden rounded-[2px] bg-[#F0F0F4] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none"
+                          className="group focus-visible:ring-focus block w-full max-w-[240px] overflow-hidden rounded-[2px] bg-[#F0F0F4] focus-visible:ring-2 focus-visible:outline-none"
                         >
                           <div className="aspect-[16/10] w-full overflow-hidden">
                             <img
                               src={brandOfTheMonth.imageSrc}
                               alt={brandOfTheMonth.imageAlt}
                               loading="lazy"
-                              className="h-full w-full object-cover transition-transform duration-300 ease-[var(--ease-editorial)] group-hover:scale-[1.03] motion-reduce:transition-none"
+                              className="ease-editorial h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
                             />
                           </div>
                         </Link>
                         <Link
                           href={brandOfTheMonth.href}
                           onClick={onClose}
-                          className="mt-2 inline-flex min-h-[44px] items-center text-[14px] leading-snug font-normal text-[var(--color-ink-primary)] underline decoration-[var(--color-ink-primary)]/60 underline-offset-4 transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-ink-brand)] hover:decoration-[var(--color-accent-gold)] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none motion-reduce:transition-none"
+                          className="text-primary decoration-primary/60 ease-editorial hover:text-brand hover:decoration-accent-gold focus-visible:ring-focus mt-2 inline-flex min-h-[44px] items-center text-[14px] leading-snug font-normal underline underline-offset-4 transition-colors duration-[250ms] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
                         >
                           {brandOfTheMonth.ctaLabel}
                         </Link>
@@ -336,10 +336,8 @@ export function MobileNavDrawer({
                   onClick={onClose}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'flex min-h-[52px] w-full items-center py-3 text-[14px] leading-none tracking-[0.04em] uppercase transition-colors duration-150 hover:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none focus-visible:ring-inset',
-                    isActive
-                      ? 'font-medium text-[var(--color-ink-brand)]'
-                      : 'font-normal text-[var(--color-ink-primary)]',
+                    'hover:text-brand focus-visible:ring-focus flex min-h-[52px] w-full items-center py-3 text-[14px] leading-none tracking-[0.04em] uppercase transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
+                    isActive ? 'text-brand font-medium' : 'text-primary font-normal',
                   )}
                 >
                   <span>{item.label}</span>

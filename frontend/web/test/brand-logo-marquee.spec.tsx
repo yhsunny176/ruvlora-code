@@ -13,7 +13,7 @@ describe('BrandLogoMarquee (marquee-section.jpg)', () => {
 
     expect(html).toContain('<section');
     expect(html).toContain('aria-label="Featured fragrance houses"');
-    expect(html).toContain('bg-[var(--color-ink-brand)]');
+    expect(html).toContain('bg-brand');
     expect(html).toContain('xl:h-[112px]');
     expect(html).toContain('motion-reduce:overflow-x-auto');
   });
@@ -35,7 +35,7 @@ describe('BrandLogoMarquee (marquee-section.jpg)', () => {
     ]);
 
     expect(html).toContain('xl:w-[193px]');
-    expect(html).toContain('bg-[var(--color-accent-gold)]');
+    expect(html).toContain('bg-accent-gold');
     expect(html).toContain('group-hover:bg-[#E0AF4F]');
 
     for (const brand of BRAND_MARQUEE_ITEMS) {

@@ -9,7 +9,7 @@ export interface PasswordStrengthMeterProps {
 }
 
 const BAR_COLORS: Record<0 | 1 | 2 | 3 | 4, string> = {
-  0: 'bg-[var(--color-border-hairline)]',
+  0: 'bg-hairline',
   1: 'bg-[#9b2c2c]',
   2: 'bg-[#b7791f]',
   3: 'bg-[#744210]',
@@ -40,18 +40,16 @@ export function PasswordStrengthMeter({
             key={segment}
             className={cn(
               'h-1 rounded-[2px] transition-colors duration-150',
-              password && score >= segment
-                ? BAR_COLORS[score]
-                : 'bg-[var(--color-border-hairline)]',
+              password && score >= segment ? BAR_COLORS[score] : 'bg-hairline',
             )}
           />
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-[var(--color-ink-secondary)]">
+      <div className="text-secondary flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]">
         <span>
           Password strength:{' '}
-          <strong className="font-medium text-[var(--color-ink-brand)]">
+          <strong className="text-brand font-medium">
             {password ? label : 'Enter a password'}
           </strong>
         </span>
@@ -61,7 +59,7 @@ export function PasswordStrengthMeter({
             <Check
               className={cn(
                 'h-3 w-3 shrink-0',
-                checks.minLength ? 'text-[#1e5631]' : 'text-[var(--color-ink-placeholder)]',
+                checks.minLength ? 'text-[#1e5631]' : 'text-placeholder',
               )}
               aria-hidden="true"
             />
@@ -71,7 +69,7 @@ export function PasswordStrengthMeter({
             <Check
               className={cn(
                 'h-3 w-3 shrink-0',
-                checks.hasLetter ? 'text-[#1e5631]' : 'text-[var(--color-ink-placeholder)]',
+                checks.hasLetter ? 'text-[#1e5631]' : 'text-placeholder',
               )}
               aria-hidden="true"
             />
@@ -81,7 +79,7 @@ export function PasswordStrengthMeter({
             <Check
               className={cn(
                 'h-3 w-3 shrink-0',
-                checks.hasNumber ? 'text-[#1e5631]' : 'text-[var(--color-ink-placeholder)]',
+                checks.hasNumber ? 'text-[#1e5631]' : 'text-placeholder',
               )}
               aria-hidden="true"
             />

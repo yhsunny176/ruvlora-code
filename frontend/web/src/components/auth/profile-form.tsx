@@ -139,25 +139,23 @@ export function ProfileForm(): React.JSX.Element {
   return (
     <div className="space-y-6">
       {!user && !isLoading ? (
-        <div className="flex flex-col justify-between gap-3 rounded-[6px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-elevated)] p-4 sm:flex-row sm:items-center sm:px-6">
+        <div className="border-hairline bg-surface-elevated flex flex-col justify-between gap-3 rounded-[6px] border p-4 sm:flex-row sm:items-center sm:px-6">
           <div className="min-w-0">
-            <p className="text-sm font-medium text-[var(--color-ink-brand)]">
-              Sign in to manage your saved profile
-            </p>
-            <p className="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
+            <p className="text-brand text-sm font-medium">Sign in to manage your saved profile</p>
+            <p className="text-secondary mt-0.5 text-xs">
               Access your verified email and Cash-on-Delivery contact details.
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:shrink-0 sm:flex-row">
             <Link
               href="/login?next=/profile"
-              className="inline-flex h-11 items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-4 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] motion-reduce:transition-none"
+              className="bg-brand ease-editorial hover:bg-primary inline-flex h-11 items-center justify-center rounded-[4px] px-4 text-sm font-medium text-white transition-colors duration-[250ms] motion-reduce:transition-none"
             >
               Sign in
             </Link>
             <Link
               href="/register"
-              className="inline-flex h-11 items-center justify-center rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-elevated)] px-4 text-sm font-medium text-[var(--color-ink-brand)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:border-[var(--color-ink-brand)] motion-reduce:transition-none"
+              className="border-input-border bg-surface-elevated text-brand ease-editorial hover:border-brand inline-flex h-11 items-center justify-center rounded-[4px] border px-4 text-sm font-medium transition-colors duration-[250ms] motion-reduce:transition-none"
             >
               Create account
             </Link>
@@ -169,16 +167,16 @@ export function ProfileForm(): React.JSX.Element {
         {/* Left Card: Profile Details Form */}
         <section
           aria-labelledby="profile-details-heading"
-          className="min-w-0 rounded-[6px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-elevated)] p-4 sm:p-6 lg:p-7"
+          className="border-hairline bg-surface-elevated min-w-0 rounded-[6px] border p-4 sm:p-6 lg:p-7"
         >
-          <div className="mb-5 border-b border-[var(--color-border-hairline)] pb-4">
+          <div className="border-hairline mb-5 border-b pb-4">
             <h2
               id="profile-details-heading"
-              className="text-[20px] leading-[1.2] font-semibold tracking-[-0.015em] text-[var(--color-ink-brand)]"
+              className="text-brand text-[20px] leading-[1.2] font-semibold tracking-[-0.015em]"
             >
               Personal Information
             </h2>
-            <p className="mt-1 text-sm text-[var(--color-ink-secondary)]">
+            <p className="text-secondary mt-1 text-sm">
               Keep your name and Bangladesh delivery phone number up to date for Cash on Delivery.
             </p>
           </div>
@@ -207,18 +205,16 @@ export function ProfileForm(): React.JSX.Element {
 
             {/* Verified Email (Read-Only) */}
             <div className="space-y-1.5">
-              <span className="block text-sm font-medium text-[var(--color-ink-brand)]">
-                Email Address
-              </span>
-              <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] px-3.5 py-2.5">
-                <span className="min-w-0 text-sm break-all text-[var(--color-ink-primary)]">
+              <span className="text-brand block text-sm font-medium">Email Address</span>
+              <div className="border-hairline bg-surface-subtle flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-[4px] border px-3.5 py-2.5">
+                <span className="text-primary min-w-0 text-sm break-all">
                   {user?.email ?? 'Sign in to view your email'}
                 </span>
                 <span
                   className={
                     user?.emailVerified
                       ? 'shrink-0 rounded-[4px] border border-[#b7d9c4] bg-[#f3faf5] px-2 py-0.5 text-xs font-medium text-[#1e5631]'
-                      : 'shrink-0 rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-elevated)] px-2 py-0.5 text-xs font-medium text-[var(--color-ink-secondary)]'
+                      : 'border-hairline bg-surface-elevated text-secondary shrink-0 rounded-[4px] border px-2 py-0.5 text-xs font-medium'
                   }
                 >
                   {user?.emailVerified ? 'Verified' : 'Required'}
@@ -228,10 +224,7 @@ export function ProfileForm(): React.JSX.Element {
 
             {/* Full Name */}
             <div className="space-y-1.5">
-              <label
-                htmlFor="profile-full-name"
-                className="block text-sm font-medium text-[var(--color-ink-brand)]"
-              >
+              <label htmlFor="profile-full-name" className="text-brand block text-sm font-medium">
                 Full Name
               </label>
               <input
@@ -244,7 +237,7 @@ export function ProfileForm(): React.JSX.Element {
                 onChange={(event) => setFullName(event.target.value)}
                 aria-invalid={Boolean(errors.fullName)}
                 aria-describedby={errors.fullName ? 'profile-full-name-error' : undefined}
-                className="h-11 w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] px-3.5 text-sm text-[var(--color-ink-primary)] transition-colors duration-150 placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
+                className="border-input-border bg-surface text-primary placeholder:text-placeholder focus:border-focus focus:bg-surface-elevated h-11 w-full rounded-[4px] border px-3.5 text-sm transition-colors duration-150 focus:outline-none"
               />
               {errors.fullName ? (
                 <p id="profile-full-name-error" role="alert" className="text-xs text-[#9b2c2c]">
@@ -255,12 +248,9 @@ export function ProfileForm(): React.JSX.Element {
 
             {/* Bangladesh Mobile Number */}
             <div className="space-y-1.5">
-              <label
-                htmlFor="profile-phone"
-                className="block text-sm font-medium text-[var(--color-ink-brand)]"
-              >
+              <label htmlFor="profile-phone" className="text-brand block text-sm font-medium">
                 Bangladesh Phone Number{' '}
-                <span className="font-normal text-[var(--color-ink-secondary)]">(Optional)</span>
+                <span className="text-secondary font-normal">(Optional)</span>
               </label>
               <input
                 id="profile-phone"
@@ -273,9 +263,9 @@ export function ProfileForm(): React.JSX.Element {
                 onChange={(event) => setPhone(event.target.value)}
                 aria-invalid={Boolean(errors.phone)}
                 aria-describedby={errors.phone ? 'profile-phone-error' : 'profile-phone-hint'}
-                className="h-11 w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] px-3.5 text-sm text-[var(--color-ink-primary)] transition-colors duration-150 placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
+                className="border-input-border bg-surface text-primary placeholder:text-placeholder focus:border-focus focus:bg-surface-elevated h-11 w-full rounded-[4px] border px-3.5 text-sm transition-colors duration-150 focus:outline-none"
               />
-              <p id="profile-phone-hint" className="text-xs text-[var(--color-ink-secondary)]">
+              <p id="profile-phone-hint" className="text-secondary text-xs">
                 Used by our courier partner to coordinate Cash-on-Delivery orders across Bangladesh.
               </p>
               {errors.phone ? (
@@ -285,11 +275,11 @@ export function ProfileForm(): React.JSX.Element {
               ) : null}
             </div>
 
-            <div className="flex flex-col gap-3 border-t border-[var(--color-border-hairline)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="border-hairline flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
               <button
                 type="submit"
                 disabled={isSaving || (Boolean(user) && isUnchanged)}
-                className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-6 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none sm:w-auto"
+                className="bg-brand ease-editorial hover:bg-primary focus-visible:outline-focus inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] px-6 text-sm font-medium text-white transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none sm:w-auto"
               >
                 {isSaving ? 'Saving...' : 'Save changes'}
               </button>
@@ -300,16 +290,16 @@ export function ProfileForm(): React.JSX.Element {
         {/* Right Card: Account Security & Sessions */}
         <aside
           aria-labelledby="profile-security-heading"
-          className="min-w-0 space-y-5 rounded-[6px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-elevated)] p-4 sm:p-6"
+          className="border-hairline bg-surface-elevated min-w-0 space-y-5 rounded-[6px] border p-4 sm:p-6"
         >
-          <div className="border-b border-[var(--color-border-hairline)] pb-4">
+          <div className="border-hairline border-b pb-4">
             <h2
               id="profile-security-heading"
-              className="text-[18px] leading-[1.25] font-semibold tracking-[-0.015em] text-[var(--color-ink-brand)]"
+              className="text-brand text-[18px] leading-[1.25] font-semibold tracking-[-0.015em]"
             >
               Account Security
             </h2>
-            <p className="mt-1 text-xs text-[var(--color-ink-secondary)]">
+            <p className="text-secondary mt-1 text-xs">
               Verification status, password recovery, and active browser sessions.
             </p>
           </div>
@@ -317,7 +307,7 @@ export function ProfileForm(): React.JSX.Element {
           {user ? (
             <div className="space-y-1 rounded-[4px] border border-[#b7d9c4] bg-[#f3faf5] p-3.5 text-sm">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex min-w-0 items-center gap-2 truncate font-semibold text-[var(--color-ink-brand)]">
+                <span className="text-brand inline-flex min-w-0 items-center gap-2 truncate font-semibold">
                   <UserCheck className="h-4 w-4 shrink-0 text-[#1e5631]" aria-hidden="true" />
                   <span className="truncate">{user.fullName}</span>
                 </span>
@@ -325,13 +315,13 @@ export function ProfileForm(): React.JSX.Element {
                   Active
                 </span>
               </div>
-              <p className="text-xs break-all text-[var(--color-ink-secondary)]">{user.email}</p>
+              <p className="text-secondary text-xs break-all">{user.email}</p>
             </div>
           ) : null}
 
-          <div className="space-y-3 rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] p-4">
+          <div className="border-hairline bg-surface-subtle space-y-3 rounded-[4px] border p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span className="inline-flex min-w-0 items-center gap-2 font-medium text-[var(--color-ink-brand)]">
+              <span className="text-brand inline-flex min-w-0 items-center gap-2 font-medium">
                 <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Email Verification
               </span>
@@ -340,20 +330,20 @@ export function ProfileForm(): React.JSX.Element {
               </span>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span className="inline-flex min-w-0 items-center gap-2 font-medium text-[var(--color-ink-brand)]">
+              <span className="text-brand inline-flex min-w-0 items-center gap-2 font-medium">
                 <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Phone SMS OTP
               </span>
-              <span className="shrink-0 rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-elevated)] px-2 py-0.5 text-xs text-[var(--color-ink-secondary)]">
+              <span className="border-hairline bg-surface-elevated text-secondary shrink-0 rounded-[4px] border px-2 py-0.5 text-xs">
                 Coming soon
               </span>
             </div>
           </div>
 
-          <div className="space-y-2.5 border-t border-[var(--color-border-hairline)] pt-4">
+          <div className="border-hairline space-y-2.5 border-t pt-4">
             <Link
               href="/forgot-password"
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-elevated)] px-4 text-sm font-medium text-[var(--color-ink-brand)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:border-[var(--color-ink-brand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] motion-reduce:transition-none"
+              className="border-input-border bg-surface-elevated text-brand ease-editorial hover:border-brand focus-visible:outline-focus inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[4px] border px-4 text-sm font-medium transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
             >
               <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
               Reset password
@@ -363,7 +353,7 @@ export function ProfileForm(): React.JSX.Element {
               type="button"
               disabled={!canSignOut || busySignOut !== null}
               onClick={() => void handleSignOut('single')}
-              className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] px-4 text-sm font-medium text-[var(--color-ink-brand)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:border-[var(--color-ink-brand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] disabled:cursor-not-allowed disabled:text-[var(--color-ink-secondary)] disabled:opacity-70 motion-reduce:transition-none"
+              className="border-hairline bg-surface-subtle text-brand ease-editorial hover:border-brand focus-visible:outline-focus disabled:text-secondary inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[4px] border px-4 text-sm font-medium transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-70 motion-reduce:transition-none"
             >
               <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
               {busySignOut === 'single' ? 'Signing out...' : 'Sign out'}
@@ -373,7 +363,7 @@ export function ProfileForm(): React.JSX.Element {
               type="button"
               disabled={!canSignOut || busySignOut !== null}
               onClick={() => void handleSignOut('all')}
-              className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] px-4 text-sm font-medium text-[var(--color-ink-brand)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:border-[var(--color-ink-brand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] disabled:cursor-not-allowed disabled:text-[var(--color-ink-secondary)] disabled:opacity-70 motion-reduce:transition-none"
+              className="border-hairline bg-surface-subtle text-brand ease-editorial hover:border-brand focus-visible:outline-focus disabled:text-secondary inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[4px] border px-4 text-sm font-medium transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-70 motion-reduce:transition-none"
             >
               {busySignOut === 'all' ? 'Signing out all...' : 'Sign out all devices'}
             </button>

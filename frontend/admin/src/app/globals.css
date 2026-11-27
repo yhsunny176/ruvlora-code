@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 :root {
   /* Apothecary Formulation Dossier — Surface & Ground Tokens */
@@ -16,11 +16,24 @@
   --color-accent-amber: #9a5b13;
   --color-accent-amber-deep: #7d470c;
   --color-accent-amber-wash: #f6ead8;
-  --color-focus-ring: #9a5b13;
 
   /* Ruled Ledger Border Tokens */
   --color-border-ledger: #ded5c5;
   --color-border-strong: #c6b9a3;
+
+  /* Spacing & Motion */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+
+  --duration-fast: 150ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme {
+  --color-focus-ring: #9a5b13;
 
   /* Semantic Operational State Tokens (WCAG AA compliant on warm ground) */
   --color-status-warning-bg: #faeed7;
@@ -39,33 +52,29 @@
   --color-status-danger-ink: #8f1d18;
   --color-status-danger-border: #e09c98;
 
-  /* Spacing & Shape Scale */
+  /* Radius & Elevation */
   --radius-xs: 2px;
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
 
-  --spacing-xs: 4px;
-  --spacing-sm: 8px;
-  --spacing-md: 16px;
-  --spacing-lg: 24px;
-  --spacing-xl: 32px;
-
-  /* Elevation & Motion */
   --shadow-sheet: 0 2px 8px rgba(38, 21, 14, 0.06);
   --shadow-popover: 0 8px 24px rgba(38, 21, 14, 0.12);
-  --duration-fast: 150ms;
-  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
   --color-canvas: var(--color-surface-canvas);
   --color-linen: var(--color-surface-linen);
   --color-paper: var(--color-surface-paper);
+  --color-elevated: var(--color-surface-elevated);
   --color-espresso: var(--color-ink-espresso);
   --color-walnut: var(--color-ink-walnut);
+  --color-muted: var(--color-ink-muted);
   --color-amber: var(--color-accent-amber);
+  --color-amber-deep: var(--color-accent-amber-deep);
+  --color-amber-wash: var(--color-accent-amber-wash);
   --color-ledger: var(--color-border-ledger);
+  --color-strong: var(--color-border-strong);
   --font-sans: var(--font-admin-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-admin-mono), ui-monospace, SFMono-Regular, monospace;
 }
@@ -87,7 +96,7 @@ html {
 body {
   background-color: var(--color-surface-canvas);
   color: var(--color-ink-espresso);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 
 .tabular-data,
