@@ -7,10 +7,19 @@ import { AuthSecurityService } from './auth-security.service';
 import { AuthMailerService } from './auth-mailer.service';
 import { CustomerAuthService } from './customer-auth.service';
 import { CustomerAuthController } from './customer-auth.controller';
+import { PasswordRecoveryService } from './password-recovery.service';
+import {
+  AdminPasswordRecoveryController,
+  CustomerPasswordRecoveryController,
+} from './password-recovery.controller';
 
 @Global()
 @Module({
-  controllers: [CustomerAuthController],
+  controllers: [
+    CustomerAuthController,
+    CustomerPasswordRecoveryController,
+    AdminPasswordRecoveryController,
+  ],
   providers: [
     AuthService,
     AuthGuard,
@@ -18,6 +27,7 @@ import { CustomerAuthController } from './customer-auth.controller';
     AuthSecurityService,
     AuthMailerService,
     CustomerAuthService,
+    PasswordRecoveryService,
     AntiFraudService,
   ],
   exports: [
@@ -27,6 +37,7 @@ import { CustomerAuthController } from './customer-auth.controller';
     AuthSecurityService,
     AuthMailerService,
     CustomerAuthService,
+    PasswordRecoveryService,
   ],
 })
 export class AuthModule {}

@@ -383,15 +383,15 @@
 
 **Acceptance criteria:**
 
-- [ ] `forgot-password` returns identical `200` message regardless of whether the email exists.
-- [ ] `reset-password` rejects expired/reused tokens, updates password hash, marks token used atomically, revokes all `auth_sessions` for that user, and logs `password_reset_completed`.
-- [ ] Unit/integration tests cover unknown emails, expired tokens, token replay, and full session revocation.
+- [x] `forgot-password` returns identical `200` message regardless of whether the email exists.
+- [x] `reset-password` rejects expired/reused tokens, updates password hash, marks token used atomically, revokes all `auth_sessions` for that user, and logs `password_reset_completed`.
+- [x] Unit/integration tests cover unknown emails, expired tokens, token replay, and full session revocation.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/api lint; if ($?) { pnpm --filter @ruvlora/api typecheck }; if ($?) { pnpm --filter @ruvlora/api test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/api build`
-- [ ] Manual check: Verify `Cache-Control: no-store` on all recovery responses.
+- [x] Tests pass: `pnpm --filter @ruvlora/api lint; if ($?) { pnpm --filter @ruvlora/api typecheck }; if ($?) { pnpm --filter @ruvlora/api test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/api build`
+- [x] Manual check: Verify `Cache-Control: no-store` on all recovery responses.
 
 **Dependencies:** Task A4b
 

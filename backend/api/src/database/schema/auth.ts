@@ -16,6 +16,8 @@ import { customers } from './orders';
 
 export type AuthAppScope = 'web' | 'admin';
 
+export type AdminRole = 'owner' | 'manager' | 'staff';
+
 export type AuthTokenPurpose = 'email_verify' | 'password_reset' | 'mfa_challenge';
 
 export type AuthAttemptScope =
@@ -66,6 +68,30 @@ export const customerProfiles = pgTable(
     index('idx_customer_profiles_phone').on(table.phone),
     index('idx_customer_profiles_auth_user_id').on(table.authUserId),
     index('idx_customer_profiles_customer_id').on(table.customerId),
+  ],
+);
+
+// Admin Users (Owner-Provisioned Operations Desk Accounts with Mandatory TOTP MFA)
+export const adminUsers = pgTable(
+  'admin_users',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    email: varchar('email', { length: 255 }).notNull().unique(),
+    passwordHash: text('password_hash').notNull(),
+    fullName: varchar('full_name', { length: 150 }).notNull(),
+    role: varchar('role', { length: 20 }).$type<AdminRole>().default('staff').notNull(),
+    totpSecretEncrypted: text('totp_secret_encrypted'),
+    mfaEnrolledAt: timestamp('mfa_enrolled_at', { withTimezone: true }),
+    isActive: boolean('is_active').default(true).notNull(),
+    isLocked: boolean('is_locked').default(false).notNull(),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_admin_users_email').on(table.email),
+    index('idx_admin_users_role_active').on(table.role, table.isActive),
+    check('chk_admin_users_role', sql`${table.role} in ('owner', 'manager', 'staff')`),
   ],
 );
 
@@ -176,6 +202,9 @@ export const authAuditLogs = pgTable(
 
 export type CustomerProfile = typeof customerProfiles.$inferSelect;
 export type NewCustomerProfile = typeof customerProfiles.$inferInsert;
+
+export type AdminUser = typeof adminUsers.$inferSelect;
+export type NewAdminUser = typeof adminUsers.$inferInsert;
 
 export type AuthSession = typeof authSessions.$inferSelect;
 export type NewAuthSession = typeof authSessions.$inferInsert;

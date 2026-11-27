@@ -4,8 +4,9 @@ import { getTableConfig } from 'drizzle-orm/pg-core';
 import * as schema from '../src/database/schema';
 
 describe('Auth Drizzle Schema (Task A4a)', () => {
-  it('exports all 5 auth tables from database/schema', () => {
+  it('exports all auth tables including admin_users from database/schema', () => {
     expect(schema.customerProfiles).toBeDefined();
+    expect(schema.adminUsers).toBeDefined();
     expect(schema.authSessions).toBeDefined();
     expect(schema.authTokens).toBeDefined();
     expect(schema.authAttempts).toBeDefined();
