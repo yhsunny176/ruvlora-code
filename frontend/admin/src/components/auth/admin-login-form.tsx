@@ -6,6 +6,7 @@ import { AdminLoginSchema, sanitizeRedirectPath } from '@ruvlora/shared';
 import { AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { AdminAuthApiError, isAdminAuthApiConfigured, loginAdmin } from '@/lib/auth-client';
 import { AdminPasswordInput } from './admin-password-input';
 import { AdminTurnstileField } from './admin-turnstile-field';
 
@@ -32,7 +33,7 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     setErrors({});
     setStatusMessage(null);
@@ -59,14 +60,43 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
     }
 
     setIsSubmitting(true);
-    const sessionMode = parsed.data.rememberMe
-      ? '7-day persistent device session'
-      : '12-hour browser session';
 
-    setStatusMessage(
-      `Credentials validated for ${parsed.data.email} (${sessionMode}). Proceed to mandatory 6-digit TOTP verification for ${safeNext}.`,
-    );
-    setIsSubmitting(false);
+    if (!isAdminAuthApiConfigured()) {
+      const sessionMode = parsed.data.rememberMe
+        ? '7-day persistent device session'
+        : '12-hour browser session';
+
+      setStatusMessage(
+        `Credentials validated for ${parsed.data.email} (${sessionMode}). Proceed to mandatory 6-digit TOTP verification for ${safeNext}.`,
+      );
+      setIsSubmitting(false);
+      return;
+    }
+
+    try {
+      const result = await loginAdmin({
+        email: parsed.data.email,
+        password: parsed.data.password,
+        rememberMe: parsed.data.rememberMe,
+        turnstileToken: parsed.data.turnstileToken,
+      });
+
+      const mfaMode = result.enrollmentRequired ? 'enroll' : 'verify';
+      const mfaHref = `/login/mfa?mode=${mfaMode}&next=${encodeURIComponent(safeNext)}`;
+      setStatusMessage('Password verified. Redirecting to mandatory TOTP MFA...');
+      if (typeof window !== 'undefined') {
+        window.location.assign(mfaHref);
+      }
+    } catch (err) {
+      setErrors({
+        form:
+          err instanceof AdminAuthApiError
+            ? err.message
+            : 'Unable to reach Operations Desk authentication service.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

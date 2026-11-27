@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { LogOut, ShieldOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { isAdminAuthApiConfigured, logoutAdmin, logoutAllAdminSessions } from '@/lib/auth-client';
 
 export interface AdminLogoutButtonProps {
   className?: string | undefined;
@@ -14,6 +15,25 @@ export interface AdminLogoutButtonProps {
  */
 export function AdminLogoutButton({ className }: AdminLogoutButtonProps): React.JSX.Element {
   const [signedOutNotice, setSignedOutNotice] = React.useState(false);
+  const [isBusy, setIsBusy] = React.useState(false);
+
+  const handleSignOut = async (): Promise<void> => {
+    if (!isAdminAuthApiConfigured()) {
+      setSignedOutNotice(true);
+      return;
+    }
+
+    setIsBusy(true);
+    try {
+      await logoutAdmin();
+    } finally {
+      setIsBusy(false);
+      setSignedOutNotice(true);
+      if (typeof window !== 'undefined') {
+        window.location.assign('/login');
+      }
+    }
+  };
 
   return (
     <div className={className}>
@@ -21,11 +41,12 @@ export function AdminLogoutButton({ className }: AdminLogoutButtonProps): React.
         type="button"
         variant="outline"
         size="sm"
-        onClick={() => setSignedOutNotice(true)}
+        disabled={isBusy}
+        onClick={() => void handleSignOut()}
         className="w-full justify-center"
       >
         <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Sign out</span>
+        <span>{isBusy ? 'Signing out...' : 'Sign out'}</span>
       </Button>
       {signedOutNotice ? (
         <p
@@ -33,7 +54,7 @@ export function AdminLogoutButton({ className }: AdminLogoutButtonProps): React.
           aria-live="polite"
           className="mt-1.5 text-[11px] leading-snug text-[var(--color-ink-walnut)]"
         >
-          Session ended (preview).{' '}
+          Session ended.{' '}
           <Link href="/login" className="font-semibold text-[var(--color-accent-amber)] underline">
             Go to /login
           </Link>
@@ -48,6 +69,34 @@ export function AdminLogoutButton({ className }: AdminLogoutButtonProps): React.
  */
 export function AdminSessionActions(): React.JSX.Element {
   const [feedback, setFeedback] = React.useState<string | null>(null);
+  const [busyMode, setBusyMode] = React.useState<'single' | 'all' | null>(null);
+
+  const handleAction = async (mode: 'single' | 'all'): Promise<void> => {
+    if (!isAdminAuthApiConfigured()) {
+      setFeedback(
+        mode === 'all'
+          ? 'All active Operations Desk sessions queued for global revocation once backend auth API is connected.'
+          : 'Current browser session queued for sign-out once backend auth API is connected.',
+      );
+      return;
+    }
+
+    setBusyMode(mode);
+    try {
+      if (mode === 'all') {
+        await logoutAllAdminSessions();
+        setFeedback('All active Operations Desk sessions have been revoked.');
+      } else {
+        await logoutAdmin();
+        setFeedback('Signed out of this browser session.');
+      }
+      if (typeof window !== 'undefined') {
+        window.location.assign('/login');
+      }
+    } finally {
+      setBusyMode(null);
+    }
+  };
 
   return (
     <div className="space-y-3">
@@ -56,30 +105,24 @@ export function AdminSessionActions(): React.JSX.Element {
           type="button"
           variant="outline"
           size="md"
-          onClick={() =>
-            setFeedback(
-              'Current browser session queued for sign-out once backend auth API is connected.',
-            )
-          }
+          disabled={busyMode !== null}
+          onClick={() => void handleAction('single')}
           className="flex-1"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
-          <span>Sign out</span>
+          <span>{busyMode === 'single' ? 'Signing out...' : 'Sign out'}</span>
         </Button>
 
         <Button
           type="button"
           variant="danger"
           size="md"
-          onClick={() =>
-            setFeedback(
-              'All active Operations Desk sessions queued for global revocation once backend auth API is connected.',
-            )
-          }
+          disabled={busyMode !== null}
+          onClick={() => void handleAction('all')}
           className="flex-1"
         >
           <ShieldOff className="h-4 w-4" aria-hidden="true" />
-          <span>Sign out all devices</span>
+          <span>{busyMode === 'all' ? 'Revoking all...' : 'Sign out all devices'}</span>
         </Button>
       </div>
 

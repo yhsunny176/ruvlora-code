@@ -5,6 +5,11 @@ import { ForgotPasswordSchema } from '@ruvlora/shared';
 import { CheckCircle2, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  AdminAuthApiError,
+  isAdminAuthApiConfigured,
+  requestAdminPasswordReset,
+} from '@/lib/auth-client';
 import { AdminTurnstileField } from './admin-turnstile-field';
 
 /**
@@ -14,9 +19,10 @@ export function AdminForgotPasswordForm(): React.JSX.Element {
   const [email, setEmail] = React.useState('');
   const [turnstileToken, setTurnstileToken] = React.useState<string | undefined>(undefined);
   const [emailError, setEmailError] = React.useState<string | undefined>(undefined);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     setEmailError(undefined);
 
@@ -30,7 +36,27 @@ export function AdminForgotPasswordForm(): React.JSX.Element {
       return;
     }
 
-    setSubmitted(true);
+    if (!isAdminAuthApiConfigured()) {
+      setSubmitted(true);
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await requestAdminPasswordReset({
+        email: parsed.data.email,
+        turnstileToken: parsed.data.turnstileToken,
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setEmailError(
+        err instanceof AdminAuthApiError
+          ? err.message
+          : 'Unable to send reset instructions right now.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (submitted) {
@@ -111,8 +137,8 @@ export function AdminForgotPasswordForm(): React.JSX.Element {
 
       <AdminTurnstileField onTokenChange={setTurnstileToken} />
 
-      <Button type="submit" variant="primary" size="lg" className="w-full">
-        Send reset instructions
+      <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full">
+        {isSubmitting ? 'Sending reset instructions...' : 'Send reset instructions'}
       </Button>
     </form>
   );

@@ -6,6 +6,12 @@ import { TotpCodeSchema, sanitizeRedirectPath } from '@ruvlora/shared';
 import { Check, CheckCircle2, Copy, KeyRound, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  AdminAuthApiError,
+  enrollAdminMfa,
+  isAdminAuthApiConfigured,
+  verifyAdminMfa,
+} from '@/lib/auth-client';
 import { TotpInput } from './totp-input';
 
 export interface AdminMfaFormProps {
@@ -26,10 +32,39 @@ export function AdminMfaForm({
 }: AdminMfaFormProps): React.JSX.Element {
   const safeNext = sanitizeRedirectPath(nextPath, '/');
   const [mode, setMode] = React.useState<'verify' | 'enroll'>(initialMode);
+  const [liveSetupCode, setLiveSetupCode] = React.useState<string>(manualSetupCode);
   const [code, setCode] = React.useState('');
   const [error, setError] = React.useState<string | undefined>(undefined);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
+
+  React.useEffect(() => {
+    if (mode !== 'enroll' || !isAdminAuthApiConfigured()) {
+      return;
+    }
+
+    let cancelled = false;
+    enrollAdminMfa()
+      .then((payload) => {
+        if (!cancelled) {
+          setLiveSetupCode(payload.manualSetupCode);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled && err instanceof AdminAuthApiError) {
+          if (err.code === 'MFA_ALREADY_ENROLLED') {
+            setMode('verify');
+          } else {
+            setError(err.message);
+          }
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mode]);
 
   const handleModeSwitch = (nextMode: 'verify' | 'enroll'): void => {
     setMode(nextMode);
@@ -40,7 +75,7 @@ export function AdminMfaForm({
 
   const handleCopyCode = async (): Promise<void> => {
     try {
-      await navigator.clipboard?.writeText(manualSetupCode.replace(/-/g, ''));
+      await navigator.clipboard?.writeText(liveSetupCode.replace(/-/g, ''));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -48,7 +83,7 @@ export function AdminMfaForm({
     }
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     setError(undefined);
     setStatusMessage(null);
@@ -59,16 +94,49 @@ export function AdminMfaForm({
       return;
     }
 
-    if (mode === 'enroll') {
+    if (!isAdminAuthApiConfigured()) {
+      if (mode === 'enroll') {
+        setStatusMessage(
+          `Authenticator enrollment confirmed (code ${parsed.data.code}). Ready to enter Operations Desk (${safeNext}) once backend MFA API is connected.`,
+        );
+        return;
+      }
+
       setStatusMessage(
-        `Authenticator enrollment confirmed (code ${parsed.data.code}). Ready to enter Operations Desk (${safeNext}) once backend MFA API is connected.`,
+        `TOTP code ${parsed.data.code} verified. Ready to enter Operations Desk (${safeNext}) once backend MFA API is connected.`,
       );
       return;
     }
 
-    setStatusMessage(
-      `TOTP code ${parsed.data.code} verified. Ready to enter Operations Desk (${safeNext}) once backend MFA API is connected.`,
-    );
+    setIsSubmitting(true);
+    try {
+      const result = await verifyAdminMfa({ code: parsed.data.code });
+      setStatusMessage(
+        `MFA verified for ${result.admin.fullName} (${result.admin.role}). Entering Operations Desk...`,
+      );
+      if (typeof window !== 'undefined') {
+        window.location.assign(safeNext);
+      }
+    } catch (err) {
+      if (err instanceof AdminAuthApiError) {
+        setError(err.message);
+        if (
+          err.code === 'MFA_CHALLENGE_INVALIDATED' ||
+          err.code === 'MFA_CHALLENGE_EXPIRED' ||
+          err.code === 'MFA_CHALLENGE_REQUIRED'
+        ) {
+          if (typeof window !== 'undefined') {
+            window.setTimeout(() => {
+              window.location.assign(`/login?next=${encodeURIComponent(safeNext)}`);
+            }, 1500);
+          }
+        }
+      } else {
+        setError('Unable to verify TOTP code right now. Please try again.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -122,19 +190,15 @@ export function AdminMfaForm({
                 className="h-[108px] w-[108px]"
               >
                 <rect width="84" height="84" fill="#FFFFFF" />
-                {/* Top-left finder */}
                 <rect x="6" y="6" width="24" height="24" fill="#26150E" />
                 <rect x="10" y="10" width="16" height="16" fill="#FFFFFF" />
                 <rect x="14" y="14" width="8" height="8" fill="#26150E" />
-                {/* Top-right finder */}
                 <rect x="54" y="6" width="24" height="24" fill="#26150E" />
                 <rect x="58" y="10" width="16" height="16" fill="#FFFFFF" />
                 <rect x="62" y="14" width="8" height="8" fill="#26150E" />
-                {/* Bottom-left finder */}
                 <rect x="6" y="54" width="24" height="24" fill="#26150E" />
                 <rect x="10" y="58" width="16" height="16" fill="#FFFFFF" />
                 <rect x="14" y="62" width="8" height="8" fill="#26150E" />
-                {/* Data modules */}
                 <rect x="36" y="8" width="6" height="6" fill="#26150E" />
                 <rect x="44" y="14" width="6" height="6" fill="#26150E" />
                 <rect x="36" y="22" width="6" height="6" fill="#26150E" />
@@ -160,13 +224,13 @@ export function AdminMfaForm({
                 Manual Setup Secret
               </div>
               <div className="rounded-[var(--radius-sm)] border border-[var(--color-border-ledger)] bg-[var(--color-surface-linen)] px-2.5 py-1.5 font-mono text-xs font-semibold break-all text-[var(--color-ink-espresso)]">
-                {manualSetupCode}
+                {liveSetupCode}
               </div>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={handleCopyCode}
+                onClick={() => void handleCopyCode()}
                 className="w-full sm:w-auto"
               >
                 {copied ? (
@@ -209,8 +273,12 @@ export function AdminMfaForm({
         <TotpInput value={code} onChange={setCode} error={error} />
       </div>
 
-      <Button type="submit" variant="primary" size="lg" className="w-full">
-        {mode === 'enroll' ? 'Confirm enrollment & sign in' : 'Verify & enter Operations Desk'}
+      <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full">
+        {isSubmitting
+          ? 'Verifying code...'
+          : mode === 'enroll'
+            ? 'Confirm enrollment & sign in'
+            : 'Verify & enter Operations Desk'}
       </Button>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border-ledger)] pt-3 text-xs">

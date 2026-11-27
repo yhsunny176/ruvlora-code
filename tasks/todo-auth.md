@@ -478,19 +478,19 @@
 
 ## Task A5b: Wire Admin Auth/MFA UI and silent 401 refresh to `backend/api`
 
-**Description:** Connect `frontend/admin` `/login`, `/login/mfa`, `/forgot-password`, `/reset-password`, `/account`, and `AdminQueryProvider` (`frontend/admin/src/lib/query-client.ts`) to `backend/api` with `credentials: 'include'` and automatic single-retry silent `/admin/auth/refresh` on `401`, redirecting to `/login?next=...` on expired sessions.
+**Description:** Connect `frontend/admin` `/login`, `/login/mfa`, `/forgot-password`, `/reset-password`, `/account`, and `AdminQueryProvider` (`frontend/admin/src/lib/query-client.tsx`) to `backend/api` with `credentials: 'include'` and automatic single-retry silent `/admin/auth/refresh` on `401`, redirecting to `/login?next=...` on expired sessions.
 
 **Acceptance criteria:**
 
-- [ ] Admin login -> TOTP MFA enrollment/verify -> Dashboard -> silent refresh -> Logout works end-to-end.
-- [ ] Unverified MFA sessions are always routed to `/login/mfa`, never the dashboard.
-- [ ] `query-client.spec.ts` verifies 401 silent refresh retry and redirect fallback.
+- [x] Admin login -> TOTP MFA enrollment/verify -> Dashboard -> silent refresh -> Logout works end-to-end.
+- [x] Unverified MFA sessions are always routed to `/login/mfa`, never the dashboard.
+- [x] `query-client.spec.ts` verifies 401 silent refresh retry and redirect fallback.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/admin lint; if ($?) { pnpm --filter @ruvlora/admin typecheck }; if ($?) { pnpm --filter @ruvlora/admin test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`
-- [ ] Manual check: Verify full admin MFA login & logout locally with `backend/api`.
+- [x] Tests pass: `pnpm --filter @ruvlora/admin lint; if ($?) { pnpm --filter @ruvlora/admin typecheck }; if ($?) { pnpm --filter @ruvlora/admin test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build`
+- [x] Manual check: Verify full admin MFA login & logout locally with `backend/api`.
 
 **Dependencies:** Checkpoint A2, Checkpoint A3
 

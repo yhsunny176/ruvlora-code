@@ -6,6 +6,11 @@ import { AdminResetPasswordSchema, evaluatePasswordStrength } from '@ruvlora/sha
 import { AlertTriangle, Check, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  AdminAuthApiError,
+  confirmAdminPasswordReset,
+  isAdminAuthApiConfigured,
+} from '@/lib/auth-client';
 import { AdminPasswordInput } from './admin-password-input';
 
 export interface AdminResetPasswordFormProps {
@@ -15,6 +20,7 @@ export interface AdminResetPasswordFormProps {
 interface FieldErrors {
   password?: string;
   confirmPassword?: string;
+  form?: string;
 }
 
 /**
@@ -27,6 +33,7 @@ export function AdminResetPasswordForm({ token }: AdminResetPasswordFormProps): 
   const [password, setPassword] = React.useState('');
   const [confirmPassword, setConfirmPassword] = React.useState('');
   const [errors, setErrors] = React.useState<FieldErrors>({});
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [completed, setCompleted] = React.useState(false);
 
   const strength = React.useMemo(() => evaluatePasswordStrength(password, 12), [password]);
@@ -81,7 +88,7 @@ export function AdminResetPasswordForm({ token }: AdminResetPasswordFormProps): 
     );
   }
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     setErrors({});
 
@@ -105,7 +112,29 @@ export function AdminResetPasswordForm({ token }: AdminResetPasswordFormProps): 
       return;
     }
 
-    setCompleted(true);
+    if (!isAdminAuthApiConfigured()) {
+      setCompleted(true);
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await confirmAdminPasswordReset({
+        token: parsed.data.token,
+        password: parsed.data.password,
+        confirmPassword: parsed.data.confirmPassword,
+      });
+      setCompleted(true);
+    } catch (err) {
+      setErrors({
+        form:
+          err instanceof AdminAuthApiError
+            ? err.message
+            : 'Unable to reset admin password. Request a fresh link.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const policyRules = [
@@ -121,6 +150,15 @@ export function AdminResetPasswordForm({ token }: AdminResetPasswordFormProps): 
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      {errors.form ? (
+        <div
+          role="alert"
+          className="rounded-[var(--radius-md)] border border-[var(--color-status-danger-border)] bg-[var(--color-status-danger-bg)] px-3.5 py-2.5 text-xs text-[var(--color-status-danger-ink)]"
+        >
+          {errors.form}
+        </div>
+      ) : null}
+
       <AdminPasswordInput
         id="admin-reset-password"
         name="password"
@@ -178,8 +216,8 @@ export function AdminResetPasswordForm({ token }: AdminResetPasswordFormProps): 
         </span>
       </div>
 
-      <Button type="submit" variant="primary" size="lg" className="w-full">
-        Update admin password
+      <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full">
+        {isSubmitting ? 'Updating admin password...' : 'Update admin password'}
       </Button>
     </form>
   );

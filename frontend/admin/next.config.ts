@@ -56,6 +56,7 @@ function buildContentSecurityPolicy(): string {
   const imgSrc = ["'self'", 'data:', 'blob:', ...(mediaOrigin ? [mediaOrigin] : [])].join(' ');
   const connectSrc = [
     "'self'",
+    'https://challenges.cloudflare.com',
     ...(apiOrigin ? [apiOrigin] : []),
     ...(supabaseOrigin ? [supabaseOrigin] : []),
     ...(mediaOrigin ? [mediaOrigin] : []),
@@ -67,12 +68,12 @@ function buildContentSecurityPolicy(): string {
     "object-src 'none'",
     "frame-ancestors 'none'",
     "form-action 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
     `img-src ${imgSrc}`,
     `connect-src ${connectSrc}`,
-    "frame-src 'none'",
+    'frame-src https://challenges.cloudflare.com',
   ];
 
   if (isVercelRuntime) {
@@ -90,6 +91,20 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@ruvlora/shared'],
   images: {
     remotePatterns: mediaRemotePattern ? [mediaRemotePattern] : [],
+  },
+  async rewrites() {
+    const target = (process.env.API_PROXY_TARGET || process.env.NEXT_PUBLIC_API_URL || '')
+      .trim()
+      .replace(/\/+$/, '');
+    if (!target || (!target.startsWith('http://') && !target.startsWith('https://'))) {
+      return [];
+    }
+    return [
+      {
+        source: '/api/v1/:path*',
+        destination: `${target}/:path*`,
+      },
+    ];
   },
   async headers() {
     return [
