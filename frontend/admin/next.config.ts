@@ -62,13 +62,21 @@ function buildContentSecurityPolicy(): string {
     ...(mediaOrigin ? [mediaOrigin] : []),
   ].join(' ');
 
+  const isDev = process.env.NODE_ENV !== 'production';
+  const scriptSrc = [
+    "'self'",
+    "'unsafe-inline'",
+    ...(isDev ? ["'unsafe-eval'"] : []),
+    'https://challenges.cloudflare.com',
+  ].join(' ');
+
   const directives = [
     "default-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
     "frame-ancestors 'none'",
     "form-action 'self'",
-    "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+    `script-src ${scriptSrc}`,
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
     `img-src ${imgSrc}`,
