@@ -1,17 +1,17 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task 4.2b` + Phase 4 Plan Update):** `/shop` (`4.2a` + `4.2b`) completed; updated Phase 4 storefront sequence in `tasks/plan.md`, `tasks/todo.md`, and `ADR-001` to: `4.3` Product Detail Page (`/product/[slug]`) → `4.4` Auto-Opening Add-to-Cart Sidebar → `4.5` View Cart Page (`/cart`) → `4.6` Checkout (`/checkout`).
+- **Last Completed (`Task 4.3a` + `Task 4.3b`):** Built `/product/[slug]` fragrance Product Detail Page (`NotePyramid` & `ProductDetailsAccordion` 100% RSC, `ImageGallery`, `VariantPicker`, `VariantPurchaseActions`, `ProductReviews`, `SimilarProducts`, `ProductDetailAnimator`, `product-details.ts`, and `product-detail-page.spec.tsx`).
 - **Active Workstreams:**
-  - **Storefront UI:** Landing Sections 1–13 & Page 2 (`/shop` `4.2a` + `4.2b`) complete; **`Task 4.3a`** (Product Detail Page `/product/[slug]` RSC Note Pyramid & Image Gallery) is next in `tasks/todo.md`.
+  - **Storefront UI:** Landing Sections 1–13, `/shop` (`4.2a` + `4.2b`), and `/product/[slug]` (`4.3a` + `4.3b`) complete; **`Task 4.4a`** (Zustand 5.1 Cart Store) is next in `tasks/todo.md`.
   - **Auth (`tasks/plan-auth.md`):** Phases 1–5b complete; Phase 6 (`Task A6`: Bangladesh SMS OTP) deferred.
   - **Vercel CI/CD:** `V1`–`V9` complete; `V10`–`V11` pending owner deployment actions.
 
 ## Next Task
 
-1. **[ ] Next (`Task 4.3a` in `tasks/todo.md` lines 1148–1169):** Build RSC Fragrance Note Pyramid (`frontend/web/src/components/product/note-pyramid.tsx`) & Image Gallery (`frontend/web/src/components/product/image-gallery.tsx`) matching `ruvlora-design/product-page.jpg` and `ruvlora-design/product-details.jpg`.
+1. **[ ] Next (`Task 4.4a` in `tasks/todo.md` lines 1197–1216):** Build persistent Zustand 5.1 cart store (`frontend/web/src/stores/cart-store.ts`) with stock cap enforcement, BDT subtotal, `isOpen` Add-to-Cart sidebar auto-open state, and Vitest tests (`frontend/web/test/cart-store.spec.ts`).
 
-- **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `gsap-react`
+- **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `test-driven-development`
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 

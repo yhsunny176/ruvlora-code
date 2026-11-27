@@ -1,10 +1,6 @@
 import type { StorefrontProduct } from '@/components/product/product-card';
-import {
-  SHOP_PRICE_RANGES,
-  type ShopCategory,
-  type ShopConcentration,
-  type ShopQueryState,
-} from '@/lib/search-params';
+import { SHOP_PRICE_RANGES, type ShopCategory, type ShopConcentration } from '@/lib/shop-constants';
+import type { ShopQueryState } from '@/lib/search-params';
 
 export interface ShopProduct extends StorefrontProduct {
   readonly brandSlug: string;

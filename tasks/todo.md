@@ -1151,12 +1151,12 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Visual fragrance note pyramid clearly displays top, heart, and base notes with category badges.
-- [ ] Image gallery displays perfume photography with WebP/AVIF support and matches owner design references (`ruvlora-design/product-page.jpg` & `ruvlora-design/product-details.jpg`).
+- [x] Visual fragrance note pyramid clearly displays top, heart, and base notes with category badges.
+- [x] Image gallery displays perfume photography with WebP/AVIF support and matches owner design references (`ruvlora-design/product-page.jpg` & `ruvlora-design/product-details.jpg`).
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
 **Dependencies:** Task 4.2b  
 **Files likely touched:**
@@ -1174,13 +1174,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Server-rendered product detail page with zero client JS hydration for static description.
-- [ ] Variant selector switches bottle sizes (e.g. 50ml, 100ml) and dynamically updates BDT price and stock availability, matching `ruvlora-design/product-page.jpg` and `ruvlora-design/product-details.jpg`.
+- [x] Server-rendered product detail page with zero client JS hydration for static description.
+- [x] Variant selector switches bottle sizes (e.g. 50ml, 100ml) and dynamically updates BDT price and stock availability, matching `ruvlora-design/product-page.jpg` and `ruvlora-design/product-details.jpg`.
 
 **Verification:**
 
-- [ ] Manual check: Inspect page source in browser; verify note pyramid is pre-rendered in HTML.
-- [ ] Build succeeds: Next.js RSC compilation succeeds.
+- [x] Manual check: Inspect page source in browser; verify note pyramid is pre-rendered in HTML.
+- [x] Build succeeds: Next.js RSC compilation succeeds.
 
 **Dependencies:** Task 4.3a  
 **Files likely touched:**
