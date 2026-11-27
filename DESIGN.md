@@ -309,16 +309,16 @@ Measured from `ruvlora-design/shop.jpg` (`Task 4.2a` desktop catalog + `Task 4.2
 
 ### 4.14 Product Detail Page (`/product/[slug]`)
 
-Fragrance-native adaptation of `ruvlora-design/product-details.jpg` (`Task 4.3a` + `Task 4.3b`):
+Minimal, sales-focused fragrance adaptation of `ruvlora-design/product-details.jpg` (`Task 4.3a` + `Task 4.3b`):
 
 - **Upper Hero & Gallery (`ImageGallery` + `VariantPicker`, 6/6 split on `lg+`):**
-  - Left column renders an LCP-safe (`loading="eager"`, `fetchPriority="high"`, never hidden at `opacity: 0`) `aspect-[4/5] sm:aspect-square` `#F0F0F4` frame with top-left `--color-badge-discount` pill, top-right circular favourite toggle (§5.1.1 micro-bloom), `44 × 44px` Prev/Next controls, and 4 interactive angle thumbnails.
-  - Right column replaces footwear color swatches and fake countdown timers with an editorial brand house link, concentration pill, `Instrument Serif` `<h1>` title, dynamic BDT price + per-ml unit value, icon+text stock badge, **Bottle Size / Format** radio selector (`10 ml Travel Decant`, `50 ml`, `100 ml`, `150 ml`, `200 ml`), stock-capped quantity stepper, `Add to Cart` + solid gold `Buy Now` (`/checkout?buyNow=...`), full-width `Order on WhatsApp` CTA, and Bangladesh Cash on Delivery tier rates (`৳80` / `৳120` / `৳150`).
-- **100% RSC Olfactory Pyramid (`NotePyramid`) & Specifications (`ProductDetailsAccordion`):**
-  - Server-rendered **Olfactory Pyramid** (`#FEF9EF` / `--color-surface-warm` tinted section) displaying progressive `Top Notes`, `Heart Notes`, and `Base Notes` tiers with category badges alongside a 4-column **Performance & Wearability** strip (Longevity, Sillage, Best Season, Ideal Wear).
-  - Lower left column uses native HTML `<details>` / `<summary>` accordions (`Fragrance Specifications`, `The Scent Story`, `Delivery, COD & Authenticity FAQ`) with zero client hydration.
-- **Reviews, Similar Fragrances & GSAP Motion:**
-  - Lower right column pairs a Bangladesh verified-buyer review carousel with an inline `Leave a Review` form; bottom strip showcases 4 matching fragrances via `ShopProductCard`.
+  - Left column renders an unobstructed, LCP-safe (`loading="eager"`, `fetchPriority="high"`, never hidden at `opacity: 0`) `aspect-square` `#F0F0F4` frame with only a top-right circular favourite toggle (§5.1.1 micro-bloom) and 4 clean angle thumbnails underneath.
+  - Right column follows a clean conversion hierarchy (**Offer & Brand → Title → Prominent BDT Price & Crimson Compare-At → Meta & Trust Pills → Horizontal Bottle Size Chips → Dual 50/50 `Add to Cart` + solid gold `Buy Now` → Full-width `Order on WhatsApp` → 1-line COD note**), with no fake countdown timer or bulky steppers above the fold.
+- **100% RSC Fragrance Notes (`NotePyramid`) & Accordions (`ProductDetailsAccordion`):**
+  - Server-rendered hairline-ruled 3-column **Fragrance Notes** strip (`Top Notes`, `Heart Notes`, `Base Notes`) paired with a 1-line longevity/sillage/season summary.
+  - Lower left column uses native HTML `<details>` / `<summary>` accordions (`Features` open by default; `Description` and `FAQ` collapsed) with zero client hydration.
+- **Reviews, Similar Perfumes & GSAP Motion:**
+  - Lower right column pairs a Bangladesh verified-buyer review carousel with a `Bought This Perfume Recently?` → `Leave a Review` card; bottom strip showcases 4 matching fragrances via `ShopProductCard`.
   - Thin `ProductDetailAnimator` wrapper runs `useGSAP()` + `ScrollTrigger` (`once: true`, `prefers-reduced-motion: no-preference`) on `[data-pdp-pyramid-tier]`, `[data-pdp-reveal]`, and `[data-pdp-similar-card]` without ever hiding the above-the-fold bottle image.
 
 ---

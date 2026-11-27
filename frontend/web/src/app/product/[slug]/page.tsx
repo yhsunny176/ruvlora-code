@@ -18,7 +18,6 @@ import {
   getProductDetailBySlug,
   getSimilarProducts,
 } from '@/lib/product-details';
-import { getDiscountPercent } from '@/lib/shop-catalog';
 
 export interface ProductDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -60,12 +59,6 @@ export default async function ProductDetailPage({
     notFound();
   }
 
-  const defaultVariant =
-    product.variants.find((v) => v.sizeMl === product.defaultSizeMl) ?? product.variants[0]!;
-  const discountPercent = getDiscountPercent(
-    defaultVariant.priceBdt,
-    defaultVariant.compareAtPriceBdt,
-  );
   const similarProducts = getSimilarProducts(product, 4);
 
   return (
@@ -75,8 +68,8 @@ export default async function ProductDetailPage({
 
       <main className="w-full flex-1">
         <ProductDetailAnimator>
-          {/* Breadcrumb & Upper Hero Grid */}
-          <section className="mx-auto w-full max-w-[1440px] px-3 pt-4 pb-12 sm:px-6 sm:pt-6 sm:pb-14 md:px-8 lg:px-12 lg:pt-7 lg:pb-16 xl:px-20">
+          {/* Breadcrumb & Minimal Sales-Focused Hero */}
+          <section className="mx-auto w-full max-w-[1440px] px-3 pt-4 pb-10 sm:px-6 sm:pt-5 sm:pb-12 md:px-8 lg:px-12 lg:pt-6 lg:pb-14 xl:px-20">
             <nav
               aria-label="Breadcrumb"
               className="text-secondary flex flex-wrap items-center gap-1.5 font-sans text-[12.5px] sm:text-[13px]"
@@ -107,11 +100,10 @@ export default async function ProductDetailPage({
               </span>
             </nav>
 
-            <div className="mt-5 grid grid-cols-1 gap-8 sm:mt-6 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-14">
+            <div className="mt-4 grid grid-cols-1 gap-8 sm:mt-5 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-14">
               <ImageGallery
                 images={product.images}
                 productName={product.name}
-                discountPercent={discountPercent}
                 className="lg:col-span-6"
               />
 
@@ -119,17 +111,13 @@ export default async function ProductDetailPage({
             </div>
           </section>
 
-          {/* 100% RSC Olfactory Note Pyramid & Performance */}
-          <NotePyramid
-            pyramid={product.notePyramid}
-            performance={product.performance}
-            productName={product.name}
-          />
+          {/* 100% RSC Minimal 3-Column Fragrance Notes Strip */}
+          <NotePyramid pyramid={product.notePyramid} performance={product.performance} />
 
-          {/* Lower Details Grid: RSC Specifications / Story / COD FAQ + Reviews */}
+          {/* Lower Details Grid: RSC Features/Description/FAQ + Reviews */}
           <section
             data-pdp-reveal="true"
-            className="mx-auto w-full max-w-[1440px] px-3 py-12 sm:px-6 sm:py-16 md:px-8 lg:px-12 lg:py-20 xl:px-20"
+            className="mx-auto w-full max-w-[1440px] px-3 py-10 sm:px-6 sm:py-12 md:px-8 lg:px-12 lg:py-14 xl:px-20"
           >
             <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-14">
               <ProductDetailsAccordion product={product} className="lg:col-span-6" />
@@ -143,7 +131,7 @@ export default async function ProductDetailPage({
             </div>
           </section>
 
-          {/* Similar Fragrances Shelf */}
+          {/* Similar Perfumes Shelf */}
           <SimilarProducts
             products={similarProducts}
             categoryHref={`/shop?category=${product.category}`}

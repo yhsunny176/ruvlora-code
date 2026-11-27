@@ -37,73 +37,66 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
     expect(getProductDetailBySlug('non-existent-perfume-slug')).toBeNull();
   });
 
-  it('pre-renders the RSC Fragrance Note Pyramid with Top, Heart, Base tiers & performance metrics', () => {
+  it('pre-renders the minimal RSC Fragrance Notes strip with Top, Heart, Base notes', () => {
     const product = getProductDetailBySlug('french-avenue-liquid-brun')!;
     const html = renderToStaticMarkup(
-      <NotePyramid
-        pyramid={product.notePyramid}
-        performance={product.performance}
-        productName={product.name}
-      />,
+      <NotePyramid pyramid={product.notePyramid} performance={product.performance} />,
     );
 
     expect(html).toContain('data-note-pyramid="true"');
-    expect(html).toContain('Olfactory Pyramid');
+    expect(html).toContain('Fragrance Notes');
     expect(html).toContain('Top Notes');
     expect(html).toContain('Heart Notes');
     expect(html).toContain('Base Notes');
     expect(html).toContain('Ceylon Cinnamon');
     expect(html).toContain('Bourbon Vanilla');
     expect(html).toContain('Roasted Praline');
-    expect(html).toContain('Spicy');
-    expect(html).toContain('Gourmand');
     expect(html).toContain('10–12 Hours');
   });
 
-  it('renders ImageGallery with eager LCP main image, discount badge, favourite toggle, and thumbnails', () => {
+  it('renders unobstructed ImageGallery with eager LCP bottle image, favourite toggle, and thumbnails', () => {
     const product = getProductDetailBySlug('afnan-supremacy-collectors-edition')!;
     const html = renderToStaticMarkup(
-      <ImageGallery images={product.images} productName={product.name} discountPercent={17} />,
+      <ImageGallery images={product.images} productName={product.name} />,
     );
 
     expect(html).toContain('data-product-gallery="true"');
     expect(html).toContain('loading="eager"');
-    expect(html).toContain('17% Off');
     expect(html).toContain('data-favorite-btn="true"');
-    expect(html).toContain('aria-label="Previous product image"');
-    expect(html).toContain('aria-label="Next product image"');
-    expect(html).toContain('1 / 4');
+    expect(html).toContain('aria-label="Product angle thumbnails"');
+    expect(html).not.toContain('1 / 4');
+    expect(html).not.toContain('Previous product image');
   });
 
-  it('renders VariantPicker with bottle sizes, BDT pricing, stock status, WhatsApp CTA, and BD COD rates', () => {
+  it('renders sales-focused VariantPicker with offer, BDT price, size chips, Buy Now, and WhatsApp CTA', () => {
     const product = getProductDetailBySlug('french-avenue-liquid-brun')!;
     const html = renderToStaticMarkup(<VariantPicker product={product} />);
 
     expect(html).toContain('data-variant-picker="true"');
+    expect(html).toContain('data-pdp-offer="true"');
+    expect(html).toContain('17% Off');
+    expect(html).toContain('৳ 2,750');
+    expect(html).toContain('৳ 3,300');
     expect(html).toContain('role="radiogroup"');
     expect(html).toContain('10 ml');
     expect(html).toContain('50 ml');
     expect(html).toContain('100 ml');
-    expect(html).toContain('Travel Decant');
-    expect(html).toContain('Full Bottle');
-    expect(html).toContain('৳ 2,750');
-    expect(html).toContain('In Stock · Ready to Ship');
+    expect(html).toContain('In Stock');
     expect(html).toContain('Add to Cart');
     expect(html).toContain('Buy Now');
     expect(html).toContain('Order on WhatsApp');
     expect(html).toContain('https://wa.me/8801751832763');
-    expect(html).toContain('Inside Dhaka');
-    expect(html).toContain('৳80');
+    expect(html).toContain('Inside Dhaka ৳80');
   });
 
-  it('renders pure RSC ProductDetailsAccordion, ProductReviews, and SimilarProducts cleanly', () => {
+  it('renders pure RSC Features/Description/FAQ accordions, ProductReviews, and SimilarProducts cleanly', () => {
     const product = getProductDetailBySlug('rayhaan-lion')!;
     const similar = getSimilarProducts(product, 4);
 
     const accordionHtml = renderToStaticMarkup(<ProductDetailsAccordion product={product} />);
-    expect(accordionHtml).toContain('Fragrance Specifications');
-    expect(accordionHtml).toContain('The Scent Story');
-    expect(accordionHtml).toContain('Delivery, COD &amp; Authenticity FAQ');
+    expect(accordionHtml).toContain('Features');
+    expect(accordionHtml).toContain('Description');
+    expect(accordionHtml).toContain('FAQ');
     expect(accordionHtml).toContain('<details');
 
     const reviewsHtml = renderToStaticMarkup(
@@ -115,6 +108,7 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
     );
     expect(reviewsHtml).toContain('Reviews');
     expect(reviewsHtml).toContain('Imran Hossain');
+    expect(reviewsHtml).toContain('Bought This Perfume Recently?');
     expect(reviewsHtml).toContain('Leave a Review');
 
     const similarHtml = renderToStaticMarkup(
@@ -122,7 +116,7 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
     );
     expect(similar).toHaveLength(4);
     expect(similar.every((s) => s.slug !== product.slug)).toBe(true);
-    expect(similarHtml).toContain('Similar Fragrances You May Like');
+    expect(similarHtml).toContain('Similar Perfumes You May Like');
     expect(similarHtml).toContain('data-shop-product-card="true"');
   });
 });

@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task 4.3a` + `Task 4.3b`):** Built `/product/[slug]` fragrance Product Detail Page (`NotePyramid` & `ProductDetailsAccordion` 100% RSC, `ImageGallery`, `VariantPicker`, `VariantPurchaseActions`, `ProductReviews`, `SimilarProducts`, `ProductDetailAnimator`, `product-details.ts`, and `product-detail-page.spec.tsx`).
+- **Last Completed (`Task 4.3a` + `Task 4.3b` Distilled):** Simplified `/product/[slug]` Product Detail Page (`ImageGallery`, `VariantPicker`, `VariantPurchaseActions`, 100% RSC `NotePyramid` & `ProductDetailsAccordion`, `ProductReviews`, `SimilarProducts`) to a minimal, sales-focused hierarchy matching `ruvlora-design/product-details.jpg`.
 - **Active Workstreams:**
   - **Storefront UI:** Landing Sections 1–13, `/shop` (`4.2a` + `4.2b`), and `/product/[slug]` (`4.3a` + `4.3b`) complete; **`Task 4.4a`** (Zustand 5.1 Cart Store) is next in `tasks/todo.md`.
   - **Auth (`tasks/plan-auth.md`):** Phases 1–5b complete; Phase 6 (`Task A6`: Bangladesh SMS OTP) deferred.

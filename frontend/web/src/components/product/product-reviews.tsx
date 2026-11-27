@@ -14,8 +14,8 @@ export interface ProductReviewsProps {
 }
 
 /**
- * Customer Reviews carousel & inline "Write a Review" submission card
- * matching `ruvlora-design/product-details.jpg` lower-right column.
+ * Clean Customer Reviews carousel & "Bought This Perfume Recently?" CTA
+ * matching `ruvlora-design/product-details.jpg`.
  */
 export function ProductReviews({
   initialReviews,
@@ -51,7 +51,7 @@ export function ProductReviews({
     setReviews((prev) => [newReview, ...prev]);
     setActiveIndex(0);
     setIsWriting(false);
-    setSubmittedNotice(`Thank you, ${data.author}. Your review for ${productName} was added.`);
+    setSubmittedNotice(`Thank you, ${data.author}. Your review was added.`);
   };
 
   return (
@@ -65,7 +65,7 @@ export function ProductReviews({
         <div className="flex items-baseline gap-3">
           <h2
             id="pdp-reviews-heading"
-            className="text-brand font-serif text-[26px] leading-none font-normal sm:text-[30px]"
+            className="text-brand font-serif text-[24px] leading-none font-normal sm:text-[28px]"
           >
             Reviews
           </h2>
@@ -99,8 +99,8 @@ export function ProductReviews({
       </div>
 
       {activeReview ? (
-        <article className="border-hairline bg-surface-subtle mt-4 rounded-[4px] border p-5 sm:p-6">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[150px_1fr] sm:gap-6">
+        <article className="bg-surface-subtle mt-4 rounded-[4px] p-5 sm:p-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[140px_1fr] sm:gap-6">
             <div>
               <div
                 className="text-accent-gold flex items-center gap-0.5"
@@ -118,24 +118,11 @@ export function ProductReviews({
                 {activeReview.author}
               </p>
               <p className="text-secondary font-sans text-[12px]">{activeReview.city}</p>
-              <p className="text-secondary mt-2 font-sans text-[11px] tabular-nums">
-                {activeReview.verifiedSizeMl} ml · {activeReview.dateLabel}
-              </p>
             </div>
 
-            <div className="flex flex-col justify-between gap-3">
-              <p className="text-primary font-sans text-[13.5px] leading-[1.65] sm:text-[14px]">
-                “{activeReview.comment}”
-              </p>
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="border-hairline bg-surface-elevated text-brand rounded-[2px] border px-2 py-0.5 font-sans text-[11px] font-medium">
-                  {activeReview.longevityNote}
-                </span>
-                <span className="text-secondary font-sans text-[11px] tabular-nums">
-                  {activeIndex + 1} / {safeReviews.length}
-                </span>
-              </div>
-            </div>
+            <p className="text-primary font-sans text-[13.5px] leading-[1.65] sm:text-[14px]">
+              {activeReview.comment}
+            </p>
           </div>
         </article>
       ) : null}
@@ -143,10 +130,10 @@ export function ProductReviews({
       <div className="border-hairline bg-surface-elevated mt-4 rounded-[4px] border p-5 sm:p-6">
         <div className="text-center">
           <h3 className="text-brand font-serif text-[22px] font-normal">
-            Worn This Fragrance Recently?
+            Bought This Perfume Recently?
           </h3>
           <p className="text-secondary mt-1 font-sans text-[13px]">
-            Share how {productName} projects and wears in Bangladesh’s weather.
+            Share how {productName} smells and lasts for other fragrance buyers.
           </p>
 
           {!isWriting ? (
