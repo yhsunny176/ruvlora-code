@@ -26,8 +26,10 @@ Restructure Phase 4 (`frontend/web`) in `tasks/plan.md` and `tasks/todo.md` to f
    - _(Additional Landing Page sections will be added sequentially as owner design references are supplied before moving to the next page.)_
 2. **Page 2 — Shop & Catalog Browsing Page (`/shop`):** URL-driven filters (`nuqs`), desktop filter sidebar, mobile `vaul` filter drawer, and product card grid (`Task 4.2a`–`4.2b`).
 3. **Page 3 — Product Detail Page (`/product/[slug]`):** RSC Fragrance Note Pyramid, responsive image gallery, and interactive bottle variant picker (`Task 4.3a`–`4.3b`).
-4. **Page 4 — Cart Drawer & Guest COD Checkout Page (`/checkout` & `/order-success/[orderNumber]`):** Persistent Zustand cart store, sliding `vaul` cart drawer, Cloudflare Turnstile widget, and COD checkout form (`Task 4.4a`–`4.5b`).
-5. **Cross-Page SEO & Metadata (`Task 4.6a`–`4.6b`):** JSON-LD structured data, Open Graph metadata, dynamic `sitemap.ts`, and `robots.ts`.
+4. **Add-to-Cart Sidebar & Cart State:** Auto-opening sliding cart sidebar with added items summary + persistent Zustand cart store (`Task 4.4a`–`4.4b`).
+5. **Page 4 — View Cart Page (`/cart`):** Full-page cart review, quantity adjustments, and BDT order summary (`Task 4.5a`–`4.5b`).
+6. **Page 5 — Guest COD Checkout Page (`/checkout` & `/order-success/[orderNumber]`):** Cloudflare Turnstile widget and COD checkout form (`Task 4.6a`–`4.6b`).
+7. **Cross-Page SEO & Metadata (`Task 4.7a`–`4.7b`):** JSON-LD structured data, Open Graph metadata, dynamic `sitemap.ts`, and `robots.ts`.
 
 ## Alternatives Considered
 

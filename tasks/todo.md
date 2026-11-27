@@ -1147,12 +1147,12 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ### Task 4.3a: Build RSC Fragrance Note Pyramid & Image Gallery components
 
-**Description:** Create server-rendered Fragrance Note Pyramid visualizer (top, heart, base notes with category badges) and responsive product image gallery.
+**Description:** Create server-rendered Fragrance Note Pyramid visualizer (top, heart, base notes with category badges) and responsive product image gallery matching `ruvlora-design/product-page.jpg` and `ruvlora-design/product-details.jpg`.
 
 **Acceptance criteria:**
 
 - [ ] Visual fragrance note pyramid clearly displays top, heart, and base notes with category badges.
-- [ ] Image gallery displays perfume photography with WebP/AVIF support.
+- [ ] Image gallery displays perfume photography with WebP/AVIF support and matches owner design references (`ruvlora-design/product-page.jpg` & `ruvlora-design/product-details.jpg`).
 
 **Verification:**
 
@@ -1170,12 +1170,12 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ### Task 4.3b: Build Variant Picker & RSC Product Detail Page (`/product/[slug]`)
 
-**Description:** Create interactive bottle variant picker (ml, BDT price, stock availability) and 100% RSC `/product/[slug]` page with zero client JS hydration for static description.
+**Description:** Create interactive bottle variant picker (ml, BDT price, stock availability) and 100% RSC `/product/[slug]` page matching `ruvlora-design/product-page.jpg` and `ruvlora-design/product-details.jpg` with zero client JS hydration for static description.
 
 **Acceptance criteria:**
 
 - [ ] Server-rendered product detail page with zero client JS hydration for static description.
-- [ ] Variant selector switches bottle sizes (e.g. 50ml, 100ml) and dynamically updates BDT price and stock availability.
+- [ ] Variant selector switches bottle sizes (e.g. 50ml, 100ml) and dynamically updates BDT price and stock availability, matching `ruvlora-design/product-page.jpg` and `ruvlora-design/product-details.jpg`.
 
 **Verification:**
 
@@ -1192,20 +1192,20 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Cart Drawer & Page 4: Guest COD Checkout (`/checkout`)
+### Add-to-Cart Sidebar & Cart State
 
-### Task 4.4a: Build Persistent Zustand 5.1 Cart Store with stock cap & Vitest tests
+### Task 4.4a: Build Persistent Zustand 5.1 Cart Store with stock cap, sidebar state & Vitest tests
 
-**Description:** Implement Zustand 5.1 cart store persisted to `localStorage` with add, remove, quantity update, stock cap enforcement, and BDT subtotal calculation.
+**Description:** Implement Zustand 5.1 cart store persisted to `localStorage` with add, remove, quantity update, stock cap enforcement, BDT subtotal calculation, and Add-to-Cart sidebar open/close state (`isOpen`, `openCart`, `closeCart`, auto-opening on `addItem`).
 
 **Acceptance criteria:**
 
 - [ ] Supports quantity adjustments, variant removal, and stock cap enforcement.
-- [ ] Cart state persists across page reloads.
+- [ ] Cart items persist across page reloads while UI sidebar state (`isOpen`) opens automatically on `addItem` (or manual header cart click) and stays closed on fresh reload.
 
 **Verification:**
 
-- [ ] Tests pass: Vitest test verifies Zustand cart actions (add, remove, cap at stock).
+- [ ] Tests pass: Vitest test verifies Zustand cart actions (add, remove, cap at stock, and `isOpen` auto-open behavior).
 
 **Dependencies:** Task 4.3b  
 **Files likely touched:**
@@ -1217,18 +1217,19 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 4.4b: Build `vaul` Sliding Cart Drawer & Cart Item controls
+### Task 4.4b: Build Auto-Opening Add-to-Cart Sliding Sidebar (`vaul`) & Header Cart Wiring
 
-**Description:** Build mobile-friendly sliding cart drawer (`vaul`) sliding from bottom on mobile and right on desktop, wired to the Zustand cart store.
+**Description:** Build mobile-friendly sliding Add-to-Cart sidebar (`CartSidebar` / `CartDrawer` via `vaul` with `data-lenis-prevent`), sliding from right on desktop and bottom on mobile, automatically appearing when an item is added from product cards or `/product/[slug]`, displaying the added items summary, quantity controls, BDT subtotal, and navigation to View Cart (`/cart`) & Checkout (`/checkout`), plus wiring `StorefrontHeader` cart count badge and trigger.
 
 **Acceptance criteria:**
 
-- [ ] Drawer slides smoothly from bottom on mobile and from right on desktop.
-- [ ] Displays cart items, quantity controls, and BDT subtotal.
+- [ ] Sidebar opens automatically whenever an item is added to cart and slides smoothly from right on desktop and bottom on mobile (`data-lenis-prevent` on scrollable list).
+- [ ] Displays added items summary (thumbnail, title, bottle size/variant, unit/line price in BDT), quantity steppers, item removal, BDT subtotal, `View Cart` link (`/cart`), and `Proceed to Checkout` CTA (`/checkout`).
+- [ ] Header cart button reflects live cart count and opens the sidebar on click.
 
 **Verification:**
 
-- [ ] Manual check: Add 100ml perfume to cart, refresh page, confirm cart retains item.
+- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies auto-open on `addItem`, added items summary rendering, quantity controls, and links to `/cart` and `/checkout`.
 - [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
 **Dependencies:** Task 4.4a  
@@ -1236,12 +1237,70 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - `frontend/web/src/components/cart/cart-drawer.tsx`
 - `frontend/web/src/components/cart/cart-item.tsx`
+- `frontend/web/src/components/layout/header.tsx`
+- `frontend/web/src/components/product/product-card.tsx`
+- `frontend/web/test/cart-drawer.spec.tsx`
 
-**Estimated scope:** Small (2 files)
+**Estimated scope:** Medium (5 files)
 
 ---
 
-### Task 4.5a: Build Cloudflare Turnstile widget & COD Checkout Form
+### Page 4: View Cart Page (`/cart`)
+
+### Task 4.5a: Build View Cart Page (`/cart`) — Line Items, Order Summary & Empty State (Desktop + GSAP)
+
+**Description:** Build the dedicated full-page View Cart route (`/cart`) displaying all cart line items, bottle variant details, stock-capped quantity steppers, item removal, empty-cart recovery CTA (`/shop`), BDT order summary card with `Proceed to Checkout` CTA (`/checkout`), and restrained GSAP entrance animation.
+
+**Acceptance criteria:**
+
+- [ ] Dedicated `/cart` page renders full line-item table/list (product thumbnail, link to `/product/[slug]`, bottle size/ml, stock-capped `+`/`-` quantity controls, remove button, line subtotal in BDT) and empty state with link to `/shop`.
+- [ ] Order summary panel calculates live BDT subtotal, displays delivery fee estimate notice (calculated by delivery zone at checkout), and provides `Proceed to Checkout` (`/checkout`) and `Continue Shopping` (`/shop`) actions.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies `/cart` item list, quantity steppers, removal, empty state, and BDT subtotal calculations.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+
+**Dependencies:** Task 4.4b  
+**Files likely touched:**
+
+- `frontend/web/src/components/cart/cart-page-client.tsx`
+- `frontend/web/src/components/cart/cart-summary.tsx`
+- `frontend/web/src/app/cart/page.tsx`
+- `frontend/web/test/cart-page.spec.tsx`
+
+**Estimated scope:** Medium (4 files)
+
+---
+
+### Task 4.5b: Responsive Conversion — View Cart Page (`/cart`) (Tailwind Breakpoints)
+
+**Description:** Convert the `/cart` View Cart page across `320px`, `sm` (`640px`), `md` (`768px`), `lg` (`1024px`), `xl` (`1280px`), and `1440px` using unified storefront container gutters, stacked mobile cards (`< lg`), `≥ 44px` touch targets, sticky/accessible mobile checkout bar, and zero horizontal overflow.
+
+**Acceptance criteria:**
+
+- [ ] Cart line items and order summary stack cleanly on mobile/tablet (`< lg`) and align side-by-side on desktop (`lg+`) with unified storefront container gutters and zero horizontal overflow.
+- [ ] Quantity steppers, remove buttons, and checkout CTAs meet `≥ 44px` touch target dimensions on mobile (`320px+`).
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive layout classes and accessible controls.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+
+**Dependencies:** Task 4.5a  
+**Files likely touched:**
+
+- `frontend/web/src/components/cart/cart-page-client.tsx`
+- `frontend/web/src/components/cart/cart-summary.tsx`
+- `frontend/web/test/cart-page.spec.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Page 5: Guest COD Checkout (`/checkout` & `/order-success/[orderNumber]`)
+
+### Task 4.6a: Build Cloudflare Turnstile widget & COD Checkout Form
 
 **Description:** Build Cloudflare Turnstile widget wrapper and COD checkout form collecting customer details, `+880` phone validation, and dynamic delivery zone fee calculation.
 
@@ -1255,7 +1314,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - [ ] Tests pass: Component test verifies form validation on malformed phone number.
 
-**Dependencies:** Task 4.4b  
+**Dependencies:** Task 4.5b  
 **Files likely touched:**
 
 - `frontend/web/src/components/checkout/turnstile-widget.tsx`
@@ -1265,7 +1324,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 4.5b: Build `/checkout` page & `/order-success/[orderNumber]` confirmation page
+### Task 4.6b: Build `/checkout` page & `/order-success/[orderNumber]` confirmation page
 
 **Description:** Assemble `/checkout` page calling `POST /checkout/cod` and redirecting to `/order-success/[orderNumber]` confirmation page.
 
@@ -1278,7 +1337,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [ ] Manual check: Place test COD order and verify redirect to success page.
 - [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
-**Dependencies:** Task 4.5a  
+**Dependencies:** Task 4.6a  
 **Files likely touched:**
 
 - `frontend/web/src/app/checkout/page.tsx`
@@ -1288,7 +1347,9 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 4.6a: Build JSON-LD schemas & SEO metadata helper
+### Storefront SEO & Discovery
+
+### Task 4.7a: Build JSON-LD schemas & SEO metadata helper
 
 **Description:** Build JSON-LD structured data components (`Product`, `Offer`, `BreadcrumbList`, `Organization`) with BDT currency and Open Graph / Twitter card metadata helper.
 
@@ -1301,7 +1362,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - [ ] Tests pass: Rich Results test schema validation passes on generated JSON-LD.
 
-**Dependencies:** Task 4.5b  
+**Dependencies:** Task 4.6b  
 **Files likely touched:**
 
 - `frontend/web/src/components/seo/json-ld.tsx`
@@ -1311,7 +1372,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 4.6b: Implement DB-driven `sitemap.ts` & `robots.ts`
+### Task 4.7b: Implement DB-driven `sitemap.ts` & `robots.ts`
 
 **Description:** Configure dynamic `sitemap.ts` querying active products, brands, and CMS pages, plus `robots.ts`.
 
@@ -1325,7 +1386,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [ ] Manual check: Inspect `http://localhost:3000/sitemap.xml` and verify valid XML structure.
 - [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
-**Dependencies:** Task 4.6a  
+**Dependencies:** Task 4.7a  
 **Files likely touched:**
 
 - `frontend/web/src/app/sitemap.ts`
@@ -1337,9 +1398,9 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Checkpoint: Storefront Verified (Phase 4)
 
-- [ ] Storefront home, shop, and product pages render cleanly.
+- [ ] Storefront home, shop, product, cart (`/cart`), and checkout (`/checkout`) pages render cleanly.
 - [ ] Fragrance note pyramid pre-renders on server via RSC.
-- [ ] Filtering, cart drawer, and Turnstile COD checkout function smoothly.
+- [ ] Filtering, auto-opening Add-to-Cart sidebar, `/cart` view, and Turnstile COD checkout function smoothly.
 - [ ] Dynamic sitemap and JSON-LD schemas validate.
 
 ---
@@ -2134,7 +2195,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - [ ] `pnpm --filter @ruvlora/web exec playwright --version` executes cleanly.
 
-**Dependencies:** Task 4.6b, Task 5.6b  
+**Dependencies:** Task 4.7b, Task 5.6b  
 **Files likely touched:**
 
 - `frontend/web/playwright.config.ts`

@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task 4.2b` — Mobile `vaul` Filter Drawer & Clean Mobile `/shop`):** Installed `vaul`, shared `ShopFilterGroups` across desktop `ShopFilterSidebar` and mobile `ShopFilterDrawer` (`data-lenis-prevent`, sticky footer), streamlined `< lg` `/shop` into a compact header + 2-button utility bar (`Filters` drawer + `Sort`), horizontally scrollable active chips, 2-column mobile grid (`grid-cols-2`), and uncluttered mobile cards.
+- **Last Completed (`Task 4.2b` + Phase 4 Plan Update):** `/shop` (`4.2a` + `4.2b`) completed; updated Phase 4 storefront sequence in `tasks/plan.md`, `tasks/todo.md`, and `ADR-001` to: `4.3` Product Detail Page (`/product/[slug]`) → `4.4` Auto-Opening Add-to-Cart Sidebar → `4.5` View Cart Page (`/cart`) → `4.6` Checkout (`/checkout`).
 - **Active Workstreams:**
   - **Storefront UI:** Landing Sections 1–13 & Page 2 (`/shop` `4.2a` + `4.2b`) complete; **`Task 4.3a`** (Product Detail Page `/product/[slug]` RSC Note Pyramid & Image Gallery) is next in `tasks/todo.md`.
   - **Auth (`tasks/plan-auth.md`):** Phases 1–5b complete; Phase 6 (`Task A6`: Bangladesh SMS OTP) deferred.
@@ -9,7 +9,7 @@
 
 ## Next Task
 
-1. **[ ] Next (`Task 4.3a` in `tasks/todo.md` lines 1144–1165):** Build RSC Fragrance Note Pyramid (`frontend/web/src/components/product/note-pyramid.tsx`) & Image Gallery (`frontend/web/src/components/product/image-gallery.tsx`).
+1. **[ ] Next (`Task 4.3a` in `tasks/todo.md` lines 1148–1169):** Build RSC Fragrance Note Pyramid (`frontend/web/src/components/product/note-pyramid.tsx`) & Image Gallery (`frontend/web/src/components/product/image-gallery.tsx`) matching `ruvlora-design/product-page.jpg` and `ruvlora-design/product-details.jpg`.
 
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `gsap-react`
 
