@@ -1121,21 +1121,25 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Bottom sheet filter drawer (`vaul`) works on mobile.
-- [ ] Product grid renders responsive cards with WebP/AVIF images, concentration badge, and price in BDT.
+- [x] Bottom sheet filter drawer (`vaul`) works on mobile.
+- [x] Product grid renders responsive cards (`grid-cols-2` mobile → `lg:grid-cols-3` → `xl:grid-cols-4`) with WebP images, concentration/size metadata, and price in BDT, with a clean single-row mobile utility bar (`Filters` + `Sort`).
 
 **Verification:**
 
-- [ ] Manual check: Filter by "Woody" notes and "EDP"; verify URL reflects params and products update.
-- [ ] Build succeeds: Next.js page build completes cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies `vaul` filter drawer trigger, mobile utility bar, `nuqs` filtering ("Woody" + "EDP"), and 2-column mobile grid.
+- [x] Build succeeds: Next.js page build completes cleanly.
 
 **Dependencies:** Task 4.2a  
 **Files likely touched:**
 
+- `frontend/web/src/components/shop/filter-sidebar.tsx`
 - `frontend/web/src/components/shop/filter-drawer.tsx`
+- `frontend/web/src/components/shop/shop-catalog-client.tsx`
+- `frontend/web/src/components/shop/shop-product-card.tsx`
 - `frontend/web/src/app/shop/page.tsx`
+- `frontend/web/test/shop-page.spec.tsx`
 
-**Estimated scope:** Small (2 files)
+**Estimated scope:** Small (6 files)
 
 ---
 

@@ -175,7 +175,10 @@ describe('Task 4.2a — /shop nuqs search params, filtering & desktop layout', (
     expect(html).toContain('Concentration');
     expect(html).toContain('Fragrance Notes');
 
-    // Toolbar, Active Filter Chips & Result Count
+    // Mobile Utility Bar (vaul Filter Drawer Trigger + Mobile Sort Select) & Desktop Toolbar
+    expect(html).toContain('data-shop-mobile-toolbar="true"');
+    expect(html).toContain('data-shop-filter-drawer-trigger="true"');
+    expect(html).toContain('Sort products on mobile');
     expect(html).toContain('Try Searching “Liquid Brun”');
     expect(html).toContain('Per Page');
     expect(html).toContain('Sort by:');
@@ -190,6 +193,8 @@ describe('Task 4.2a — /shop nuqs search params, filtering & desktop layout', (
     expect(html).toContain('data-shop-product-grid="true"');
     expect(html).toContain('grid-cols-2');
     expect(html).toContain('data-shop-product-card="true"');
+    expect(html).toContain('aspect-[4/5]');
+    expect(html).toContain('sm:aspect-[302/320]');
     expect(html).toContain('Buy Now');
     expect(html).toContain('data-shop-add-to-cart="true"');
     expect(html).toContain('data-discount-badge="true"');

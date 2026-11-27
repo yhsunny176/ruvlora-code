@@ -1,15 +1,15 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task 4.2a` — `/shop` Desktop Catalog & `nuqs` Filters):** Added `nuqs` URL search params (`frontend/web/src/lib/search-params.ts`), `NuqsAdapter` in `layout.tsx`, curated BDT perfume dataset (`shop-catalog.ts`), desktop `ShopFilterSidebar` (`filter-sidebar.tsx`), `ShopProductCard` (`shop-product-card.tsx`), `ShopCatalogClient`, and `/shop` page matching `ruvlora-design/shop.jpg` + `DESIGN.md` §4.13.
+- **Last Completed (`Task 4.2b` — Mobile `vaul` Filter Drawer & Clean Mobile `/shop`):** Installed `vaul`, shared `ShopFilterGroups` across desktop `ShopFilterSidebar` and mobile `ShopFilterDrawer` (`data-lenis-prevent`, sticky footer), streamlined `< lg` `/shop` into a compact header + 2-button utility bar (`Filters` drawer + `Sort`), horizontally scrollable active chips, 2-column mobile grid (`grid-cols-2`), and uncluttered mobile cards.
 - **Active Workstreams:**
-  - **Storefront UI:** Landing Sections 1–13 & `Task 4.2a` (`/shop` desktop) complete; **`Task 4.2b`** (Mobile `vaul` Filter Drawer & responsive `/shop` across `320px–1440px`) is next in `tasks/todo.md`.
+  - **Storefront UI:** Landing Sections 1–13 & Page 2 (`/shop` `4.2a` + `4.2b`) complete; **`Task 4.3a`** (Product Detail Page `/product/[slug]` RSC Note Pyramid & Image Gallery) is next in `tasks/todo.md`.
   - **Auth (`tasks/plan-auth.md`):** Phases 1–5b complete; Phase 6 (`Task A6`: Bangladesh SMS OTP) deferred.
   - **Vercel CI/CD:** `V1`–`V9` complete; `V10`–`V11` pending owner deployment actions.
 
 ## Next Task
 
-1. **[ ] Next (`Task 4.2b` in `tasks/todo.md` lines 1118–1140):** Build Mobile `vaul` Filter Drawer (`frontend/web/src/components/shop/filter-drawer.tsx`) and responsive `/shop` refinements across `320px–1440px`.
+1. **[ ] Next (`Task 4.3a` in `tasks/todo.md` lines 1144–1165):** Build RSC Fragrance Note Pyramid (`frontend/web/src/components/product/note-pyramid.tsx`) & Image Gallery (`frontend/web/src/components/product/image-gallery.tsx`).
 
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `gsap-react`
 

@@ -36,7 +36,7 @@ export function ShopProductCard({
       className={cn('group flex flex-col select-none', className)}
     >
       {/* Square/Editorial Cool Studio Image Frame */}
-      <div className="relative aspect-[302/320] w-full overflow-hidden rounded-[2px] bg-[#F0F0F4]">
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[2px] bg-[#F0F0F4] sm:aspect-[302/320]">
         <Link
           href={`/product/${product.slug}`}
           draggable={false}
@@ -58,7 +58,7 @@ export function ShopProductCard({
         {discountPercent > 0 ? (
           <span
             data-discount-badge="true"
-            className="bg-badge-discount pointer-events-none absolute top-2 left-2 z-10 inline-flex items-center rounded-[2px] px-2 py-1 font-sans text-[11px] leading-none font-medium text-white tabular-nums sm:top-2.5 sm:left-2.5"
+            className="bg-badge-discount pointer-events-none absolute top-2 left-2 z-10 inline-flex items-center rounded-[2px] px-1.5 py-0.5 font-sans text-[10px] leading-none font-medium text-white tabular-nums sm:top-2.5 sm:left-2.5 sm:px-2 sm:py-1 sm:text-[11px]"
           >
             {discountPercent}% Off
           </span>
@@ -109,10 +109,15 @@ export function ShopProductCard({
         </Link>
 
         <p className="text-secondary mt-1 truncate font-sans text-[11px] leading-[1.3] sm:text-[12px]">
-          {product.brand} · {product.concentration} · {product.defaultSizeMl} ml
+          <span className="sm:hidden">
+            {product.concentration} · {product.defaultSizeMl} ml
+          </span>
+          <span className="hidden sm:inline">
+            {product.brand} · {product.concentration} · {product.defaultSizeMl} ml
+          </span>
         </p>
 
-        <p className="mt-2 flex items-baseline gap-2 font-sans leading-none tabular-nums">
+        <p className="mt-1.5 flex items-baseline gap-1.5 font-sans leading-none tabular-nums sm:mt-2 sm:gap-2">
           <span className="text-brand text-[13.5px] font-semibold sm:text-[15px]">
             ৳ {product.priceBdt.toLocaleString('en-US')}
           </span>
@@ -125,7 +130,7 @@ export function ShopProductCard({
       </div>
 
       {/* Dual Action Row: Outlined Gold Cart Icon + Solid Gold Buy Now */}
-      <div className="mt-3 flex items-center gap-1.5 sm:gap-2">
+      <div className="mt-2.5 flex items-center gap-1.5 sm:mt-3 sm:gap-2">
         <button
           type="button"
           data-shop-add-to-cart="true"

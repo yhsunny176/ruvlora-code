@@ -5,8 +5,9 @@ import Link from 'next/link';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { useQueryStates } from 'nuqs';
+import { ShopFilterDrawer } from '@/components/shop/filter-drawer';
 import { ShopFilterSidebar } from '@/components/shop/filter-sidebar';
 import { ShopProductCard } from '@/components/shop/shop-product-card';
 import {
@@ -247,15 +248,15 @@ export function ShopCatalogClient(): React.JSX.Element {
     <div
       ref={containerRef}
       data-shop-catalog="true"
-      className="mx-auto w-full max-w-[1440px] px-3 pt-7 pb-20 sm:px-6 md:px-8 lg:px-12 xl:px-20"
+      className="mx-auto w-full max-w-[1440px] px-3 pt-4 pb-16 sm:px-6 sm:pt-6 md:px-8 lg:px-12 lg:pt-7 lg:pb-20 xl:px-20"
     >
       {/* Top Row: Breadcrumb aligned with sidebar + Editorial Title aligned with catalog */}
       <div
         data-shop-header-animate="true"
-        className="border-hairline mb-7 flex flex-col gap-4 border-b pb-5 lg:flex-row lg:items-baseline lg:gap-10"
+        className="border-hairline mb-4 flex flex-col gap-2 border-b pb-3.5 sm:mb-5 sm:gap-3 sm:pb-4 lg:mb-7 lg:flex-row lg:items-baseline lg:gap-10 lg:pb-5"
       >
         <nav aria-label="Breadcrumb" className="shrink-0 lg:w-[244px]">
-          <ol className="text-secondary flex flex-wrap items-center gap-1.5 font-sans text-[13px]">
+          <ol className="text-secondary flex flex-wrap items-center gap-1.5 font-sans text-[12px] sm:text-[13px]">
             <li>
               <Link
                 href="/"
@@ -284,10 +285,13 @@ export function ShopCatalogClient(): React.JSX.Element {
           </ol>
         </nav>
 
-        <div className="min-w-0 flex-1">
-          <h1 className="text-brand font-serif text-[28px] leading-[1.15] font-normal tracking-[-0.01em] sm:text-[32px]">
+        <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
+          <h1 className="text-brand font-serif text-[24px] leading-[1.15] font-normal tracking-[-0.01em] sm:text-[28px] lg:text-[32px]">
             {pageTitle}
           </h1>
+          <span className="text-secondary shrink-0 font-sans text-[12.5px] tabular-nums lg:hidden">
+            {totalCount} {totalCount === 1 ? 'item' : 'items'}
+          </span>
         </div>
       </div>
 
@@ -307,8 +311,50 @@ export function ShopCatalogClient(): React.JSX.Element {
         />
 
         <section aria-label="Perfume catalog" className="min-w-0 flex-1">
-          {/* Toolbar Row: Search + Showing Per Page + Sort by */}
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          {/* Mobile & Tablet Single-Row Action Bar (Filter Drawer + Sort) */}
+          <div data-shop-mobile-toolbar="true" className="grid grid-cols-2 gap-2.5 lg:hidden">
+            <ShopFilterDrawer
+              state={queryState}
+              hasActiveFilters={hasFilters}
+              activeFilterCount={activeChips.length}
+              totalCount={totalCount}
+              onCategoryChange={handleCategoryChange}
+              onToggleBrand={handleToggleBrand}
+              onTogglePriceRange={handleTogglePriceRange}
+              onToggleSize={handleToggleSize}
+              onGenderChange={handleGenderChange}
+              onToggleConcentration={handleToggleConcentration}
+              onToggleNote={handleToggleNote}
+              onClearAll={handleClearAll}
+            />
+
+            <div className="relative flex items-center">
+              <select
+                aria-label="Sort products on mobile"
+                value={queryState.sort}
+                onChange={(event) => {
+                  void setQueryState({
+                    sort: event.target.value as ShopSortOption,
+                    page: 1,
+                  });
+                }}
+                className="border-hairline bg-surface-elevated text-brand focus:border-focus h-[44px] w-full cursor-pointer appearance-none rounded-[4px] border pr-8 pl-3 font-sans text-[13.5px] font-medium focus:outline-none"
+              >
+                {SHOP_SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="text-muted pointer-events-none absolute right-2.5 h-4 w-4"
+              />
+            </div>
+          </div>
+
+          {/* Desktop Toolbar Row: Search + Showing Per Page + Sort by */}
+          <div className="hidden lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-4">
             <form
               role="search"
               aria-label="Filter catalog by keyword"
@@ -391,8 +437,13 @@ export function ShopCatalogClient(): React.JSX.Element {
           </div>
 
           {/* Active Filter Chips & Total Count Row */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
+          <div
+            className={cn(
+              'items-center justify-between gap-3 lg:mt-4 lg:flex',
+              activeChips.length > 0 ? 'mt-3 flex' : 'hidden',
+            )}
+          >
+            <div className="flex min-w-0 flex-1 scrollbar-none flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 lg:flex-wrap lg:overflow-visible lg:pb-0">
               {activeChips.map((chip) => (
                 <button
                   key={chip.id}
@@ -400,17 +451,26 @@ export function ShopCatalogClient(): React.JSX.Element {
                   data-active-filter-chip="true"
                   onClick={() => handleRemoveChip(chip)}
                   aria-label={`Remove ${chip.label} filter`}
-                  className="border-hairline bg-surface-subtle text-primary hover:border-accent-gold ease-editorial focus-visible:outline-focus inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 py-1 font-sans text-[12px] transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="border-hairline bg-surface-subtle text-primary hover:border-accent-gold ease-editorial focus-visible:outline-focus inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 py-1.5 font-sans text-[12px] whitespace-nowrap transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 lg:py-1"
                 >
                   <span>{chip.label}</span>
                   <X aria-hidden="true" className="text-muted h-3 w-3" />
                 </button>
               ))}
+              {activeChips.length > 1 ? (
+                <button
+                  type="button"
+                  onClick={handleClearAll}
+                  className="text-badge-discount hover:text-brand shrink-0 cursor-pointer px-1 font-sans text-[12px] font-medium whitespace-nowrap lg:hidden"
+                >
+                  Clear all
+                </button>
+              ) : null}
             </div>
 
             <p
               data-shop-results-count="true"
-              className="text-secondary ml-auto font-sans text-[13px] tabular-nums"
+              className="text-secondary ml-auto hidden shrink-0 font-sans text-[13px] tabular-nums lg:block"
             >
               {totalCount} {totalCount === 1 ? 'Product' : 'Products'} Found
             </p>
@@ -420,7 +480,7 @@ export function ShopCatalogClient(): React.JSX.Element {
           {pageItems.length > 0 ? (
             <div
               data-shop-product-grid="true"
-              className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4"
+              className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-5 sm:gap-y-8 lg:mt-6 lg:grid-cols-3 xl:grid-cols-4"
             >
               {pageItems.map((product) => (
                 <div key={product.id} data-shop-grid-item="true" className="min-w-0">
@@ -459,7 +519,7 @@ export function ShopCatalogClient(): React.JSX.Element {
           {/* Pagination Bar */}
           <div
             data-shop-pagination="true"
-            className="border-hairline mt-12 flex flex-wrap items-center justify-between gap-4 border-t pt-6"
+            className="border-hairline mt-9 flex flex-col items-center justify-between gap-3 border-t pt-5 sm:mt-12 sm:flex-row sm:gap-4 sm:pt-6"
           >
             <p className="text-secondary font-sans text-[13px] tabular-nums">
               Showing {currentPage} of {totalPages} {totalPages === 1 ? 'page' : 'pages'}
@@ -471,7 +531,7 @@ export function ShopCatalogClient(): React.JSX.Element {
                 aria-label="Previous page"
                 disabled={currentPage <= 1}
                 onClick={() => void setQueryState({ page: Math.max(1, currentPage - 1) })}
-                className="border-hairline bg-surface-elevated text-primary hover:border-accent-gold ease-editorial focus-visible:outline-focus inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[4px] border transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+                className="border-hairline bg-surface-elevated text-primary hover:border-accent-gold ease-editorial focus-visible:outline-focus inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] border transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -481,7 +541,7 @@ export function ShopCatalogClient(): React.JSX.Element {
                   <span
                     key={`ellipsis-${idx}`}
                     aria-hidden="true"
-                    className="text-muted inline-flex h-9 min-w-[28px] items-center justify-center font-sans text-[13px]"
+                    className="text-muted inline-flex h-10 min-w-[28px] items-center justify-center font-sans text-[13px] sm:h-9"
                   >
                     ...
                   </span>
@@ -493,7 +553,7 @@ export function ShopCatalogClient(): React.JSX.Element {
                     aria-current={item === currentPage ? 'page' : undefined}
                     onClick={() => void setQueryState({ page: item })}
                     className={cn(
-                      'ease-editorial focus-visible:outline-focus inline-flex h-9 min-w-[36px] cursor-pointer items-center justify-center rounded-[4px] border px-2 font-sans text-[13px] tabular-nums transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2',
+                      'ease-editorial focus-visible:outline-focus inline-flex h-10 min-w-[40px] cursor-pointer items-center justify-center rounded-[4px] border px-2 font-sans text-[13px] tabular-nums transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 sm:h-9 sm:min-w-[36px]',
                       item === currentPage
                         ? 'border-accent-gold text-accent-gold bg-surface-elevated font-semibold'
                         : 'border-hairline bg-surface-elevated text-secondary hover:border-accent-gold hover:text-brand font-normal',
@@ -509,7 +569,7 @@ export function ShopCatalogClient(): React.JSX.Element {
                 aria-label="Next page"
                 disabled={currentPage >= totalPages}
                 onClick={() => void setQueryState({ page: Math.min(totalPages, currentPage + 1) })}
-                className="border-hairline bg-surface-elevated text-primary hover:border-accent-gold ease-editorial focus-visible:outline-focus inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[4px] border transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+                className="border-hairline bg-surface-elevated text-primary hover:border-accent-gold ease-editorial focus-visible:outline-focus inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] border transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
