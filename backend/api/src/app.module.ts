@@ -17,6 +17,7 @@ import { SettingsModule } from './modules/settings/settings.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      envFilePath: ['.env', '../../.env'],
       load: [appConfig],
     }),
     AppThrottlerModule,
