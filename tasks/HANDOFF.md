@@ -1,16 +1,16 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task A5d` — Post-Login Storefront Redirect & Profile Update API):** Added `CustomerProfileUpdateSchema` to `@ruvlora/shared`, implemented CSRF-guarded `PATCH /auth/profile` in `backend/api` (with duplicate-phone `409 PHONE_IN_USE` guard, linked `customers` sync, and `profile_updated` audit log), switched default customer post-login redirect to `/`, and added signed-in `AccountMenu` in `StorefrontHeader`. Verified via `pnpm ci:check`.
+- **Last Completed (`Task A5e` — Storefront `/profile` Page & Header Account Menu):** Built `/profile` (`frontend/web/src/app/profile/page.tsx`) and `ProfileForm` (`frontend/web/src/components/auth/profile-form.tsx`) with `noindex` metadata, pre-population from `useStorefrontAuth()`, `CustomerProfileUpdateSchema` validation, `PATCH /auth/profile` persistence, password reset link, and sign-out controls. Protected `/profile` in `frontend/web/src/proxy.ts` and added `Edit profile` link in `AccountSessionCard`. Verified `@ruvlora/web` lint, typecheck, 25 test files (100 tests), and `next build`.
 - **Active Workstreams:**
-  - **Auth (`tasks/plan-auth.md`):** Phase 5b (`A5d` done; `A5e`–`A5e-r` in progress).
+  - **Auth (`tasks/plan-auth.md`):** Phase 5b (`A5d` & `A5e` done; `A5e-r` next).
   - **Storefront UI (Next Queued):** `Task 4.2a` (`/shop` desktop catalog & filter page) next in `tasks/todo.md`.
   - **Vercel CI/CD:** `V1`–`V9` + `ruvlora-api` serverless adapter ready; `V10`–`V11` pending owner deployment actions.
 
 ## Next Task
 
-1. **[ ] Next (`Task A5e` in `tasks/todo-auth.md`):** Build Storefront Customer Profile page (`/profile`) & Header Account Menu (Desktop) and protect `/profile` in `frontend/web/src/proxy.ts`.
-2. **[ ] Next (`Task A5e-r` in `tasks/todo-auth.md`):** Make Storefront `/profile` page responsive (`320px–1440px`).
+1. **[ ] Next (`Task A5e-r` in `tasks/todo-auth.md`):** Make Storefront Customer Profile page (`/profile`) responsive (`320px–1440px`) and run final `pnpm ci:check`.
+2. **[ ] Queued (`Task 4.2a` in `tasks/todo.md`):** Build Storefront `/shop` catalog & filter page (desktop).
 
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `gsap-react`
 

@@ -582,15 +582,15 @@
 
 **Acceptance criteria:**
 
-- [ ] `/profile` renders a standard e-commerce profile management layout using `DESIGN.md` tokens (`#FDFDFD`, `#F7F6F2`, `#26150E`, `#EEEDE9`) with `noindex` metadata.
-- [ ] Form pre-populates from `useStorefrontAuth()`, validates via `CustomerProfileUpdateSchema`, persists changes via `PATCH /auth/profile`, and immediately refreshes header/account state on save.
-- [ ] `frontend/web/src/proxy.ts` protects `/profile` identically to `/account` (`307` → `/login?next=/profile` when unauthenticated).
-- [ ] Unit tests cover `/profile` rendering, proxy guard protection, and header account link behavior.
+- [x] `/profile` renders a standard e-commerce profile management layout using `DESIGN.md` tokens (`#FDFDFD`, `#F7F6F2`, `#26150E`, `#EEEDE9`) with `noindex` metadata.
+- [x] Form pre-populates from `useStorefrontAuth()`, validates via `CustomerProfileUpdateSchema`, persists changes via `PATCH /auth/profile`, and immediately refreshes header/account state on save.
+- [x] `frontend/web/src/proxy.ts` protects `/profile` identically to `/account` (`307` → `/login?next=/profile` when unauthenticated).
+- [x] Unit tests cover `/profile` rendering, proxy guard protection, and header account link behavior.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build`
+- [x] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build`
 - [ ] Manual check: Log in on `/login`, verify redirect to `/` with account visible in header, navigate to `/profile`, update Full Name & Phone, reload page, and confirm persistence.
 
 **Dependencies:** Task A5d

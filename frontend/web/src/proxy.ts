@@ -8,6 +8,7 @@ const NOINDEX_AUTH_PREFIXES = [
   '/forgot-password',
   '/reset-password',
   '/account',
+  '/profile',
 ];
 
 export interface StorefrontProxyEnvOptions {
@@ -67,10 +68,14 @@ export function evaluateStorefrontProxy(
     }
   }
 
-  const isProtectedAccountRoute = pathname === '/account' || pathname.startsWith('/account/');
+  const isProtectedAccountRoute =
+    pathname === '/account' ||
+    pathname.startsWith('/account/') ||
+    pathname === '/profile' ||
+    pathname.startsWith('/profile/');
   if (isProtectedAccountRoute && apiUrlConfigured) {
     if (!hasValidStorefrontSessionCookie(request, nodeEnv)) {
-      const targetPath = sanitizeRedirectPath(`${pathname}${search}`, '/account');
+      const targetPath = sanitizeRedirectPath(`${pathname}${search}`, '/profile');
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = '/login';
       loginUrl.search = '';
@@ -90,7 +95,10 @@ export default proxy;
 
 export const config = {
   matcher: [
+    '/account',
     '/account/:path*',
+    '/profile',
+    '/profile/:path*',
     '/login',
     '/register',
     '/verify-email',

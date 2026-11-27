@@ -48,6 +48,14 @@ export function AccountSessionCard(): React.JSX.Element {
           {user.phone ? (
             <p className="text-xs text-[var(--color-ink-secondary)]">COD Phone: {user.phone}</p>
           ) : null}
+          <div className="pt-2">
+            <Link
+              href="/profile"
+              className="inline-flex min-h-11 items-center text-xs font-semibold text-[var(--color-ink-brand)] underline underline-offset-4 transition-opacity hover:opacity-75"
+            >
+              Edit profile →
+            </Link>
+          </div>
         </div>
       ) : null}
 

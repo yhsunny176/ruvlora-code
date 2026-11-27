@@ -58,4 +58,43 @@ describe('Storefront Next.js Route Guard (proxy.ts)', () => {
     expect(validRes.status).toBe(200);
     expect(validRes.headers.get('X-Robots-Tag')).toBe('noindex, nofollow, noarchive');
   });
+
+  it('protects /profile identically to /account (307 -> /login?next=/profile when unauthenticated, 200 with noindex when signed in or in demo mode)', () => {
+    const demoReq = new NextRequest('https://ruvlora-web.vercel.app/profile');
+    const demoRes = evaluateStorefrontProxy(demoReq, {
+      apiUrlConfigured: false,
+      nodeEnv: 'production',
+    });
+    expect(demoRes.status).toBe(200);
+    expect(demoRes.headers.get('X-Robots-Tag')).toBe('noindex, nofollow, noarchive');
+
+    const unauthReq = new NextRequest('https://ruvlora-web.vercel.app/profile');
+    const unauthRes = evaluateStorefrontProxy(unauthReq, {
+      apiUrlConfigured: true,
+      nodeEnv: 'production',
+    });
+    expect(unauthRes.status).toBe(307);
+    expect(unauthRes.headers.get('location')).toBe(
+      'https://ruvlora-web.vercel.app/login?next=%2Fprofile',
+    );
+
+    const forgedReq = new NextRequest('https://ruvlora-web.vercel.app/profile', {
+      headers: { cookie: 'ruvlora_web_at=forged-subdomain-token' },
+    });
+    const forgedRes = evaluateStorefrontProxy(forgedReq, {
+      apiUrlConfigured: true,
+      nodeEnv: 'production',
+    });
+    expect(forgedRes.status).toBe(307);
+
+    const validReq = new NextRequest('https://ruvlora-web.vercel.app/profile', {
+      headers: { cookie: '__Host-ruvlora_web_at=valid-jwt-token' },
+    });
+    const validRes = evaluateStorefrontProxy(validReq, {
+      apiUrlConfigured: true,
+      nodeEnv: 'production',
+    });
+    expect(validRes.status).toBe(200);
+    expect(validRes.headers.get('X-Robots-Tag')).toBe('noindex, nofollow, noarchive');
+  });
 });
