@@ -1,7 +1,18 @@
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    prefetch: vi.fn(),
+    back: vi.fn(),
+    forward: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
 import { ShopCatalogClient } from '@/components/shop/shop-catalog-client';
 import {
   DEFAULT_SHOP_QUERY_STATE,

@@ -1,6 +1,17 @@
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    prefetch: vi.fn(),
+    back: vi.fn(),
+    forward: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
 import { ImageGallery } from '@/components/product/image-gallery';
 import { NotePyramid } from '@/components/product/note-pyramid';
 import { ProductDetailsAccordion } from '@/components/product/product-details-accordion';

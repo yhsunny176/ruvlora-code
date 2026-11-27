@@ -2,14 +2,15 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Check, ShoppingCart } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ShoppingCart } from 'lucide-react';
 import { getDiscountPercent, type ShopProduct } from '@/lib/shop-catalog';
 import { cn } from '@/lib/utils';
+import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 
 export interface ShopProductCardProps {
   product: ShopProduct;
   isFavorite: boolean;
-  isAdded: boolean;
   onToggleFavorite: (product: ShopProduct) => void;
   onAddToCart: (product: ShopProduct) => void;
   className?: string;
@@ -23,12 +24,18 @@ export interface ShopProductCardProps {
 export function ShopProductCard({
   product,
   isFavorite,
-  isAdded,
   onToggleFavorite,
   onAddToCart,
   className,
 }: ShopProductCardProps): React.JSX.Element {
+  const router = useRouter();
+  const addItem = useCartStore((state) => state.addItem);
   const discountPercent = getDiscountPercent(product.priceBdt, product.compareAtPriceBdt);
+
+  const handleBuyNow = (): void => {
+    addItem(buildCardCartItemInput(product), { openSidebar: false });
+    router.push('/checkout');
+  };
 
   return (
     <article
@@ -134,29 +141,21 @@ export function ShopProductCard({
         <button
           type="button"
           data-shop-add-to-cart="true"
-          aria-label={isAdded ? `Added ${product.name} to cart` : `Add ${product.name} to cart`}
+          aria-label={`Add ${product.name} to cart`}
           onClick={() => onAddToCart(product)}
-          className={cn(
-            'ease-editorial focus-visible:outline-focus inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] border transition-[background-color,color,border-color,transform] duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none sm:h-[40px] sm:w-[44px]',
-            isAdded
-              ? 'border-brand bg-brand text-white'
-              : 'border-accent-gold text-accent-gold hover:bg-accent-gold hover:text-white',
-          )}
+          className="ease-editorial focus-visible:outline-focus border-accent-gold text-accent-gold hover:bg-accent-gold inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] border transition-[background-color,color,border-color,transform] duration-[250ms] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none sm:h-[40px] sm:w-[44px]"
         >
-          {isAdded ? (
-            <Check aria-hidden="true" className="h-4 w-4" />
-          ) : (
-            <ShoppingCart aria-hidden="true" className="h-4 w-4" />
-          )}
+          <ShoppingCart aria-hidden="true" className="h-4 w-4" />
         </button>
 
-        <Link
-          href={`/checkout?buyNow=${product.slug}`}
+        <button
+          type="button"
+          onClick={handleBuyNow}
           data-shop-buy-now="true"
-          className="bg-accent-gold hover:bg-brand ease-editorial focus-visible:outline-focus inline-flex h-[38px] flex-1 items-center justify-center rounded-[4px] px-2 font-sans text-[12px] leading-none font-medium whitespace-nowrap text-white transition-[background-color,transform] duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] motion-reduce:transition-none sm:h-[40px] sm:px-4 sm:text-[13px]"
+          className="bg-accent-gold hover:bg-brand ease-editorial focus-visible:outline-focus inline-flex h-[38px] flex-1 cursor-pointer items-center justify-center rounded-[4px] px-2 font-sans text-[12px] leading-none font-medium whitespace-nowrap text-white transition-[background-color,transform] duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] motion-reduce:transition-none sm:h-[40px] sm:px-4 sm:text-[13px]"
         >
           Buy Now
-        </Link>
+        </button>
       </div>
     </article>
   );

@@ -41,6 +41,7 @@
   --color-surface-warm: #fef9ef;
   --color-accent-gold: #ce9933;
   --color-badge-discount: #b92b27;
+  --color-status-confirmed: #15803d;
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 }
 

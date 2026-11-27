@@ -23,7 +23,6 @@ export function SimilarProducts({
   className,
 }: SimilarProductsProps): React.JSX.Element | null {
   const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
-  const [addedIds, setAddedIds] = React.useState<Set<string>>(() => new Set());
   const addItem = useCartStore((state) => state.addItem);
 
   if (products.length === 0) {
@@ -44,18 +43,6 @@ export function SimilarProducts({
 
   const handleAddToCart = (product: ShopProduct): void => {
     addItem(buildCardCartItemInput(product));
-    setAddedIds((prev) => {
-      const next = new Set(prev);
-      next.add(product.id);
-      return next;
-    });
-    window.setTimeout(() => {
-      setAddedIds((prev) => {
-        const next = new Set(prev);
-        next.delete(product.id);
-        return next;
-      });
-    }, 1800);
   };
 
   return (
@@ -86,7 +73,6 @@ export function SimilarProducts({
               <ShopProductCard
                 product={item}
                 isFavorite={favoriteIds.has(item.id)}
-                isAdded={addedIds.has(item.id)}
                 onToggleFavorite={handleToggleFavorite}
                 onAddToCart={handleAddToCart}
               />

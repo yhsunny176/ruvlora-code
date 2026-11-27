@@ -1,0 +1,411 @@
+import { CreateOrderDtoSchema } from '@ruvlora/shared';
+import { isAuthApiConfigured, resolveAuthApiUrl, type ApiFieldIssue } from '@/lib/auth-client';
+import { normalizeBangladeshPhone } from '@/lib/bangladesh-locations';
+import type { CartItem } from '@/stores/cart-store';
+
+export type DeliveryZoneSlug = 'inside-dhaka' | 'outside-dhaka';
+
+export interface CheckoutDeliveryZone {
+  readonly id: string;
+  readonly slug: DeliveryZoneSlug;
+  readonly name: 'Inside Dhaka' | 'Outside Dhaka';
+  readonly charge: number;
+  readonly estimatedDeliveryDays: string;
+  readonly coverageNote: string;
+}
+
+export interface CheckoutOrderSubmission {
+  readonly customerName: string;
+  readonly customerPhone: string;
+  readonly customerEmail?: string | undefined;
+  readonly deliveryDistrict: string;
+  readonly deliveryCity: string;
+  readonly deliveryAddress: string;
+  readonly deliveryZone: CheckoutDeliveryZone;
+  readonly couponCode?: string | undefined;
+  readonly orderNotes?: string | undefined;
+  readonly items: readonly CartItem[];
+  readonly turnstileToken?: string | undefined;
+}
+
+export interface CheckoutOrderReceiptItem {
+  readonly id: string;
+  readonly name: string;
+  readonly brand: string;
+  readonly concentration: string;
+  readonly sizeMl: number;
+  readonly quantity: number;
+  readonly unitPriceBdt: number;
+  readonly lineTotalBdt: number;
+  readonly imageSrc: string;
+}
+
+export interface CheckoutOrderReceipt {
+  readonly orderNumber: string;
+  readonly status: string;
+  readonly createdAt: string;
+  readonly isPreviewMode: boolean;
+  readonly currency: 'BDT';
+  readonly paymentMethod: 'COD';
+  readonly customerName: string;
+  readonly customerPhone: string;
+  readonly customerEmail?: string | undefined;
+  readonly deliveryDistrict: string;
+  readonly deliveryCity: string;
+  readonly deliveryAddress: string;
+  readonly deliveryZoneName: string;
+  readonly estimatedDeliveryDays: string;
+  readonly couponCode?: string | undefined;
+  readonly orderNotes?: string | undefined;
+  readonly items: readonly CheckoutOrderReceiptItem[];
+  readonly breakdown: {
+    readonly itemCount: number;
+    readonly subtotal: number;
+    readonly discount: number;
+    readonly deliveryCharge: number;
+    readonly total: number;
+  };
+  readonly message: string;
+}
+
+export class CheckoutApiError extends Error {
+  readonly statusCode: number;
+  readonly errors?: readonly ApiFieldIssue[] | undefined;
+
+  constructor(params: {
+    statusCode: number;
+    message: string;
+    errors?: readonly ApiFieldIssue[] | undefined;
+  }) {
+    super(params.message);
+    this.name = 'CheckoutApiError';
+    this.statusCode = params.statusCode;
+    this.errors = params.errors;
+  }
+}
+
+export const FALLBACK_CHECKOUT_ZONES: readonly CheckoutDeliveryZone[] = [
+  {
+    id: '00000000-0000-4000-8000-000000000001',
+    slug: 'inside-dhaka',
+    name: 'Inside Dhaka',
+    charge: 80,
+    estimatedDeliveryDays: '1–2 Days',
+    coverageNote: 'Dhaka City & Metro Areas',
+  },
+  {
+    id: '00000000-0000-4000-8000-000000000002',
+    slug: 'outside-dhaka',
+    name: 'Outside Dhaka',
+    charge: 150,
+    estimatedDeliveryDays: '3–5 Days',
+    coverageNote: 'All 63 Other Districts',
+  },
+] as const;
+
+interface ApiDeliveryZoneRecord {
+  id: string;
+  name: string;
+  charge: string | number;
+  estimatedDeliveryDays?: string | null;
+  coverageAreas?: string | null;
+  isActive?: boolean;
+}
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ORDER_RECEIPT_STORAGE_PREFIX = 'ruvlora-order-receipt:';
+
+function toPositiveNumber(value: string | number, fallback: number): number {
+  const numeric = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(numeric) && numeric >= 0 ? numeric : fallback;
+}
+
+/**
+ * Fetches active delivery zones from the API and maps them to strictly the two
+ * checkout delivery cards (Inside Dhaka / Outside Dhaka), with reliable local fallback.
+ */
+export async function fetchCheckoutDeliveryZones(
+  signal?: AbortSignal,
+): Promise<readonly CheckoutDeliveryZone[]> {
+  if (!isAuthApiConfigured()) {
+    return FALLBACK_CHECKOUT_ZONES;
+  }
+
+  try {
+    const response = await fetch(resolveAuthApiUrl('/settings/delivery-zones'), {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      ...(signal ? { signal } : {}),
+    });
+
+    if (!response.ok) {
+      return FALLBACK_CHECKOUT_ZONES;
+    }
+
+    const data = (await response.json()) as unknown;
+    const records: ApiDeliveryZoneRecord[] = Array.isArray(data)
+      ? (data as ApiDeliveryZoneRecord[])
+      : Array.isArray((data as { zones?: unknown }).zones)
+        ? ((data as { zones: ApiDeliveryZoneRecord[] }).zones ?? [])
+        : [];
+
+    const activeRecords = records.filter((zone) => zone.isActive !== false);
+    const insideRecord = activeRecords.find((zone) => /inside\s*dhaka/i.test(zone.name));
+    const outsideRecord = activeRecords.find((zone) => /outside\s*dhaka/i.test(zone.name));
+
+    const insideZone: CheckoutDeliveryZone = insideRecord
+      ? {
+          id: insideRecord.id,
+          slug: 'inside-dhaka',
+          name: 'Inside Dhaka',
+          charge: toPositiveNumber(insideRecord.charge, 80),
+          estimatedDeliveryDays: insideRecord.estimatedDeliveryDays?.trim() || '1–2 Days',
+          coverageNote: insideRecord.coverageAreas?.trim() || 'Dhaka City & Metro Areas',
+        }
+      : FALLBACK_CHECKOUT_ZONES[0]!;
+
+    const outsideZone: CheckoutDeliveryZone = outsideRecord
+      ? {
+          id: outsideRecord.id,
+          slug: 'outside-dhaka',
+          name: 'Outside Dhaka',
+          charge: toPositiveNumber(outsideRecord.charge, 150),
+          estimatedDeliveryDays: outsideRecord.estimatedDeliveryDays?.trim() || '3–5 Days',
+          coverageNote: outsideRecord.coverageAreas?.trim() || 'All 63 Other Districts',
+        }
+      : FALLBACK_CHECKOUT_ZONES[1]!;
+
+    return [insideZone, outsideZone];
+  } catch {
+    return FALLBACK_CHECKOUT_ZONES;
+  }
+}
+
+function generatePreviewOrderNumber(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const suffix = String(Math.floor(1000 + Math.random() * 9000));
+  return `RUV-${y}${m}${d}-${suffix}`;
+}
+
+function buildReceiptItems(items: readonly CartItem[]): CheckoutOrderReceiptItem[] {
+  return items.map((item) => ({
+    id: item.id,
+    name: item.name,
+    brand: item.brand,
+    concentration: item.concentration,
+    sizeMl: item.sizeMl,
+    quantity: item.quantity,
+    unitPriceBdt: item.priceBdt,
+    lineTotalBdt: item.priceBdt * item.quantity,
+    imageSrc: item.imageSrc,
+  }));
+}
+
+function buildPreviewReceipt(submission: CheckoutOrderSubmission): CheckoutOrderReceipt {
+  const normalizedPhone = normalizeBangladeshPhone(submission.customerPhone);
+  const receiptItems = buildReceiptItems(submission.items);
+  const itemCount = receiptItems.reduce((sum, item) => sum + item.quantity, 0);
+  const subtotal = receiptItems.reduce((sum, item) => sum + item.lineTotalBdt, 0);
+  const deliveryCharge = submission.deliveryZone.charge;
+  const total = subtotal + deliveryCharge;
+
+  return {
+    orderNumber: generatePreviewOrderNumber(),
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+    isPreviewMode: true,
+    currency: 'BDT',
+    paymentMethod: 'COD',
+    customerName: submission.customerName.trim(),
+    customerPhone: normalizedPhone,
+    customerEmail: submission.customerEmail?.trim() || undefined,
+    deliveryDistrict: submission.deliveryDistrict,
+    deliveryCity: submission.deliveryCity.trim(),
+    deliveryAddress: submission.deliveryAddress.trim(),
+    deliveryZoneName: submission.deliveryZone.name,
+    estimatedDeliveryDays: submission.deliveryZone.estimatedDeliveryDays,
+    couponCode: submission.couponCode?.trim().toUpperCase() || undefined,
+    orderNotes: submission.orderNotes?.trim() || undefined,
+    items: receiptItems,
+    breakdown: {
+      itemCount,
+      subtotal,
+      discount: 0,
+      deliveryCharge,
+      total,
+    },
+    message:
+      'Order placed successfully. Our team will call your mobile number shortly to verify your Cash on Delivery order before dispatch.',
+  };
+}
+
+/**
+ * Submits a Cash on Delivery order to `POST /api/v1/checkout/cod` when the API
+ * is configured and items carry live UUID variant IDs. Falls back cleanly to a
+ * preview receipt when running against local storefront catalog data or offline preview.
+ */
+export async function submitCodCheckout(
+  submission: CheckoutOrderSubmission,
+): Promise<CheckoutOrderReceipt> {
+  const normalizedPhone = normalizeBangladeshPhone(submission.customerPhone);
+  const combinedAddress = `${submission.deliveryAddress.trim()}, ${submission.deliveryCity.trim()}, ${submission.deliveryDistrict}`;
+
+  const canSendLiveOrder =
+    isAuthApiConfigured() &&
+    submission.items.every((item) => UUID_REGEX.test(item.variantId)) &&
+    UUID_REGEX.test(submission.deliveryZone.id);
+
+  if (!canSendLiveOrder) {
+    return buildPreviewReceipt(submission);
+  }
+
+  const dtoPayload = {
+    customerName: submission.customerName.trim(),
+    customerPhone: normalizedPhone,
+    customerEmail: submission.customerEmail?.trim() ? submission.customerEmail.trim() : null,
+    deliveryAddress: combinedAddress,
+    deliveryCity: submission.deliveryCity.trim(),
+    deliveryZoneId: submission.deliveryZone.id,
+    couponCode: submission.couponCode?.trim() ? submission.couponCode.trim().toUpperCase() : null,
+    orderNotes: submission.orderNotes?.trim() ? submission.orderNotes.trim() : null,
+    items: submission.items.map((item) => ({
+      variantId: item.variantId,
+      quantity: item.quantity,
+    })),
+    turnstileToken:
+      submission.turnstileToken && submission.turnstileToken.length >= 10
+        ? submission.turnstileToken
+        : 'local-dev-turnstile-token',
+  };
+
+  const parsed = CreateOrderDtoSchema.safeParse(dtoPayload);
+  if (!parsed.success) {
+    throw new CheckoutApiError({
+      statusCode: 400,
+      message: parsed.error.issues[0]?.message || 'Please review your shipping details.',
+      errors: parsed.error.issues.map((issue) => ({
+        field: String(issue.path[0] ?? 'form'),
+        message: issue.message,
+      })),
+    });
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(resolveAuthApiUrl('/checkout/cod'), {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: JSON.stringify(parsed.data),
+    });
+  } catch {
+    throw new CheckoutApiError({
+      statusCode: 0,
+      message:
+        'Unable to reach the Ruvlora order service right now. Please check your connection and try again.',
+    });
+  }
+
+  let payload: Record<string, unknown> = {};
+  try {
+    payload = (await response.json()) as Record<string, unknown>;
+  } catch {
+    payload = {};
+  }
+
+  if (!response.ok) {
+    const serverMessage =
+      typeof payload['message'] === 'string'
+        ? payload['message']
+        : response.status === 429
+          ? 'Too many order attempts in a short period. Please wait a few minutes and try again.'
+          : 'Could not place your order. Please verify your details and try again.';
+
+    throw new CheckoutApiError({
+      statusCode: response.status,
+      message: serverMessage,
+      errors: Array.isArray(payload['errors']) ? (payload['errors'] as ApiFieldIssue[]) : undefined,
+    });
+  }
+
+  const breakdown = (payload['breakdown'] as Record<string, unknown> | undefined) ?? {};
+  const receiptItems = buildReceiptItems(submission.items);
+  const itemCount = receiptItems.reduce((sum, item) => sum + item.quantity, 0);
+  const fallbackSubtotal = receiptItems.reduce((sum, item) => sum + item.lineTotalBdt, 0);
+
+  return {
+    orderNumber:
+      typeof payload['orderNumber'] === 'string'
+        ? payload['orderNumber']
+        : generatePreviewOrderNumber(),
+    status: typeof payload['status'] === 'string' ? payload['status'] : 'pending',
+    createdAt: new Date().toISOString(),
+    isPreviewMode: false,
+    currency: 'BDT',
+    paymentMethod: 'COD',
+    customerName: submission.customerName.trim(),
+    customerPhone: normalizedPhone,
+    customerEmail: submission.customerEmail?.trim() || undefined,
+    deliveryDistrict: submission.deliveryDistrict,
+    deliveryCity: submission.deliveryCity.trim(),
+    deliveryAddress: submission.deliveryAddress.trim(),
+    deliveryZoneName: submission.deliveryZone.name,
+    estimatedDeliveryDays: submission.deliveryZone.estimatedDeliveryDays,
+    couponCode: submission.couponCode?.trim().toUpperCase() || undefined,
+    orderNotes: submission.orderNotes?.trim() || undefined,
+    items: receiptItems,
+    breakdown: {
+      itemCount,
+      subtotal: toPositiveNumber(breakdown['subtotal'] as number | string, fallbackSubtotal),
+      discount: toPositiveNumber(breakdown['discount'] as number | string, 0),
+      deliveryCharge: toPositiveNumber(
+        breakdown['deliveryCharge'] as number | string,
+        submission.deliveryZone.charge,
+      ),
+      total: toPositiveNumber(
+        breakdown['total'] as number | string,
+        fallbackSubtotal + submission.deliveryZone.charge,
+      ),
+    },
+    message:
+      typeof payload['message'] === 'string'
+        ? payload['message']
+        : 'Order placed successfully. Our customer support will contact you to verify details before dispatch.',
+  };
+}
+
+export function saveOrderReceipt(receipt: CheckoutOrderReceipt): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    window.sessionStorage.setItem(
+      `${ORDER_RECEIPT_STORAGE_PREFIX}${receipt.orderNumber}`,
+      JSON.stringify(receipt),
+    );
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}
+
+export function loadOrderReceipt(orderNumber: string): CheckoutOrderReceipt | null {
+  if (typeof window === 'undefined' || !orderNumber) {
+    return null;
+  }
+  try {
+    const raw = window.sessionStorage.getItem(`${ORDER_RECEIPT_STORAGE_PREFIX}${orderNumber}`);
+    if (!raw) {
+      return null;
+    }
+    return JSON.parse(raw) as CheckoutOrderReceipt;
+  } catch {
+    return null;
+  }
+}

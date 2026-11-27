@@ -70,7 +70,6 @@ export function ShopCatalogClient(): React.JSX.Element {
   });
 
   const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
-  const [addedIds, setAddedIds] = React.useState<Set<string>>(() => new Set());
   const [searchInput, setSearchInput] = React.useState(queryState.q);
   const addItem = useCartStore((state) => state.addItem);
 
@@ -144,11 +143,6 @@ export function ShopCatalogClient(): React.JSX.Element {
 
   const handleAddToCart = (product: ShopProduct): void => {
     addItem(buildCardCartItemInput(product));
-    setAddedIds((prev) => {
-      const next = new Set(prev);
-      next.add(product.id);
-      return next;
-    });
   };
 
   const handleCategoryChange = (category: ShopCategory): void => {
@@ -531,7 +525,6 @@ export function ShopCatalogClient(): React.JSX.Element {
                   <ShopProductCard
                     product={product}
                     isFavorite={favoriteIds.has(product.id)}
-                    isAdded={addedIds.has(product.id)}
                     onToggleFavorite={handleToggleFavorite}
                     onAddToCart={handleAddToCart}
                   />

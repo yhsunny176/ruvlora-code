@@ -1,17 +1,16 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import { Check, MessageCircle, ShoppingBag } from 'lucide-react';
 import type { ProductVariant } from '@/lib/product-details';
 import { cn } from '@/lib/utils';
 
 export interface VariantPurchaseActionsProps {
   productName: string;
-  productSlug: string;
   selectedVariant: ProductVariant;
   isAdded: boolean;
   onAddToCart: () => void;
+  onBuyNow: () => void;
 }
 
 const WHATSAPP_NUMBER = '8801751832763';
@@ -23,10 +22,10 @@ const WHATSAPP_NUMBER = '8801751832763';
  */
 export function VariantPurchaseActions({
   productName,
-  productSlug,
   selectedVariant,
   isAdded,
   onAddToCart,
+  onBuyNow,
 }: VariantPurchaseActionsProps): React.JSX.Element {
   const isOutOfStock = selectedVariant.stockQuantity <= 0;
   const whatsappMessage = encodeURIComponent(
@@ -73,13 +72,14 @@ export function VariantPurchaseActions({
             Sold Out
           </span>
         ) : (
-          <Link
-            href={`/checkout?buyNow=${productSlug}&size=${selectedVariant.sizeMl}&qty=1`}
+          <button
+            type="button"
+            onClick={onBuyNow}
             data-pdp-buy-now="true"
-            className="bg-accent-gold hover:bg-brand ease-editorial focus-visible:outline-focus inline-flex h-[48px] w-full items-center justify-center rounded-[4px] px-5 font-sans text-[13px] font-medium tracking-[0.04em] text-white uppercase transition-[background-color,transform] duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.99] motion-reduce:transition-none"
+            className="bg-accent-gold hover:bg-brand ease-editorial focus-visible:outline-focus inline-flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[4px] px-5 font-sans text-[13px] font-medium tracking-[0.04em] text-white uppercase transition-[background-color,transform] duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.99] motion-reduce:transition-none"
           >
             Buy Now
-          </Link>
+          </button>
         )}
       </div>
 

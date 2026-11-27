@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ShieldCheck, Truck, Zap } from 'lucide-react';
 import { VariantPurchaseActions } from '@/components/product/variant-purchase-actions';
 import type { ProductDetail, ProductVariant } from '@/lib/product-details';
@@ -29,6 +30,7 @@ function getInitialVariant(product: ProductDetail): ProductVariant {
  * 1-line meta + 2 trust pills → Generous bottle size chips → Action buttons.
  */
 export function VariantPicker({ product, className }: VariantPickerProps): React.JSX.Element {
+  const router = useRouter();
   const [selectedVariantId, setSelectedVariantId] = React.useState<string>(
     () => getInitialVariant(product).id,
   );
@@ -84,6 +86,30 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
     });
     setIsAdded(true);
     setLiveStatus(`Added ${product.name} (${selectedVariant.sizeMl} ml) to cart.`);
+  };
+
+  const handleBuyNow = (): void => {
+    if (isOutOfStock) return;
+    const primaryImage = product.images[0];
+    addItem(
+      {
+        productId: product.id,
+        variantId: selectedVariant.id,
+        slug: product.slug,
+        name: product.name,
+        brand: product.brand,
+        concentration: product.concentrationLabel,
+        sizeMl: selectedVariant.sizeMl,
+        formatLabel: selectedVariant.formatLabel,
+        priceBdt: selectedVariant.priceBdt,
+        compareAtPriceBdt: selectedVariant.compareAtPriceBdt,
+        imageSrc: primaryImage?.src ?? '/products/product-luquid-brun-french-avenue.webp',
+        imageAlt: primaryImage?.alt ?? product.name,
+        maxStock: selectedVariant.stockQuantity,
+      },
+      { openSidebar: false },
+    );
+    router.push('/checkout');
   };
 
   return (
@@ -216,10 +242,10 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
       {/* 6. Sales CTAs */}
       <VariantPurchaseActions
         productName={product.name}
-        productSlug={product.slug}
         selectedVariant={selectedVariant}
         isAdded={isAdded}
         onAddToCart={handleAddToCart}
+        onBuyNow={handleBuyNow}
       />
 
       <p className="sr-only" aria-live="polite">
