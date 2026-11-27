@@ -489,6 +489,9 @@ describe('AuthSecurityService (Lockout, SHA-256 Single-Use Tokens & Password Has
 
 describe('AuthMailerService (Transactional Email Adapter & Safe Dev Fallback)', () => {
   const originalNodeEnv = process.env.NODE_ENV;
+  const originalResendKey = process.env.RESEND_API_KEY;
+  const originalBrevoKey = process.env.BREVO_API_KEY;
+  const originalEmailFrom = process.env.AUTH_EMAIL_FROM;
   const originalFetch = global.fetch;
 
   const createConfig = (values: Record<string, string | undefined>): ConfigService =>
@@ -496,8 +499,20 @@ describe('AuthMailerService (Transactional Email Adapter & Safe Dev Fallback)', 
       get: jest.fn((key: string) => values[key]),
     }) as unknown as ConfigService;
 
+  beforeEach(() => {
+    delete process.env.RESEND_API_KEY;
+    delete process.env.BREVO_API_KEY;
+    delete process.env.AUTH_EMAIL_FROM;
+  });
+
   afterEach(() => {
     process.env.NODE_ENV = originalNodeEnv;
+    if (originalResendKey === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = originalResendKey;
+    if (originalBrevoKey === undefined) delete process.env.BREVO_API_KEY;
+    else process.env.BREVO_API_KEY = originalBrevoKey;
+    if (originalEmailFrom === undefined) delete process.env.AUTH_EMAIL_FROM;
+    else process.env.AUTH_EMAIL_FROM = originalEmailFrom;
     global.fetch = originalFetch;
     jest.restoreAllMocks();
   });

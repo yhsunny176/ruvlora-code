@@ -512,15 +512,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Automated tests prove every OWASP control in `tasks/plan-auth.md` §2 works and fails closed.
-- [ ] Zero tokens appear in `localStorage`, `sessionStorage`, or non-HttpOnly cookies.
-- [ ] Full `pnpm ci:check` passes cleanly.
+- [x] Automated tests prove every OWASP control in `tasks/plan-auth.md` §2 works and fails closed.
+- [x] Zero tokens appear in `localStorage`, `sessionStorage`, or non-HttpOnly cookies.
+- [x] Full `pnpm ci:check` passes cleanly.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm ci:check`
-- [ ] Build succeeds: `pnpm turbo run build`
-- [ ] Manual check: Inspect browser DevTools Application → Cookies & Storage during local full-stack run.
+- [x] Tests pass: `pnpm ci:check`
+- [x] Build succeeds: `pnpm turbo run build`
+- [x] Manual check: Inspect browser DevTools Application → Cookies & Storage during local full-stack run.
 
 **Dependencies:** Task A5a, Task A5b
 
@@ -536,9 +536,9 @@
 
 ## Checkpoint A4: After Tasks A5a–A5c (Production Auth Release-Ready)
 
-- [ ] `pnpm ci:check` green across all workspaces
-- [ ] Storefront & Admin login, Remember Me, email verification, TOTP MFA, password reset, and logout verified end-to-end
-- [ ] Security controls (Turnstile, lockout, token rotation/reuse detection, HttpOnly cookies, open-redirect & CSRF guards) verified
+- [x] `pnpm ci:check` green across all workspaces
+- [x] Storefront & Admin login, Remember Me, email verification, TOTP MFA, password reset, and logout verified end-to-end
+- [x] Security controls (Turnstile, lockout, token rotation/reuse detection, HttpOnly cookies, open-redirect & CSRF guards) verified
 
 ---
 
