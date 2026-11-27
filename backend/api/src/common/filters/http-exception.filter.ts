@@ -24,13 +24,28 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
 
     let message = 'Internal server error';
     let errors: unknown = undefined;
+    let code: string | undefined = undefined;
+    let retryAfterSeconds: number | undefined = undefined;
 
     if (typeof errorResponse === 'string') {
       message = errorResponse;
     } else if (typeof errorResponse === 'object' && errorResponse !== null) {
       const resObj = errorResponse as Record<string, unknown>;
-      message = (resObj['message'] as string) || message;
-      errors = resObj['errors'];
+      const nestedError =
+        typeof resObj['error'] === 'object' && resObj['error'] !== null
+          ? (resObj['error'] as Record<string, unknown>)
+          : null;
+      message = (resObj['message'] as string) || (nestedError?.['message'] as string) || message;
+      errors = resObj['errors'] ?? nestedError?.['details'];
+      code =
+        (typeof resObj['code'] === 'string' ? resObj['code'] : undefined) ??
+        (typeof nestedError?.['code'] === 'string' ? nestedError['code'] : undefined);
+      retryAfterSeconds =
+        typeof resObj['retryAfterSeconds'] === 'number'
+          ? resObj['retryAfterSeconds']
+          : typeof nestedError?.['retryAfterSeconds'] === 'number'
+            ? nestedError['retryAfterSeconds']
+            : undefined;
     } else if (!isHttpException && exception instanceof Error) {
       message = exception.message;
     }
@@ -62,6 +77,8 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
       path: request.url,
       method: request.method,
       message,
+      ...(code ? { code } : {}),
+      ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
       ...(errors ? { errors } : {}),
     });
   }

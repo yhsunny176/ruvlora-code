@@ -554,4 +554,41 @@ describe('AuthMailerService (Transactional Email Adapter & Safe Dev Fallback)', 
       }),
     ).rejects.toThrow('Transactional email provider is not configured');
   });
+
+  it('dispatches via Brevo HTTPS API when BREVO_API_KEY is configured (no custom domain required)', async () => {
+    process.env.NODE_ENV = 'production';
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ messageId: '<brevo-msg-001@smtp-relay.mailin.fr>' }),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const brevoMailer = new AuthMailerService(
+      createConfig({
+        BREVO_API_KEY: 'xkeysib-live-test-key',
+        AUTH_EMAIL_FROM: 'Ruvlora Security <ruvlora.test@gmail.com>',
+      }),
+    );
+
+    const sent = await brevoMailer.sendEmailVerification({
+      to: 'any.customer@yahoo.com',
+      fullName: 'Tanvir Ahmed',
+      verifyUrl: 'https://ruvlora-web.vercel.app/verify-email?token=verify_token_123456',
+    });
+
+    expect(sent).toEqual({
+      delivered: true,
+      provider: 'brevo',
+      messageId: '<brevo-msg-001@smtp-relay.mailin.fr>',
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.brevo.com/v3/smtp/email',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          'api-key': 'xkeysib-live-test-key',
+        }),
+      }),
+    );
+  });
 });

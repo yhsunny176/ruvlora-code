@@ -206,8 +206,8 @@ sequenceDiagram
 
 ---
 
-## 8. Open Questions (For Owner Confirmation Before Implementation)
+## 8. Resolved Owner Decisions
 
-1. **Auth UI Design Permission (`ruvlora-workflow` §3):** No auth screenshots exist in `ruvlora-design/`. Do you approve proceeding with an **autonomous quiet-luxury editorial design** (matching `DESIGN.md` tokens for `frontend/web` and Apothecary tokens for `frontend/admin`) starting at `Task A1` → `Task A2a`?
-2. **Transactional Email Provider (for Phase 4 `Task A4b`):** Which email provider do you plan to use for mandatory email verification and password reset emails (e.g., **Resend**, **Postmark**, **Brevo/SMTP**, or **Supabase Auth SMTP**)? _(Not needed for Phases 1–3 UI tasks, only before Phase 4 backend.)_
-3. **Solo Admin `main` Approval Setting:** Confirm whether `main` branch protection should allow solo-owner merge or require a second reviewer account.
+1. **Auth UI Design Permission (`ruvlora-workflow` §3):** Approved autonomous quiet-luxury editorial design (`DESIGN.md` tokens for `frontend/web` and Apothecary tokens for `frontend/admin`). Phases 1–3 complete.
+2. **Pre-VPS Live Production Test Hosting (`ruvlora-api` on Vercel + Same-Origin `/api/v1` Proxy):** Deploy `backend/api` as a 3rd Vercel project (`ruvlora-api`) backed by Supabase PostgreSQL during the live Vercel production test (keeping `src/main.ts` + Docker/Dokploy intact for seamless VPS migration later). Both Next.js apps proxy `/api/v1/:path*` to `API_PROXY_TARGET` so `__Host-ruvlora_*` `SameSite=Lax` HttpOnly cookies work as first-party cookies on `*.vercel.app` today and custom domains later with zero code changes.
+3. **Transactional Email Provider (`Task A4b`–`A4d`):** Support **both Brevo** (`BREVO_API_KEY` — sends to any recipient before buying a custom domain) **and Resend** (`RESEND_API_KEY` — ready when custom domain DNS is connected).

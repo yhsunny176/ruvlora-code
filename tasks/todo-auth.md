@@ -353,15 +353,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Unverified customers are blocked from completing login (`403 EMAIL_NOT_VERIFIED` with prompt to resend, only after password verifies so unverified existence isn't leaked on wrong password).
-- [ ] Reusing a rotated refresh token revokes the entire `family_id`, clears cookies, and logs `refresh_reuse_detected` in `auth_audit_logs`.
-- [ ] `AuthGuard` accepts both scoped HttpOnly cookies and Bearer headers without accepting `web` cookies on `admin` routes.
+- [x] Unverified customers are blocked from completing login (`403 EMAIL_NOT_VERIFIED` with prompt to resend, only after password verifies so unverified existence isn't leaked on wrong password).
+- [x] Reusing a rotated refresh token revokes the entire `family_id`, clears cookies, and logs `refresh_reuse_detected` in `auth_audit_logs`.
+- [x] `AuthGuard` accepts both scoped HttpOnly cookies and Bearer headers without accepting `web` cookies on `admin` routes.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/api lint; if ($?) { pnpm --filter @ruvlora/api typecheck }; if ($?) { pnpm --filter @ruvlora/api test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/api build`
-- [ ] Manual check: Test `register -> verify-email -> login -> refresh -> reuse-detection -> logout` via Jest Supertest suite.
+- [x] Tests pass: `pnpm --filter @ruvlora/api lint; if ($?) { pnpm --filter @ruvlora/api typecheck }; if ($?) { pnpm --filter @ruvlora/api test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/api build`
+- [x] Manual check: Test `register -> verify-email -> login -> refresh -> reuse-detection -> logout` via Jest Supertest suite.
 
 **Dependencies:** Task A4b
 

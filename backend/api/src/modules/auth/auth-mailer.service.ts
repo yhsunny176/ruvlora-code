@@ -4,7 +4,7 @@ import type { AuthAppScope } from '../../database/schema';
 
 export interface TransactionalMailResult {
   delivered: boolean;
-  provider: 'resend' | 'logger-fallback';
+  provider: 'brevo' | 'resend' | 'logger-fallback';
   messageId?: string | undefined;
 }
 
@@ -17,13 +17,26 @@ function escapeHtml(raw: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function parseSenderAddress(raw: string): { name: string; email: string } {
+  const trimmed = raw.trim();
+  const match = trimmed.match(/^(.*?)\s*<([^<>@\s]+@[^<>@\s]+)>\s*$/);
+  if (match?.[2]) {
+    const cleanName = match[1]?.trim().replace(/^["']|["']$/g, '') || 'Ruvlora Security';
+    return { name: cleanName, email: match[2].trim() };
+  }
+  return { name: 'Ruvlora Security', email: trimmed };
+}
+
 @Injectable()
 export class AuthMailerService {
   private readonly logger = new Logger(AuthMailerService.name);
+  private readonly brevoApiKey: string;
   private readonly resendApiKey: string;
   private readonly fromAddress: string;
 
   constructor(@Optional() private readonly configService?: ConfigService) {
+    this.brevoApiKey =
+      this.configService?.get<string>('BREVO_API_KEY') || process.env.BREVO_API_KEY || '';
     this.resendApiKey =
       this.configService?.get<string>('RESEND_API_KEY') || process.env.RESEND_API_KEY || '';
     this.fromAddress =
@@ -108,44 +121,78 @@ export class AuthMailerService {
   }): Promise<TransactionalMailResult> {
     const nodeEnv = process.env.NODE_ENV || 'development';
 
-    if (!this.resendApiKey) {
-      if (nodeEnv === 'production') {
-        this.logger.error('RESEND_API_KEY is missing in production environment');
-        throw new InternalServerErrorException('Transactional email provider is not configured');
+    if (this.brevoApiKey) {
+      const sender = parseSenderAddress(this.fromAddress);
+      const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': this.brevoApiKey,
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          sender,
+          to: [{ email: params.to }],
+          subject: params.subject,
+          htmlContent: params.html,
+        }),
+      });
+
+      if (!response.ok) {
+        this.logger.error(
+          `Brevo transactional email failed with status ${response.status} for template=${params.templateName}`,
+        );
+        throw new InternalServerErrorException('Failed to dispatch transactional security email');
       }
 
-      this.logger.log(
-        `[Dev Mailer Fallback] template=${params.templateName} to=${params.to} subject="${params.subject}"`,
-      );
-      return { delivered: false, provider: 'logger-fallback' };
+      const payload = (await response.json()) as { messageId?: string };
+      return {
+        delivered: true,
+        provider: 'brevo',
+        messageId: payload.messageId,
+      };
     }
 
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${this.resendApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: this.fromAddress,
-        to: [params.to],
-        subject: params.subject,
-        html: params.html,
-      }),
-    });
+    if (this.resendApiKey) {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${this.resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: this.fromAddress,
+          to: [params.to],
+          subject: params.subject,
+          html: params.html,
+        }),
+      });
 
-    if (!response.ok) {
+      if (!response.ok) {
+        this.logger.error(
+          `Resend transactional email failed with status ${response.status} for template=${params.templateName}`,
+        );
+        throw new InternalServerErrorException('Failed to dispatch transactional security email');
+      }
+
+      const payload = (await response.json()) as { id?: string };
+      return {
+        delivered: true,
+        provider: 'resend',
+        messageId: payload.id,
+      };
+    }
+
+    if (nodeEnv === 'production') {
       this.logger.error(
-        `Resend transactional email failed with status ${response.status} for template=${params.templateName}`,
+        'Neither BREVO_API_KEY nor RESEND_API_KEY is configured in production environment',
       );
-      throw new InternalServerErrorException('Failed to dispatch transactional security email');
+      throw new InternalServerErrorException('Transactional email provider is not configured');
     }
 
-    const payload = (await response.json()) as { id?: string };
-    return {
-      delivered: true,
-      provider: 'resend',
-      messageId: payload.id,
-    };
+    this.logger.log(
+      `[Dev Mailer Fallback] template=${params.templateName} to=${params.to} subject="${params.subject}"`,
+    );
+    return { delivered: false, provider: 'logger-fallback' };
   }
 }
