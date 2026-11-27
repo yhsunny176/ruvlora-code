@@ -330,8 +330,8 @@ export function ProfileForm(): React.JSX.Element {
           ) : null}
 
           <div className="space-y-3 rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] p-4">
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="inline-flex items-center gap-2 font-medium text-[var(--color-ink-brand)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span className="inline-flex min-w-0 items-center gap-2 font-medium text-[var(--color-ink-brand)]">
                 <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Email Verification
               </span>
@@ -339,8 +339,8 @@ export function ProfileForm(): React.JSX.Element {
                 {user?.emailVerified ? 'Verified' : 'Required'}
               </span>
             </div>
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="inline-flex items-center gap-2 font-medium text-[var(--color-ink-brand)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span className="inline-flex min-w-0 items-center gap-2 font-medium text-[var(--color-ink-brand)]">
                 <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Phone SMS OTP
               </span>

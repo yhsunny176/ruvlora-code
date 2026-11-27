@@ -42,7 +42,7 @@ export function getFirstName(fullName: string): string {
 }
 
 const triggerBaseClass =
-  'inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-[4px] text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] md:h-auto md:py-1.5';
+  'inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-[4px] text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] md:h-auto md:min-w-0 md:py-1.5';
 
 const menuItemClass =
   'flex min-h-11 w-full cursor-pointer items-center rounded-[4px] px-3 text-left text-sm text-[var(--color-ink-primary)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-ink-brand)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-border-focus)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none';
@@ -133,7 +133,7 @@ export function AccountMenu({
           id={menuId}
           className="absolute top-[calc(100%+10px)] right-0 z-50 w-[min(16rem,calc(100vw-1.5rem))] rounded-[6px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-elevated)] p-1.5 shadow-[0_14px_34px_-18px_rgba(38,21,14,0.22)]"
         >
-          <div className="border-b border-[var(--color-border-hairline)] px-3 pt-2 pb-2.5">
+          <div className="min-w-0 border-b border-[var(--color-border-hairline)] px-3 pt-2 pb-2.5">
             <p className="truncate text-sm font-medium text-[var(--color-ink-brand)]">
               {user.fullName}
             </p>

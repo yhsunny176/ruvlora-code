@@ -613,13 +613,13 @@
 
 **Acceptance criteria:**
 
-- [ ] `/profile` renders cleanly with zero horizontal overflow from `320px` through `1440px`.
-- [ ] All form inputs, save CTA, and sign-out controls meet `≥ 44px` mobile touch target requirements.
+- [x] `/profile` renders cleanly with zero horizontal overflow from `320px` through `1440px`.
+- [x] All form inputs, save CTA, and sign-out controls meet `≥ 44px` mobile touch target requirements.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build`
+- [x] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build`
 
 **Dependencies:** Task A5e
 

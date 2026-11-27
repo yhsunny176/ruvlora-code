@@ -1,16 +1,16 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task A5e` — Storefront `/profile` Page & Header Account Menu):** Built `/profile` (`frontend/web/src/app/profile/page.tsx`) and `ProfileForm` (`frontend/web/src/components/auth/profile-form.tsx`) with `noindex` metadata, pre-population from `useStorefrontAuth()`, `CustomerProfileUpdateSchema` validation, `PATCH /auth/profile` persistence, password reset link, and sign-out controls. Protected `/profile` in `frontend/web/src/proxy.ts` and added `Edit profile` link in `AccountSessionCard`. Verified `@ruvlora/web` lint, typecheck, 25 test files (100 tests), and `next build`.
+- **Last Completed (`Task A5e-r` — Phase 5b Complete):** Made Storefront `/profile` and `AccountMenu` responsive across `320px–1440px` (`overflow-x-clip`, mobile single-column stacking, `min-w-0` / `break-all` email handling, `>= 44px` touch targets on all inputs/CTAs/menu controls). Full `pnpm ci:check` passed (16/16 tasks).
 - **Active Workstreams:**
-  - **Auth (`tasks/plan-auth.md`):** Phase 5b (`A5d` & `A5e` done; `A5e-r` next).
-  - **Storefront UI (Next Queued):** `Task 4.2a` (`/shop` desktop catalog & filter page) next in `tasks/todo.md`.
+  - **Auth (`tasks/plan-auth.md`):** Phases 1–5 & 5b (`A1`–`A5e-r` / Checkpoints `A1`–`A4`) **100% COMPLETE**! Only Phase 6 (`Task A6`: Bangladesh SMS OTP) remains in deferred backlog.
+  - **Storefront UI (Next Queued):** Landing Sections 1–13 complete; `Task 4.2a` (`/shop` desktop catalog & filter page) next in `tasks/todo.md`.
   - **Vercel CI/CD:** `V1`–`V9` + `ruvlora-api` serverless adapter ready; `V10`–`V11` pending owner deployment actions.
 
 ## Next Task
 
-1. **[ ] Next (`Task A5e-r` in `tasks/todo-auth.md`):** Make Storefront Customer Profile page (`/profile`) responsive (`320px–1440px`) and run final `pnpm ci:check`.
-2. **[ ] Queued (`Task 4.2a` in `tasks/todo.md`):** Build Storefront `/shop` catalog & filter page (desktop).
+1. **[ ] Next (`Task 4.2a` in `tasks/todo.md`):** Build Storefront `/shop` catalog & filter page (desktop), followed by `Task 4.2a-r` (responsive `/shop`).
+2. **[ ] Optional (`Task A5e` manual check):** Sign in on `/login`, confirm `/` redirect & header menu, and test saving `/profile` locally against `backend/api`.
 
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `gsap-react`
 

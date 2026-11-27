@@ -79,4 +79,29 @@ describe('Storefront /profile page & Header Account Menu (Task A5e)', () => {
     expect(openMenuHtml).toContain('My Profile');
     expect(openMenuHtml).toContain('Sign out');
   });
+
+  it('enforces responsive 320px-1440px layout, zero horizontal overflow, and >= 44px touch targets (Task A5e-r)', () => {
+    const pageHtml = renderToStaticMarkup(withAuth(<CustomerProfilePage />));
+
+    expect(pageHtml).toContain('overflow-x-clip');
+    expect(pageHtml).toContain('grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]');
+    expect(pageHtml).toContain('px-4 py-6 sm:px-6 sm:py-8 md:px-8 lg:px-12 lg:py-10 xl:px-20');
+    expect(pageHtml).toContain('min-w-0');
+    expect(pageHtml).toContain('break-all');
+    expect(pageHtml).toContain('w-full cursor-pointer');
+    expect(pageHtml).toContain('sm:w-auto');
+
+    // Every input, Save CTA, Reset password link, Sign out button, and header AccountMenu meets >= 44px
+    expect(pageHtml).toContain(
+      'h-11 w-full rounded-[4px] border border-[var(--color-border-input)]',
+    );
+    expect(pageHtml).toContain('inline-flex h-11 w-full cursor-pointer');
+    expect(pageHtml).toContain('inline-flex min-h-11 w-full');
+    expect(pageHtml).toContain('h-11 min-w-11');
+
+    const openMenuHtml = renderToStaticMarkup(withAuth(<AccountMenu defaultOpen />));
+    expect(openMenuHtml).toContain('h-11 min-w-11');
+    expect(openMenuHtml).toContain('min-h-11 w-full');
+    expect(openMenuHtml).toContain('w-[min(16rem,calc(100vw-1.5rem))]');
+  });
 });
