@@ -5,7 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 export interface AuthShellProps {
   title: string;
   subtitle?: string | undefined;
-  maxWidth?: 'sm' | 'md' | undefined;
+  maxWidth?: 'sm' | 'md' | 'lg' | undefined;
   children: React.ReactNode;
   footer?: React.ReactNode;
 }
@@ -21,7 +21,8 @@ export function AuthShell({
   children,
   footer,
 }: AuthShellProps): React.JSX.Element {
-  const containerWidth = maxWidth === 'md' ? 'max-w-[468px]' : 'max-w-[432px]';
+  const containerWidth =
+    maxWidth === 'lg' ? 'max-w-[560px]' : maxWidth === 'md' ? 'max-w-[468px]' : 'max-w-[432px]';
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-surface-subtle)] text-[var(--color-ink-primary)]">
@@ -51,21 +52,21 @@ export function AuthShell({
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 sm:py-14">
+      <main className="flex flex-1 items-center justify-center px-4 py-6 sm:px-6 sm:py-8">
         <div className={`w-full ${containerWidth}`}>
           <section
             aria-labelledby="auth-page-heading"
-            className="rounded-[6px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-elevated)] p-6 shadow-[0_14px_34px_-18px_rgba(38,21,14,0.12)] sm:p-9"
+            className="rounded-[6px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-elevated)] p-5 shadow-[0_14px_34px_-18px_rgba(38,21,14,0.12)] sm:p-7"
           >
-            <div className="mb-6 border-b border-[var(--color-border-hairline)] pb-5 text-center">
+            <div className="mb-5 border-b border-[var(--color-border-hairline)] pb-3.5 text-center">
               <h1
                 id="auth-page-heading"
-                className="font-serif text-[32px] leading-[1.1] font-normal tracking-[-0.015em] text-[var(--color-ink-brand)] sm:text-[36px]"
+                className="font-serif text-[30px] leading-[1.1] font-normal tracking-[-0.015em] text-[var(--color-ink-brand)] sm:text-[34px]"
               >
                 {title}
               </h1>
               {subtitle ? (
-                <p className="mt-2 text-sm leading-relaxed text-[var(--color-ink-secondary)]">
+                <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-ink-secondary)]">
                   {subtitle}
                 </p>
               ) : null}
@@ -74,13 +75,13 @@ export function AuthShell({
             {children}
 
             {footer ? (
-              <div className="mt-6 border-t border-[var(--color-border-hairline)] pt-5 text-center text-sm text-[var(--color-ink-secondary)]">
+              <div className="mt-5 border-t border-[var(--color-border-hairline)] pt-4 text-center text-sm text-[var(--color-ink-secondary)]">
                 {footer}
               </div>
             ) : null}
           </section>
 
-          <p className="mt-6 text-center text-xs text-[var(--color-ink-muted)]">
+          <p className="mt-4 text-center text-xs text-[var(--color-ink-muted)]">
             100% Authentic Fragrances · Cash on Delivery across Bangladesh
           </p>
         </div>

@@ -26,7 +26,7 @@ export function TurnstileField({ onTokenChange, error }: TurnstileFieldProps): R
       <div
         data-turnstile-slot="true"
         data-turnstile-configured={siteKey ? 'true' : 'false'}
-        className="flex min-h-12 items-center justify-between gap-3 rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] px-3.5 py-2.5 text-xs text-[var(--color-ink-secondary)]"
+        className="flex min-h-10 items-center justify-between gap-3 rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] px-3 py-2 text-xs text-[var(--color-ink-secondary)]"
       >
         <span className="inline-flex items-center gap-2">
           <ShieldCheck

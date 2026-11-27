@@ -17,7 +17,7 @@ const BAR_COLORS: Record<0 | 1 | 2 | 3 | 4, string> = {
 };
 
 /**
- * Simple accessible password complexity meter with explicit text criteria.
+ * Compact, borderless inline password complexity meter with explicit text criteria.
  */
 export function PasswordStrengthMeter({
   password,
@@ -26,14 +26,7 @@ export function PasswordStrengthMeter({
   const { score, label, checks } = evaluatePasswordStrength(password, minLength);
 
   return (
-    <div className="space-y-2 rounded-[4px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] p-3">
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-[var(--color-ink-secondary)]">Password strength</span>
-        <span className="font-medium text-[var(--color-ink-brand)]">
-          {password ? label : 'Enter a password'}
-        </span>
-      </div>
-
+    <div className="space-y-1.5">
       <div
         className="grid grid-cols-4 gap-1.5"
         role="progressbar"
@@ -46,7 +39,7 @@ export function PasswordStrengthMeter({
           <div
             key={segment}
             className={cn(
-              'h-1.5 rounded-[2px] transition-colors duration-150',
+              'h-1 rounded-[2px] transition-colors duration-150',
               password && score >= segment
                 ? BAR_COLORS[score]
                 : 'bg-[var(--color-border-hairline)]',
@@ -55,38 +48,47 @@ export function PasswordStrengthMeter({
         ))}
       </div>
 
-      <ul className="grid grid-cols-1 gap-1 text-xs text-[var(--color-ink-secondary)] sm:grid-cols-3">
-        <li className="flex items-center gap-1.5">
-          <Check
-            className={cn(
-              'h-3.5 w-3.5 shrink-0',
-              checks.minLength ? 'text-[#1e5631]' : 'text-[var(--color-ink-placeholder)]',
-            )}
-            aria-hidden="true"
-          />
-          <span>{minLength}+ chars</span>
-        </li>
-        <li className="flex items-center gap-1.5">
-          <Check
-            className={cn(
-              'h-3.5 w-3.5 shrink-0',
-              checks.hasLetter ? 'text-[#1e5631]' : 'text-[var(--color-ink-placeholder)]',
-            )}
-            aria-hidden="true"
-          />
-          <span>Letter (A–Z)</span>
-        </li>
-        <li className="flex items-center gap-1.5">
-          <Check
-            className={cn(
-              'h-3.5 w-3.5 shrink-0',
-              checks.hasNumber ? 'text-[#1e5631]' : 'text-[var(--color-ink-placeholder)]',
-            )}
-            aria-hidden="true"
-          />
-          <span>Number (0–9)</span>
-        </li>
-      </ul>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-[var(--color-ink-secondary)]">
+        <span>
+          Password strength:{' '}
+          <strong className="font-medium text-[var(--color-ink-brand)]">
+            {password ? label : 'Enter a password'}
+          </strong>
+        </span>
+
+        <ul className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+          <li className="inline-flex items-center gap-1">
+            <Check
+              className={cn(
+                'h-3 w-3 shrink-0',
+                checks.minLength ? 'text-[#1e5631]' : 'text-[var(--color-ink-placeholder)]',
+              )}
+              aria-hidden="true"
+            />
+            <span>{minLength}+ chars</span>
+          </li>
+          <li className="inline-flex items-center gap-1">
+            <Check
+              className={cn(
+                'h-3 w-3 shrink-0',
+                checks.hasLetter ? 'text-[#1e5631]' : 'text-[var(--color-ink-placeholder)]',
+              )}
+              aria-hidden="true"
+            />
+            <span>A–Z</span>
+          </li>
+          <li className="inline-flex items-center gap-1">
+            <Check
+              className={cn(
+                'h-3 w-3 shrink-0',
+                checks.hasNumber ? 'text-[#1e5631]' : 'text-[var(--color-ink-placeholder)]',
+              )}
+              aria-hidden="true"
+            />
+            <span>0–9</span>
+          </li>
+        </ul>
+      </div>
     </div>
   );
 }

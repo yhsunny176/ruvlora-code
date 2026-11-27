@@ -117,44 +117,83 @@ export function RegisterForm(): React.JSX.Element {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
       {errors.form ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-[4px] border border-[#e2b4b4] bg-[#fdf4f4] px-3.5 py-3 text-sm text-[#9b2c2c]"
+          className="flex items-start gap-2.5 rounded-[4px] border border-[#e2b4b4] bg-[#fdf4f4] px-3.5 py-2.5 text-sm text-[#9b2c2c]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errors.form}</span>
         </div>
       ) : null}
 
-      <div className="space-y-1.5">
-        <label
-          htmlFor="register-full-name"
-          className="block text-sm font-medium text-[var(--color-ink-brand)]"
-        >
-          Full Name
-        </label>
-        <input
-          id="register-full-name"
-          name="fullName"
-          type="text"
-          autoComplete="name"
-          placeholder="e.g. Nusrat Jahan"
-          value={fullName}
-          onChange={(event) => setFullName(event.target.value)}
-          aria-invalid={Boolean(errors.fullName)}
-          aria-describedby={errors.fullName ? 'register-full-name-error' : undefined}
-          className="h-11 w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] px-3.5 text-sm text-[var(--color-ink-primary)] transition-colors duration-150 placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
-        />
-        {errors.fullName ? (
-          <p id="register-full-name-error" role="alert" className="text-xs text-[#9b2c2c]">
-            {errors.fullName}
-          </p>
-        ) : null}
+      {/* Row 1: Full Name + Optional BD Phone (2 columns on sm+) */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div className="space-y-1">
+          <label
+            htmlFor="register-full-name"
+            className="block text-sm font-medium text-[var(--color-ink-brand)]"
+          >
+            Full Name
+          </label>
+          <input
+            id="register-full-name"
+            name="fullName"
+            type="text"
+            autoComplete="name"
+            placeholder="e.g. Nusrat Jahan"
+            value={fullName}
+            onChange={(event) => setFullName(event.target.value)}
+            aria-invalid={Boolean(errors.fullName)}
+            aria-describedby={errors.fullName ? 'register-full-name-error' : undefined}
+            className="h-11 w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] px-3.5 text-sm text-[var(--color-ink-primary)] transition-colors duration-150 placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
+          />
+          {errors.fullName ? (
+            <p id="register-full-name-error" role="alert" className="text-xs text-[#9b2c2c]">
+              {errors.fullName}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-1.5">
+            <label
+              htmlFor="register-phone"
+              className="block text-sm font-medium text-[var(--color-ink-brand)]"
+            >
+              Phone Number
+            </label>
+            <span
+              title="SMS OTP coming soon"
+              className="text-[11px] text-[var(--color-ink-secondary)]"
+            >
+              Optional
+            </span>
+          </div>
+          <input
+            id="register-phone"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="01712345678"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            aria-invalid={Boolean(errors.phone)}
+            aria-describedby={errors.phone ? 'register-phone-error' : undefined}
+            className="h-11 w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] px-3.5 text-sm text-[var(--color-ink-primary)] transition-colors duration-150 placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
+          />
+          {errors.phone ? (
+            <p id="register-phone-error" role="alert" className="text-xs text-[#9b2c2c]">
+              {errors.phone}
+            </p>
+          ) : null}
+        </div>
       </div>
 
-      <div className="space-y-1.5">
+      {/* Row 2: Full-width Email Address */}
+      <div className="space-y-1">
         <label
           htmlFor="register-email"
           className="block text-sm font-medium text-[var(--color-ink-brand)]"
@@ -180,67 +219,37 @@ export function RegisterForm(): React.JSX.Element {
         ) : null}
       </div>
 
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <label
-            htmlFor="register-phone"
-            className="block text-sm font-medium text-[var(--color-ink-brand)]"
-          >
-            Phone Number
-          </label>
-          <span className="text-xs text-[var(--color-ink-secondary)]">
-            Optional · SMS OTP coming soon
-          </span>
+      {/* Row 3: Password + Confirm Password (2 columns on sm+) + compact inline strength meter */}
+      <div className="space-y-2">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <PasswordInput
+            id="register-password"
+            name="password"
+            label="Password"
+            autoComplete="new-password"
+            placeholder="Min. 8 characters"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            error={errors.password}
+          />
+          <PasswordInput
+            id="register-confirm-password"
+            name="confirmPassword"
+            label="Confirm Password"
+            autoComplete="new-password"
+            placeholder="Re-enter password"
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            error={errors.confirmPassword}
+          />
         </div>
-        <input
-          id="register-phone"
-          name="phone"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="01712345678"
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-          aria-invalid={Boolean(errors.phone)}
-          aria-describedby={errors.phone ? 'register-phone-error' : undefined}
-          className="h-11 w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] px-3.5 text-sm text-[var(--color-ink-primary)] transition-colors duration-150 placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
-        />
-        {errors.phone ? (
-          <p id="register-phone-error" role="alert" className="text-xs text-[#9b2c2c]">
-            {errors.phone}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="space-y-2.5">
-        <PasswordInput
-          id="register-password"
-          name="password"
-          label="Password"
-          autoComplete="new-password"
-          placeholder="Minimum 8 characters"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          error={errors.password}
-        />
         <PasswordStrengthMeter password={password} minLength={8} />
       </div>
-
-      <PasswordInput
-        id="register-confirm-password"
-        name="confirmPassword"
-        label="Confirm Password"
-        autoComplete="new-password"
-        placeholder="Re-enter your password"
-        value={confirmPassword}
-        onChange={(event) => setConfirmPassword(event.target.value)}
-        error={errors.confirmPassword}
-      />
 
       <div className="space-y-1">
         <label
           htmlFor="register-terms"
-          className="flex min-h-11 cursor-pointer items-start gap-2.5 py-1 select-none"
+          className="flex min-h-9 cursor-pointer items-center gap-2.5 select-none"
         >
           <input
             id="register-terms"
@@ -250,9 +259,9 @@ export function RegisterForm(): React.JSX.Element {
             onChange={(event) => setAcceptTerms(event.target.checked)}
             aria-invalid={Boolean(errors.acceptTerms)}
             aria-describedby={errors.acceptTerms ? 'register-terms-error' : undefined}
-            className="mt-0.5 h-4 w-4 shrink-0 rounded-[2px] border border-[var(--color-border-input)] accent-[var(--color-ink-brand)]"
+            className="h-4 w-4 shrink-0 rounded-[2px] border border-[var(--color-border-input)] accent-[var(--color-ink-brand)]"
           />
-          <span className="text-xs leading-relaxed text-[var(--color-ink-secondary)]">
+          <span className="text-xs leading-snug text-[var(--color-ink-secondary)]">
             I agree to Ruvlora&apos;s{' '}
             <Link
               href="/terms"

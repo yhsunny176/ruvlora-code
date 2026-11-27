@@ -17,7 +17,7 @@ export default function CustomerRegisterPage(): React.JSX.Element {
   return (
     <AuthShell
       title="Create Account"
-      maxWidth="md"
+      maxWidth="lg"
       footer={
         <p>
           Already have an account?{' '}
