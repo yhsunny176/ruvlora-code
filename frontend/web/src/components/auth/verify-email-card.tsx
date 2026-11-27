@@ -9,6 +9,7 @@ import {
   resendCustomerVerification,
   verifyCustomerEmail,
 } from '@/lib/auth-client';
+import { TurnstileField } from './turnstile-field';
 
 export interface VerifyEmailCardProps {
   token?: string | undefined;
@@ -22,6 +23,8 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
   const [resendError, setResendError] = React.useState<string | null>(null);
   const [verifyState, setVerifyState] = React.useState<'idle' | 'verified' | 'failed'>('idle');
   const [verifyMessage, setVerifyMessage] = React.useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = React.useState<string | undefined>(undefined);
+  const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
 
   React.useEffect(() => {
     if (cooldown <= 0) {
@@ -71,10 +74,12 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
 
     if (email && isAuthApiConfigured()) {
       try {
-        const res = await resendCustomerVerification({ email });
+        const res = await resendCustomerVerification({ email, turnstileToken });
         setResentNotice(res.message);
+        setTurnstileResetKey((k) => k + 1);
         return;
       } catch (err) {
+        setTurnstileResetKey((k) => k + 1);
         setResendError(
           err instanceof AuthApiError
             ? err.message
@@ -105,6 +110,8 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
               'This verification link is invalid or has expired. Request a new verification email below.'}
           </span>
         </div>
+
+        <TurnstileField onTokenChange={setTurnstileToken} resetKey={turnstileResetKey} />
 
         <button
           type="button"
@@ -170,6 +177,8 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
           </p>
         </div>
       </div>
+
+      <TurnstileField onTokenChange={setTurnstileToken} resetKey={turnstileResetKey} />
 
       <button
         type="button"

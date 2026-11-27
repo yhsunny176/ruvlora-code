@@ -18,6 +18,7 @@ import { AdminTurnstileField } from './admin-turnstile-field';
 export function AdminForgotPasswordForm(): React.JSX.Element {
   const [email, setEmail] = React.useState('');
   const [turnstileToken, setTurnstileToken] = React.useState<string | undefined>(undefined);
+  const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
   const [emailError, setEmailError] = React.useState<string | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
@@ -49,6 +50,7 @@ export function AdminForgotPasswordForm(): React.JSX.Element {
       });
       setSubmitted(true);
     } catch (err) {
+      setTurnstileResetKey((k) => k + 1);
       setEmailError(
         err instanceof AdminAuthApiError
           ? err.message
@@ -135,7 +137,7 @@ export function AdminForgotPasswordForm(): React.JSX.Element {
         ) : null}
       </div>
 
-      <AdminTurnstileField onTokenChange={setTurnstileToken} />
+      <AdminTurnstileField onTokenChange={setTurnstileToken} resetKey={turnstileResetKey} />
 
       <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full">
         {isSubmitting ? 'Sending reset instructions...' : 'Send reset instructions'}

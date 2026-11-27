@@ -10,6 +10,7 @@ import { TurnstileField } from './turnstile-field';
 export function ForgotPasswordForm(): React.JSX.Element {
   const [email, setEmail] = React.useState('');
   const [turnstileToken, setTurnstileToken] = React.useState<string | undefined>(undefined);
+  const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
   const [error, setError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
@@ -41,6 +42,7 @@ export function ForgotPasswordForm(): React.JSX.Element {
       });
       setSubmitted(true);
     } catch (err) {
+      setTurnstileResetKey((k) => k + 1);
       setError(
         err instanceof AuthApiError
           ? err.message
@@ -102,7 +104,7 @@ export function ForgotPasswordForm(): React.JSX.Element {
         ) : null}
       </div>
 
-      <TurnstileField onTokenChange={setTurnstileToken} />
+      <TurnstileField onTokenChange={setTurnstileToken} resetKey={turnstileResetKey} />
 
       <button
         type="submit"

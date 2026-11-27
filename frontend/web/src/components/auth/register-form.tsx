@@ -27,6 +27,7 @@ export function RegisterForm(): React.JSX.Element {
   const [confirmPassword, setConfirmPassword] = React.useState('');
   const [acceptTerms, setAcceptTerms] = React.useState(false);
   const [turnstileToken, setTurnstileToken] = React.useState<string | undefined>(undefined);
+  const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
   const [errors, setErrors] = React.useState<RegisterErrors>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [submittedEmail, setSubmittedEmail] = React.useState<string | null>(null);
@@ -75,6 +76,7 @@ export function RegisterForm(): React.JSX.Element {
       });
       setSubmittedEmail(parsed.data.email);
     } catch (err) {
+      setTurnstileResetKey((k) => k + 1);
       if (err instanceof AuthApiError) {
         setErrors({ form: err.message });
       } else {
@@ -286,7 +288,7 @@ export function RegisterForm(): React.JSX.Element {
         ) : null}
       </div>
 
-      <TurnstileField onTokenChange={setTurnstileToken} />
+      <TurnstileField onTokenChange={setTurnstileToken} resetKey={turnstileResetKey} />
 
       <button
         type="submit"

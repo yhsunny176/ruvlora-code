@@ -26,6 +26,7 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
   const [password, setPassword] = React.useState('');
   const [rememberMe, setRememberMe] = React.useState(false);
   const [turnstileToken, setTurnstileToken] = React.useState<string | undefined>(undefined);
+  const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
   const [errors, setErrors] = React.useState<FieldErrors>({});
   const [unverifiedEmailHint, setUnverifiedEmailHint] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -88,6 +89,7 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
         window.location.assign(safeNext);
       }
     } catch (err) {
+      setTurnstileResetKey((k) => k + 1);
       if (err instanceof AuthApiError) {
         if (err.code === 'EMAIL_NOT_VERIFIED') {
           setUnverifiedEmailHint(
@@ -200,7 +202,7 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
         </Link>
       </div>
 
-      <TurnstileField onTokenChange={setTurnstileToken} />
+      <TurnstileField onTokenChange={setTurnstileToken} resetKey={turnstileResetKey} />
 
       <button
         type="submit"

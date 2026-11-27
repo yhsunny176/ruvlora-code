@@ -29,6 +29,7 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
   const [password, setPassword] = React.useState('');
   const [rememberMe, setRememberMe] = React.useState(false);
   const [turnstileToken, setTurnstileToken] = React.useState<string | undefined>(undefined);
+  const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
   const [errors, setErrors] = React.useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
@@ -88,6 +89,7 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
         window.location.assign(mfaHref);
       }
     } catch (err) {
+      setTurnstileResetKey((k) => k + 1);
       setErrors({
         form:
           err instanceof AdminAuthApiError
@@ -201,7 +203,7 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
         </Link>
       </div>
 
-      <AdminTurnstileField onTokenChange={setTurnstileToken} />
+      <AdminTurnstileField onTokenChange={setTurnstileToken} resetKey={turnstileResetKey} />
 
       <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full">
         {isSubmitting ? 'Signing in...' : 'Sign in'}
