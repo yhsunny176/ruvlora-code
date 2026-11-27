@@ -104,4 +104,20 @@ describe('Storefront /profile page & Header Account Menu (Task A5e)', () => {
     expect(openMenuHtml).toContain('min-h-11 w-full');
     expect(openMenuHtml).toContain('w-[min(16rem,calc(100vw-1.5rem))]');
   });
+
+  it('uses Manrope font exclusively on /profile main content and ProfileForm', () => {
+    const pageHtml = renderToStaticMarkup(withAuth(<CustomerProfilePage />));
+    const mainMatch = pageHtml.match(/<main[^>]*>[\s\S]*<\/main>/);
+
+    expect(mainMatch).not.toBeNull();
+    const mainHtml = mainMatch?.[0] ?? '';
+
+    expect(mainHtml).toContain('font-manrope');
+    expect(mainHtml).toContain('[--font-sans:var(--font-manrope)]');
+    expect(mainHtml).toContain('[--font-serif:var(--font-manrope)]');
+    expect(mainHtml).not.toMatch(/(?:^|[\s"'])font-serif(?:[\s"']|$)/);
+
+    const formHtml = renderToStaticMarkup(withAuth(<ProfileForm />));
+    expect(formHtml).not.toMatch(/(?:^|[\s"'])font-serif(?:[\s"']|$)/);
+  });
 });

@@ -174,7 +174,7 @@ export function ProfileForm(): React.JSX.Element {
           <div className="mb-5 border-b border-[var(--color-border-hairline)] pb-4">
             <h2
               id="profile-details-heading"
-              className="font-serif text-[24px] leading-[1.15] font-normal tracking-[-0.015em] text-[var(--color-ink-brand)]"
+              className="text-[20px] leading-[1.2] font-semibold tracking-[-0.015em] text-[var(--color-ink-brand)]"
             >
               Personal Information
             </h2>
@@ -305,7 +305,7 @@ export function ProfileForm(): React.JSX.Element {
           <div className="border-b border-[var(--color-border-hairline)] pb-4">
             <h2
               id="profile-security-heading"
-              className="font-serif text-[22px] leading-[1.15] font-normal tracking-[-0.015em] text-[var(--color-ink-brand)]"
+              className="text-[18px] leading-[1.25] font-semibold tracking-[-0.015em] text-[var(--color-ink-brand)]"
             >
               Account Security
             </h2>
