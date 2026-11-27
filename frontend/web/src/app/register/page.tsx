@@ -16,14 +16,14 @@ export const metadata: Metadata = {
 export default function CustomerRegisterPage(): React.JSX.Element {
   return (
     <AuthShell
-      title="Create account"
-      subtitle="Verify your email once for faster Cash-on-Delivery checkout and order tracking."
+      title="Create Account"
+      maxWidth="md"
       footer={
         <p>
           Already have an account?{' '}
           <Link
             href="/login"
-            className="font-medium text-[var(--color-ink-brand)] underline underline-offset-4 hover:opacity-80"
+            className="font-medium text-[var(--color-ink-brand)] underline underline-offset-4 transition-opacity hover:opacity-75"
           >
             Sign in
           </Link>

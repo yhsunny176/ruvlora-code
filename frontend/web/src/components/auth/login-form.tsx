@@ -155,16 +155,9 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
           value={identifier}
           onChange={(event) => setIdentifier(event.target.value)}
           aria-invalid={Boolean(errors.identifier)}
-          aria-describedby={
-            errors.identifier
-              ? 'login-identifier-hint login-identifier-error'
-              : 'login-identifier-hint'
-          }
+          aria-describedby={errors.identifier ? 'login-identifier-error' : undefined}
           className="h-11 w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] px-3.5 text-sm text-[var(--color-ink-primary)] transition-colors duration-150 placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
         />
-        <p id="login-identifier-hint" className="text-xs text-[var(--color-ink-secondary)]">
-          Sign in with your verified email or Bangladesh mobile number.
-        </p>
         {errors.identifier ? (
           <p id="login-identifier-error" role="alert" className="text-xs text-[#9b2c2c]">
             {errors.identifier}
@@ -181,30 +174,31 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         error={errors.password}
-        labelRight={
-          <Link
-            href="/forgot-password"
-            className="inline-flex min-h-8 items-center text-xs font-medium text-[var(--color-ink-secondary)] underline-offset-4 hover:text-[var(--color-ink-brand)] hover:underline"
-          >
-            Forgot password?
-          </Link>
-        }
       />
 
-      <label
-        htmlFor="login-remember-me"
-        className="flex min-h-11 cursor-pointer items-center gap-2.5 select-none"
-      >
-        <input
-          id="login-remember-me"
-          name="rememberMe"
-          type="checkbox"
-          checked={rememberMe}
-          onChange={(event) => setRememberMe(event.target.checked)}
-          className="h-4 w-4 rounded-[2px] border border-[var(--color-border-input)] accent-[var(--color-ink-brand)]"
-        />
-        <span className="text-sm text-[var(--color-ink-primary)]">Remember me for 30 days</span>
-      </label>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label
+          htmlFor="login-remember-me"
+          className="flex min-h-11 cursor-pointer items-center gap-2.5 select-none"
+        >
+          <input
+            id="login-remember-me"
+            name="rememberMe"
+            type="checkbox"
+            checked={rememberMe}
+            onChange={(event) => setRememberMe(event.target.checked)}
+            className="h-4 w-4 rounded-[2px] border border-[var(--color-border-input)] accent-[var(--color-ink-brand)]"
+          />
+          <span className="text-sm text-[var(--color-ink-primary)]">Remember me for 30 days</span>
+        </label>
+
+        <Link
+          href="/forgot-password"
+          className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--color-ink-secondary)] underline-offset-4 hover:text-[var(--color-ink-brand)] hover:underline"
+        >
+          Forgot password?
+        </Link>
+      </div>
 
       <TurnstileField onTokenChange={setTurnstileToken} />
 

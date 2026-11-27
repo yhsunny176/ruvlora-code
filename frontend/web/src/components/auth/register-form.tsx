@@ -170,14 +170,9 @@ export function RegisterForm(): React.JSX.Element {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           aria-invalid={Boolean(errors.email)}
-          aria-describedby={
-            errors.email ? 'register-email-hint register-email-error' : 'register-email-hint'
-          }
+          aria-describedby={errors.email ? 'register-email-error' : undefined}
           className="h-11 w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] px-3.5 text-sm text-[var(--color-ink-primary)] transition-colors duration-150 placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
         />
-        <p id="register-email-hint" className="text-xs text-[var(--color-ink-secondary)]">
-          Required — we&apos;ll send a verification link before your first login.
-        </p>
         {errors.email ? (
           <p id="register-email-error" role="alert" className="text-xs text-[#9b2c2c]">
             {errors.email}
@@ -193,7 +188,9 @@ export function RegisterForm(): React.JSX.Element {
           >
             Phone Number
           </label>
-          <span className="text-xs text-[var(--color-ink-secondary)]">Optional</span>
+          <span className="text-xs text-[var(--color-ink-secondary)]">
+            Optional · SMS OTP coming soon
+          </span>
         </div>
         <input
           id="register-phone"
@@ -205,14 +202,9 @@ export function RegisterForm(): React.JSX.Element {
           value={phone}
           onChange={(event) => setPhone(event.target.value)}
           aria-invalid={Boolean(errors.phone)}
-          aria-describedby={
-            errors.phone ? 'register-phone-hint register-phone-error' : 'register-phone-hint'
-          }
+          aria-describedby={errors.phone ? 'register-phone-error' : undefined}
           className="h-11 w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] px-3.5 text-sm text-[var(--color-ink-primary)] transition-colors duration-150 placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
         />
-        <p id="register-phone-hint" className="text-xs text-[var(--color-ink-secondary)]">
-          For faster COD delivery confirmation &amp; sign-in (SMS OTP coming soon).
-        </p>
         {errors.phone ? (
           <p id="register-phone-error" role="alert" className="text-xs text-[#9b2c2c]">
             {errors.phone}

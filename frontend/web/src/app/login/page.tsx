@@ -22,14 +22,13 @@ export default async function CustomerLoginPage({
 
   return (
     <AuthShell
-      title="Sign in"
-      subtitle="Access your saved fragrances, delivery addresses, and Cash-on-Delivery order history."
+      title="Sign In"
       footer={
         <p>
           New to Ruvlora?{' '}
           <Link
             href="/register"
-            className="font-medium text-[var(--color-ink-brand)] underline underline-offset-4 hover:opacity-80"
+            className="font-medium text-[var(--color-ink-brand)] underline underline-offset-4 transition-opacity hover:opacity-75"
           >
             Create an account
           </Link>

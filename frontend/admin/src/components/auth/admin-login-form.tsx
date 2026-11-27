@@ -173,20 +173,12 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         error={errors.password}
-        labelRight={
-          <Link
-            href="/forgot-password"
-            className="inline-flex min-h-8 items-center text-xs font-medium text-[var(--color-accent-amber)] underline-offset-4 hover:underline"
-          >
-            Forgot password?
-          </Link>
-        }
       />
 
-      <div className="space-y-1 rounded-[var(--radius-md)] border border-[var(--color-border-ledger)] bg-[var(--color-surface-canvas)] px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <label
           htmlFor="admin-login-remember-me"
-          className="flex min-h-8 cursor-pointer items-center gap-2.5 select-none"
+          className="flex min-h-10 cursor-pointer items-center gap-2.5 select-none"
         >
           <input
             id="admin-login-remember-me"
@@ -196,19 +188,23 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
             onChange={(event) => setRememberMe(event.target.checked)}
             className="h-4 w-4 rounded-[var(--radius-xs)] border border-[var(--color-border-strong)] accent-[var(--color-accent-amber)]"
           />
-          <span className="text-sm font-medium text-[var(--color-ink-espresso)]">
+          <span className="text-sm text-[var(--color-ink-espresso)]">
             Remember this device (7 days)
           </span>
         </label>
-        <p className="pl-6.5 text-xs text-[var(--color-ink-muted)]">
-          Leave unchecked on shared devices (expires on browser close, 12h max).
-        </p>
+
+        <Link
+          href="/forgot-password"
+          className="inline-flex min-h-10 items-center text-xs font-medium text-[var(--color-accent-amber)] underline-offset-4 hover:underline"
+        >
+          Forgot password?
+        </Link>
       </div>
 
       <AdminTurnstileField onTokenChange={setTurnstileToken} />
 
       <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full">
-        {isSubmitting ? 'Validating credentials...' : 'Sign in & continue to MFA'}
+        {isSubmitting ? 'Signing in...' : 'Sign in'}
       </Button>
     </form>
   );

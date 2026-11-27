@@ -4,7 +4,7 @@ import { AdminAuthShell } from '@/components/auth/admin-auth-shell';
 import { AdminLoginForm } from '@/components/auth/admin-login-form';
 
 export const metadata: Metadata = {
-  title: 'Admin Sign In',
+  title: 'Sign In',
   description: 'Sign in to the Ruvlora COD Operations Desk.',
   robots: {
     index: false,
@@ -20,11 +20,7 @@ export default async function AdminLoginPage({
   const params = await searchParams;
 
   return (
-    <AdminAuthShell
-      title="Operations Desk Sign In"
-      subtitle="Verify your invited staff credentials before completing mandatory 6-digit TOTP MFA."
-      stepBadge="STEP 1 OF 2 · CREDENTIALS"
-    >
+    <AdminAuthShell title="Sign In">
       <AdminLoginForm nextPath={params.next} />
     </AdminAuthShell>
   );
