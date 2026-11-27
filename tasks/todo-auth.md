@@ -296,15 +296,15 @@
 
 **Acceptance criteria:**
 
-- [ ] `auth.ts` defines all 5 auth tables with strict foreign keys, `timestamptz` columns, and indexes.
-- [ ] Schema compiles cleanly with Drizzle ORM and TypeScript strict mode.
-- [ ] Migration SQL is generated and reviewed for safe additive deployment.
+- [x] `auth.ts` defines all 5 auth tables with strict foreign keys, `timestamptz` columns, and indexes.
+- [x] Schema compiles cleanly with Drizzle ORM and TypeScript strict mode.
+- [x] Migration SQL is generated and reviewed for safe additive deployment.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/api lint; if ($?) { pnpm --filter @ruvlora/api typecheck }; if ($?) { pnpm --filter @ruvlora/api test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/api build`
-- [ ] Manual check: Inspect generated Drizzle migration SQL for all 5 auth tables and indexes.
+- [x] Tests pass: `pnpm --filter @ruvlora/api lint; if ($?) { pnpm --filter @ruvlora/api typecheck }; if ($?) { pnpm --filter @ruvlora/api test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/api build`
+- [x] Manual check: Inspect generated Drizzle migration SQL for all 5 auth tables and indexes.
 
 **Dependencies:** Task A1
 
@@ -312,7 +312,7 @@
 
 - `backend/api/src/database/schema/auth.ts`
 - `backend/api/src/database/schema/index.ts`
-- `backend/api/drizzle/` (generated migration)
+- `backend/api/src/database/migrations/` (generated migration)
 
 **Estimated scope:** Small (2–3 files)
 
