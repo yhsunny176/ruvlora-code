@@ -324,15 +324,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Dual-key rate limiter locks out after `5` failed login attempts per `15m` per IP or normalized identifier and records an audit event.
-- [ ] Token service never stores plaintext tokens in PostgreSQL (SHA-256 only) and enforces single-use `used_at IS NULL` atomic consumption.
-- [ ] Unit tests verify lockout escalation, single-use token consumption, cookie attributes (`HttpOnly`, `Secure`, `SameSite=Lax`, Remember Me `Max-Age`), and CSRF origin validation.
+- [x] Dual-key rate limiter locks out after `5` failed login attempts per `15m` per IP or normalized identifier and records an audit event.
+- [x] Token service never stores plaintext tokens in PostgreSQL (SHA-256 only) and enforces single-use `used_at IS NULL` atomic consumption.
+- [x] Unit tests verify lockout escalation, single-use token consumption, cookie attributes (`HttpOnly`, `Secure`, `SameSite=Lax`, Remember Me `Max-Age`), and CSRF origin validation.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/api lint; if ($?) { pnpm --filter @ruvlora/api typecheck }; if ($?) { pnpm --filter @ruvlora/api test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/api build`
-- [ ] Manual check: Review cookie flags and token hashing logic against `tasks/plan-auth.md` §2.
+- [x] Tests pass: `pnpm --filter @ruvlora/api lint; if ($?) { pnpm --filter @ruvlora/api typecheck }; if ($?) { pnpm --filter @ruvlora/api test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/api build`
+- [x] Manual check: Review cookie flags and token hashing logic against `tasks/plan-auth.md` §2.
 
 **Dependencies:** Task A4a
 
