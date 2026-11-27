@@ -606,4 +606,46 @@ describe('AuthMailerService (Transactional Email Adapter & Safe Dev Fallback)', 
       }),
     );
   });
+
+  it('normalizes missing angle brackets in AUTH_EMAIL_FROM and falls back safely on Resend 403 sandbox restriction in dev only', async () => {
+    process.env.NODE_ENV = 'development';
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      text: async () =>
+        JSON.stringify({ message: 'You can only send testing emails to your own email address.' }),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const devMailer = new AuthMailerService(
+      createConfig({
+        RESEND_API_KEY: 're_dev_key',
+        AUTH_EMAIL_FROM: 'Ruvlora Security onboarding@resend.dev',
+      }),
+    );
+
+    const devResult = await devMailer.sendEmailVerification({
+      to: 'other.tester@example.com',
+      fullName: 'Test User',
+      verifyUrl: 'http://localhost:3000/verify-email?token=dev_token_123456',
+    });
+
+    expect(devResult).toEqual({ delivered: false, provider: 'logger-fallback' });
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.resend.com/emails',
+      expect.objectContaining({
+        body: expect.stringContaining('"from":"Ruvlora Security <onboarding@resend.dev>"'),
+      }),
+    );
+
+    // Production must NEVER fall back on Resend 403
+    process.env.NODE_ENV = 'production';
+    await expect(
+      devMailer.sendEmailVerification({
+        to: 'other.tester@example.com',
+        fullName: 'Test User',
+        verifyUrl: 'https://ruvlora.com/verify-email?token=prod_token_123456',
+      }),
+    ).rejects.toThrow('Failed to dispatch transactional security email');
+  });
 });

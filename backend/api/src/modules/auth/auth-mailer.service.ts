@@ -19,12 +19,22 @@ function escapeHtml(raw: string): string {
 
 function parseSenderAddress(raw: string): { name: string; email: string } {
   const trimmed = raw.trim();
-  const match = trimmed.match(/^(.*?)\s*<([^<>@\s]+@[^<>@\s]+)>\s*$/);
-  if (match?.[2]) {
-    const cleanName = match[1]?.trim().replace(/^["']|["']$/g, '') || 'Ruvlora Security';
-    return { name: cleanName, email: match[2].trim() };
+  const angleMatch = trimmed.match(/^(.*?)\s*<([^<>@\s]+@[^<>@\s]+)>\s*$/);
+  if (angleMatch?.[2]) {
+    const cleanName = angleMatch[1]?.trim().replace(/^["']|["']$/g, '') || 'Ruvlora Security';
+    return { name: cleanName, email: angleMatch[2].trim() };
+  }
+  const spaceMatch = trimmed.match(/^(.*?)\s+([^<>@\s]+@[^<>@\s]+)$/);
+  if (spaceMatch?.[2]) {
+    const cleanName = spaceMatch[1]?.trim().replace(/^["']|["']$/g, '') || 'Ruvlora Security';
+    return { name: cleanName, email: spaceMatch[2].trim() };
   }
   return { name: 'Ruvlora Security', email: trimmed };
+}
+
+function formatFromHeader(raw: string): string {
+  const { name, email } = parseSenderAddress(raw);
+  return `${name} <${email}>`;
 }
 
 @Injectable()
@@ -74,6 +84,7 @@ export class AuthMailerService {
       subject,
       html,
       templateName: 'email_verify',
+      devActionUrl: params.verifyUrl,
     });
   }
 
@@ -110,6 +121,7 @@ export class AuthMailerService {
       subject,
       html,
       templateName: `password_reset_${params.appScope}`,
+      devActionUrl: params.resetUrl,
     });
   }
 
@@ -118,6 +130,7 @@ export class AuthMailerService {
     subject: string;
     html: string;
     templateName: string;
+    devActionUrl?: string | undefined;
   }): Promise<TransactionalMailResult> {
     const nodeEnv = process.env.NODE_ENV || 'development';
 
@@ -139,8 +152,9 @@ export class AuthMailerService {
       });
 
       if (!response.ok) {
+        const errorDetail = await response.text().catch(() => '');
         this.logger.error(
-          `Brevo transactional email failed with status ${response.status} for template=${params.templateName}`,
+          `Brevo transactional email failed with status ${response.status} for template=${params.templateName}${errorDetail ? `: ${errorDetail}` : ''}`,
         );
         throw new InternalServerErrorException('Failed to dispatch transactional security email');
       }
@@ -154,6 +168,7 @@ export class AuthMailerService {
     }
 
     if (this.resendApiKey) {
+      const formattedFrom = formatFromHeader(this.fromAddress);
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
@@ -161,7 +176,7 @@ export class AuthMailerService {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from: this.fromAddress,
+          from: formattedFrom,
           to: [params.to],
           subject: params.subject,
           html: params.html,
@@ -169,8 +184,15 @@ export class AuthMailerService {
       });
 
       if (!response.ok) {
+        const errorDetail = await response.text().catch(() => '');
+        if (nodeEnv !== 'production' && response.status === 403) {
+          this.logger.warn(
+            `[Dev Mailer Fallback] Resend sandbox rejected recipient=${params.to} (403). Use your Resend account email to receive real emails or open dev link: ${params.devActionUrl ?? '(no url)'}`,
+          );
+          return { delivered: false, provider: 'logger-fallback' };
+        }
         this.logger.error(
-          `Resend transactional email failed with status ${response.status} for template=${params.templateName}`,
+          `Resend transactional email failed with status ${response.status} for template=${params.templateName}${errorDetail ? `: ${errorDetail}` : ''}`,
         );
         throw new InternalServerErrorException('Failed to dispatch transactional security email');
       }
@@ -191,7 +213,7 @@ export class AuthMailerService {
     }
 
     this.logger.log(
-      `[Dev Mailer Fallback] template=${params.templateName} to=${params.to} subject="${params.subject}"`,
+      `[Dev Mailer Fallback] template=${params.templateName} to=${params.to} subject="${params.subject}"${params.devActionUrl ? ` url=${params.devActionUrl}` : ''}`,
     );
     return { delivered: false, provider: 'logger-fallback' };
   }
