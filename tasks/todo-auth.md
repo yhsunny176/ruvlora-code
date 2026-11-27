@@ -542,6 +542,97 @@
 
 ---
 
+## Phase 5b: Post-Login Storefront Experience & Customer Profile Management
+
+## Task A5d: Redirect customers to Storefront (`/`) after login & add Customer Profile Update API (`PATCH /auth/profile`)
+
+**Description:** Change the default post-login destination on `frontend/web` from `/account` to `/` (Storefront homepage, while still honoring safe explicit `?next=` redirects), ensure the Storefront Header clearly reflects the signed-in customer account with quick navigation to `/profile` and Sign Out, add `CustomerProfileUpdateSchema` to `@ruvlora/shared`, and implement authenticated `PATCH /auth/profile` in `backend/api` so customers can safely update their profile information (`fullName`, optional Bangladesh `phone` with duplicate-phone protection, and CSRF origin check + audit log).
+
+**Acceptance criteria:**
+
+- [ ] Signing in on `/login` without a `?next=` param redirects to `/` (Storefront) with the customer's signed-in account active in the header.
+- [ ] `packages/shared` exports `CustomerProfileUpdateSchema` validating `fullName` (2–100 chars) and optional Bangladesh phone (`normalizeBdPhone`).
+- [ ] `PATCH /auth/profile` requires an authenticated `web` session cookie, enforces CSRF origin validation, updates `customer_profiles` (and linked `customers` record when applicable), rejects phone numbers already owned by another customer (`409`), records an audit log, and returns the updated `CustomerPublicProfile`.
+- [ ] Unit tests cover `@ruvlora/shared` schema validation, `PATCH /auth/profile` success/conflict/unauthorized/CSRF cases, and the `/` default login redirect.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/shared test; if ($?) { pnpm --filter @ruvlora/api test }; if ($?) { pnpm --filter @ruvlora/web test }`
+- [ ] Build succeeds: `pnpm ci:check`
+
+**Dependencies:** Checkpoint A4
+
+**Files likely touched:**
+
+- `packages/shared/src/schemas/auth.ts`
+- `packages/shared/tests/auth.test.ts`
+- `backend/api/src/modules/auth/customer-auth.controller.ts`
+- `backend/api/src/modules/auth/customer-auth.service.ts`
+- `backend/api/test/customer-auth.spec.ts`
+- `frontend/web/src/components/auth/login-form.tsx`
+- `frontend/web/src/lib/auth-client.ts`
+
+**Estimated scope:** Medium (7 files)
+
+---
+
+## Task A5e: Build Storefront Customer Profile page (`/profile`) & Header Account Menu (Desktop)
+
+**Description:** Build a clean, standard e-commerce `/profile` page in `frontend/web` (protected by `src/proxy.ts` so unauthenticated visitors redirect to `/login?next=/profile`) where signed-in customers can view their verified email, edit and save their Full Name and Bangladesh Phone Number via `PATCH /auth/profile` with inline validation and success/error feedback, navigate to password reset, and sign out (current device or all devices). Update `StorefrontHeader` / `AccountMenu` so signed-in users see their name/account trigger linking directly to `/profile`, and keep `/account` aligned or redirecting cleanly to `/profile`.
+
+**Acceptance criteria:**
+
+- [ ] `/profile` renders a standard e-commerce profile management layout using `DESIGN.md` tokens (`#FDFDFD`, `#F7F6F2`, `#26150E`, `#EEEDE9`) with `noindex` metadata.
+- [ ] Form pre-populates from `useStorefrontAuth()`, validates via `CustomerProfileUpdateSchema`, persists changes via `PATCH /auth/profile`, and immediately refreshes header/account state on save.
+- [ ] `frontend/web/src/proxy.ts` protects `/profile` identically to `/account` (`307` → `/login?next=/profile` when unauthenticated).
+- [ ] Unit tests cover `/profile` rendering, proxy guard protection, and header account link behavior.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web build`
+- [ ] Manual check: Log in on `/login`, verify redirect to `/` with account visible in header, navigate to `/profile`, update Full Name & Phone, reload page, and confirm persistence.
+
+**Dependencies:** Task A5d
+
+**Files likely touched:**
+
+- `frontend/web/src/app/profile/page.tsx`
+- `frontend/web/src/components/auth/profile-form.tsx`
+- `frontend/web/src/components/layout/header.tsx`
+- `frontend/web/src/proxy.ts`
+- `frontend/web/test/auth-profile.spec.tsx`
+
+**Estimated scope:** Medium (5 files)
+
+---
+
+## Task A5e-r: Make Storefront Customer Profile page (`/profile`) responsive (`320px–1440px`)
+
+**Description:** Execute the mandatory responsive conversion pair for `/profile` and header account menu across `320px`, `sm` (`640px`), `md` (`768px`), `lg` (`1024px`), and `xl` (`1440px`), ensuring zero horizontal overflow, `≥ 44px` touch targets, and clean single-column stacking on mobile.
+
+**Acceptance criteria:**
+
+- [ ] `/profile` renders cleanly with zero horizontal overflow from `320px` through `1440px`.
+- [ ] All form inputs, save CTA, and sign-out controls meet `≥ 44px` mobile touch target requirements.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
+- [ ] Build succeeds: `pnpm --filter @ruvlora/web build`
+
+**Dependencies:** Task A5e
+
+**Files likely touched:**
+
+- `frontend/web/src/app/profile/page.tsx`
+- `frontend/web/src/components/auth/profile-form.tsx`
+- `frontend/web/test/auth-profile.spec.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
 ## Phase 6: Deferred Backlog (Future SMS OTP Upgrade)
 
 ## Task A6: Add Bangladesh SMS OTP verification & phone-first login _(Deferred)_

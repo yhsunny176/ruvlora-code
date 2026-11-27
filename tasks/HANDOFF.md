@@ -9,7 +9,8 @@
 
 ## Next Task
 
-1. **[ ] Next (`Task 4.2a` in `tasks/todo.md`):** Build Storefront `/shop` catalog & filter page (desktop) — or deploy `ruvlora-api` / `ruvlora-web` / `ruvlora-admin` to Vercel for live production testing.
+1. **[ ] Next (`Task A5d` in `tasks/todo-auth.md` — awaiting approval):** Redirect customers to Storefront (`/`) after login & add `PATCH /auth/profile` API, followed by `Task A5e` / `Task A5e-r` (`/profile` page where customers can view & update their account information).
+2. **[ ] Queued (`Task 4.2a` in `tasks/todo.md`):** Build Storefront `/shop` catalog & filter page (desktop) — or deploy `ruvlora-api` / `ruvlora-web` / `ruvlora-admin` to Vercel.
 
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `gsap-react`
 
