@@ -3,6 +3,7 @@ import {
   AdminLoginSchema,
   AdminResetPasswordSchema,
   CustomerLoginSchema,
+  CustomerProfileUpdateSchema,
   CustomerRegisterSchema,
   ForgotPasswordSchema,
   ResetPasswordSchema,
@@ -109,6 +110,49 @@ describe('Auth Zod Schemas & Security Utilities', () => {
         acceptTerms: true,
       });
       expect(mismatch.success).toBe(false);
+    });
+  });
+
+  describe('CustomerProfileUpdateSchema', () => {
+    it('accepts a trimmed full name with an optional, empty, or valid Bangladesh phone', () => {
+      const nameOnly = CustomerProfileUpdateSchema.safeParse({ fullName: '  Nusrat Jahan  ' });
+      expect(nameOnly.success).toBe(true);
+      if (nameOnly.success) {
+        expect(nameOnly.data.fullName).toBe('Nusrat Jahan');
+        expect(nameOnly.data.phone).toBeUndefined();
+      }
+
+      expect(
+        CustomerProfileUpdateSchema.safeParse({ fullName: 'Nusrat Jahan', phone: '' }).success,
+      ).toBe(true);
+      expect(
+        CustomerProfileUpdateSchema.safeParse({ fullName: 'Nusrat Jahan', phone: '+8801712345678' })
+          .success,
+      ).toBe(true);
+      expect(
+        CustomerProfileUpdateSchema.safeParse({ fullName: 'Nusrat Jahan', phone: '01812-345678' })
+          .success,
+      ).toBe(true);
+    });
+
+    it('rejects out-of-range full names and invalid Bangladesh phone numbers', () => {
+      expect(CustomerProfileUpdateSchema.safeParse({ fullName: 'N' }).success).toBe(false);
+      expect(CustomerProfileUpdateSchema.safeParse({ fullName: '   ' }).success).toBe(false);
+      expect(CustomerProfileUpdateSchema.safeParse({ fullName: 'a'.repeat(101) }).success).toBe(
+        false,
+      );
+      expect(CustomerProfileUpdateSchema.safeParse({ fullName: 'a'.repeat(100) }).success).toBe(
+        true,
+      );
+
+      const badPhone = CustomerProfileUpdateSchema.safeParse({
+        fullName: 'Nusrat Jahan',
+        phone: '01212345678',
+      });
+      expect(badPhone.success).toBe(false);
+      if (!badPhone.success) {
+        expect(badPhone.error.issues[0]?.path).toEqual(['phone']);
+      }
     });
   });
 

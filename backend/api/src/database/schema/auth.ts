@@ -43,7 +43,8 @@ export type AuthAuditEventType =
   | 'refresh_rotated'
   | 'refresh_reuse_detected'
   | 'logout'
-  | 'logout_all';
+  | 'logout_all'
+  | 'profile_updated';
 
 // Customer Profiles (Authenticated Storefront Accounts)
 export const customerProfiles = pgTable(

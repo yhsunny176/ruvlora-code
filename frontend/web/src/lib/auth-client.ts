@@ -76,7 +76,7 @@ export function resolveAuthApiUrl(path: string, explicitBaseUrl?: string): strin
 async function requestAuthJson<T>(
   path: string,
   init: {
-    method: 'GET' | 'POST';
+    method: 'GET' | 'POST' | 'PATCH';
     body?: unknown;
   },
   options?: AuthRequestOptions,
@@ -235,6 +235,33 @@ export async function confirmCustomerPasswordReset(
     },
     options,
   );
+}
+
+/**
+ * Persists the signed-in customer's profile details via `PATCH /auth/profile`.
+ * Send `phone: ''` to remove the saved number. Performs a single silent `/auth/refresh`
+ * retry when the short-lived access cookie has expired (`401`).
+ */
+export async function updateCustomerProfile(
+  input: { fullName: string; phone?: string | undefined },
+  options?: AuthRequestOptions,
+): Promise<{ user: CustomerSessionUser }> {
+  const send = (): Promise<{ user: CustomerSessionUser }> =>
+    requestAuthJson('/auth/profile', { method: 'PATCH', body: input }, options);
+
+  try {
+    return await send();
+  } catch (err) {
+    if (!(err instanceof AuthApiError) || err.statusCode !== 401) {
+      throw err;
+    }
+    try {
+      await refreshCustomerSession(options);
+    } catch {
+      throw err;
+    }
+    return send();
+  }
 }
 
 /**

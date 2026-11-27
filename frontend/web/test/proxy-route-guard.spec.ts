@@ -35,9 +35,7 @@ describe('Storefront Next.js Route Guard (proxy.ts)', () => {
     });
 
     expect(res.status).toBe(307);
-    expect(res.headers.get('location')).toBe(
-      'https://ruvlora-web.vercel.app/login?next=%2Faccount',
-    );
+    expect(res.headers.get('location')).toBe('https://ruvlora-web.vercel.app/login?next=%2F');
   });
 
   it('allows /account when __Host-ruvlora_web_at cookie is present and rejects non-__Host- cookie in production', () => {

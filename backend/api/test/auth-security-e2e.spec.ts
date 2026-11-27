@@ -266,6 +266,24 @@ class UnifiedInMemoryAuthStore
     return { ...found };
   }
 
+  async updateProfileDetails(params: {
+    userId: string;
+    fullName: string;
+    phone: string | null;
+    phoneChanged: boolean;
+    now: Date;
+  }): Promise<CustomerProfile | null> {
+    const found = this.profiles.find((p) => p.id === params.userId);
+    if (!found) return null;
+    found.fullName = params.fullName;
+    if (params.phoneChanged) {
+      found.phone = params.phone;
+      found.phoneVerifiedAt = null;
+    }
+    found.updatedAt = params.now;
+    return { ...found };
+  }
+
   async findCustomerByEmail(email: string): Promise<CustomerProfile | null> {
     return this.findProfileByEmail(email);
   }

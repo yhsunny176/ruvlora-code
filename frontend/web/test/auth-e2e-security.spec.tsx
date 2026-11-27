@@ -42,9 +42,7 @@ describe('Storefront Auth Security Invariants (Task A5c)', () => {
         nodeEnv: 'production',
       });
       expect(res.status).toBe(307);
-      expect(res.headers.get('location')).toBe(
-        'https://ruvlora-web.vercel.app/login?next=%2Faccount',
-      );
+      expect(res.headers.get('location')).toBe('https://ruvlora-web.vercel.app/login?next=%2F');
     }
 
     for (const path of [

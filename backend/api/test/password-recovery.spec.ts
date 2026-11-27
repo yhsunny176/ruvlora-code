@@ -243,6 +243,24 @@ class InMemoryRecoveryStore
     return { ...profile };
   }
 
+  async updateProfileDetails(params: {
+    userId: string;
+    fullName: string;
+    phone: string | null;
+    phoneChanged: boolean;
+    now: Date;
+  }): Promise<CustomerProfile | null> {
+    const profile = this.profiles.find((p) => p.id === params.userId);
+    if (!profile) return null;
+    profile.fullName = params.fullName;
+    if (params.phoneChanged) {
+      profile.phone = params.phone;
+      profile.phoneVerifiedAt = null;
+    }
+    profile.updatedAt = params.now;
+    return { ...profile };
+  }
+
   async createSession(input: {
     userId: string;
     appScope: 'web' | 'admin';

@@ -58,7 +58,7 @@ export function evaluateStorefrontProxy(
   if (pathname === '/login' || pathname === '/register') {
     const rawNext = request.nextUrl.searchParams.get('next');
     if (rawNext !== null) {
-      const safeNext = sanitizeRedirectPath(rawNext, '/account');
+      const safeNext = sanitizeRedirectPath(rawNext, '/');
       if (safeNext !== rawNext) {
         const cleanUrl = request.nextUrl.clone();
         cleanUrl.searchParams.set('next', safeNext);

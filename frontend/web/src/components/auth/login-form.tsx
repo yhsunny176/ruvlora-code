@@ -13,6 +13,13 @@ export interface LoginFormProps {
   nextPath?: string | undefined;
 }
 
+/** Customers land on the Storefront homepage after sign-in unless a safe `?next=` path is given. */
+export const DEFAULT_POST_LOGIN_PATH = '/';
+
+export function resolvePostLoginRedirect(nextPath: string | null | undefined): string {
+  return sanitizeRedirectPath(nextPath, DEFAULT_POST_LOGIN_PATH);
+}
+
 interface FieldErrors {
   identifier?: string;
   password?: string;
@@ -20,7 +27,7 @@ interface FieldErrors {
 }
 
 export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
-  const safeNext = sanitizeRedirectPath(nextPath, '/account');
+  const safeNext = resolvePostLoginRedirect(nextPath);
   const { setUser } = useStorefrontAuth();
   const [identifier, setIdentifier] = React.useState('');
   const [password, setPassword] = React.useState('');

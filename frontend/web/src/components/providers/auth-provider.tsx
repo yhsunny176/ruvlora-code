@@ -29,7 +29,8 @@ const defaultAuthContext: StorefrontAuthContextValue = {
   signOutAllDevices: async () => {},
 };
 
-const StorefrontAuthContext = React.createContext<StorefrontAuthContextValue>(defaultAuthContext);
+export const StorefrontAuthContext =
+  React.createContext<StorefrontAuthContextValue>(defaultAuthContext);
 
 export function AuthProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
   const apiConfigured = isAuthApiConfigured();

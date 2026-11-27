@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -12,11 +13,12 @@ import {
   normalizeBdPhone,
   parseLoginIdentifier,
   type CustomerLoginSchema,
+  type CustomerProfileUpdateSchema,
   type CustomerRegisterSchema,
   type ForgotPasswordSchema,
 } from '@ruvlora/shared';
 import type { z } from 'zod';
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNull, ne } from 'drizzle-orm';
 import { db } from '../../database';
 import {
   authSessions,
@@ -42,6 +44,7 @@ export const CUSTOMER_AUTH_REPO_PORT = Symbol('CUSTOMER_AUTH_REPO_PORT');
 export type CustomerRegisterInput = z.infer<typeof CustomerRegisterSchema>;
 export type CustomerLoginInput = z.infer<typeof CustomerLoginSchema>;
 export type ResendVerificationInput = z.infer<typeof ForgotPasswordSchema>;
+export type CustomerProfileUpdateInput = z.infer<typeof CustomerProfileUpdateSchema>;
 
 export interface CustomerPublicProfile {
   id: string;
@@ -107,6 +110,17 @@ export interface CustomerAuthRepositoryPort {
   ): Promise<AuthSession | null>;
   revokeSessionFamily(familyId: string, now: Date): Promise<number>;
   revokeAllUserSessions(userId: string, appScope: AuthAppScope, now: Date): Promise<number>;
+  /**
+   * Updates the customer's display name and (optionally) phone number, mirroring the change onto a
+   * linked COD `customers` record when present. Returns `null` when the profile no longer exists.
+   */
+  updateProfileDetails(params: {
+    userId: string;
+    fullName: string;
+    phone: string | null;
+    phoneChanged: boolean;
+    now: Date;
+  }): Promise<CustomerProfile | null>;
 }
 
 class DrizzleCustomerAuthRepository implements CustomerAuthRepositoryPort {
@@ -359,6 +373,70 @@ class DrizzleCustomerAuthRepository implements CustomerAuthRepositoryPort {
 
     return rows.length;
   }
+
+  async updateProfileDetails(params: {
+    userId: string;
+    fullName: string;
+    phone: string | null;
+    phoneChanged: boolean;
+    now: Date;
+  }): Promise<CustomerProfile | null> {
+    return db.transaction(async (tx) => {
+      const profileChanges: Partial<typeof customerProfiles.$inferInsert> = {
+        fullName: params.fullName,
+        updatedAt: params.now,
+      };
+      if (params.phoneChanged) {
+        profileChanges.phone = params.phone;
+        // A new number must be re-verified once SMS OTP (Phase 6) ships
+        profileChanges.phoneVerifiedAt = null;
+      }
+
+      const updated = await tx
+        .update(customerProfiles)
+        .set(profileChanges)
+        .where(eq(customerProfiles.id, params.userId))
+        .returning();
+
+      const profile = updated[0];
+      if (!profile) {
+        return null;
+      }
+
+      if (profile.customerId) {
+        const customerChanges: Partial<typeof customers.$inferInsert> = {
+          fullName: params.fullName,
+          updatedAt: params.now,
+        };
+
+        // `customers.phone` is NOT NULL + UNIQUE: only mirror a new number when no other COD record owns it
+        if (params.phoneChanged && params.phone) {
+          const clash = await tx
+            .select({ id: customers.id })
+            .from(customers)
+            .where(and(eq(customers.phone, params.phone), ne(customers.id, profile.customerId)))
+            .limit(1);
+          if (!clash[0]) {
+            customerChanges.phone = params.phone;
+          }
+        }
+
+        await tx.update(customers).set(customerChanges).where(eq(customers.id, profile.customerId));
+      }
+
+      return profile;
+    });
+  }
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  const candidates = [err, (err as { cause?: unknown } | null)?.cause];
+  return candidates.some(
+    (candidate) =>
+      typeof candidate === 'object' &&
+      candidate !== null &&
+      (candidate as { code?: unknown }).code === '23505',
+  );
 }
 
 function toPublicProfile(profile: CustomerProfile): CustomerPublicProfile {
@@ -920,8 +998,90 @@ export class CustomerAuthService {
   }
 
   async getCurrentCustomer(user: AuthenticatedUser): Promise<{ user: CustomerPublicProfile }> {
-    const now = new Date();
+    const profile = await this.loadActiveCustomerProfile(user, new Date());
+    return { user: toPublicProfile(profile) };
+  }
 
+  async updateProfile(
+    user: AuthenticatedUser,
+    dto: CustomerProfileUpdateInput,
+    meta: RequestMetadata,
+  ): Promise<{ user: CustomerPublicProfile }> {
+    const now = new Date();
+    const profile = await this.loadActiveCustomerProfile(user, now);
+
+    const fullName = dto.fullName.trim();
+    let nextPhone = profile.phone;
+    if (dto.phone !== undefined) {
+      const rawPhone = dto.phone.trim();
+      nextPhone = rawPhone ? normalizeBdPhone(rawPhone) : null;
+      if (rawPhone && !nextPhone) {
+        throw new BadRequestException({
+          code: 'INVALID_PHONE',
+          message: 'Enter a valid Bangladesh mobile number (e.g. 01712345678).',
+        });
+      }
+    }
+
+    const fullNameChanged = fullName !== profile.fullName;
+    const phoneChanged = nextPhone !== profile.phone;
+    if (!fullNameChanged && !phoneChanged) {
+      return { user: toPublicProfile(profile) };
+    }
+
+    const phoneConflict = new ConflictException({
+      code: 'PHONE_IN_USE',
+      message: 'This phone number is already linked to another Ruvlora account.',
+    });
+
+    if (phoneChanged && nextPhone) {
+      const owner = await this.repo.findProfileByPhone(nextPhone);
+      if (owner && owner.id !== profile.id) {
+        throw phoneConflict;
+      }
+    }
+
+    let updated: CustomerProfile | null;
+    try {
+      updated = await this.repo.updateProfileDetails({
+        userId: profile.id,
+        fullName,
+        phone: nextPhone,
+        phoneChanged,
+        now,
+      });
+    } catch (err) {
+      // Concurrent claim of the same number between the pre-check and the write
+      if (isUniqueViolation(err)) {
+        throw phoneConflict;
+      }
+      throw err;
+    }
+
+    if (!updated) {
+      throw new UnauthorizedException({
+        code: 'ACCOUNT_UNAVAILABLE',
+        message: 'Account is unavailable or unverified.',
+      });
+    }
+
+    await this.securityService.recordAuditEvent({
+      userId: updated.id,
+      sessionId: user.sessionId ?? null,
+      appScope: 'web',
+      eventType: 'profile_updated',
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      metadataJson: { fullNameChanged, phoneChanged },
+    });
+
+    return { user: toPublicProfile(updated) };
+  }
+
+  private async loadActiveCustomerProfile(
+    user: AuthenticatedUser,
+    now: Date,
+  ): Promise<CustomerProfile> {
     if (user.sessionId) {
       const session = await this.repo.findSessionById(user.sessionId, 'web');
       if (!session || session.revokedAt !== null || session.expiresAt.getTime() <= now.getTime()) {
@@ -945,6 +1105,6 @@ export class CustomerAuthService {
       });
     }
 
-    return { user: toPublicProfile(profile) };
+    return profile;
   }
 }

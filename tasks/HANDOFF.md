@@ -1,16 +1,16 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task A5c` / Checkpoint A4 — Production Auth Complete):** Added OWASP ASVS Level 2 security & E2E verification suites (`backend/api/test/auth-security-e2e.spec.ts`, `frontend/web/test/auth-e2e-security.spec.tsx`, `frontend/admin/test/auth-e2e-security.spec.tsx`) proving Turnstile fail-closed, dual-key rotating-IP lockout, refresh replay family revocation, CSRF origin rejection, Remember Me TTL ceilings (`30d` web / `7d` admin), cross-app cookie isolation, open-redirect sanitization, and zero `localStorage`/`sessionStorage`/`document.cookie` token storage. All live env connections (Supabase PostgreSQL 29 tables migrated, Resend send-only key, Cloudflare Turnstile, JWT & Owner bootstrap) verified.
+- **Last Completed (`Task A5d` — Post-Login Storefront Redirect & Profile Update API):** Added `CustomerProfileUpdateSchema` to `@ruvlora/shared`, implemented CSRF-guarded `PATCH /auth/profile` in `backend/api` (with duplicate-phone `409 PHONE_IN_USE` guard, linked `customers` sync, and `profile_updated` audit log), switched default customer post-login redirect to `/`, and added signed-in `AccountMenu` in `StorefrontHeader`. Verified via `pnpm ci:check`.
 - **Active Workstreams:**
-  - **Auth (`tasks/plan-auth.md`):** Phases 1–5 (`A1`–`A5c` / Checkpoints `A1`–`A4`) **100% COMPLETE**! Only Phase 6 (`Task A6`: Bangladesh SMS OTP) remains in deferred backlog.
-  - **Storefront UI (Next Queued):** Landing Sections 1–13 complete; `Task 4.2a` (`/shop` desktop catalog & filter page) next in `tasks/todo.md`.
-  - **Vercel CI/CD:** Tasks `V1`–`V9` + `ruvlora-api` serverless adapter ready; `V10`–`V11` pending owner GitHub/Vercel deployment actions.
+  - **Auth (`tasks/plan-auth.md`):** Phase 5b (`A5d` done; `A5e`–`A5e-r` in progress).
+  - **Storefront UI (Next Queued):** `Task 4.2a` (`/shop` desktop catalog & filter page) next in `tasks/todo.md`.
+  - **Vercel CI/CD:** `V1`–`V9` + `ruvlora-api` serverless adapter ready; `V10`–`V11` pending owner deployment actions.
 
 ## Next Task
 
-1. **[ ] Next (`Task A5d` in `tasks/todo-auth.md` — awaiting approval):** Redirect customers to Storefront (`/`) after login & add `PATCH /auth/profile` API, followed by `Task A5e` / `Task A5e-r` (`/profile` page where customers can view & update their account information).
-2. **[ ] Queued (`Task 4.2a` in `tasks/todo.md`):** Build Storefront `/shop` catalog & filter page (desktop) — or deploy `ruvlora-api` / `ruvlora-web` / `ruvlora-admin` to Vercel.
+1. **[ ] Next (`Task A5e` in `tasks/todo-auth.md`):** Build Storefront Customer Profile page (`/profile`) & Header Account Menu (Desktop) and protect `/profile` in `frontend/web/src/proxy.ts`.
+2. **[ ] Next (`Task A5e-r` in `tasks/todo-auth.md`):** Make Storefront `/profile` page responsive (`320px–1440px`).
 
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `gsap-react`
 

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useStorefrontAuth } from '@/components/providers/auth-provider';
+import { AccountMenu, UserProfileIcon } from '@/components/layout/account-menu';
 import { cn, formatCartItemsLabel } from '@/lib/utils';
 
 export const DEFAULT_SEARCH_PLACEHOLDER = 'Try Searching \u201Cliquid brun\u201D';
@@ -94,29 +94,6 @@ function WishlistHeartIcon({ className }: { className?: string }): React.JSX.Ele
   );
 }
 
-/**
- * User profile outline icon matching `ruvlora-design/menu.jpg`.
- */
-function UserProfileIcon({ className }: { className?: string }): React.JSX.Element {
-  return (
-    <svg
-      aria-hidden="true"
-      width="18"
-      height="20"
-      viewBox="0 0 18 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.65"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <circle cx="9" cy="5.5" r="3.75" />
-      <path d="M1.75 18.25V16.65C1.75 14.3 3.65 12.4 6 12.4H12C14.35 12.4 16.25 14.3 16.25 16.65V18.25" />
-    </svg>
-  );
-}
-
 export function StorefrontHeader({
   cartItemCount = 3,
   defaultSearchQuery = '',
@@ -127,7 +104,6 @@ export function StorefrontHeader({
   onAccountClick,
   className,
 }: StorefrontHeaderProps): React.JSX.Element {
-  const { user } = useStorefrontAuth();
   const [searchQuery, setSearchQuery] = React.useState(defaultSearchQuery);
 
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
@@ -224,7 +200,7 @@ export function StorefrontHeader({
             <WishlistHeartIcon className="h-[20px] w-[22px] shrink-0" />
           </button>
 
-          {/* Account Trigger */}
+          {/* Account Trigger: guest /login link or signed-in account menu (/profile + Sign out) */}
           {onAccountClick ? (
             <button
               type="button"
@@ -235,13 +211,7 @@ export function StorefrontHeader({
               <UserProfileIcon className="h-[20px] w-[18px] shrink-0" />
             </button>
           ) : (
-            <Link
-              href={user ? '/account' : '/login'}
-              aria-label="Customer account"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-[4px] text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75 md:h-auto md:w-auto md:py-1.5"
-            >
-              <UserProfileIcon className="h-[20px] w-[18px] shrink-0" />
-            </Link>
+            <AccountMenu />
           )}
         </nav>
       </div>

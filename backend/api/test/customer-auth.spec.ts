@@ -243,6 +243,24 @@ class InMemoryCustomerAuthStore implements AuthDatabasePort, CustomerAuthReposit
     return { ...profile };
   }
 
+  async updateProfileDetails(params: {
+    userId: string;
+    fullName: string;
+    phone: string | null;
+    phoneChanged: boolean;
+    now: Date;
+  }): Promise<CustomerProfile | null> {
+    const profile = this.profiles.find((p) => p.id === params.userId);
+    if (!profile) return null;
+    profile.fullName = params.fullName;
+    if (params.phoneChanged) {
+      profile.phone = params.phone;
+      profile.phoneVerifiedAt = null;
+    }
+    profile.updatedAt = params.now;
+    return { ...profile };
+  }
+
   async createSession(input: {
     userId: string;
     appScope: 'web' | 'admin';
@@ -635,5 +653,146 @@ describe('CustomerAuthController & Cookie AuthGuard (Task A4c Supertest Flow)', 
     });
     expect(lockedAttempt.status).toBe(429);
     expect(lockedAttempt.body.code).toBe('AUTH_RATE_LIMITED');
+  });
+
+  describe('PATCH /auth/profile (Task A5d)', () => {
+    async function registerVerifyAndLogin(
+      server: ReturnType<NestFastifyApplication['getHttpServer']>,
+      input: { fullName: string; email: string; phone?: string },
+    ): Promise<string> {
+      await request(server)
+        .post('/auth/register')
+        .send({
+          ...input,
+          password: 'Perfume2026',
+          confirmPassword: 'Perfume2026',
+          acceptTerms: true,
+          turnstileToken: 'valid-turnstile-token-12345',
+        });
+      const verifyUrl = new URL(sentVerificationUrls[sentVerificationUrls.length - 1]!);
+      await request(server)
+        .post('/auth/verify-email')
+        .send({ token: verifyUrl.searchParams.get('token') });
+
+      const loginRes = await request(server).post('/auth/login').send({
+        identifier: input.email,
+        password: 'Perfume2026',
+        rememberMe: false,
+        turnstileToken: 'valid-turnstile-token-12345',
+      });
+      expect(loginRes.status).toBe(200);
+      return extractCookieValue(
+        loginRes.headers['set-cookie'] as unknown as string[],
+        'ruvlora_web_at',
+      )!;
+    }
+
+    it('updates full name and normalized BD phone, records an audit log, and persists for /auth/me', async () => {
+      const server = app.getHttpServer();
+      const access = await registerVerifyAndLogin(server, {
+        fullName: 'Tanvir Ahmed',
+        email: 'tanvir@ruvlora.com',
+      });
+
+      const res = await request(server)
+        .patch('/auth/profile')
+        .set('Origin', 'http://localhost:3000')
+        .set('Cookie', `ruvlora_web_at=${access}`)
+        .send({ fullName: '  Tanvir Hasan Ahmed ', phone: '01912-345678' });
+
+      expect(res.status).toBe(200);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.body.user).toMatchObject({
+        email: 'tanvir@ruvlora.com',
+        fullName: 'Tanvir Hasan Ahmed',
+        phone: '+8801912345678',
+        phoneVerified: false,
+        role: 'customer',
+      });
+
+      const auditEntry = store.auditLogs.find((l) => l.eventType === 'profile_updated');
+      expect(auditEntry?.metadataJson).toEqual({ fullNameChanged: true, phoneChanged: true });
+      expect(JSON.stringify(auditEntry?.metadataJson)).not.toContain('8801912345678');
+
+      const meRes = await request(server).get('/auth/me').set('Cookie', `ruvlora_web_at=${access}`);
+      expect(meRes.body.user.fullName).toBe('Tanvir Hasan Ahmed');
+      expect(meRes.body.user.phone).toBe('+8801912345678');
+
+      // Empty phone removes the number; omitted phone keeps it untouched
+      const cleared = await request(server)
+        .patch('/auth/profile')
+        .set('Origin', 'http://localhost:3000')
+        .set('Cookie', `ruvlora_web_at=${access}`)
+        .send({ fullName: 'Tanvir Hasan Ahmed', phone: '' });
+      expect(cleared.status).toBe(200);
+      expect(cleared.body.user.phone).toBeNull();
+    });
+
+    it('rejects a phone number already owned by another customer with 409 PHONE_IN_USE', async () => {
+      const server = app.getHttpServer();
+      await registerVerifyAndLogin(server, {
+        fullName: 'Owner Customer',
+        email: 'owner@ruvlora.com',
+        phone: '01712345678',
+      });
+      const access = await registerVerifyAndLogin(server, {
+        fullName: 'Second Customer',
+        email: 'second@ruvlora.com',
+      });
+
+      const res = await request(server)
+        .patch('/auth/profile')
+        .set('Origin', 'http://localhost:3000')
+        .set('Cookie', `ruvlora_web_at=${access}`)
+        .send({ fullName: 'Second Customer', phone: '+8801712345678' });
+
+      expect(res.status).toBe(409);
+      expect(res.body.code).toBe('PHONE_IN_USE');
+      expect(store.profiles.find((p) => p.email === 'second@ruvlora.com')?.phone).toBeNull();
+    });
+
+    it('rejects unauthenticated, cross-origin (CSRF), and invalid payload requests', async () => {
+      const server = app.getHttpServer();
+
+      const unauthenticated = await request(server)
+        .patch('/auth/profile')
+        .set('Origin', 'http://localhost:3000')
+        .send({ fullName: 'Nobody Here' });
+      expect(unauthenticated.status).toBe(401);
+
+      const access = await registerVerifyAndLogin(server, {
+        fullName: 'Rafi Islam',
+        email: 'rafi@ruvlora.com',
+      });
+
+      const csrf = await request(server)
+        .patch('/auth/profile')
+        .set('Origin', 'https://evil-phishing.example')
+        .set('Cookie', `ruvlora_web_at=${access}`)
+        .send({ fullName: 'Hijacked Name' });
+      expect(csrf.status).toBe(403);
+      expect(store.profiles.find((p) => p.email === 'rafi@ruvlora.com')?.fullName).toBe(
+        'Rafi Islam',
+      );
+
+      const invalid = await request(server)
+        .patch('/auth/profile')
+        .set('Origin', 'http://localhost:3000')
+        .set('Cookie', `ruvlora_web_at=${access}`)
+        .send({ fullName: 'R', phone: '01212345678' });
+      expect(invalid.status).toBe(400);
+
+      // Revoked session (logout-all) can no longer update the profile
+      await request(server)
+        .post('/auth/logout-all')
+        .set('Origin', 'http://localhost:3000')
+        .set('Cookie', `ruvlora_web_at=${access}`);
+      const revoked = await request(server)
+        .patch('/auth/profile')
+        .set('Origin', 'http://localhost:3000')
+        .set('Cookie', `ruvlora_web_at=${access}`)
+        .send({ fullName: 'Rafi Updated' });
+      expect(revoked.status).toBe(401);
+    });
   });
 });

@@ -4,13 +4,19 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { CustomerLoginSchema, CustomerRegisterSchema, ForgotPasswordSchema } from '@ruvlora/shared';
+import {
+  CustomerLoginSchema,
+  CustomerProfileUpdateSchema,
+  CustomerRegisterSchema,
+  ForgotPasswordSchema,
+} from '@ruvlora/shared';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { parseAllowedOrigins } from '../../config/cors.config';
@@ -24,6 +30,7 @@ import { AuthGuard } from './auth.guard';
 import {
   CustomerAuthService,
   type CustomerLoginInput,
+  type CustomerProfileUpdateInput,
   type CustomerRegisterInput,
   type RequestMetadata,
   type ResendVerificationInput,
@@ -181,5 +188,20 @@ export class CustomerAuthController {
   ) {
     reply.header('Cache-Control', 'no-store');
     return this.customerAuthService.getCurrentCustomer(user);
+  }
+
+  @UseGuards(AuthGuard)
+  @AuthScope('web')
+  @Patch('profile')
+  @HttpCode(HttpStatus.OK)
+  async updateProfile(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body(new ZodValidationPipe(CustomerProfileUpdateSchema)) dto: CustomerProfileUpdateInput,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    assertRequestCsrf(request);
+    reply.header('Cache-Control', 'no-store');
+    return this.customerAuthService.updateProfile(user, dto, extractRequestMeta(request));
   }
 }

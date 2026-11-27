@@ -11,6 +11,7 @@ import type {
   AdminLoginSchema,
   AdminResetPasswordSchema,
   CustomerLoginSchema,
+  CustomerProfileUpdateSchema,
   CustomerRegisterSchema,
   ForgotPasswordSchema,
   ResetPasswordSchema,
@@ -31,6 +32,7 @@ import type {
 
 export type CustomerLoginInput = z.infer<typeof CustomerLoginSchema>;
 export type CustomerRegisterInput = z.infer<typeof CustomerRegisterSchema>;
+export type CustomerProfileUpdateInput = z.infer<typeof CustomerProfileUpdateSchema>;
 export type AdminLoginInput = z.infer<typeof AdminLoginSchema>;
 export type TotpCodeInput = z.infer<typeof TotpCodeSchema>;
 export type ForgotPasswordInput = z.infer<typeof ForgotPasswordSchema>;

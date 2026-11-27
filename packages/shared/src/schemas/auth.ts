@@ -193,6 +193,27 @@ export const CustomerRegisterSchema = z
     message: 'Passwords do not match',
   });
 
+/**
+ * Authenticated storefront profile update (`PATCH /auth/profile`).
+ * `phone` is optional: omit to keep the current number, send `''` to remove it,
+ * or send any Bangladesh mobile format (`017...`, `88017...`, `+88017...`).
+ */
+export const CustomerProfileUpdateSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, 'Full name must be at least 2 characters')
+    .max(100, 'Full name must not exceed 100 characters'),
+  phone: z
+    .string()
+    .trim()
+    .max(20, 'Enter a valid Bangladesh mobile number (e.g. 01712345678)')
+    .optional()
+    .refine((val) => !val || normalizeBdPhone(val) !== null, {
+      message: 'Enter a valid Bangladesh mobile number (e.g. 01712345678)',
+    }),
+});
+
 export const AdminLoginSchema = z.object({
   email: z.string().trim().toLowerCase().email('Enter a valid admin email address').max(255),
   password: z

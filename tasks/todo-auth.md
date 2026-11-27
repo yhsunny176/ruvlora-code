@@ -550,15 +550,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Signing in on `/login` without a `?next=` param redirects to `/` (Storefront) with the customer's signed-in account active in the header.
-- [ ] `packages/shared` exports `CustomerProfileUpdateSchema` validating `fullName` (2–100 chars) and optional Bangladesh phone (`normalizeBdPhone`).
-- [ ] `PATCH /auth/profile` requires an authenticated `web` session cookie, enforces CSRF origin validation, updates `customer_profiles` (and linked `customers` record when applicable), rejects phone numbers already owned by another customer (`409`), records an audit log, and returns the updated `CustomerPublicProfile`.
-- [ ] Unit tests cover `@ruvlora/shared` schema validation, `PATCH /auth/profile` success/conflict/unauthorized/CSRF cases, and the `/` default login redirect.
+- [x] Signing in on `/login` without a `?next=` param redirects to `/` (Storefront) with the customer's signed-in account active in the header.
+- [x] `packages/shared` exports `CustomerProfileUpdateSchema` validating `fullName` (2–100 chars) and optional Bangladesh phone (`normalizeBdPhone`).
+- [x] `PATCH /auth/profile` requires an authenticated `web` session cookie, enforces CSRF origin validation, updates `customer_profiles` (and linked `customers` record when applicable), rejects phone numbers already owned by another customer (`409`), records an audit log, and returns the updated `CustomerPublicProfile`.
+- [x] Unit tests cover `@ruvlora/shared` schema validation, `PATCH /auth/profile` success/conflict/unauthorized/CSRF cases, and the `/` default login redirect.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/shared test; if ($?) { pnpm --filter @ruvlora/api test }; if ($?) { pnpm --filter @ruvlora/web test }`
-- [ ] Build succeeds: `pnpm ci:check`
+- [x] Tests pass: `pnpm --filter @ruvlora/shared test; if ($?) { pnpm --filter @ruvlora/api test }; if ($?) { pnpm --filter @ruvlora/web test }`
+- [x] Build succeeds: `pnpm ci:check`
 
 **Dependencies:** Checkpoint A4
 

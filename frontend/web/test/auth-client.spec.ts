@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  AuthApiError,
+  type AuthApiError,
   fetchCurrentCustomer,
   isAuthApiConfigured,
   loginCustomer,
@@ -8,6 +8,7 @@ import {
   logoutCustomer,
   registerCustomer,
   resolveAuthApiUrl,
+  updateCustomerProfile,
   verifyCustomerEmail,
 } from '@/lib/auth-client';
 
@@ -157,5 +158,61 @@ describe('Storefront auth-client (Task A5a)', () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/auth/me');
     expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/auth/refresh');
     expect(fetchMock.mock.calls[2]?.[0]).toBe('/api/v1/auth/me');
+  });
+
+  it('sends PATCH /auth/profile with credentials and retries once after a silent refresh on 401', async () => {
+    const updatedUser = {
+      id: 'cust-1',
+      email: 'nusrat@ruvlora.com',
+      phone: '+8801912345678',
+      fullName: 'Nusrat Jahan Rahman',
+      role: 'customer',
+      emailVerified: true,
+      phoneVerified: false,
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        json: async () => ({ statusCode: 401, message: 'Expired access token' }),
+      })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ authenticated: true }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ user: updatedUser }) });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const res = await updateCustomerProfile(
+      { fullName: 'Nusrat Jahan Rahman', phone: '01912345678' },
+      { baseUrl: '/api/v1' },
+    );
+
+    expect(res.user.fullName).toBe('Nusrat Jahan Rahman');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/auth/profile');
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      method: 'PATCH',
+      credentials: 'include',
+      body: JSON.stringify({ fullName: 'Nusrat Jahan Rahman', phone: '01912345678' }),
+    });
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/auth/refresh');
+    expect(fetchMock.mock.calls[2]?.[1]).toMatchObject({ method: 'PATCH' });
+  });
+
+  it('surfaces 409 PHONE_IN_USE from PATCH /auth/profile without retrying', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: async () => ({
+        statusCode: 409,
+        code: 'PHONE_IN_USE',
+        message: 'This phone number is already linked to another Ruvlora account.',
+      }),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    await expect(
+      updateCustomerProfile({ fullName: 'Nusrat', phone: '01712345678' }, { baseUrl: '/api/v1' }),
+    ).rejects.toMatchObject({ statusCode: 409, code: 'PHONE_IN_USE' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
