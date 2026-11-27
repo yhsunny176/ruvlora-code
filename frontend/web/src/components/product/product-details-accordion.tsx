@@ -21,14 +21,14 @@ export function ProductDetailsAccordion({
     <div data-pdp-accordion="true" className={cn('border-hairline border-b', className)}>
       {/* 1. Features (open by default, matching reference) */}
       <details open className="group border-hairline border-t">
-        <summary className="text-brand focus-visible:outline-focus flex min-h-[54px] cursor-pointer list-none items-center justify-between gap-4 py-3.5 font-sans text-[15.5px] font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden">
+        <summary className="text-brand focus-visible:outline-focus flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 py-4 font-sans text-[16px] font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden">
           <span>Features</span>
           <Plus
             aria-hidden="true"
             className="text-brand ease-editorial h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none"
           />
         </summary>
-        <ul className="text-primary list-disc space-y-2 pb-5 pl-5 font-sans text-[13.5px]">
+        <ul className="text-primary list-disc space-y-2.5 pb-6 pl-5 font-sans text-[13.5px]">
           <li>Brand: {product.brand}</li>
           <li>Concentration: {product.concentrationLabel}</li>
           <li>Gender: {product.genderLabel}</li>
@@ -43,14 +43,14 @@ export function ProductDetailsAccordion({
 
       {/* 2. Description (collapsed by default for clean progressive disclosure) */}
       <details className="group border-hairline border-t">
-        <summary className="text-brand focus-visible:outline-focus flex min-h-[54px] cursor-pointer list-none items-center justify-between gap-4 py-3.5 font-sans text-[15.5px] font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden">
+        <summary className="text-brand focus-visible:outline-focus flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 py-4 font-sans text-[16px] font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden">
           <span>Description</span>
           <Plus
             aria-hidden="true"
             className="text-brand ease-editorial h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none"
           />
         </summary>
-        <div className="text-secondary space-y-3 pb-5 font-sans text-[14px] leading-[1.65]">
+        <div className="text-secondary space-y-3 pb-6 font-sans text-[14px] leading-[1.65]">
           <p className="text-primary font-medium">{product.summaryTagline}</p>
           {product.storyParagraphs.map((paragraph, index) => (
             <p key={index}>{paragraph}</p>
@@ -60,14 +60,14 @@ export function ProductDetailsAccordion({
 
       {/* 3. FAQ */}
       <details className="group border-hairline border-t">
-        <summary className="text-brand focus-visible:outline-focus flex min-h-[54px] cursor-pointer list-none items-center justify-between gap-4 py-3.5 font-sans text-[15.5px] font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden">
+        <summary className="text-brand focus-visible:outline-focus flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 py-4 font-sans text-[16px] font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden">
           <span>FAQ</span>
           <Plus
             aria-hidden="true"
             className="text-brand ease-editorial h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none"
           />
         </summary>
-        <dl className="space-y-3.5 pb-5 font-sans text-[13.5px] leading-[1.6]">
+        <dl className="space-y-4 pb-6 font-sans text-[13.5px] leading-[1.6]">
           <div>
             <dt className="text-brand font-semibold">Are all bottles and decants 100% genuine?</dt>
             <dd className="text-secondary mt-1">

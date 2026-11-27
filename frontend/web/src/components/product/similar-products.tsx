@@ -59,7 +59,7 @@ export function SimilarProducts({
     <section
       data-pdp-similar="true"
       aria-labelledby="similar-fragrances-heading"
-      className={cn('border-hairline border-t pt-10 pb-14 sm:pt-12 sm:pb-16 lg:pb-20', className)}
+      className={cn('border-hairline border-t pt-14 pb-20 sm:pt-16 sm:pb-24', className)}
     >
       <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20">
         <div className="flex flex-wrap items-baseline justify-between gap-4">
@@ -77,7 +77,7 @@ export function SimilarProducts({
           </Link>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-7 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-4">
           {products.map((item) => (
             <div key={item.id} data-pdp-similar-card="true">
               <ShopProductCard

@@ -68,8 +68,8 @@ export default async function ProductDetailPage({
 
       <main className="w-full flex-1">
         <ProductDetailAnimator>
-          {/* Breadcrumb & Minimal Sales-Focused Hero */}
-          <section className="mx-auto w-full max-w-[1440px] px-3 pt-4 pb-10 sm:px-6 sm:pt-5 sm:pb-12 md:px-8 lg:px-12 lg:pt-6 lg:pb-14 xl:px-20">
+          {/* Breadcrumb & Generous Sales-Focused Upper Split */}
+          <section className="mx-auto w-full max-w-[1440px] px-3 pt-6 pb-14 sm:px-6 sm:pt-8 sm:pb-16 md:px-8 lg:px-12 lg:pt-10 lg:pb-20 xl:px-20">
             <nav
               aria-label="Breadcrumb"
               className="text-secondary flex flex-wrap items-center gap-1.5 font-sans text-[12.5px] sm:text-[13px]"
@@ -100,26 +100,31 @@ export default async function ProductDetailPage({
               </span>
             </nav>
 
-            <div className="mt-4 grid grid-cols-1 gap-8 sm:mt-5 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-14">
+            <div className="mt-6 grid grid-cols-1 gap-10 sm:mt-8 lg:grid-cols-12 lg:items-start lg:gap-14 xl:gap-16">
               <ImageGallery
                 images={product.images}
                 productName={product.name}
                 className="lg:col-span-6"
               />
 
-              <VariantPicker product={product} className="lg:col-span-6" />
+              <div className="flex flex-col lg:col-span-6">
+                <VariantPicker product={product} />
+
+                <NotePyramid
+                  pyramid={product.notePyramid}
+                  performance={product.performance}
+                  className="mt-9"
+                />
+              </div>
             </div>
           </section>
 
-          {/* 100% RSC Minimal 3-Column Fragrance Notes Strip */}
-          <NotePyramid pyramid={product.notePyramid} performance={product.performance} />
-
-          {/* Lower Details Grid: RSC Features/Description/FAQ + Reviews */}
+          {/* Lower Details Split: Features / Description / FAQ (Left) + Reviews (Right) */}
           <section
             data-pdp-reveal="true"
-            className="mx-auto w-full max-w-[1440px] px-3 py-10 sm:px-6 sm:py-12 md:px-8 lg:px-12 lg:py-14 xl:px-20"
+            className="border-hairline mx-auto w-full max-w-[1440px] border-t px-3 py-14 sm:px-6 sm:py-16 md:px-8 lg:px-12 lg:py-20 xl:px-20"
           >
-            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-12 xl:gap-14">
+            <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start lg:gap-14 xl:gap-16">
               <ProductDetailsAccordion product={product} className="lg:col-span-6" />
 
               <ProductReviews

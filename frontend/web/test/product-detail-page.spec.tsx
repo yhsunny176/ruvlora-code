@@ -37,7 +37,7 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
     expect(getProductDetailBySlug('non-existent-perfume-slug')).toBeNull();
   });
 
-  it('pre-renders the minimal RSC Fragrance Notes strip with Top, Heart, Base notes', () => {
+  it('pre-renders inline RSC Fragrance Notes with Top, Heart, Base tiers for purchase column', () => {
     const product = getProductDetailBySlug('french-avenue-liquid-brun')!;
     const html = renderToStaticMarkup(
       <NotePyramid pyramid={product.notePyramid} performance={product.performance} />,
@@ -68,13 +68,14 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
     expect(html).not.toContain('Previous product image');
   });
 
-  it('renders sales-focused VariantPicker with offer, BDT price, size chips, Buy Now, and WhatsApp CTA', () => {
+  it('renders sales-focused VariantPicker with high-contrast offer, savings, price, size chips, and CTAs', () => {
     const product = getProductDetailBySlug('french-avenue-liquid-brun')!;
     const html = renderToStaticMarkup(<VariantPicker product={product} />);
 
     expect(html).toContain('data-variant-picker="true"');
     expect(html).toContain('data-pdp-offer="true"');
-    expect(html).toContain('17% Off');
+    expect(html).toContain('17% OFF');
+    expect(html).toContain('Save ৳550');
     expect(html).toContain('৳ 2,750');
     expect(html).toContain('৳ 3,300');
     expect(html).toContain('role="radiogroup"');
@@ -89,7 +90,7 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
     expect(html).toContain('Inside Dhaka ৳80');
   });
 
-  it('renders pure RSC Features/Description/FAQ accordions, ProductReviews, and SimilarProducts cleanly', () => {
+  it('renders pure RSC Features/Description/FAQ accordions, prominent Reviews, and SimilarProducts', () => {
     const product = getProductDetailBySlug('rayhaan-lion')!;
     const similar = getSimilarProducts(product, 4);
 
@@ -107,6 +108,8 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
       />,
     );
     expect(reviewsHtml).toContain('Reviews');
+    expect(reviewsHtml).toContain('4.9');
+    expect(reviewsHtml).toContain('Verified · 100 ml');
     expect(reviewsHtml).toContain('Imran Hossain');
     expect(reviewsHtml).toContain('Bought This Perfume Recently?');
     expect(reviewsHtml).toContain('Leave a Review');

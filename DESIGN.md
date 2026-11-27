@@ -311,14 +311,13 @@ Measured from `ruvlora-design/shop.jpg` (`Task 4.2a` desktop catalog + `Task 4.2
 
 Minimal, sales-focused fragrance adaptation of `ruvlora-design/product-details.jpg` (`Task 4.3a` + `Task 4.3b`):
 
-- **Upper Hero & Gallery (`ImageGallery` + `VariantPicker`, 6/6 split on `lg+`):**
+- **Upper Hero & Gallery (`ImageGallery` + `VariantPicker` + inline `NotePyramid`, 6/6 split on `lg+`):**
   - Left column renders an unobstructed, LCP-safe (`loading="eager"`, `fetchPriority="high"`, never hidden at `opacity: 0`) `aspect-square` `#F0F0F4` frame with only a top-right circular favourite toggle (§5.1.1 micro-bloom) and 4 clean angle thumbnails underneath.
-  - Right column follows a clean conversion hierarchy (**Offer & Brand → Title → Prominent BDT Price & Crimson Compare-At → Meta & Trust Pills → Horizontal Bottle Size Chips → Dual 50/50 `Add to Cart` + solid gold `Buy Now` → Full-width `Order on WhatsApp` → 1-line COD note**), with no fake countdown timer or bulky steppers above the fold.
-- **100% RSC Fragrance Notes (`NotePyramid`) & Accordions (`ProductDetailsAccordion`):**
-  - Server-rendered hairline-ruled 3-column **Fragrance Notes** strip (`Top Notes`, `Heart Notes`, `Base Notes`) paired with a 1-line longevity/sillage/season summary.
-  - Lower left column uses native HTML `<details>` / `<summary>` accordions (`Features` open by default; `Description` and `FAQ` collapsed) with zero client hydration.
-- **Reviews, Similar Perfumes & GSAP Motion:**
-  - Lower right column pairs a Bangladesh verified-buyer review carousel with a `Bought This Perfume Recently?` → `Leave a Review` card; bottom strip showcases 4 matching fragrances via `ShopProductCard`.
+  - Right column follows a spacious conversion hierarchy: solid crimson `bg-badge-discount` `{discountPercent}% OFF` badge + `Save ৳{savings}` callout + Brand link → `Instrument Serif` title → prominent BDT price with crimson compare-at strikethrough → 1-line meta + 2 minimal trust pills → horizontal bottle size chips → 50/50 `Add to Cart` + solid gold `Buy Now` → full-width `Order on WhatsApp` → quiet 1-line COD note, followed directly underneath by the 100% RSC 3-row **Fragrance Notes** (`Top Notes`, `Heart Notes`, `Base Notes`).
+- **Lower Details Split (`ProductDetailsAccordion` Left + `ProductReviews` Right):**
+  - Left column uses native HTML `<details>` / `<summary>` accordions (`Features` open by default; `Description` and `FAQ` collapsed) with zero client hydration.
+  - Right column pairs a prominent `Reviews` header (`★ 4.9` warm gold pill + `Verified Reviews` + Prev/Next arrows) above a warm-tinted review card (`Verified · {ml} ml` badge) and `Bought This Perfume Recently?` → `Leave a Review` card, followed by a 4-column `Similar Perfumes You May Like` shelf (`ShopProductCard`).
+- **GSAP Motion:**
   - Thin `ProductDetailAnimator` wrapper runs `useGSAP()` + `ScrollTrigger` (`once: true`, `prefers-reduced-motion: no-preference`) on `[data-pdp-pyramid-tier]`, `[data-pdp-reveal]`, and `[data-pdp-similar-card]` without ever hiding the above-the-fold bottle image.
 
 ---

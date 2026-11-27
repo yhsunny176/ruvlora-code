@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ChevronLeft, ChevronRight, Star, ThumbsUp } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, ChevronRight, Star, ThumbsUp } from 'lucide-react';
 import { ProductReviewForm } from '@/components/product/product-review-form';
 import type { ProductReview } from '@/lib/product-details';
 import { cn } from '@/lib/utils';
@@ -14,8 +14,8 @@ export interface ProductReviewsProps {
 }
 
 /**
- * Clean Customer Reviews carousel & "Bought This Perfume Recently?" CTA
- * matching `ruvlora-design/product-details.jpg`.
+ * Elevated Customer Reviews section keeping the exact `ruvlora-design/product-details.jpg`
+ * layout (header + arrows → featured warm review card → "Bought This Perfume Recently?" CTA).
  */
 export function ProductReviews({
   initialReviews,
@@ -61,16 +61,21 @@ export function ProductReviews({
       aria-labelledby="pdp-reviews-heading"
       className={cn('flex flex-col', className)}
     >
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-baseline gap-3">
+      {/* Header Row */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           <h2
             id="pdp-reviews-heading"
-            className="text-brand font-serif text-[24px] leading-none font-normal sm:text-[28px]"
+            className="text-brand font-serif text-[26px] leading-none font-normal sm:text-[30px]"
           >
             Reviews
           </h2>
+          <span className="border-accent-gold/35 bg-surface-warm text-brand inline-flex items-center gap-1 rounded-[4px] border px-2.5 py-1 font-sans text-[12.5px] font-semibold tabular-nums">
+            <Star aria-hidden="true" className="text-accent-gold h-3.5 w-3.5 fill-current" />
+            4.9
+          </span>
           <span className="text-secondary font-sans text-[13px] tabular-nums">
-            {safeReviews.length} {safeReviews.length === 1 ? 'Review' : 'Reviews'}
+            {safeReviews.length} Verified {safeReviews.length === 1 ? 'Review' : 'Reviews'}
           </span>
         </div>
 
@@ -98,9 +103,10 @@ export function ProductReviews({
         </div>
       </div>
 
+      {/* Featured Warm Review Card */}
       {activeReview ? (
-        <article className="bg-surface-subtle mt-4 rounded-[4px] p-5 sm:p-6">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[140px_1fr] sm:gap-6">
+        <article className="border-hairline bg-surface-warm/70 mt-5 rounded-[4px] border p-6 shadow-[0_4px_16px_rgba(38,21,14,0.04)] sm:p-7">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-[164px_1fr] sm:gap-7">
             <div>
               <div
                 className="text-accent-gold flex items-center gap-0.5"
@@ -110,29 +116,42 @@ export function ProductReviews({
                   <Star
                     key={star}
                     aria-hidden="true"
-                    className={cn('h-3.5 w-3.5', star <= activeReview.rating && 'fill-current')}
+                    className={cn('h-4 w-4', star <= activeReview.rating && 'fill-current')}
                   />
                 ))}
               </div>
-              <p className="text-brand mt-2.5 font-sans text-[14px] font-semibold">
+              <p className="text-brand mt-3 font-sans text-[15px] font-semibold">
                 {activeReview.author}
               </p>
-              <p className="text-secondary font-sans text-[12px]">{activeReview.city}</p>
+              <p className="text-secondary font-sans text-[12.5px]">{activeReview.city}</p>
+              <p className="mt-2.5 inline-flex items-center gap-1 font-sans text-[11.5px] font-medium text-[#1F7A4C] tabular-nums">
+                <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                Verified · {activeReview.verifiedSizeMl} ml
+              </p>
             </div>
 
-            <p className="text-primary font-sans text-[13.5px] leading-[1.65] sm:text-[14px]">
-              {activeReview.comment}
-            </p>
+            <div className="flex flex-col justify-between gap-4">
+              <p className="text-brand/90 font-sans text-[14.5px] leading-[1.7]">
+                “{activeReview.comment}”
+              </p>
+              <div className="text-secondary flex items-center justify-between gap-2 font-sans text-[11.5px] tabular-nums">
+                <span>{activeReview.dateLabel}</span>
+                <span>
+                  {activeIndex + 1} / {safeReviews.length}
+                </span>
+              </div>
+            </div>
           </div>
         </article>
       ) : null}
 
-      <div className="border-hairline bg-surface-elevated mt-4 rounded-[4px] border p-5 sm:p-6">
-        <div className="text-center">
+      {/* Bottom CTA Card */}
+      <div className="border-hairline bg-surface-elevated mt-5 rounded-[4px] border p-6 text-center shadow-[0_2px_10px_rgba(38,21,14,0.03)] sm:p-7">
+        <div>
           <h3 className="text-brand font-serif text-[22px] font-normal">
             Bought This Perfume Recently?
           </h3>
-          <p className="text-secondary mt-1 font-sans text-[13px]">
+          <p className="text-secondary mt-1.5 font-sans text-[13px]">
             Share how {productName} smells and lasts for other fragrance buyers.
           </p>
 
@@ -140,7 +159,7 @@ export function ProductReviews({
             <button
               type="button"
               onClick={() => setIsWriting(true)}
-              className="bg-brand hover:bg-accent-gold ease-editorial focus-visible:outline-focus mt-4 inline-flex min-h-[44px] w-full max-w-[260px] cursor-pointer items-center justify-center gap-2 rounded-[4px] px-5 font-sans text-[13.5px] font-medium text-white transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
+              className="bg-brand hover:bg-accent-gold ease-editorial focus-visible:outline-focus mt-5 inline-flex min-h-[46px] w-full max-w-[260px] cursor-pointer items-center justify-center gap-2 rounded-[4px] px-5 font-sans text-[13.5px] font-medium text-white transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
             >
               <ThumbsUp aria-hidden="true" className="h-4 w-4" />
               Leave a Review

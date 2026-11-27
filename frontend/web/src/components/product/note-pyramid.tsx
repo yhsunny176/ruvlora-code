@@ -18,8 +18,8 @@ const NOTE_TIERS: readonly {
 ] as const;
 
 /**
- * Pure React Server Component rendering a minimal, hairline-ruled 3-column
- * Fragrance Notes strip (`Top`, `Heart`, `Base`) with zero nested cards or visual noise.
+ * Pure React Server Component rendering structured inline Fragrance Notes
+ * (`Top Notes`, `Heart Notes`, `Base Notes`) directly under the purchase CTAs.
  */
 export function NotePyramid({
   pyramid,
@@ -30,41 +30,43 @@ export function NotePyramid({
     <section
       data-note-pyramid="true"
       aria-labelledby="fragrance-notes-heading"
-      className={cn('border-hairline bg-surface border-y py-8 sm:py-10', className)}
+      className={cn('border-hairline border-t pt-7', className)}
     >
-      <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2
-            id="fragrance-notes-heading"
-            className="text-brand font-serif text-[22px] leading-tight font-normal sm:text-[26px]"
-          >
-            Fragrance Notes
-          </h2>
-          <p className="text-secondary font-sans text-[12.5px] sm:text-[13px]">
-            {performance.longevityLabel} · {performance.sillageLabel} · {performance.bestSeason}
-          </p>
-        </div>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2
+          id="fragrance-notes-heading"
+          className="text-brand font-serif text-[21px] leading-tight font-normal sm:text-[23px]"
+        >
+          Fragrance Notes
+        </h2>
+        <p className="text-secondary font-sans text-[12px]">
+          {performance.longevityLabel} · {performance.bestSeason}
+        </p>
+      </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-8">
-          {NOTE_TIERS.map((tier) => (
-            <div key={tier.key} data-pdp-pyramid-tier={tier.key}>
-              <h3 className="text-secondary font-sans text-[11.5px] font-semibold tracking-[0.06em] uppercase">
-                {tier.label}
-              </h3>
-              <ul role="list" className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5">
-                {pyramid[tier.key].map((note) => (
-                  <li
-                    key={`${tier.key}-${note.name}`}
-                    className="inline-flex items-baseline gap-1.5 font-sans"
-                  >
-                    <span className="text-brand text-[14px] font-medium">{note.name}</span>
-                    <span className="text-secondary text-[11.5px]">({note.category})</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+      <div className="divide-hairline/70 mt-4 divide-y">
+        {NOTE_TIERS.map((tier) => (
+          <div
+            key={tier.key}
+            data-pdp-pyramid-tier={tier.key}
+            className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-4"
+          >
+            <h3 className="text-accent-gold font-sans text-[11px] font-semibold tracking-[0.06em] uppercase sm:w-[96px] sm:shrink-0">
+              {tier.label}
+            </h3>
+            <ul role="list" className="flex flex-wrap items-center gap-2">
+              {pyramid[tier.key].map((note) => (
+                <li
+                  key={`${tier.key}-${note.name}`}
+                  className="border-hairline bg-surface-subtle inline-flex items-baseline gap-1.5 rounded-[4px] border px-2.5 py-1 font-sans"
+                >
+                  <span className="text-brand text-[12.5px] font-medium">{note.name}</span>
+                  <span className="text-secondary text-[11px]">{note.category}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
     </section>
   );

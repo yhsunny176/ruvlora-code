@@ -38,8 +38,8 @@ export function VariantPurchaseActions({
   const whatsappHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${whatsappMessage}`;
 
   return (
-    <div className="mt-7">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className="mt-8">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <button
           type="button"
           data-pdp-add-to-cart="true"
@@ -88,7 +88,7 @@ export function VariantPurchaseActions({
         target="_blank"
         rel="noopener noreferrer"
         data-pdp-whatsapp="true"
-        className="ease-editorial focus-visible:outline-focus mt-3 inline-flex h-[48px] w-full items-center justify-center gap-2 rounded-[4px] bg-[#1F7A4C] px-5 font-sans text-[13px] font-medium tracking-[0.04em] text-white uppercase transition-[background-color,transform] duration-[250ms] hover:bg-[#18633D] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.99] motion-reduce:transition-none"
+        className="ease-editorial focus-visible:outline-focus mt-3.5 inline-flex h-[48px] w-full items-center justify-center gap-2 rounded-[4px] bg-[#1F7A4C] px-5 font-sans text-[13px] font-medium tracking-[0.04em] text-white uppercase transition-[background-color,transform] duration-[250ms] hover:bg-[#18633D] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.99] motion-reduce:transition-none"
       >
         <MessageCircle aria-hidden="true" className="h-4 w-4" />
         Order on WhatsApp
@@ -96,7 +96,7 @@ export function VariantPurchaseActions({
 
       <p
         data-cod-delivery-note="true"
-        className="text-secondary mt-3 text-center font-sans text-[12px] tabular-nums"
+        className="text-secondary mt-4 text-center font-sans text-[12px] tabular-nums"
       >
         Cash on Delivery nationwide · Inside Dhaka ৳80 · Outside Dhaka ৳150
       </p>
