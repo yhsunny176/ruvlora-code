@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { CustomerRegisterSchema } from '@ruvlora/shared';
 import { AlertCircle, MailCheck } from 'lucide-react';
+import { AuthApiError, isAuthApiConfigured, registerCustomer } from '@/lib/auth-client';
 import { PasswordInput } from './password-input';
 import { PasswordStrengthMeter } from './password-strength-meter';
 import { TurnstileField } from './turnstile-field';
@@ -27,9 +28,10 @@ export function RegisterForm(): React.JSX.Element {
   const [acceptTerms, setAcceptTerms] = React.useState(false);
   const [turnstileToken, setTurnstileToken] = React.useState<string | undefined>(undefined);
   const [errors, setErrors] = React.useState<RegisterErrors>({});
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [submittedEmail, setSubmittedEmail] = React.useState<string | null>(null);
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     setErrors({});
 
@@ -55,7 +57,32 @@ export function RegisterForm(): React.JSX.Element {
       return;
     }
 
-    setSubmittedEmail(parsed.data.email);
+    if (!isAuthApiConfigured()) {
+      setSubmittedEmail(parsed.data.email);
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await registerCustomer({
+        fullName: parsed.data.fullName,
+        email: parsed.data.email,
+        phone: parsed.data.phone || undefined,
+        password: parsed.data.password,
+        confirmPassword: parsed.data.confirmPassword,
+        acceptTerms: parsed.data.acceptTerms,
+        turnstileToken: parsed.data.turnstileToken,
+      });
+      setSubmittedEmail(parsed.data.email);
+    } catch (err) {
+      if (err instanceof AuthApiError) {
+        setErrors({ form: err.message });
+      } else {
+        setErrors({ form: 'Unable to create your account right now. Please try again.' });
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (submittedEmail) {
@@ -262,9 +289,10 @@ export function RegisterForm(): React.JSX.Element {
 
       <button
         type="submit"
-        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] motion-reduce:transition-none"
+        disabled={isSubmitting}
+        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
-        Create account
+        {isSubmitting ? 'Creating account...' : 'Create account'}
       </button>
     </form>
   );

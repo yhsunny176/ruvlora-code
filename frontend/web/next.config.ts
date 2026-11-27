@@ -90,6 +90,20 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: mediaRemotePattern ? [mediaRemotePattern] : [],
   },
+  async rewrites() {
+    const target = (process.env.API_PROXY_TARGET || process.env.NEXT_PUBLIC_API_URL || '')
+      .trim()
+      .replace(/\/+$/, '');
+    if (!target || (!target.startsWith('http://') && !target.startsWith('https://'))) {
+      return [];
+    }
+    return [
+      {
+        source: '/api/v1/:path*',
+        destination: `${target}/:path*`,
+      },
+    ];
+  },
   async headers() {
     return [
       {

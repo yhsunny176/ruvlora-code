@@ -4,6 +4,8 @@ import * as React from 'react';
 import Link from 'next/link';
 import { CustomerLoginSchema, parseLoginIdentifier, sanitizeRedirectPath } from '@ruvlora/shared';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AuthApiError, isAuthApiConfigured, loginCustomer } from '@/lib/auth-client';
+import { useStorefrontAuth } from '@/components/providers/auth-provider';
 import { PasswordInput } from './password-input';
 import { TurnstileField } from './turnstile-field';
 
@@ -19,17 +21,20 @@ interface FieldErrors {
 
 export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
   const safeNext = sanitizeRedirectPath(nextPath, '/account');
+  const { setUser } = useStorefrontAuth();
   const [identifier, setIdentifier] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [rememberMe, setRememberMe] = React.useState(false);
   const [turnstileToken, setTurnstileToken] = React.useState<string | undefined>(undefined);
   const [errors, setErrors] = React.useState<FieldErrors>({});
+  const [unverifiedEmailHint, setUnverifiedEmailHint] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     setErrors({});
+    setUnverifiedEmailHint(null);
     setStatusMessage(null);
 
     const parsed = CustomerLoginSchema.safeParse({
@@ -55,13 +60,47 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
 
     setIsSubmitting(true);
     const normalized = parseLoginIdentifier(parsed.data.identifier);
-    const sessionSummary = parsed.data.rememberMe ? '30-day persistent session' : 'browser session';
-    const targetLabel = normalized?.type === 'phone' ? normalized.value : (normalized?.value ?? '');
 
-    setStatusMessage(
-      `Ready to sign in as ${targetLabel} (${sessionSummary}, redirect: ${safeNext}) once backend auth API is connected.`,
-    );
-    setIsSubmitting(false);
+    if (!isAuthApiConfigured()) {
+      const sessionSummary = parsed.data.rememberMe
+        ? '30-day persistent session'
+        : 'browser session';
+      const targetLabel =
+        normalized?.type === 'phone' ? normalized.value : (normalized?.value ?? '');
+
+      setStatusMessage(
+        `Ready to sign in as ${targetLabel} (${sessionSummary}, redirect: ${safeNext}) once backend auth API is connected.`,
+      );
+      setIsSubmitting(false);
+      return;
+    }
+
+    try {
+      const result = await loginCustomer({
+        identifier: parsed.data.identifier,
+        password: parsed.data.password,
+        rememberMe: parsed.data.rememberMe,
+        turnstileToken: parsed.data.turnstileToken,
+      });
+      setUser(result.user);
+      setStatusMessage(`Signed in as ${result.user.fullName}. Redirecting...`);
+      if (typeof window !== 'undefined') {
+        window.location.assign(safeNext);
+      }
+    } catch (err) {
+      if (err instanceof AuthApiError) {
+        if (err.code === 'EMAIL_NOT_VERIFIED') {
+          setUnverifiedEmailHint(
+            normalized?.type === 'email' ? normalized.value : parsed.data.identifier,
+          );
+        }
+        setErrors({ form: err.message });
+      } else {
+        setErrors({ form: 'Unable to reach Ruvlora authentication service. Please try again.' });
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -69,10 +108,22 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
       {errors.form ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-[4px] border border-[#e2b4b4] bg-[#fdf4f4] px-3.5 py-3 text-sm text-[#9b2c2c]"
+          className="space-y-2 rounded-[4px] border border-[#e2b4b4] bg-[#fdf4f4] px-3.5 py-3 text-sm text-[#9b2c2c]"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{errors.form}</span>
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{errors.form}</span>
+          </div>
+          {unverifiedEmailHint ? (
+            <div className="pl-6.5">
+              <Link
+                href={`/verify-email?email=${encodeURIComponent(unverifiedEmailHint)}`}
+                className="text-xs font-semibold underline underline-offset-4 hover:opacity-80"
+              >
+                Resend verification link →
+              </Link>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

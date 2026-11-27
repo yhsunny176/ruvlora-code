@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useStorefrontAuth } from '@/components/providers/auth-provider';
 import { cn, formatCartItemsLabel } from '@/lib/utils';
 
 export const DEFAULT_SEARCH_PLACEHOLDER = 'Try Searching \u201Cliquid brun\u201D';
@@ -126,6 +127,7 @@ export function StorefrontHeader({
   onAccountClick,
   className,
 }: StorefrontHeaderProps): React.JSX.Element {
+  const { user } = useStorefrontAuth();
   const [searchQuery, setSearchQuery] = React.useState(defaultSearchQuery);
 
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
@@ -234,7 +236,7 @@ export function StorefrontHeader({
             </button>
           ) : (
             <Link
-              href="/login"
+              href={user ? '/account' : '/login'}
               aria-label="Customer account"
               className="inline-flex h-10 w-10 items-center justify-center rounded-[4px] text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75 md:h-auto md:w-auto md:py-1.5"
             >

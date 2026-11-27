@@ -3,6 +3,12 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { AlertCircle, CheckCircle2, MailCheck } from 'lucide-react';
+import {
+  AuthApiError,
+  isAuthApiConfigured,
+  resendCustomerVerification,
+  verifyCustomerEmail,
+} from '@/lib/auth-client';
 
 export interface VerifyEmailCardProps {
   token?: string | undefined;
@@ -13,6 +19,9 @@ export interface VerifyEmailCardProps {
 export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps): React.JSX.Element {
   const [cooldown, setCooldown] = React.useState(0);
   const [resentNotice, setResentNotice] = React.useState<string | null>(null);
+  const [resendError, setResendError] = React.useState<string | null>(null);
+  const [verifyState, setVerifyState] = React.useState<'idle' | 'verified' | 'failed'>('idle');
+  const [verifyMessage, setVerifyMessage] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (cooldown <= 0) {
@@ -24,11 +33,57 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
     return () => window.clearTimeout(timer);
   }, [cooldown]);
 
-  const handleResend = (): void => {
+  React.useEffect(() => {
+    if (!token || token.trim().length < 16 || !isAuthApiConfigured()) {
+      return;
+    }
+
+    let cancelled = false;
+    verifyCustomerEmail(token.trim())
+      .then((res) => {
+        if (!cancelled) {
+          setVerifyState('verified');
+          setVerifyMessage(res.message);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setVerifyState('failed');
+          setVerifyMessage(
+            err instanceof AuthApiError
+              ? err.message
+              : 'This verification link is invalid or has expired.',
+          );
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  const handleResend = async (): Promise<void> => {
     if (cooldown > 0) {
       return;
     }
+    setResendError(null);
     setCooldown(60);
+
+    if (email && isAuthApiConfigured()) {
+      try {
+        const res = await resendCustomerVerification({ email });
+        setResentNotice(res.message);
+        return;
+      } catch (err) {
+        setResendError(
+          err instanceof AuthApiError
+            ? err.message
+            : 'Unable to resend verification email right now.',
+        );
+        return;
+      }
+    }
+
     setResentNotice(
       email
         ? `If ${email} is pending verification, a new link has been queued.`
@@ -38,6 +93,7 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
 
   if (
     status === 'expired' ||
+    verifyState === 'failed' ||
     (token !== undefined && token.trim().length > 0 && token.trim().length < 16)
   ) {
     return (
@@ -45,15 +101,15 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
         <div className="flex items-start gap-2.5 rounded-[4px] border border-[#e2b4b4] bg-[#fdf4f4] px-3.5 py-3 text-sm text-[#9b2c2c]">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
-            This verification link is invalid or has expired. Request a new verification email
-            below.
+            {verifyMessage ??
+              'This verification link is invalid or has expired. Request a new verification email below.'}
           </span>
         </div>
 
         <button
           type="button"
           disabled={cooldown > 0}
-          onClick={handleResend}
+          onClick={() => void handleResend()}
           className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
         >
           {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend verification email'}
@@ -62,6 +118,11 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
         {resentNotice ? (
           <p role="status" aria-live="polite" className="text-center text-xs text-[#1e5631]">
             {resentNotice}
+          </p>
+        ) : null}
+        {resendError ? (
+          <p role="alert" className="text-center text-xs text-[#9b2c2c]">
+            {resendError}
           </p>
         ) : null}
       </div>
@@ -76,11 +137,11 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
         </div>
         <div className="space-y-1.5">
           <h2 className="text-lg font-semibold text-[var(--color-ink-brand)]">
-            Email verification ready
+            {verifyState === 'verified' ? 'Email verified' : 'Email verification ready'}
           </h2>
           <p className="text-sm leading-relaxed text-[var(--color-ink-secondary)]">
-            Your verification token was received. Full automatic token confirmation activates once
-            the auth API is connected.
+            {verifyMessage ??
+              'Your verification token was received. Full automatic token confirmation activates once the auth API is connected.'}
           </p>
         </div>
         <Link
@@ -113,13 +174,18 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
       <button
         type="button"
         disabled={cooldown > 0}
-        onClick={handleResend}
+        onClick={() => void handleResend()}
         className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-elevated)] px-5 text-sm font-medium text-[var(--color-ink-brand)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:border-[var(--color-ink-brand)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
         {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend verification email'}
       </button>
 
       {resentNotice ? <p className="text-center text-xs text-[#1e5631]">{resentNotice}</p> : null}
+      {resendError ? (
+        <p role="alert" className="text-center text-xs text-[#9b2c2c]">
+          {resendError}
+        </p>
+      ) : null}
 
       <div className="pt-1 text-center">
         <Link

@@ -4,15 +4,17 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ForgotPasswordSchema } from '@ruvlora/shared';
 import { MailCheck } from 'lucide-react';
+import { AuthApiError, isAuthApiConfigured, requestCustomerPasswordReset } from '@/lib/auth-client';
 import { TurnstileField } from './turnstile-field';
 
 export function ForgotPasswordForm(): React.JSX.Element {
   const [email, setEmail] = React.useState('');
   const [turnstileToken, setTurnstileToken] = React.useState<string | undefined>(undefined);
   const [error, setError] = React.useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     setError(null);
 
@@ -26,7 +28,27 @@ export function ForgotPasswordForm(): React.JSX.Element {
       return;
     }
 
-    setSubmitted(true);
+    if (!isAuthApiConfigured()) {
+      setSubmitted(true);
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await requestCustomerPasswordReset({
+        email: parsed.data.email,
+        turnstileToken: parsed.data.turnstileToken,
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setError(
+        err instanceof AuthApiError
+          ? err.message
+          : 'Unable to send password reset instructions right now.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (submitted) {
@@ -84,9 +106,10 @@ export function ForgotPasswordForm(): React.JSX.Element {
 
       <button
         type="submit"
-        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] motion-reduce:transition-none"
+        disabled={isSubmitting}
+        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
-        Send reset link
+        {isSubmitting ? 'Sending reset link...' : 'Send reset link'}
       </button>
     </form>
   );

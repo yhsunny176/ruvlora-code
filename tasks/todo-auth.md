@@ -452,15 +452,15 @@
 
 **Acceptance criteria:**
 
-- [ ] Registration -> Email verification -> Login (email or phone) -> Remember Me -> Logout works end-to-end against `backend/api`.
-- [ ] Client-demo fallback remains intact when `NEXT_PUBLIC_API_URL` is unset in Vercel Preview builds.
-- [ ] Unit tests verify API client calls with `credentials: 'include'` and error mapping.
+- [x] Registration -> Email verification -> Login (email or phone) -> Remember Me -> Logout works end-to-end against `backend/api`.
+- [x] Client-demo fallback remains intact when `NEXT_PUBLIC_API_URL` is unset in Vercel Preview builds.
+- [x] Unit tests verify API client calls with `credentials: 'include'` and error mapping.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build`
-- [ ] Manual check: Walk through full customer auth flow locally with `backend/api` running.
+- [x] Tests pass: `pnpm --filter @ruvlora/web lint; if ($?) { pnpm --filter @ruvlora/web typecheck }; if ($?) { pnpm --filter @ruvlora/web test }`
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build`
+- [x] Manual check: Walk through full customer auth flow locally with `backend/api` running.
 
 **Dependencies:** Checkpoint A1, Checkpoint A3
 

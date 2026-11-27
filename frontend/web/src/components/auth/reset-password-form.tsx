@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ResetPasswordSchema } from '@ruvlora/shared';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AuthApiError, confirmCustomerPasswordReset, isAuthApiConfigured } from '@/lib/auth-client';
 import { PasswordInput } from './password-input';
 import { PasswordStrengthMeter } from './password-strength-meter';
 
@@ -21,6 +22,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps): React.JSX.
   const [password, setPassword] = React.useState('');
   const [confirmPassword, setConfirmPassword] = React.useState('');
   const [errors, setErrors] = React.useState<ResetErrors>({});
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [completed, setCompleted] = React.useState(false);
 
   if (!token || token.trim().length < 16) {
@@ -52,8 +54,8 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps): React.JSX.
         <div className="space-y-1.5">
           <h2 className="text-lg font-semibold text-[var(--color-ink-brand)]">Password updated</h2>
           <p className="text-sm leading-relaxed text-[var(--color-ink-secondary)]">
-            Your new password is validated. For security, resetting a password signs out all
-            previous active sessions.
+            Your new password is saved. For security, resetting a password signs out all previous
+            active sessions.
           </p>
         </div>
         <Link
@@ -66,7 +68,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps): React.JSX.
     );
   }
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     setErrors({});
 
@@ -90,11 +92,43 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps): React.JSX.
       return;
     }
 
-    setCompleted(true);
+    if (!isAuthApiConfigured()) {
+      setCompleted(true);
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await confirmCustomerPasswordReset({
+        token: parsed.data.token,
+        password: parsed.data.password,
+        confirmPassword: parsed.data.confirmPassword,
+      });
+      setCompleted(true);
+    } catch (err) {
+      setErrors({
+        form:
+          err instanceof AuthApiError
+            ? err.message
+            : 'Unable to reset your password right now. Please request a fresh link.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      {errors.form ? (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-[4px] border border-[#e2b4b4] bg-[#fdf4f4] px-3.5 py-3 text-sm text-[#9b2c2c]"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{errors.form}</span>
+        </div>
+      ) : null}
+
       <div className="space-y-2.5">
         <PasswordInput
           id="reset-password"
@@ -122,9 +156,10 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps): React.JSX.
 
       <button
         type="submit"
-        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] motion-reduce:transition-none"
+        disabled={isSubmitting}
+        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-5 text-sm font-medium text-white transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:bg-[var(--color-ink-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
-        Update password
+        {isSubmitting ? 'Updating password...' : 'Update password'}
       </button>
     </form>
   );

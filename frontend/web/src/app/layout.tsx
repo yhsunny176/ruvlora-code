@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Instrument_Serif, Plus_Jakarta_Sans } from 'next/font/google';
 import { ScrollToTopButton } from '@/components/layout/scroll-to-top-button';
+import { AuthProvider } from '@/components/providers/auth-provider';
 import { SmoothScrollProvider } from '@/components/providers/smooth-scroll-provider';
 import './globals.css';
 
@@ -40,10 +41,12 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${storefrontSans.variable} ${storefrontSerif.variable}`}>
       <body className="flex min-h-screen flex-col bg-[var(--color-surface-background)] font-sans text-[var(--color-ink-primary)] antialiased">
-        <SmoothScrollProvider>
-          {children}
-          <ScrollToTopButton />
-        </SmoothScrollProvider>
+        <AuthProvider>
+          <SmoothScrollProvider>
+            {children}
+            <ScrollToTopButton />
+          </SmoothScrollProvider>
+        </AuthProvider>
       </body>
     </html>
   );
