@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ShopProductCard } from '@/components/shop/shop-product-card';
 import type { ShopProduct } from '@/lib/shop-catalog';
 import { cn } from '@/lib/utils';
+import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 
 export interface SimilarProductsProps {
   products: readonly ShopProduct[];
@@ -23,6 +24,7 @@ export function SimilarProducts({
 }: SimilarProductsProps): React.JSX.Element | null {
   const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
   const [addedIds, setAddedIds] = React.useState<Set<string>>(() => new Set());
+  const addItem = useCartStore((state) => state.addItem);
 
   if (products.length === 0) {
     return null;
@@ -41,6 +43,7 @@ export function SimilarProducts({
   };
 
   const handleAddToCart = (product: ShopProduct): void => {
+    addItem(buildCardCartItemInput(product));
     setAddedIds((prev) => {
       const next = new Set(prev);
       next.add(product.id);

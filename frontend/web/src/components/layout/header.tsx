@@ -4,11 +4,12 @@ import * as React from 'react';
 import Link from 'next/link';
 import { AccountMenu, UserProfileIcon } from '@/components/layout/account-menu';
 import { cn, formatCartItemsLabel } from '@/lib/utils';
+import { selectCartItemCount, useCartStore } from '@/stores/cart-store';
 
 export const DEFAULT_SEARCH_PLACEHOLDER = 'Try Searching \u201Cliquid brun\u201D';
 
 export interface StorefrontHeaderProps {
-  /** Number of items currently in the customer's shopping bag (defaults to 3 per reference design) */
+  /** Optional override for cart item count; reads live Zustand cart count when omitted */
   cartItemCount?: number;
   /** Initial search input query */
   defaultSearchQuery?: string;
@@ -97,7 +98,7 @@ function WishlistHeartIcon({ className }: { className?: string }): React.JSX.Ele
 }
 
 export function StorefrontHeader({
-  cartItemCount = 3,
+  cartItemCount,
   defaultSearchQuery = '',
   searchPlaceholder = DEFAULT_SEARCH_PLACEHOLDER,
   onSearchSubmit,
@@ -108,6 +109,16 @@ export function StorefrontHeader({
   className,
 }: StorefrontHeaderProps): React.JSX.Element {
   const [searchQuery, setSearchQuery] = React.useState(defaultSearchQuery);
+  const [hasMounted, setHasMounted] = React.useState(false);
+  const storeItems = useCartStore((state) => state.items);
+  const openCart = useCartStore((state) => state.openCart);
+
+  React.useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
+  const resolvedCartItemCount =
+    cartItemCount !== undefined ? cartItemCount : hasMounted ? selectCartItemCount(storeItems) : 0;
 
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -121,7 +132,7 @@ export function StorefrontHeader({
     }
   };
 
-  const itemsLabel = formatCartItemsLabel(cartItemCount);
+  const itemsLabel = formatCartItemsLabel(resolvedCartItemCount);
 
   return (
     <header className={cn('border-hairline bg-surface text-primary w-full border-b', className)}>
@@ -172,7 +183,7 @@ export function StorefrontHeader({
           {/* Shopping Bag Trigger with Item Count ("3 Items" + Bag Icon) */}
           <button
             type="button"
-            onClick={onCartClick}
+            onClick={onCartClick ?? openCart}
             aria-label={`Shopping bag, ${itemsLabel}`}
             className="group text-primary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[4px] px-1.5 py-1.5 text-[15px] font-normal transition-opacity duration-150 hover:opacity-75 sm:gap-2.5 sm:px-0 md:min-h-0 lg:gap-3.5"
           >
@@ -183,7 +194,7 @@ export function StorefrontHeader({
               aria-hidden="true"
               className="text-[13px] leading-none font-medium tabular-nums min-[380px]:hidden"
             >
-              {cartItemCount}
+              {resolvedCartItemCount}
             </span>
             <ShoppingBagIcon className="text-primary h-[22px] w-[20px] shrink-0" />
           </button>

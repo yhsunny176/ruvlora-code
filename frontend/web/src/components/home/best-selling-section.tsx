@@ -9,6 +9,7 @@ import { ChevronLeft, ChevronRight } from '@deemlol/next-icons';
 import { ProductCard, type StorefrontProduct } from '@/components/product/product-card';
 import { MOTION_CONFIG } from '@/components/providers/smooth-scroll-provider';
 import { cn } from '@/lib/utils';
+import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -235,6 +236,7 @@ export function BestSellingSection({
   const dragMovedRef = React.useRef(false);
   const addedTimerRef = React.useRef<number | null>(null);
   const stepByRef = React.useRef<(delta: number) => void>(() => {});
+  const addItem = useCartStore((state) => state.addItem);
 
   React.useEffect(() => {
     return () => {
@@ -264,6 +266,7 @@ export function BestSellingSection({
 
   const handleAddToCart = React.useCallback(
     (product: BestSellingProduct) => {
+      addItem(buildCardCartItemInput(product));
       setAddedProductId(product.id);
       setActionStatusMessage(`Added ${product.name} to cart`);
       if (typeof window !== 'undefined') {
@@ -277,7 +280,7 @@ export function BestSellingSection({
       }
       onAddToCart?.(product);
     },
-    [onAddToCart],
+    [addItem, onAddToCart],
   );
 
   const applyCardTransforms = React.useCallback(

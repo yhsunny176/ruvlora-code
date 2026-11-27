@@ -7,6 +7,7 @@ import { VariantPurchaseActions } from '@/components/product/variant-purchase-ac
 import type { ProductDetail, ProductVariant } from '@/lib/product-details';
 import { getDiscountPercent } from '@/lib/shop-catalog';
 import { cn } from '@/lib/utils';
+import { useCartStore } from '@/stores/cart-store';
 
 export interface VariantPickerProps {
   product: ProductDetail;
@@ -33,6 +34,7 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
   );
   const [isAdded, setIsAdded] = React.useState<boolean>(false);
   const [liveStatus, setLiveStatus] = React.useState<string>('');
+  const addItem = useCartStore((state) => state.addItem);
 
   const selectedVariant =
     product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0]!;
@@ -64,6 +66,22 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
 
   const handleAddToCart = (): void => {
     if (isOutOfStock) return;
+    const primaryImage = product.images[0];
+    addItem({
+      productId: product.id,
+      variantId: selectedVariant.id,
+      slug: product.slug,
+      name: product.name,
+      brand: product.brand,
+      concentration: product.concentrationLabel,
+      sizeMl: selectedVariant.sizeMl,
+      formatLabel: selectedVariant.formatLabel,
+      priceBdt: selectedVariant.priceBdt,
+      compareAtPriceBdt: selectedVariant.compareAtPriceBdt,
+      imageSrc: primaryImage?.src ?? '/products/product-luquid-brun-french-avenue.webp',
+      imageAlt: primaryImage?.alt ?? product.name,
+      maxStock: selectedVariant.stockQuantity,
+    });
     setIsAdded(true);
     setLiveStatus(`Added ${product.name} (${selectedVariant.sizeMl} ml) to cart.`);
   };

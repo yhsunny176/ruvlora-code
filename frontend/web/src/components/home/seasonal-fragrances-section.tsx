@@ -8,6 +8,7 @@ import { useGSAP } from '@gsap/react';
 import { ProductCard, type StorefrontProduct } from '@/components/product/product-card';
 import { MOTION_CONFIG } from '@/components/providers/smooth-scroll-provider';
 import { cn } from '@/lib/utils';
+import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -195,6 +196,7 @@ export function SeasonalFragrancesSection({
 
   const handleAddToCart = React.useCallback(
     (product: StorefrontProduct) => {
+      useCartStore.getState().addItem(buildCardCartItemInput(product));
       setAddedProductId(product.id);
       setActionStatusMessage(`Added ${product.name} to cart`);
       if (typeof window !== 'undefined') {

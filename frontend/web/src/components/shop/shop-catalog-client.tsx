@@ -30,6 +30,7 @@ import {
   type ShopProduct,
 } from '@/lib/shop-catalog';
 import { cn } from '@/lib/utils';
+import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -71,6 +72,7 @@ export function ShopCatalogClient(): React.JSX.Element {
   const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
   const [addedIds, setAddedIds] = React.useState<Set<string>>(() => new Set());
   const [searchInput, setSearchInput] = React.useState(queryState.q);
+  const addItem = useCartStore((state) => state.addItem);
 
   React.useEffect(() => {
     setSearchInput(queryState.q);
@@ -141,6 +143,7 @@ export function ShopCatalogClient(): React.JSX.Element {
   };
 
   const handleAddToCart = (product: ShopProduct): void => {
+    addItem(buildCardCartItemInput(product));
     setAddedIds((prev) => {
       const next = new Set(prev);
       next.add(product.id);

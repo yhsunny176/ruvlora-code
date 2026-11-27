@@ -63,7 +63,7 @@ export default async function ProductDetailPage({
 
   return (
     <div className="bg-surface flex min-h-screen flex-col overflow-x-clip">
-      <StorefrontHeader cartItemCount={3} />
+      <StorefrontHeader />
       <MenuNavBar activeId="all-perfumes" />
 
       <main className="w-full flex-1">

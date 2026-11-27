@@ -7,6 +7,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { ProductCard, type StorefrontProduct } from '@/components/product/product-card';
 import { cn } from '@/lib/utils';
+import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -206,6 +207,7 @@ export function MenCollectionSection({
 
   const handleAddToCart = React.useCallback(
     (product: StorefrontProduct) => {
+      useCartStore.getState().addItem(buildCardCartItemInput(product));
       setAddedProductId(product.id);
       setActionStatusMessage(`Added ${product.name} to cart`);
       if (typeof window !== 'undefined') {

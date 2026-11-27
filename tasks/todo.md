@@ -1200,12 +1200,12 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Supports quantity adjustments, variant removal, and stock cap enforcement.
-- [ ] Cart items persist across page reloads while UI sidebar state (`isOpen`) opens automatically on `addItem` (or manual header cart click) and stays closed on fresh reload.
+- [x] Supports quantity adjustments, variant removal, and stock cap enforcement.
+- [x] Cart items persist across page reloads while UI sidebar state (`isOpen`) opens automatically on `addItem` (or manual header cart click) and stays closed on fresh reload.
 
 **Verification:**
 
-- [ ] Tests pass: Vitest test verifies Zustand cart actions (add, remove, cap at stock, and `isOpen` auto-open behavior).
+- [x] Tests pass: Vitest test verifies Zustand cart actions (add, remove, cap at stock, and `isOpen` auto-open behavior).
 
 **Dependencies:** Task 4.3b  
 **Files likely touched:**
@@ -1223,14 +1223,14 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Sidebar opens automatically whenever an item is added to cart and slides smoothly from right on desktop and bottom on mobile (`data-lenis-prevent` on scrollable list).
-- [ ] Displays added items summary (thumbnail, title, bottle size/variant, unit/line price in BDT), quantity steppers, item removal, BDT subtotal, `View Cart` link (`/cart`), and `Proceed to Checkout` CTA (`/checkout`).
-- [ ] Header cart button reflects live cart count and opens the sidebar on click.
+- [x] Sidebar opens automatically whenever an item is added to cart and slides smoothly from right on desktop and bottom on mobile (`data-lenis-prevent` on scrollable list).
+- [x] Displays added items summary (thumbnail, title, bottle size/variant, unit/line price in BDT), quantity steppers, item removal, BDT subtotal, `View Cart` link (`/cart`), and `Proceed to Checkout` CTA (`/checkout`).
+- [x] Header cart button reflects live cart count and opens the sidebar on click.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies auto-open on `addItem`, added items summary rendering, quantity controls, and links to `/cart` and `/checkout`.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies auto-open on `addItem`, added items summary rendering, quantity controls, and links to `/cart` and `/checkout`.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
 **Dependencies:** Task 4.4a  
 **Files likely touched:**

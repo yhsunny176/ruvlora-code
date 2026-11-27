@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Instrument_Serif, Manrope, Plus_Jakarta_Sans } from 'next/font/google';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
+import { CartDrawer } from '@/components/cart/cart-drawer';
 import { ScrollToTopButton } from '@/components/layout/scroll-to-top-button';
 import { AuthProvider } from '@/components/providers/auth-provider';
 import { SmoothScrollProvider } from '@/components/providers/smooth-scroll-provider';
@@ -55,6 +56,7 @@ export default function RootLayout({
         <AuthProvider>
           <SmoothScrollProvider>
             <NuqsAdapter>{children}</NuqsAdapter>
+            <CartDrawer />
             <ScrollToTopButton />
           </SmoothScrollProvider>
         </AuthProvider>

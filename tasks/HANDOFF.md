@@ -1,15 +1,15 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task 4.3a` + `Task 4.3b` Refined):** Polished `/product/[slug]` spacing, high-contrast crimson `% OFF` + `Save ৳` badge, inline RSC `Fragrance Notes` directly under purchase buttons, left-column `Features`/`Description`/`FAQ` accordions, and elevated right-column `Reviews` (`★ 4.9` + `Verified · ml` badge).
+- **Last Completed (`Task 4.4a` + `Task 4.4b`):** Built persistent Zustand 5 cart store (`frontend/web/src/stores/cart-store.ts`) with stock-cap enforcement and BDT selectors, plus fragrance-adapted `vaul` sliding `CartDrawer` (`cart-drawer.tsx`, `cart-item.tsx`) wired globally across `StorefrontHeader`, `/`, `/shop`, and `/product/[slug]`.
 - **Active Workstreams:**
-  - **Storefront UI:** Landing Sections 1–13, `/shop` (`4.2a` + `4.2b`), and `/product/[slug]` (`4.3a` + `4.3b`) complete; **`Task 4.4a`** (Zustand 5.1 Cart Store) is next in `tasks/todo.md`.
+  - **Storefront UI:** Landing Sections 1–13, `/shop`, `/product/[slug]`, Cart Store (`4.4a`), and Cart Sidebar (`4.4b`) complete; **`Task 4.5a`** (`/cart` View Cart Page) is next in `tasks/todo.md`.
   - **Auth (`tasks/plan-auth.md`):** Phases 1–5b complete; Phase 6 (`Task A6`: Bangladesh SMS OTP) deferred.
   - **Vercel CI/CD:** `V1`–`V9` complete; `V10`–`V11` pending owner deployment actions.
 
 ## Next Task
 
-1. **[ ] Next (`Task 4.4a` in `tasks/todo.md` lines 1197–1216):** Build persistent Zustand 5.1 cart store (`frontend/web/src/stores/cart-store.ts`) with stock cap enforcement, BDT subtotal, `isOpen` Add-to-Cart sidebar auto-open state, and Vitest tests (`frontend/web/test/cart-store.spec.ts`).
+1. **[ ] Next (`Task 4.5a` in `tasks/todo.md` lines 1248–1274):** Build the dedicated View Cart page (`/cart` — `cart-page-client.tsx`, `cart-summary.tsx`, `src/app/cart/page.tsx`) with line items, stock-capped steppers, empty state, BDT order summary, and restrained GSAP entrance, followed immediately by responsive `Task 4.5b`.
 
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `test-driven-development`
 

@@ -320,6 +320,18 @@ Minimal, sales-focused fragrance adaptation of `ruvlora-design/product-details.j
 - **GSAP Motion:**
   - Thin `ProductDetailAnimator` wrapper runs `useGSAP()` + `ScrollTrigger` (`once: true`, `prefers-reduced-motion: no-preference`) on `[data-pdp-pyramid-tier]`, `[data-pdp-reveal]`, and `[data-pdp-similar-card]` without ever hiding the above-the-fold bottle image.
 
+### 4.15 Cart Sidebar (`ruvlora-design/cart-sidebar.jpg`)
+
+Fragrance-adapted persistent sliding Cart Sidebar (`CartDrawer` + `CartItemRow` backed by Zustand `useCartStore`, `Tasks 4.4a` + `4.4b`):
+
+- **Responsive `vaul` Drawer Shell (`data-lenis-prevent="true"`):**
+  - Desktop (`md+`, `direction="right"`): `440px` max-width right-docked drawer (`bg-surface`, `border-l border-hairline`, `shadow-[-12px_0_32px_rgba(38,21,14,0.12)]`).
+  - Mobile (`< md`, `direction="bottom"`): bottom sheet (`max-h-[88dvh]`, `rounded-t-[16px]`, `border-t border-hairline`, top drag handle) that auto-opens whenever `addItem` is triggered from any product card or `/product/[slug]`, and opens on header shopping bag click.
+- **Fragrance Line-Item Card (`CartItemRow`):**
+  - Quiet `#F7F6F2` (`bg-surface-subtle`, `rounded-[4px]`, `p-3.5 sm:p-4`) card housing an unobstructed `78 × 92px` `#F0F0F4` bottle thumbnail, single-line semibold title (`text-brand`), top-right trash removal trigger (`hover:text-badge-discount`), fragrance metadata (`{brand} · {concentration}` + `Size: {sizeMl} ml` with stock-cap notice), compact bordered quantity stepper (`- Qty {n} +`, capped at `maxStock`, `tabular-nums`), and right-aligned BDT line total (`৳ {amount}`).
+- **Pinned Summary & Dual CTAs:**
+  - Footer displays `{count} Item(s) in cart`, `Subtotal : ৳ {subtotal}`, quiet COD notice (`Cash on Delivery · Delivery charge calculated at checkout`), and 50/50 actions: outline espresso `View Cart` (`/cart`) and solid gold `Checkout` (`/checkout`) using `duration-[250ms] ease-editorial`.
+
 ---
 
 ## 5. Motion & Smooth Scroll System (GSAP + Lenis — "Not Too Much")
