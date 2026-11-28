@@ -97,6 +97,7 @@ desktop.ini
 .agent/
 .agents/hooks.json
 .impeccable/
+unslop/
 
 # ==============================================================================
 # Folders
