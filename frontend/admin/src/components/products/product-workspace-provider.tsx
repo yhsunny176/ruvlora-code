@@ -1,0 +1,616 @@
+'use client';
+
+import * as React from 'react';
+import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  FragranceConcentrationEnum,
+  GenderEnum,
+  LongevityEnum,
+  ProductDiscountTypeEnum,
+  ProductWorkspacePublishSchema,
+  ScentFamilyEnum,
+  SeasonEnum,
+  StockStatusEnum,
+  type FragranceConcentration,
+  type Gender,
+  type Longevity,
+  type ProductDiscountType,
+  type ProductWorkspaceSave,
+  type ScentFamily,
+  type Season,
+  type StockStatus,
+} from '@ruvlora/shared';
+import { EMPTY_PROSEMIRROR_DOC, extractPlainTextFromDoc } from '@/components/editor/tiptap-editor';
+import type { SelectedNoteItem } from '@/components/products/notes-selector';
+import type { ProductEditorTabId } from '@/components/products/product-editor-shell';
+import {
+  saveAdminProductWorkspace,
+  slugifyText,
+  type AdminProductRecord,
+} from '@/lib/admin-products-client';
+import { ApiError } from '@/lib/query-client';
+import { useAdminSession } from '@/lib/use-admin-session';
+
+export interface WorkspaceVariantItem {
+  id?: string | undefined;
+  localId: string;
+  variantName: string;
+  sku: string;
+  volumeMl: number;
+  purchasePrice: string;
+  price: string;
+  discountType: ProductDiscountType;
+  discountValue: string;
+  stockQuantity: string;
+  lowStockThreshold: string;
+  isActive: boolean;
+}
+
+export interface WorkspaceImageItem {
+  id?: string | undefined;
+  localId: string;
+  variantId: string;
+  imageUrl: string;
+  altText: string;
+  sortOrder: number;
+  isPrimary: boolean;
+}
+
+export interface WorkspaceFaqItem {
+  id?: string | undefined;
+  localId: string;
+  question: string;
+  answer: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface WorkspaceRelatedSummary {
+  id: string;
+  name: string;
+  slug: string;
+  basePrice: string;
+  primaryImage?: string | null | undefined;
+}
+
+export interface ProductWorkspaceState {
+  // Tab 1: Product Information
+  name: string;
+  slug: string;
+  brandId: string;
+  concentration: FragranceConcentration;
+  gender: Gender;
+  scentFamily: ScentFamily | '';
+  longevity: Longevity | '';
+  seasons: Season[];
+  skuPrefix: string;
+  tags: string[];
+  stockStatus: StockStatus;
+  isFeatured: boolean;
+  isNewArrival: boolean;
+  shortDescription: string;
+  descriptionJson: Record<string, unknown>;
+  features: string[];
+  notes: SelectedNoteItem[];
+
+  // Tab 2: Pricing & SEO
+  basePurchasePrice: string;
+  basePrice: string;
+  discountType: ProductDiscountType;
+  discountValue: string;
+  metaTitle: string;
+  metaDescription: string;
+
+  // Tab 3: Add Variants
+  variants: WorkspaceVariantItem[];
+
+  // Tab 4: Media
+  images: WorkspaceImageItem[];
+
+  // Tab 5: FAQ
+  faqs: WorkspaceFaqItem[];
+
+  // Tab 6: Related Products
+  relatedProducts: WorkspaceRelatedSummary[];
+}
+
+export interface PublishTabErrorGroup {
+  tabId: ProductEditorTabId;
+  tabLabel: string;
+  messages: string[];
+}
+
+export function createInitialWorkspaceState(product?: AdminProductRecord): ProductWorkspaceState {
+  if (!product) {
+    return {
+      name: '',
+      slug: '',
+      brandId: '',
+      concentration: 'EDP',
+      gender: 'unisex',
+      scentFamily: '',
+      longevity: '',
+      seasons: [],
+      skuPrefix: '',
+      tags: [],
+      stockStatus: 'in_stock',
+      isFeatured: false,
+      isNewArrival: false,
+      shortDescription: '',
+      descriptionJson: EMPTY_PROSEMIRROR_DOC,
+      features: [],
+      notes: [],
+      basePurchasePrice: '',
+      basePrice: '',
+      discountType: 'percentage',
+      discountValue: '',
+      metaTitle: '',
+      metaDescription: '',
+      variants: [],
+      images: [],
+      faqs: [],
+      relatedProducts: [],
+    };
+  }
+
+  return {
+    name: product.name,
+    slug: product.slug,
+    brandId: product.brandId ?? '',
+    concentration: (FragranceConcentrationEnum.safeParse(product.concentration).data ??
+      'EDP') as FragranceConcentration,
+    gender: (GenderEnum.safeParse(product.gender).data ?? 'unisex') as Gender,
+    scentFamily: (ScentFamilyEnum.safeParse(product.scentFamily).data ?? '') as ScentFamily | '',
+    longevity: (LongevityEnum.safeParse(product.longevity).data ?? '') as Longevity | '',
+    seasons: (Array.isArray(product.seasons)
+      ? product.seasons.filter((s) => SeasonEnum.safeParse(s).success)
+      : []) as Season[],
+    skuPrefix: product.skuPrefix ?? '',
+    tags: Array.isArray(product.tags) ? product.tags : [],
+    stockStatus: (StockStatusEnum.safeParse(product.stockStatus).data ?? 'in_stock') as StockStatus,
+    isFeatured: product.isFeatured,
+    isNewArrival: product.isNewArrival,
+    shortDescription: product.shortDescription ?? '',
+    descriptionJson: product.descriptionJson ?? EMPTY_PROSEMIRROR_DOC,
+    features: Array.isArray(product.features) ? product.features : [],
+    notes: Array.isArray(product.notes)
+      ? product.notes.map((n) => ({ noteId: n.noteId, noteType: n.noteType }))
+      : [],
+    basePurchasePrice:
+      product.basePurchasePrice && Number(product.basePurchasePrice) > 0
+        ? String(Number(product.basePurchasePrice))
+        : '',
+    basePrice:
+      product.basePrice && Number(product.basePrice) > 0 ? String(Number(product.basePrice)) : '',
+    discountType: (ProductDiscountTypeEnum.safeParse(product.discountType).data ??
+      'percentage') as ProductDiscountType,
+    discountValue:
+      product.discountValue && Number(product.discountValue) > 0
+        ? String(Number(product.discountValue))
+        : '',
+    metaTitle: product.metaTitle ?? '',
+    metaDescription: product.metaDescription ?? '',
+    variants: Array.isArray(product.variants)
+      ? product.variants.map((v) => ({
+          id: v.id,
+          localId: v.id,
+          variantName: v.variantName ?? `${v.volumeMl} ml`,
+          sku: v.sku,
+          volumeMl: v.volumeMl,
+          purchasePrice: v.purchasePrice ? String(Number(v.purchasePrice)) : '',
+          price: String(Number(v.price)),
+          discountType: (ProductDiscountTypeEnum.safeParse(v.discountType).data ??
+            'flat') as ProductDiscountType,
+          discountValue: v.discountValue ? String(Number(v.discountValue)) : '',
+          stockQuantity: String(v.stockQuantity),
+          lowStockThreshold: String(v.lowStockThreshold),
+          isActive: v.isActive,
+        }))
+      : [],
+    images: Array.isArray(product.images)
+      ? product.images.map((img) => ({
+          id: img.id,
+          localId: img.id,
+          variantId: img.variantId ?? '',
+          imageUrl: img.imageUrl,
+          altText: img.altText ?? '',
+          sortOrder: img.sortOrder,
+          isPrimary: img.isPrimary,
+        }))
+      : [],
+    faqs: Array.isArray(product.faqs)
+      ? product.faqs.map((f) => ({
+          id: f.id,
+          localId: f.id,
+          question: f.question,
+          answer: f.answer,
+          sortOrder: f.sortOrder,
+          isActive: f.isActive,
+        }))
+      : [],
+    relatedProducts: Array.isArray(product.relatedProducts)
+      ? product.relatedProducts.map((r) => ({
+          id: r.relatedProductId,
+          name: r.name,
+          slug: r.slug,
+          basePrice: r.basePrice,
+        }))
+      : [],
+  };
+}
+
+function parseOptionalNumber(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const num = Number(trimmed);
+  return Number.isFinite(num) ? num : null;
+}
+
+export function buildWorkspacePayload(
+  state: ProductWorkspaceState,
+  saveMode: 'draft' | 'publish',
+): ProductWorkspaceSave {
+  const cleanedFeatures = state.features.map((f) => f.trim()).filter(Boolean);
+  const cleanedTags = state.tags.map((t) => t.trim()).filter(Boolean);
+  const resolvedSlug = state.slug.trim() || slugifyText(state.name);
+
+  return {
+    saveMode,
+    name: state.name.trim(),
+    slug: resolvedSlug || null,
+    brandId: state.brandId || null,
+    concentration: state.concentration,
+    gender: state.gender,
+    scentFamily: state.scentFamily || null,
+    longevity: state.longevity || null,
+    seasons: state.seasons,
+    skuPrefix: state.skuPrefix.trim() || null,
+    shortDescription: state.shortDescription.trim() || null,
+    descriptionJson: state.descriptionJson,
+    features: cleanedFeatures,
+    tags: cleanedTags,
+    stockStatus: state.stockStatus,
+    isFeatured: state.isFeatured,
+    isNewArrival: state.isNewArrival,
+    notes: state.notes,
+    basePurchasePrice: parseOptionalNumber(state.basePurchasePrice),
+    basePrice: parseOptionalNumber(state.basePrice) ?? 0,
+    discountType: state.discountValue.trim() ? state.discountType : null,
+    discountValue: parseOptionalNumber(state.discountValue),
+    metaTitle: state.metaTitle.trim() || null,
+    metaDescription: state.metaDescription.trim() || null,
+    variants: state.variants.map((v) => ({
+      ...(v.id ? { id: v.id } : {}),
+      variantName: v.variantName.trim() || `${v.volumeMl} ml`,
+      sku: v.sku.trim(),
+      volumeMl: v.volumeMl,
+      purchasePrice: parseOptionalNumber(v.purchasePrice),
+      price: Number(v.price) || 0,
+      discountType: v.discountValue.trim() ? v.discountType : null,
+      discountValue: parseOptionalNumber(v.discountValue),
+      stockQuantity: Math.max(0, Number.parseInt(v.stockQuantity || '0', 10) || 0),
+      lowStockThreshold: Math.max(1, Number.parseInt(v.lowStockThreshold || '5', 10) || 5),
+      isActive: v.isActive,
+    })),
+    images: state.images.map((img, idx) => ({
+      ...(img.id ? { id: img.id } : {}),
+      variantId: img.variantId || null,
+      imageUrl: img.imageUrl.trim(),
+      altText: img.altText.trim(),
+      sortOrder: idx,
+      isPrimary: img.isPrimary,
+    })),
+    faqs: state.faqs.map((faq, idx) => ({
+      ...(faq.id ? { id: faq.id } : {}),
+      question: faq.question.trim(),
+      answer: faq.answer.trim(),
+      sortOrder: idx,
+      isActive: faq.isActive,
+    })),
+    relatedProductIds: state.relatedProducts.map((r) => r.id),
+  } as ProductWorkspaceSave;
+}
+
+export function validateWorkspaceForPublish(state: ProductWorkspaceState): PublishTabErrorGroup[] {
+  const infoErrors: string[] = [];
+  const pricingSeoErrors: string[] = [];
+  const variantErrors: string[] = [];
+  const mediaErrors: string[] = [];
+
+  if (state.name.trim().length < 2) infoErrors.push('Product Name is required (min 2 characters).');
+  const slug = state.slug.trim();
+  if (!slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    infoErrors.push('Valid kebab-case URL Slug is required.');
+  }
+  if (!state.brandId) infoErrors.push('Brand is required.');
+  if (!state.scentFamily) infoErrors.push('Scent Family is required.');
+  if (!state.longevity) infoErrors.push('Longevity is required.');
+  if (state.seasons.length === 0) infoErrors.push('Select at least one Best Season.');
+  if (state.tags.map((t) => t.trim()).filter(Boolean).length === 0) {
+    infoErrors.push('Add at least one Tag.');
+  }
+  if (state.shortDescription.trim().length < 10) {
+    infoErrors.push('Short Description must be at least 10 characters.');
+  }
+  if (extractPlainTextFromDoc(state.descriptionJson).length < 10) {
+    infoErrors.push('Long Description must be at least 10 characters.');
+  }
+  if (state.features.map((f) => f.trim()).filter(Boolean).length === 0) {
+    infoErrors.push('Add at least one Feature highlight.');
+  }
+  if (state.notes.length === 0) {
+    infoErrors.push('Assign at least one Fragrance Note in the pyramid.');
+  }
+
+  const purchase = parseOptionalNumber(state.basePurchasePrice);
+  const selling = parseOptionalNumber(state.basePrice);
+  if (!purchase || purchase <= 0) {
+    pricingSeoErrors.push('Base Purchase Price must be greater than 0.');
+  }
+  if (!selling || selling <= 0) {
+    pricingSeoErrors.push('Base Selling Price must be greater than 0.');
+  }
+  if (state.metaTitle.trim().length < 2) {
+    pricingSeoErrors.push('Meta Title is required.');
+  }
+  if (state.metaDescription.trim().length < 10) {
+    pricingSeoErrors.push('Meta Description must be at least 10 characters.');
+  }
+
+  if (state.variants.length === 0) {
+    variantErrors.push('Add at least one bottle variant (e.g. 50 ml / 100 ml).');
+  } else {
+    const invalidVariant = state.variants.find(
+      (v) => !v.sku.trim() || v.volumeMl <= 0 || Number(v.price) <= 0,
+    );
+    if (invalidVariant) {
+      variantErrors.push('Every variant requires a valid SKU, bottle ml, and selling price > 0.');
+    }
+  }
+
+  if (state.images.length === 0) {
+    mediaErrors.push('Upload or attach at least one Thumbnail Image.');
+  } else {
+    if (!state.images.some((img) => img.isPrimary)) {
+      mediaErrors.push('Select a primary Thumbnail Image.');
+    }
+    if (state.images.some((img) => img.altText.trim().length < 2)) {
+      mediaErrors.push('Image Alt Text is required (min 2 characters).');
+    }
+  }
+
+  const groups: PublishTabErrorGroup[] = [];
+  if (infoErrors.length > 0) {
+    groups.push({ tabId: 'information', tabLabel: 'Product Information', messages: infoErrors });
+  }
+  if (pricingSeoErrors.length > 0) {
+    groups.push({ tabId: 'pricing-seo', tabLabel: 'Pricing & SEO', messages: pricingSeoErrors });
+  }
+  if (variantErrors.length > 0) {
+    groups.push({ tabId: 'variants', tabLabel: 'Add Variants', messages: variantErrors });
+  }
+  if (mediaErrors.length > 0) {
+    groups.push({ tabId: 'media', tabLabel: 'Media', messages: mediaErrors });
+  }
+
+  // Also run shared Zod schema as final belt-and-suspenders guard
+  if (groups.length === 0) {
+    const payload = buildWorkspacePayload(state, 'publish');
+    const check = ProductWorkspacePublishSchema.safeParse(payload);
+    if (!check.success) {
+      groups.push({
+        tabId: 'information',
+        tabLabel: 'Product Validation',
+        messages: check.error.issues.map((i) => i.message),
+      });
+    }
+  }
+
+  return groups;
+}
+
+export interface ProductWorkspaceContextValue {
+  productId?: string | undefined;
+  isActive: boolean;
+  isReadOnly: boolean;
+  isDirty: boolean;
+  isSaving: boolean;
+  savingIntent: 'draft' | 'publish' | null;
+  state: ProductWorkspaceState;
+  slugLocked: boolean;
+  setSlugLocked: React.Dispatch<React.SetStateAction<boolean>>;
+  toastMessage: string | null;
+  errorBanner: string | null;
+  publishErrors: PublishTabErrorGroup[];
+  clearFeedback: () => void;
+  updateState: (updater: (prev: ProductWorkspaceState) => ProductWorkspaceState) => void;
+  resetFields: (fields: Partial<ProductWorkspaceState>) => void;
+  saveDraft: (nextTab?: ProductEditorTabId) => Promise<void>;
+  publishProduct: () => Promise<void>;
+  activeTab: ProductEditorTabId;
+  goToTab: (tabId: ProductEditorTabId) => void;
+}
+
+const ProductWorkspaceContext = React.createContext<ProductWorkspaceContextValue | null>(null);
+
+export interface ProductWorkspaceProviderProps {
+  initialProduct?: AdminProductRecord | undefined;
+  activeTab: ProductEditorTabId;
+  onTabChange?: ((tabId: ProductEditorTabId) => void) | undefined;
+  children: React.ReactNode;
+}
+
+export function ProductWorkspaceProvider({
+  initialProduct,
+  activeTab,
+  onTabChange,
+  children,
+}: ProductWorkspaceProviderProps): React.JSX.Element {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { isReadOnly } = useAdminSession();
+
+  const [productId, setProductId] = React.useState<string | undefined>(initialProduct?.id);
+  const [isActive, setIsActive] = React.useState<boolean>(initialProduct?.isActive ?? false);
+  const [state, setState] = React.useState<ProductWorkspaceState>(() =>
+    createInitialWorkspaceState(initialProduct),
+  );
+  const [slugLocked, setSlugLocked] = React.useState<boolean>(Boolean(initialProduct));
+  const [isDirty, setIsDirty] = React.useState(false);
+  const [savingIntent, setSavingIntent] = React.useState<'draft' | 'publish' | null>(null);
+  const [toastMessage, setToastMessage] = React.useState<string | null>(null);
+  const [errorBanner, setErrorBanner] = React.useState<string | null>(null);
+  const [publishErrors, setPublishErrors] = React.useState<PublishTabErrorGroup[]>([]);
+
+  const clearFeedback = React.useCallback(() => {
+    setToastMessage(null);
+    setErrorBanner(null);
+    setPublishErrors([]);
+  }, []);
+
+  const updateState = React.useCallback(
+    (updater: (prev: ProductWorkspaceState) => ProductWorkspaceState) => {
+      setState((prev) => updater(prev));
+      setIsDirty(true);
+      setToastMessage(null);
+      setErrorBanner(null);
+    },
+    [],
+  );
+
+  const resetFields = React.useCallback((fields: Partial<ProductWorkspaceState>) => {
+    setState((prev) => ({ ...prev, ...fields }));
+    setIsDirty(true);
+    setToastMessage(null);
+  }, []);
+
+  const goToTab = React.useCallback(
+    (tabId: ProductEditorTabId) => {
+      if (onTabChange) {
+        onTabChange(tabId);
+        return;
+      }
+      if (productId) {
+        router.push(`/products/${productId}/${tabId}`);
+      }
+    },
+    [onTabChange, productId, router],
+  );
+
+  const saveDraft = React.useCallback(
+    async (nextTab?: ProductEditorTabId) => {
+      if (isReadOnly) return;
+      clearFeedback();
+
+      if (state.name.trim().length < 2) {
+        setErrorBanner(
+          'Enter a Product Name (at least 2 characters) in Product Information to save as a draft.',
+        );
+        return;
+      }
+
+      setSavingIntent('draft');
+      try {
+        const payload = buildWorkspacePayload(state, 'draft');
+        const saved = await saveAdminProductWorkspace(payload, productId);
+        setProductId(saved.id);
+        setIsActive(saved.isActive);
+        setState(createInitialWorkspaceState(saved));
+        setIsDirty(false);
+        queryClient.setQueryData(['admin', 'product', saved.id], saved);
+        await queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
+
+        if (!productId) {
+          const targetTab = nextTab ?? activeTab;
+          router.replace(`/products/${saved.id}/${targetTab}`);
+        } else if (nextTab) {
+          goToTab(nextTab);
+        } else {
+          setToastMessage('Draft saved to database.');
+        }
+      } catch (err) {
+        setErrorBanner(
+          err instanceof ApiError ? err.message : 'Unable to save draft. Please try again.',
+        );
+      } finally {
+        setSavingIntent(null);
+      }
+    },
+    [isReadOnly, clearFeedback, state, productId, queryClient, activeTab, router, goToTab],
+  );
+
+  const publishProduct = React.useCallback(async () => {
+    if (isReadOnly) return;
+    clearFeedback();
+
+    const groups = validateWorkspaceForPublish(state);
+    if (groups.length > 0) {
+      setPublishErrors(groups);
+      setErrorBanner(
+        'Cannot publish yet. Please complete all required information across the highlighted tabs below (or click Save Draft to continue later).',
+      );
+      return;
+    }
+
+    setSavingIntent('publish');
+    try {
+      const payload = buildWorkspacePayload(state, 'publish');
+      const saved = await saveAdminProductWorkspace(payload, productId);
+      setProductId(saved.id);
+      setIsActive(saved.isActive);
+      setState(createInitialWorkspaceState(saved));
+      setIsDirty(false);
+      queryClient.setQueryData(['admin', 'product', saved.id], saved);
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
+
+      if (!productId) {
+        router.replace(`/products/${saved.id}/information`);
+      } else {
+        setToastMessage('Product published and live on Ruvlora storefront.');
+      }
+    } catch (err) {
+      setErrorBanner(
+        err instanceof ApiError ? err.message : 'Unable to publish product. Please try again.',
+      );
+    } finally {
+      setSavingIntent(null);
+    }
+  }, [isReadOnly, clearFeedback, state, productId, queryClient, router]);
+
+  return (
+    <ProductWorkspaceContext.Provider
+      value={{
+        productId,
+        isActive,
+        isReadOnly,
+        isDirty,
+        isSaving: savingIntent !== null,
+        savingIntent,
+        state,
+        slugLocked,
+        setSlugLocked,
+        toastMessage,
+        errorBanner,
+        publishErrors,
+        clearFeedback,
+        updateState,
+        resetFields,
+        saveDraft,
+        publishProduct,
+        activeTab,
+        goToTab,
+      }}
+    >
+      {children}
+    </ProductWorkspaceContext.Provider>
+  );
+}
+
+export function useProductWorkspace(): ProductWorkspaceContextValue {
+  const ctx = React.useContext(ProductWorkspaceContext);
+  if (!ctx) {
+    throw new Error('useProductWorkspace must be used inside ProductWorkspaceProvider');
+  }
+  return ctx;
+}

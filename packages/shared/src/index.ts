@@ -28,6 +28,13 @@ import type {
   OccasionEnum,
   ProductInformationCreateSchema,
   ProductInformationUpdateSchema,
+  ProductWorkspaceDraftSchema,
+  ProductWorkspacePublishSchema,
+  ProductWorkspaceSaveSchema,
+  AdminVariantInputSchema,
+  AdminImageInputSchema,
+  AdminFaqInputSchema,
+  ProductDiscountTypeEnum,
   ProductSchema,
   ProductVariantSchema,
   ScentFamilyEnum,
@@ -56,6 +63,13 @@ export type ProductVariant = z.infer<typeof ProductVariantSchema>;
 export type Product = z.infer<typeof ProductSchema>;
 export type ProductInformationCreate = z.infer<typeof ProductInformationCreateSchema>;
 export type ProductInformationUpdate = z.infer<typeof ProductInformationUpdateSchema>;
+export type ProductWorkspaceDraft = z.infer<typeof ProductWorkspaceDraftSchema>;
+export type ProductWorkspacePublish = z.infer<typeof ProductWorkspacePublishSchema>;
+export type ProductWorkspaceSave = z.infer<typeof ProductWorkspaceSaveSchema>;
+export type AdminVariantInput = z.infer<typeof AdminVariantInputSchema>;
+export type AdminImageInput = z.infer<typeof AdminImageInputSchema>;
+export type AdminFaqInput = z.infer<typeof AdminFaqInputSchema>;
+export type ProductDiscountType = z.infer<typeof ProductDiscountTypeEnum>;
 export type FragranceConcentration = z.infer<typeof FragranceConcentrationEnum>;
 export type Gender = z.infer<typeof GenderEnum>;
 export type ScentFamily = z.infer<typeof ScentFamilyEnum>;

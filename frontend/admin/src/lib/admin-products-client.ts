@@ -4,6 +4,7 @@ import type {
   FragranceNote,
   ProductInformationCreate,
   ProductInformationUpdate,
+  ProductWorkspaceSave,
 } from '@ruvlora/shared';
 
 export interface AdminBrandRecord {
@@ -31,9 +32,52 @@ export interface AdminProductNoteRelation {
   noteType: 'top' | 'heart' | 'base';
 }
 
+export interface AdminProductVariantRecord {
+  id: string;
+  productId: string;
+  variantName: string | null;
+  sku: string;
+  volumeMl: number;
+  purchasePrice: string | null;
+  price: string;
+  compareAtPrice: string | null;
+  discountType: string | null;
+  discountValue: string | null;
+  stockQuantity: number;
+  lowStockThreshold: number;
+  isActive: boolean;
+}
+
+export interface AdminProductImageRecord {
+  id: string;
+  productId: string;
+  variantId: string | null;
+  imageUrl: string;
+  altText: string | null;
+  sortOrder: number;
+  isPrimary: boolean;
+}
+
+export interface AdminProductFaqRecord {
+  id: string;
+  productId: string;
+  question: string;
+  answer: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface AdminRelatedProductRecord {
+  relatedProductId: string;
+  sortOrder: number;
+  name: string;
+  slug: string;
+  basePrice: string;
+}
+
 export interface AdminProductRecord {
   id: string;
-  brandId: string;
+  brandId: string | null;
   brandName: string | null;
   brandSlug: string | null;
   name: string;
@@ -56,7 +100,10 @@ export interface AdminProductRecord {
   isFeatured: boolean;
   isNewArrival: boolean;
   stockStatus: string;
+  basePurchasePrice: string | null;
   basePrice: string;
+  discountType: string | null;
+  discountValue: string | null;
   sortOrder: number;
   metaTitle: string | null;
   metaDescription: string | null;
@@ -66,8 +113,10 @@ export interface AdminProductRecord {
   createdAt: string;
   updatedAt: string;
   notes: AdminProductNoteRelation[];
-  variants: Array<Record<string, unknown>>;
-  images: Array<Record<string, unknown>>;
+  variants: AdminProductVariantRecord[];
+  images: AdminProductImageRecord[];
+  faqs: AdminProductFaqRecord[];
+  relatedProducts: AdminRelatedProductRecord[];
 }
 
 export interface AdminProductListItem {
@@ -84,7 +133,7 @@ export interface AdminProductListItem {
   isFeatured: boolean;
   isNewArrival: boolean;
   basePrice: string;
-  brandId: string;
+  brandId: string | null;
   brandName: string | null;
   brandSlug: string | null;
   variantCount: number;
@@ -112,6 +161,16 @@ export interface AdminProductListParams {
   gender?: string;
   page?: number;
   limit?: number;
+}
+
+export interface UploadedMediaResult {
+  id: string;
+  thumbnailUrl: string;
+  cardUrl: string;
+  fullUrl: string;
+  width: number;
+  height: number;
+  format: string;
 }
 
 export function slugifyText(input: string): string {
@@ -145,6 +204,25 @@ export async function getAdminProduct(id: string): Promise<AdminProductRecord> {
   return adminApiFetch<AdminProductRecord>(`/admin/products/${encodeURIComponent(id)}`);
 }
 
+export async function saveAdminProductWorkspace(
+  payload: ProductWorkspaceSave,
+  productId?: string,
+): Promise<AdminProductRecord> {
+  if (productId) {
+    return adminApiFetch<AdminProductRecord>(
+      `/admin/products/${encodeURIComponent(productId)}/workspace`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      },
+    );
+  }
+  return adminApiFetch<AdminProductRecord>('/admin/products/workspace', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function createAdminProductInformation(
   payload: ProductInformationCreate,
 ): Promise<AdminProductRecord> {
@@ -169,6 +247,19 @@ export async function deleteAdminProduct(id: string): Promise<{ deleted: boolean
     `/admin/products/${encodeURIComponent(id)}`,
     { method: 'DELETE' },
   );
+}
+
+export async function uploadAdminMedia(
+  file: File,
+  folder: 'products' | 'brands' | 'banners' = 'products',
+): Promise<UploadedMediaResult> {
+  const formData = new FormData();
+  formData.append('folder', folder);
+  formData.append('file', file);
+  return adminApiFetch<UploadedMediaResult>('/admin/media/upload', {
+    method: 'POST',
+    body: formData,
+  });
 }
 
 export async function listBrands(): Promise<AdminBrandRecord[]> {

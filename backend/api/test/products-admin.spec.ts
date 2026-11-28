@@ -178,4 +178,49 @@ describe('ProductsService (Admin Product Information)', () => {
 
     await expect(service.getAdminProductById('missing-id')).rejects.toThrow(NotFoundException);
   });
+
+  it('saves partial draft via saveAdminProductWorkspace without requiring variants or brand', async () => {
+    const slugCheckChain: any = {
+      from: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockResolvedValue([]),
+    };
+    (db.select as jest.Mock).mockReturnValueOnce(slugCheckChain);
+
+    const txInsertProductChain: any = {
+      values: jest.fn().mockReturnThis(),
+      returning: jest.fn().mockResolvedValue([{ id: 'draft-uuid-1' }]),
+    };
+    const txDeleteChain: any = {
+      where: jest.fn().mockResolvedValue(undefined),
+    };
+
+    const mockTx = {
+      insert: jest.fn().mockReturnValue(txInsertProductChain),
+      delete: jest.fn().mockReturnValue(txDeleteChain),
+    };
+    (db.transaction as jest.Mock).mockImplementation(async (cb) => cb(mockTx));
+
+    jest
+      .spyOn(service, 'getAdminProductById')
+      .mockResolvedValue({ id: 'draft-uuid-1', isActive: false, name: 'Draft Fragrance' } as never);
+
+    const saved = await service.saveAdminProductWorkspace({
+      saveMode: 'draft',
+      name: 'Draft Fragrance',
+      concentration: 'EDP',
+      gender: 'unisex',
+      seasons: [],
+      features: [],
+      tags: [],
+      stockStatus: 'in_stock',
+      isFeatured: false,
+      isNewArrival: false,
+      basePrice: 0,
+      notes: [],
+    });
+
+    expect(saved.id).toBe('draft-uuid-1');
+    expect(saved.isActive).toBe(false);
+  });
 });

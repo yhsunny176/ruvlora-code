@@ -171,3 +171,129 @@ export const ProductInformationCreateSchema = z.object({
 });
 
 export const ProductInformationUpdateSchema = ProductInformationCreateSchema.partial();
+
+export const ProductDiscountTypeEnum = z.enum(['percentage', 'flat']);
+
+export const AdminVariantInputSchema = z.object({
+  id: z.string().uuid().optional(),
+  variantName: z.string().trim().max(120).optional().nullable(),
+  sku: z.string().trim().min(2, 'SKU must be at least 2 characters').max(100),
+  volumeMl: z.number().int().positive('Bottle size (ml) must be positive'),
+  purchasePrice: z.number().min(0).optional().nullable(),
+  price: z.number().min(0, 'Selling price cannot be negative'),
+  compareAtPrice: z.number().min(0).optional().nullable(),
+  discountType: ProductDiscountTypeEnum.optional().nullable(),
+  discountValue: z.number().min(0).optional().nullable(),
+  stockQuantity: z.number().int().min(0, 'Stock cannot be negative').default(0),
+  lowStockThreshold: z.number().int().min(1).default(5),
+  isActive: z.boolean().default(true),
+});
+
+export const AdminImageInputSchema = z.object({
+  id: z.string().uuid().optional(),
+  variantId: z.string().uuid().optional().nullable(),
+  imageUrl: z.string().trim().min(1, 'Image URL is required'),
+  altText: z.string().trim().max(255).default(''),
+  sortOrder: z.number().int().min(0).default(0),
+  isPrimary: z.boolean().default(false),
+});
+
+export const AdminFaqInputSchema = z.object({
+  id: z.string().uuid().optional(),
+  question: z.string().trim().min(3, 'Question is required'),
+  answer: z.string().trim().min(3, 'Answer is required'),
+  sortOrder: z.number().int().min(0).default(0),
+  isActive: z.boolean().default(true),
+});
+
+const WorkspaceBaseFields = {
+  brandId: z.string().uuid().optional().nullable(),
+  name: z.string().trim().min(2, 'Product name must be at least 2 characters').max(255),
+  slug: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be kebab-case')
+    .max(255)
+    .optional()
+    .nullable(),
+  concentration: FragranceConcentrationEnum.optional().default('EDP'),
+  gender: GenderEnum.optional().default('unisex'),
+  scentFamily: ScentFamilyEnum.optional().nullable(),
+  longevity: LongevityEnum.optional().nullable(),
+  seasons: z.array(SeasonEnum).optional().default([]),
+  occasions: z.array(OccasionEnum).optional().nullable(),
+  skuPrefix: z.string().trim().max(60).optional().nullable(),
+  shortDescription: z.string().trim().max(400).optional().nullable(),
+  descriptionJson: z.record(z.string(), z.any()).optional(),
+  features: z.array(z.string().trim()).optional().default([]),
+  tags: z.array(z.string().trim()).optional().default([]),
+  stockStatus: StockStatusEnum.optional().default('in_stock'),
+  isFeatured: z.boolean().optional().default(false),
+  isNewArrival: z.boolean().optional().default(false),
+  notes: z.array(ProductNoteItemSchema).optional().default([]),
+  basePurchasePrice: z.number().min(0).optional().nullable(),
+  basePrice: z.number().min(0).optional().default(0),
+  discountType: ProductDiscountTypeEnum.optional().nullable(),
+  discountValue: z.number().min(0).optional().nullable(),
+  metaTitle: z.string().trim().max(255).optional().nullable(),
+  metaDescription: z.string().trim().optional().nullable(),
+  variants: z.array(AdminVariantInputSchema).optional(),
+  images: z.array(AdminImageInputSchema).optional(),
+  faqs: z.array(AdminFaqInputSchema).optional(),
+  relatedProductIds: z.array(z.string().uuid()).optional(),
+};
+
+export const ProductWorkspaceDraftSchema = z.object({
+  ...WorkspaceBaseFields,
+  saveMode: z.literal('draft'),
+});
+
+export const ProductWorkspacePublishSchema = z.object({
+  ...WorkspaceBaseFields,
+  saveMode: z.literal('publish'),
+  brandId: z.string().uuid('Brand is required before publishing'),
+  slug: z
+    .string()
+    .trim()
+    .min(2, 'URL slug is required')
+    .max(255)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be kebab-case'),
+  scentFamily: ScentFamilyEnum,
+  longevity: LongevityEnum,
+  seasons: z.array(SeasonEnum).min(1, 'Select at least one season'),
+  shortDescription: z
+    .string()
+    .trim()
+    .min(10, 'Short description must be at least 10 characters')
+    .max(400),
+  descriptionJson: z.record(z.string(), z.any()),
+  features: z.array(z.string().trim().min(1)).min(1, 'Add at least one feature highlight'),
+  tags: z.array(z.string().trim().min(1)).min(1, 'Add at least one tag'),
+  notes: z.array(ProductNoteItemSchema).min(1, 'Assign at least one fragrance note'),
+  basePurchasePrice: z.number().positive('Base purchase price must be greater than 0'),
+  basePrice: z.number().positive('Base selling price must be greater than 0'),
+  metaTitle: z.string().trim().min(2, 'Meta title is required').max(255),
+  metaDescription: z.string().trim().min(10, 'Meta description must be at least 10 characters'),
+  variants: z
+    .array(
+      AdminVariantInputSchema.extend({
+        price: z.number().positive('Variant selling price must be greater than 0'),
+      }),
+    )
+    .min(1, 'Add at least one bottle variant before publishing'),
+  images: z
+    .array(
+      AdminImageInputSchema.extend({
+        altText: z.string().trim().min(2, 'Image alt text is required'),
+      }),
+    )
+    .min(1, 'Upload a thumbnail image before publishing')
+    .refine((imgs) => imgs.some((img) => img.isPrimary), {
+      message: 'A primary thumbnail image is required',
+    }),
+});
+
+export const ProductWorkspaceSaveSchema = z.discriminatedUnion('saveMode', [
+  ProductWorkspaceDraftSchema,
+  ProductWorkspacePublishSchema,
+]);

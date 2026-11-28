@@ -1695,13 +1695,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Displays and updates BDT base pricing (`basePrice`), `sortOrder`, `metaTitle`, `metaDescription`, `ogImageUrl`, `canonicalUrl`, and `noindex`.
-- [ ] Live character counters (e.g. 60-char title / 160-char description guidance) and SERP preview update as the user types.
+- [x] Displays and updates BDT base pricing (`basePrice`), `sortOrder`, `metaTitle`, `metaDescription`, `ogImageUrl`, `canonicalUrl`, and `noindex`.
+- [x] Live character counters (e.g. 60-char title / 160-char description guidance) and SERP preview update as the user types.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` verifies SERP preview, character counters, and Zod validation on BDT price/URLs.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/admin test` verifies SERP preview, character counters, and Zod validation on BDT price/URLs.
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
 
 **Dependencies:** Task 5.2.1b  
 **Files likely touched:**
@@ -1752,13 +1752,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Admins can add multiple bottle sizes (e.g. 30 ml, 50 ml, 100 ml), auto-generate SKUs, and edit prices/thresholds.
-- [ ] Existing variant stock is read-only with a direct link to `/inventory` adjustment; staff see read-only view.
+- [x] Admins can add multiple bottle sizes (e.g. 30 ml, 50 ml, 100 ml), auto-generate SKUs, and edit prices/thresholds.
+- [x] Existing variant stock is read-only with a direct link to `/inventory` adjustment; staff see read-only view.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` verifies variant form rows, SKU suggestion, and validation.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/admin test` verifies variant form rows, SKU suggestion, and validation.
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
 
 **Dependencies:** Task 5.2.3a, Task 5.2.2a  
 **Files likely touched:**
@@ -1809,13 +1809,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Images upload to R2, attach to the product, reorder, set primary image, edit alt text, and link optionally to a specific variant.
-- [ ] Validation rejects unsupported types or files > 10MB with clear inline feedback.
+- [x] Images upload to R2, attach to the product, reorder, set primary image, edit alt text, and link optionally to a specific variant.
+- [x] Validation rejects unsupported types or files > 10MB with clear inline feedback.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` verifies media list ordering, primary selection, and alt text editing.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/admin test` verifies media list ordering, primary selection, and alt text editing.
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
 
 **Dependencies:** Task 5.2.4a, Task 5.2.3b  
 **Files likely touched:**
@@ -1866,13 +1866,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Admins can add, edit, reorder, toggle active state, and delete FAQs for a product.
-- [ ] Staff sees read-only FAQ list; all form inputs validate against shared `ProductFaqSchema`.
+- [x] Admins can add, edit, reorder, toggle active state, and delete FAQs for a product.
+- [x] Staff sees read-only FAQ list; all form inputs validate against shared `ProductFaqSchema`.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` covers FAQ add/edit/reorder/delete states.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/admin test` covers FAQ add/edit/reorder/delete states.
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
 
 **Dependencies:** Task 5.2.5a, Task 5.2.4b  
 **Files likely touched:**
@@ -1923,13 +1923,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Admins can search active/inactive catalog perfumes, add/remove related items, reorder display priority, and save changes.
-- [ ] Current product is excluded from picker results; staff sees read-only list.
+- [x] Admins can search active/inactive catalog perfumes, add/remove related items, reorder display priority, and save changes.
+- [x] Current product is excluded from picker results; staff sees read-only list.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` verifies search filtering, self-exclusion, reorder, and save payload.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/admin test` verifies search filtering, self-exclusion, reorder, and save payload.
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
 
 **Dependencies:** Task 5.2.6a, Task 5.2.5b  
 **Files likely touched:**

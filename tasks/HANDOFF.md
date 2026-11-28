@@ -1,15 +1,15 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** Admin Sidebar Shell (`Task 5.1a–5.1b`) + Product Information Screen-1 (`Task 5.2.1a–5.2.1b`) with full PostgreSQL schema migration (`0002_special_sway.sql`), `packages/shared` contracts, NestJS `/admin/products` CRUD API, `/products` listing, `/products/new`, `/products/[id]/information`, and 6-tab `ProductEditorShell`.
+- **Last Completed:** Full 6-Tab Editable Product Workspace (`Tasks 5.2.1–5.2.6` UI + unified `/admin/products/workspace` draft/publish API + `0003_dusty_richard_fisk.sql` migration) matching `screen-1.jpg`–`screen-6.jpg`: all 6 tabs unlocked & editable anytime, Save Draft works from any tab, and final `Save & Publish` blocks incomplete products with grouped tab warnings.
 - **Active Workstreams:**
-  - **Admin Panel (`frontend/admin` — ACTIVE):** Next up is **Phase 5.2.2 (`Task 5.2.2a`: Pricing & SEO Screen-2 `/products/[id]/pricing-seo`)**, followed by Add Variants (`5.2.3`), Media (`5.2.4`), FAQ (`5.2.5`), and Related Products (`5.2.6`).
+  - **Admin Panel (`frontend/admin` — ACTIVE):** Next up is **`Task 5.2.0d`** (Brands `/catalog/brands` & Fragrance Notes `/catalog/notes` management pages) or **Phase 5.3 (Order Operations & COD Call Queue)** (`tasks/todo.md` lines 1950–2156).
   - **Storefront UI (`frontend/web`):** Major pages complete; `Task 4.7a`–`4.7b` (SEO/Sitemap) deferred until after Admin Product Management.
   - **Auth (`tasks/plan-auth.md`):** Phases 1–5b complete; Phase 6 (`Task A6`: Bangladesh SMS OTP) deferred.
 
 ## Next Task
 
-1. **[ ] Next (`Task 5.2.2a` in `tasks/todo.md`, lines 1692–1720):** Implement **Page 2 — Pricing & SEO** (`/products/[id]/pricing-seo`) matching `ruvlora-design/admin-panel/product-information/screen-2.jpg` with BDT base pricing/discount rules, On-Page SEO fields, character counters, SERP preview, and full DB persistence.
+1. **[ ] Next (`Task 5.2.0d` in `tasks/todo.md`, lines 1598–1620):** Build `/catalog/brands` and `/catalog/notes` management pages, then move into **Phase 5.3 (Order Operations & Call Queue)**.
 
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `test-driven-development`
 

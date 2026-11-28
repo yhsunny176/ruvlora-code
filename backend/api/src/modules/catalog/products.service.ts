@@ -8,9 +8,16 @@ import {
   fragranceNotes,
   brands,
   productImages,
+  productFaqs,
+  relatedProducts,
   orderItems,
 } from '../../database/schema';
-import type { Product, ProductInformationCreate, ProductInformationUpdate } from '@ruvlora/shared';
+import type {
+  Product,
+  ProductInformationCreate,
+  ProductInformationUpdate,
+  ProductWorkspaceSave,
+} from '@ruvlora/shared';
 
 export interface ProductQueryFilters {
   search?: string;
@@ -426,7 +433,10 @@ export class ProductsService {
         isFeatured: products.isFeatured,
         isNewArrival: products.isNewArrival,
         stockStatus: products.stockStatus,
+        basePurchasePrice: products.basePurchasePrice,
         basePrice: products.basePrice,
+        discountType: products.discountType,
+        discountValue: products.discountValue,
         sortOrder: products.sortOrder,
         metaTitle: products.metaTitle,
         metaDescription: products.metaDescription,
@@ -469,12 +479,276 @@ export class ProductsService {
       .where(eq(productImages.productId, id))
       .orderBy(asc(productImages.sortOrder));
 
+    const faqs = await db
+      .select()
+      .from(productFaqs)
+      .where(eq(productFaqs.productId, id))
+      .orderBy(asc(productFaqs.sortOrder));
+
+    const relatedRows = await db
+      .select({
+        relatedProductId: relatedProducts.relatedProductId,
+        sortOrder: relatedProducts.sortOrder,
+        name: products.name,
+        slug: products.slug,
+        basePrice: products.basePrice,
+      })
+      .from(relatedProducts)
+      .innerJoin(products, eq(relatedProducts.relatedProductId, products.id))
+      .where(eq(relatedProducts.productId, id))
+      .orderBy(asc(relatedProducts.sortOrder));
+
     return {
       ...product,
       variants,
       notes,
       images,
+      faqs,
+      relatedProducts: relatedRows,
     };
+  }
+
+  private slugifyForDraft(name: string): string {
+    const base = name
+      .toLowerCase()
+      .trim()
+      .replace(/['’]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 220);
+    return base.length >= 2 ? base : `draft-product-${Date.now().toString(36)}`;
+  }
+
+  async saveAdminProductWorkspace(dto: ProductWorkspaceSave, existingId?: string) {
+    let existingRecord: { id: string; slug: string } | undefined;
+    if (existingId) {
+      const [found] = await db
+        .select({ id: products.id, slug: products.slug })
+        .from(products)
+        .where(eq(products.id, existingId))
+        .limit(1);
+      if (!found) {
+        throw new NotFoundException(`Product not found: ${existingId}`);
+      }
+      existingRecord = found;
+    }
+
+    if (dto.brandId) {
+      const [brand] = await db
+        .select({ id: brands.id })
+        .from(brands)
+        .where(eq(brands.id, dto.brandId))
+        .limit(1);
+      if (!brand) {
+        throw new NotFoundException(`Brand not found: ${dto.brandId}`);
+      }
+    }
+
+    const explicitSlug = dto.slug?.trim();
+    let resolvedSlug = explicitSlug || existingRecord?.slug || this.slugifyForDraft(dto.name);
+
+    const [slugOwner] = await db
+      .select({ id: products.id })
+      .from(products)
+      .where(eq(products.slug, resolvedSlug))
+      .limit(1);
+
+    if (slugOwner && slugOwner.id !== existingId) {
+      if (explicitSlug) {
+        throw new ConflictException(`Product slug already exists: ${resolvedSlug}`);
+      }
+      resolvedSlug = `${resolvedSlug}-${Date.now().toString(36).slice(-4)}`;
+    }
+
+    const uniqueNotes = dto.notes !== undefined ? this.deduplicateNotes(dto.notes) : undefined;
+    const isActive = dto.saveMode === 'publish';
+
+    const productValues = {
+      brandId: dto.brandId ?? null,
+      name: dto.name,
+      slug: resolvedSlug,
+      shortDescription: dto.shortDescription ?? null,
+      descriptionJson: dto.descriptionJson ?? { type: 'doc', content: [{ type: 'paragraph' }] },
+      features: dto.features ?? [],
+      concentration: dto.concentration ?? 'EDP',
+      gender: dto.gender ?? 'unisex',
+      scentFamily: dto.scentFamily ?? null,
+      skuPrefix: dto.skuPrefix ?? null,
+      tags: dto.tags ?? [],
+      seasons: dto.seasons ?? [],
+      occasions: dto.occasions ?? [],
+      longevity: dto.longevity ?? null,
+      stockStatus: dto.stockStatus ?? 'in_stock',
+      isActive,
+      isFeatured: dto.isFeatured ?? false,
+      isNewArrival: dto.isNewArrival ?? false,
+      basePurchasePrice:
+        dto.basePurchasePrice !== undefined && dto.basePurchasePrice !== null
+          ? dto.basePurchasePrice.toFixed(2)
+          : null,
+      basePrice: (dto.basePrice ?? 0).toFixed(2),
+      discountType: dto.discountType ?? null,
+      discountValue:
+        dto.discountValue !== undefined && dto.discountValue !== null
+          ? dto.discountValue.toFixed(2)
+          : null,
+      metaTitle: dto.metaTitle ?? null,
+      metaDescription: dto.metaDescription ?? null,
+    };
+
+    const productId = await db.transaction(async (tx) => {
+      let targetId = existingId;
+      if (targetId) {
+        await tx
+          .update(products)
+          .set({ ...productValues, updatedAt: new Date() })
+          .where(eq(products.id, targetId));
+      } else {
+        const [inserted] = await tx
+          .insert(products)
+          .values(productValues)
+          .returning({ id: products.id });
+        if (!inserted) {
+          throw new Error('Failed to create product record');
+        }
+        targetId = inserted.id;
+      }
+
+      if (uniqueNotes !== undefined) {
+        await tx.delete(productNotes).where(eq(productNotes.productId, targetId));
+        if (uniqueNotes.length > 0) {
+          await tx.insert(productNotes).values(
+            uniqueNotes.map((n) => ({
+              productId: targetId,
+              noteId: n.noteId,
+              noteType: n.noteType,
+            })),
+          );
+        }
+      }
+
+      if (dto.variants !== undefined) {
+        const existingVariants = await tx
+          .select({ id: productVariants.id })
+          .from(productVariants)
+          .where(eq(productVariants.productId, targetId));
+        const existingIds = new Set(existingVariants.map((v) => v.id));
+        const retainedIds = new Set<string>();
+
+        for (const variant of dto.variants) {
+          const variantRow = {
+            variantName: variant.variantName ?? null,
+            sku: variant.sku,
+            volumeMl: variant.volumeMl,
+            purchasePrice:
+              variant.purchasePrice !== undefined && variant.purchasePrice !== null
+                ? variant.purchasePrice.toFixed(2)
+                : null,
+            price: variant.price.toFixed(2),
+            compareAtPrice:
+              variant.compareAtPrice !== undefined && variant.compareAtPrice !== null
+                ? variant.compareAtPrice.toFixed(2)
+                : null,
+            discountType: variant.discountType ?? null,
+            discountValue:
+              variant.discountValue !== undefined && variant.discountValue !== null
+                ? variant.discountValue.toFixed(2)
+                : null,
+            stockQuantity: variant.stockQuantity,
+            lowStockThreshold: variant.lowStockThreshold ?? 5,
+            isActive: variant.isActive ?? true,
+          };
+
+          if (variant.id && existingIds.has(variant.id)) {
+            retainedIds.add(variant.id);
+            await tx
+              .update(productVariants)
+              .set({ ...variantRow, updatedAt: new Date() })
+              .where(eq(productVariants.id, variant.id));
+          } else {
+            await tx.insert(productVariants).values({
+              productId: targetId,
+              ...variantRow,
+            });
+          }
+        }
+
+        const removedIds = existingVariants.map((v) => v.id).filter((vid) => !retainedIds.has(vid));
+
+        if (removedIds.length > 0) {
+          const referenced = await tx
+            .select({ variantId: orderItems.variantId })
+            .from(orderItems)
+            .where(inArray(orderItems.variantId, removedIds));
+          const referencedSet = new Set(referenced.map((r) => r.variantId));
+
+          const deletableIds = removedIds.filter((vid) => !referencedSet.has(vid));
+          const archiveIds = removedIds.filter((vid) => referencedSet.has(vid));
+
+          if (deletableIds.length > 0) {
+            await tx.delete(productVariants).where(inArray(productVariants.id, deletableIds));
+          }
+          if (archiveIds.length > 0) {
+            await tx
+              .update(productVariants)
+              .set({ isActive: false, updatedAt: new Date() })
+              .where(inArray(productVariants.id, archiveIds));
+          }
+        }
+      }
+
+      if (dto.images !== undefined) {
+        await tx.delete(productImages).where(eq(productImages.productId, targetId));
+        if (dto.images.length > 0) {
+          await tx.insert(productImages).values(
+            dto.images.map((img, idx) => ({
+              productId: targetId,
+              variantId: img.variantId ?? null,
+              imageUrl: img.imageUrl,
+              altText: img.altText || dto.name,
+              sortOrder: img.sortOrder ?? idx,
+              isPrimary: img.isPrimary ?? idx === 0,
+            })),
+          );
+        }
+      }
+
+      if (dto.faqs !== undefined) {
+        await tx.delete(productFaqs).where(eq(productFaqs.productId, targetId));
+        if (dto.faqs.length > 0) {
+          await tx.insert(productFaqs).values(
+            dto.faqs.map((faq, idx) => ({
+              productId: targetId,
+              question: faq.question,
+              answer: faq.answer,
+              sortOrder: faq.sortOrder ?? idx,
+              isActive: faq.isActive ?? true,
+            })),
+          );
+        }
+      }
+
+      if (dto.relatedProductIds !== undefined) {
+        await tx.delete(relatedProducts).where(eq(relatedProducts.productId, targetId));
+        const uniqueRelatedIds = Array.from(
+          new Set(dto.relatedProductIds.filter((rid) => rid !== targetId)),
+        );
+        if (uniqueRelatedIds.length > 0) {
+          await tx.insert(relatedProducts).values(
+            uniqueRelatedIds.map((rid, idx) => ({
+              productId: targetId,
+              relatedProductId: rid,
+              sortOrder: idx,
+            })),
+          );
+        }
+      }
+
+      return targetId;
+    });
+
+    this.triggerRevalidation('products');
+    return this.getAdminProductById(productId);
   }
 
   private deduplicateNotes(

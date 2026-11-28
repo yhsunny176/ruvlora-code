@@ -18,8 +18,10 @@ import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
   ProductInformationCreateSchema,
   ProductInformationUpdateSchema,
+  ProductWorkspaceSaveSchema,
   type ProductInformationCreate,
   type ProductInformationUpdate,
+  type ProductWorkspaceSave,
 } from '@ruvlora/shared';
 
 @Controller('admin/products')
@@ -36,6 +38,23 @@ export class ProductsAdminController {
   @Get(':id')
   async getProductById(@Param('id', ParseUUIDPipe) id: string) {
     return this.productsService.getAdminProductById(id);
+  }
+
+  @Post('workspace')
+  @Roles('owner', 'manager')
+  async createProductWorkspace(
+    @Body(new ZodValidationPipe(ProductWorkspaceSaveSchema)) dto: ProductWorkspaceSave,
+  ) {
+    return this.productsService.saveAdminProductWorkspace(dto);
+  }
+
+  @Patch(':id/workspace')
+  @Roles('owner', 'manager')
+  async updateProductWorkspace(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(ProductWorkspaceSaveSchema)) dto: ProductWorkspaceSave,
+  ) {
+    return this.productsService.saveAdminProductWorkspace(dto, id);
   }
 
   @Post()

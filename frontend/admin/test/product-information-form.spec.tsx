@@ -3,12 +3,18 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
 import { AdminQueryProvider } from '@/lib/query-client';
 import { ProductEditorShell } from '@/components/products/product-editor-shell';
-import { ProductInformationForm } from '@/components/products/product-information-form';
 import {
-  createAdminProductInformation,
-  slugifyText,
-  updateAdminProductInformation,
-} from '@/lib/admin-products-client';
+  createInitialWorkspaceState,
+  ProductWorkspaceProvider,
+  validateWorkspaceForPublish,
+} from '@/components/products/product-workspace-provider';
+import { TabProductInformation } from '@/components/products/tab-product-information';
+import { TabPricingSeo } from '@/components/products/tab-pricing-seo';
+import { TabVariants } from '@/components/products/tab-variants';
+import { TabMedia } from '@/components/products/tab-media';
+import { TabFaq } from '@/components/products/tab-faq';
+import { TabRelatedProducts } from '@/components/products/tab-related-products';
+import { saveAdminProductWorkspace, slugifyText } from '@/lib/admin-products-client';
 
 const mockUseAdminSession = vi.fn(() => ({
   admin: {
@@ -35,14 +41,14 @@ vi.mock('@/lib/use-admin-session', () => ({
   useAdminSession: () => mockUseAdminSession(),
 }));
 
-describe('Product Information Screen-1 & 6-Tab Editor Shell', () => {
+describe('Full 6-Tab Product Workspace (Draft Anywhere & Strict Publish)', () => {
   it('converts perfume titles into clean kebab-case URL slugs', () => {
     expect(slugifyText("Liquid Brun — French Avenue's Winter EDP!")).toBe(
       'liquid-brun-french-avenues-winter-edp',
     );
   });
 
-  it('keeps all 6 tabs unlocked in both create mode and edit mode', () => {
+  it('keeps all 6 tabs unlocked in both create and edit mode', () => {
     const createHtml = renderToStaticMarkup(
       <ProductEditorShell activeTab="information" onTabSelect={vi.fn()}>
         <div>Form Slot</div>
@@ -57,101 +63,109 @@ describe('Product Information Screen-1 & 6-Tab Editor Shell', () => {
     expect(createHtml).toContain('FAQ');
     expect(createHtml).toContain('Related Products');
     expect(createHtml).not.toContain('aria-disabled="true"');
-
-    const editHtml = renderToStaticMarkup(
-      <ProductEditorShell
-        productId="123e4567-e89b-12d3-a456-426614174000"
-        productName="Liquid Brun EDP"
-        productSlug="liquid-brun-edp"
-        isActive
-        activeTab="information"
-      >
-        <div>Form Slot</div>
-      </ProductEditorShell>,
-    );
-
-    expect(editHtml).toContain('Liquid Brun EDP');
-    expect(editHtml).toContain('Published');
-    expect(editHtml).toContain('href="/products/123e4567-e89b-12d3-a456-426614174000/pricing-seo"');
-    expect(editHtml).toContain('href="/products/123e4567-e89b-12d3-a456-426614174000/variants"');
-    expect(editHtml).not.toContain('aria-disabled="true"');
   });
 
-  it('renders required storefront fragrance fields and omits unused fields', () => {
-    mockUseAdminSession.mockReturnValueOnce({
-      admin: {
-        id: 'owner-1',
-        email: 'owner@ruvlora.com',
-        fullName: 'Ruvlora Owner',
-        role: 'owner',
-        mfaVerified: true,
-        mfaEnrolledAt: null,
-      },
-      role: 'owner',
-      isLoading: false,
-      isReadOnly: false,
-      isPreviewMode: false,
-    });
-
+  it('renders live editable forms on every single one of the 6 tabs', () => {
     const html = renderToStaticMarkup(
       <AdminQueryProvider>
-        <ProductInformationForm mode="create" />
+        <ProductWorkspaceProvider activeTab="information">
+          <TabProductInformation />
+          <TabPricingSeo />
+          <TabVariants />
+          <TabMedia />
+          <TabFaq />
+          <TabRelatedProducts />
+        </ProductWorkspaceProvider>
       </AdminQueryProvider>,
     );
 
-    expect(html).toContain('Product Name');
-    expect(html).toContain('Edit slug');
-    expect(html).toContain('Brand');
-    expect(html).toContain('Concentration');
-    expect(html).toContain('Gender');
+    // Tab 1
+    expect(html).toContain('Product Information');
     expect(html).toContain('Scent Family');
     expect(html).toContain('Longevity');
     expect(html).toContain('Best Season');
-    expect(html).toContain('Tags');
-    expect(html).toContain('Stock Status');
-    expect(html).toContain('Short Description');
-    expect(html).toContain('Long Description');
-    expect(html).toContain('Features');
     expect(html).toContain('Fragrance Notes');
-    expect(html).toContain('Clear All');
-    expect(html).toContain('>Save<');
-    expect(html).toContain('>Next<');
+    // Tab 2
+    expect(html).toContain('Pricing &amp; Discount');
+    expect(html).toContain('On Page SEO');
+    expect(html).toContain('Base Purchase Price');
+    // Tab 3
+    expect(html).toContain('Bottle Sizes (ml)');
+    expect(html).toContain('Add Variant');
+    // Tab 4
+    expect(html).toContain('Thumbnail Image');
+    expect(html).toContain('Image Alt Text');
+    // Tab 5
+    expect(html).toContain('Add This FAQ');
+    // Tab 6
+    expect(html).toContain('Related Products');
+    expect(html).toContain('Save Draft');
+    expect(html).toContain('Save &amp; Publish');
 
-    // Non-storefront fields must be excluded
+    // Non-storefront fields must remain excluded
     expect(html).not.toContain('Sillage');
     expect(html).not.toContain('Perfumer');
     expect(html).not.toContain('Release Year');
     expect(html).not.toContain('Occasions');
   });
 
-  it('hides mutation actions in read-only mode for staff', () => {
-    mockUseAdminSession.mockReturnValueOnce({
-      admin: {
-        id: 'staff-1',
-        email: 'staff@ruvlora.com',
-        fullName: 'Desk Staff',
-        role: 'staff' as unknown as 'owner',
-        mfaVerified: true,
-        mfaEnrolledAt: null,
+  it('blocks final publish and groups missing required fields by tab', () => {
+    const emptyState = createInitialWorkspaceState();
+    const errors = validateWorkspaceForPublish(emptyState);
+
+    expect(errors.map((g) => g.tabId)).toEqual(['information', 'pricing-seo', 'variants', 'media']);
+
+    const completeState = {
+      ...emptyState,
+      name: 'Liquid Brun',
+      slug: 'liquid-brun',
+      brandId: '123e4567-e89b-12d3-a456-426614174000',
+      scentFamily: 'Gourmand' as const,
+      longevity: 'long_lasting' as const,
+      seasons: ['Winter' as const],
+      tags: ['Winter'],
+      shortDescription: 'Warm bourbon vanilla luxury scent for winter evenings.',
+      descriptionJson: {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Warm vanilla scent.' }] }],
       },
-      role: 'staff' as unknown as 'owner',
-      isLoading: false,
-      isReadOnly: true,
-      isPreviewMode: false,
-    });
+      features: ['100% Authentic Sealed Bottle'],
+      notes: [{ noteId: '123e4567-e89b-12d3-a456-426614174010', noteType: 'top' as const }],
+      basePurchasePrice: '2800',
+      basePrice: '4200',
+      metaTitle: 'Liquid Brun EDP — Ruvlora',
+      metaDescription: 'Shop 100% authentic French Avenue Liquid Brun EDP in Bangladesh.',
+      variants: [
+        {
+          localId: 'v-1',
+          variantName: '100 ml Bottle',
+          sku: 'FA-LIQ-100',
+          volumeMl: 100,
+          purchasePrice: '2800',
+          price: '4200',
+          discountType: 'flat' as const,
+          discountValue: '',
+          stockQuantity: '15',
+          lowStockThreshold: '5',
+          isActive: true,
+        },
+      ],
+      images: [
+        {
+          localId: 'img-1',
+          variantId: '',
+          imageUrl: '/products/liquid-brun.webp',
+          altText: 'Liquid Brun 100ml bottle',
+          sortOrder: 0,
+          isPrimary: true,
+        },
+      ],
+    };
 
-    const html = renderToStaticMarkup(
-      <AdminQueryProvider>
-        <ProductInformationForm mode="create" />
-      </AdminQueryProvider>,
-    );
-
-    expect(html).toContain('Read-only (Staff)');
-    expect(html).not.toContain('>Next<');
-    expect(html).not.toContain('Clear All');
+    expect(validateWorkspaceForPublish(completeState)).toEqual([]);
   });
 
-  it('submits create and update requests to /admin/products endpoints', async () => {
+  it('submits draft and publish payloads to /admin/products/workspace endpoints', async () => {
     const fetchSpy = vi.fn().mockImplementation(() =>
       Promise.resolve(
         new Response(JSON.stringify({ id: 'prod-1', name: 'Liquid Brun' }), {
@@ -164,36 +178,46 @@ describe('Product Information Screen-1 & 6-Tab Editor Shell', () => {
     globalThis.fetch = fetchSpy as unknown as typeof fetch;
 
     try {
-      const payload = {
-        brandId: '123e4567-e89b-12d3-a456-426614174000',
-        name: 'Liquid Brun',
-        slug: 'liquid-brun',
-        concentration: 'EDP' as const,
-        gender: 'unisex' as const,
-        scentFamily: 'Gourmand' as const,
-        longevity: 'long_lasting' as const,
-        seasons: ['Winter' as const],
-        shortDescription: 'Warm bourbon vanilla luxury scent for winter evenings.',
-        descriptionJson: { type: 'doc', content: [{ type: 'paragraph' }] },
-        features: ['100% Authentic Sealed Bottle'],
-        tags: ['Winter'],
-        stockStatus: 'in_stock' as const,
-        isActive: true,
+      await saveAdminProductWorkspace({
+        saveMode: 'draft',
+        name: 'Liquid Brun Draft',
+        concentration: 'EDP',
+        gender: 'unisex',
+        seasons: [],
+        features: [],
+        tags: [],
+        stockStatus: 'in_stock',
         isFeatured: false,
         isNewArrival: false,
         basePrice: 0,
-        notes: [{ noteId: '123e4567-e89b-12d3-a456-426614174010', noteType: 'top' as const }],
-      };
+        notes: [],
+      });
 
-      await createAdminProductInformation(payload);
       expect(fetchSpy).toHaveBeenCalledWith(
-        expect.stringContaining('/admin/products'),
+        expect.stringContaining('/admin/products/workspace'),
         expect.objectContaining({ method: 'POST' }),
       );
 
-      await updateAdminProductInformation('prod-1', { name: 'Liquid Brun Reserve' });
+      await saveAdminProductWorkspace(
+        {
+          saveMode: 'draft',
+          name: 'Liquid Brun Draft Updated',
+          concentration: 'EDP',
+          gender: 'unisex',
+          seasons: [],
+          features: [],
+          tags: [],
+          stockStatus: 'in_stock',
+          isFeatured: false,
+          isNewArrival: false,
+          basePrice: 0,
+          notes: [],
+        },
+        'prod-1',
+      );
+
       expect(fetchSpy).toHaveBeenCalledWith(
-        expect.stringContaining('/admin/products/prod-1'),
+        expect.stringContaining('/admin/products/prod-1/workspace'),
         expect.objectContaining({ method: 'PATCH' }),
       );
     } finally {

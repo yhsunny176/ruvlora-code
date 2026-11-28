@@ -6,6 +6,7 @@ import {
   FragranceConcentrationEnum,
   ProductInformationCreateSchema,
   ProductInformationUpdateSchema,
+  ProductWorkspaceSaveSchema,
 } from '../src';
 
 describe('Shared Zod Contracts & Validation', () => {
@@ -144,6 +145,25 @@ describe('Shared Zod Contracts & Validation', () => {
         isFeatured: false,
       });
       expect(partial.success).toBe(true);
+    });
+  });
+
+  describe('ProductWorkspaceSaveSchema (Draft vs Publish)', () => {
+    it('allows saving an incomplete draft with only a product name', () => {
+      const draftResult = ProductWorkspaceSaveSchema.safeParse({
+        saveMode: 'draft',
+        name: 'Khamrah Qahwa Draft',
+      });
+      expect(draftResult.success).toBe(true);
+    });
+
+    it('blocks publishing when pricing, SEO, variants, or media are missing', () => {
+      const publishResult = ProductWorkspaceSaveSchema.safeParse({
+        saveMode: 'publish',
+        name: 'Khamrah Qahwa',
+        slug: 'khamrah-qahwa',
+      });
+      expect(publishResult.success).toBe(false);
     });
   });
 });
