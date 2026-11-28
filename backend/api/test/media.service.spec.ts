@@ -56,6 +56,7 @@ describe('MediaService', () => {
         displayName: 'french avenue liquid brun',
         altText: 'Liquid Brun bottle',
         folder: 'products',
+        assetRole: 'thumbnail',
         tags: ['Liquid Brun', 'liquid-brun'],
         thumbnailUrl: 'https://media.test.com/products/id-thumb.webp',
         cardUrl: 'https://media.test.com/products/id-card.webp',
@@ -89,10 +90,12 @@ describe('MediaService', () => {
     const result = await service.processAndUploadImage(testImageBuffer, 'image/png', 'products', {
       originalFileName: 'french-avenue-liquid-brun.png',
       altText: 'Liquid Brun bottle',
+      assetRole: 'thumbnail',
       tags: ['Liquid Brun', 'liquid-brun'],
     });
 
     expect(result.id).toBe('11111111-1111-1111-1111-111111111111');
+    expect(result.assetRole).toBe('thumbnail');
     expect(result.fileName).toBe('french-avenue-liquid-brun.png');
     expect(result.displayName).toBe('french avenue liquid brun');
     expect(result.thumbnailUrl).toContain('-thumb.webp');
@@ -113,6 +116,7 @@ describe('MediaService', () => {
       displayName: 'Lattafa Khamrah Qahwa',
       altText: 'Khamrah bottle',
       folder: 'products',
+      assetRole: 'gallery',
       tags: ['Lattafa'],
       thumbnailUrl: 'https://media.test.com/products/k-thumb.webp',
       cardUrl: 'https://media.test.com/products/k-card.webp',
@@ -157,9 +161,15 @@ describe('MediaService', () => {
         }),
       });
 
-    const response = await service.listMedia({ search: 'khamrah', folder: 'products', page: 1 });
+    const response = await service.listMedia({
+      search: 'khamrah',
+      folder: 'products',
+      assetRole: 'gallery',
+      page: 1,
+    });
     expect(response.meta.total).toBe(1);
     expect(response.data).toHaveLength(1);
+    expect(response.data[0]?.assetRole).toBe('gallery');
     expect(response.data[0]?.displayName).toBe('Lattafa Khamrah Qahwa');
     expect(response.data[0]?.usageCount).toBe(2);
   });

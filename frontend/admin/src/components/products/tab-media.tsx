@@ -108,6 +108,7 @@ export function TabMedia(): React.JSX.Element {
       const uploadedItems: WorkspaceImageItem[] = [];
       for (const file of filesToProcess) {
         const result = await uploadAdminMedia(file, 'products', {
+          assetRole: target === 'thumbnail' ? 'thumbnail' : 'gallery',
           altText: sharedAltText || state.name || undefined,
           tags: autoTags,
         });
@@ -306,7 +307,12 @@ export function TabMedia(): React.JSX.Element {
 
         {/* Thumbnail Image* (matching screen04.jpg) */}
         <div className="space-y-2">
-          <Label required>Thumbnail Image</Label>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <Label required>Thumbnail Image</Label>
+            <span className="text-walnut text-xs">
+              Shown on storefront product cards &amp; catalog listings
+            </span>
+          </div>
           <div
             onDragOver={(e) => {
               if (isReadOnly) return;
@@ -464,7 +470,12 @@ export function TabMedia(): React.JSX.Element {
 
         {/* Gallery Image* (matching screen04.jpg) */}
         <div className="space-y-2">
-          <Label>Gallery Image</Label>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <Label>Gallery Image</Label>
+            <span className="text-walnut text-xs">
+              Shown in the product details page image carousel
+            </span>
+          </div>
           <div
             onDragOver={(e) => {
               if (isReadOnly) return;
@@ -665,6 +676,7 @@ export function TabMedia(): React.JSX.Element {
         isOpen={pickerTarget !== null}
         mode={pickerTarget === 'thumbnail' ? 'single' : 'multiple'}
         folder="products"
+        preferredRole={pickerTarget === 'thumbnail' ? 'thumbnail' : 'gallery'}
         productContext={productContext}
         alreadySelectedUrls={state.images.map((img) => img.imageUrl)}
         onClose={() => setPickerTarget(null)}

@@ -4,9 +4,11 @@ import * as React from 'react';
 import { AdminQueryProvider } from '@/lib/query-client';
 import { ProductWorkspaceProvider } from '@/components/products/product-workspace-provider';
 import { TabMedia } from '@/components/products/tab-media';
+import { MediaUploaderPanel } from '@/components/media/media-uploader-panel';
 import {
   extractFilenameFromUrl,
   extractProductMatchKeywords,
+  getMediaRoleLabel,
   scoreMediaAssetMatch,
   type AdminMediaAsset,
 } from '@/lib/admin-media-client';
@@ -41,6 +43,7 @@ function makeAsset(overrides: Partial<AdminMediaAsset>): AdminMediaAsset {
     displayName: 'Bottle',
     altText: null,
     folder: 'products',
+    assetRole: 'gallery',
     tags: [],
     thumbnailUrl: 'https://cdn.example.com/products/1-thumb.webp',
     cardUrl: 'https://cdn.example.com/products/1-card.webp',
@@ -115,9 +118,33 @@ describe('Media matching & TabMedia UI', () => {
 
     expect(html).toContain('Select Variant');
     expect(html).toContain('Thumbnail Image');
+    expect(html).toContain('Shown on storefront product cards');
     expect(html).toContain('Gallery Image');
+    expect(html).toContain('Shown in the product details page');
     expect(html).toContain('Select From Gallery');
     expect(html).toContain('Upload');
     expect(html).toContain('Image Alt Text');
+  });
+
+  it('renders separate Product Thumbnail and Product Details Image upload roles in MediaUploaderPanel', () => {
+    expect(getMediaRoleLabel('thumbnail')).toBe('Thumbnail');
+    expect(getMediaRoleLabel('gallery')).toBe('Product Details');
+
+    const html = renderToStaticMarkup(
+      <MediaUploaderPanel
+        uploadFolder="products"
+        uploadRole="thumbnail"
+        uploadTags=""
+        uploadStatus={null}
+        onChangeFolder={vi.fn()}
+        onChangeRole={vi.fn()}
+        onChangeTags={vi.fn()}
+        onUploadFiles={vi.fn()}
+      />,
+    );
+
+    expect(html).toContain('Product Thumbnail');
+    expect(html).toContain('Product Details Image');
+    expect(html).toContain('Upload Product Thumbnail');
   });
 });

@@ -43,6 +43,13 @@
       "when": 1795855361700,
       "tag": "0005_foamy_ben_grimm",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795856740008,
+      "tag": "0006_illegal_metal_master",
+      "breakpoints": true
     }
   ]
 }

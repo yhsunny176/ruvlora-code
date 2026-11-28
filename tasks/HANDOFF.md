@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** Perfume Product Variants (`ProductVariantTypeEnum`: `full_presentation` / `tester_unit` / `decant`, `0005_foamy_ben_grimm.sql` migration, `variantSku` image linking on workspace save, modular `TabVariants` UX with format cards & tailored ml sizes, and unsaved variant selection in `TabMedia`).
+- **Last Completed:** Separate Product Thumbnail vs Product Details Images (`media_assets.asset_role` + `0006_illegal_metal_master.sql` migration, `assetRole` upload/filter/update API, `/media` role-aware uploader & `Product Thumbnails` / `Product Details` filter tabs, and role-aware `MediaPickerModal` + `TabMedia`).
 - **Active Workstreams:**
   - **Admin Panel (`frontend/admin` — ACTIVE):** Next up is **`Task 5.2.0d`** (Brands `/catalog/brands` & Fragrance Notes `/catalog/notes` management pages) or **Phase 5.3 (Order Operations & COD Call Queue)** (`tasks/todo.md` lines 1950–2156).
   - **Storefront UI (`frontend/web`):** Major pages complete; `Task 4.7a`–`4.7b` (SEO/Sitemap) deferred until after Admin Product Management.

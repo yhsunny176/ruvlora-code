@@ -149,6 +149,7 @@ export const mediaAssets = pgTable(
     displayName: varchar('display_name', { length: 255 }).notNull(),
     altText: varchar('alt_text', { length: 255 }),
     folder: varchar('folder', { length: 50 }).default('products').notNull(),
+    assetRole: varchar('asset_role', { length: 40 }).default('gallery').notNull(),
     tags: jsonb('tags').$type<string[]>().default([]).notNull(),
     thumbnailUrl: text('thumbnail_url').notNull(),
     cardUrl: text('card_url').notNull(),
@@ -165,6 +166,7 @@ export const mediaAssets = pgTable(
   },
   (table) => [
     index('idx_media_assets_folder').on(table.folder),
+    index('idx_media_assets_role').on(table.assetRole),
     index('idx_media_assets_created_at').on(table.createdAt),
     index('idx_media_assets_display_name_trgm').using(
       'gin',

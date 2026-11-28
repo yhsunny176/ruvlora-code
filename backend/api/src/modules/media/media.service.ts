@@ -7,6 +7,7 @@ import { mediaAssets, productImages } from '../../database/schema';
 import { R2StorageClient } from './r2-storage.client';
 
 export type MediaFolder = 'products' | 'brands' | 'banners';
+export type MediaAssetRole = 'thumbnail' | 'gallery' | 'general';
 
 export interface ProcessedMediaResult {
   id: string;
@@ -14,6 +15,7 @@ export interface ProcessedMediaResult {
   displayName: string;
   altText: string | null;
   folder: MediaFolder;
+  assetRole: MediaAssetRole;
   tags: string[];
   thumbnailUrl: string;
   cardUrl: string;
@@ -31,12 +33,14 @@ export interface UploadMediaMetadata {
   originalFileName?: string | undefined;
   displayName?: string | undefined;
   altText?: string | null | undefined;
+  assetRole?: MediaAssetRole | undefined;
   tags?: string[] | undefined;
 }
 
 export interface ListMediaFilters {
   search?: string | undefined;
   folder?: string | undefined;
+  assetRole?: string | undefined;
   page?: number | undefined;
   limit?: number | undefined;
 }
@@ -54,6 +58,7 @@ export interface ListMediaResponse {
 export interface UpdateMediaPatch {
   displayName?: string | undefined;
   altText?: string | null | undefined;
+  assetRole?: MediaAssetRole | undefined;
   tags?: string[] | undefined;
 }
 
@@ -82,16 +87,25 @@ function normalizeTags(tags?: string[]): string[] {
   return cleaned.slice(0, 20);
 }
 
+function resolveAssetRole(rawRole: unknown, folder: MediaFolder): MediaAssetRole {
+  if (rawRole === 'thumbnail' || rawRole === 'gallery' || rawRole === 'general') {
+    return rawRole;
+  }
+  return folder === 'products' ? 'gallery' : 'general';
+}
+
 function mapMediaRow(row: typeof mediaAssets.$inferSelect, usageCount = 0): ProcessedMediaResult {
   const folder = (
     row.folder === 'brands' || row.folder === 'banners' ? row.folder : 'products'
   ) as MediaFolder;
+  const assetRole = resolveAssetRole(row.assetRole, folder);
   return {
     id: row.id,
     fileName: row.fileName,
     displayName: row.displayName,
     altText: row.altText ?? null,
     folder,
+    assetRole,
     tags: Array.isArray(row.tags) ? row.tags : [],
     thumbnailUrl: row.thumbnailUrl,
     cardUrl: row.cardUrl,
@@ -176,6 +190,7 @@ export class MediaService {
       uploadMeta?.displayName?.trim() || formatDisplayName(originalFileName)
     ).slice(0, 255);
     const altText = uploadMeta?.altText?.trim() ? uploadMeta.altText.trim().slice(0, 255) : null;
+    const assetRole = resolveAssetRole(uploadMeta?.assetRole, folder);
     const tags = normalizeTags(uploadMeta?.tags);
 
     const [inserted] = await db
@@ -186,6 +201,7 @@ export class MediaService {
         displayName,
         altText,
         folder,
+        assetRole,
         tags,
         thumbnailUrl,
         cardUrl,
@@ -213,6 +229,7 @@ export class MediaService {
       displayName,
       altText,
       folder,
+      assetRole,
       tags,
       thumbnailUrl,
       cardUrl,
@@ -239,6 +256,15 @@ export class MediaService {
       (filters.folder === 'products' || filters.folder === 'brands' || filters.folder === 'banners')
     ) {
       conditions.push(eq(mediaAssets.folder, filters.folder));
+    }
+
+    if (
+      filters.assetRole &&
+      (filters.assetRole === 'thumbnail' ||
+        filters.assetRole === 'gallery' ||
+        filters.assetRole === 'general')
+    ) {
+      conditions.push(eq(mediaAssets.assetRole, filters.assetRole));
     }
 
     const trimmedSearch = filters.search?.trim();
@@ -303,6 +329,15 @@ export class MediaService {
           ? patch.altText.trim().slice(0, 255)
           : null
         : existing.altText;
+    const nextAssetRole =
+      patch.assetRole !== undefined
+        ? patch.assetRole
+        : resolveAssetRole(
+            existing.assetRole,
+            (existing.folder === 'brands' || existing.folder === 'banners'
+              ? existing.folder
+              : 'products') as MediaFolder,
+          );
     const nextTags = patch.tags !== undefined ? normalizeTags(patch.tags) : existing.tags;
 
     const [updated] = await db
@@ -310,6 +345,7 @@ export class MediaService {
       .set({
         displayName: nextDisplayName,
         altText: nextAltText,
+        assetRole: nextAssetRole,
         tags: nextTags,
         updatedAt: new Date(),
       })

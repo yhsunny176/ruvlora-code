@@ -1,6 +1,7 @@
 import { adminApiFetch } from './query-client';
 
 export type AdminMediaFolder = 'products' | 'brands' | 'banners';
+export type AdminMediaAssetRole = 'thumbnail' | 'gallery' | 'general';
 
 export interface AdminMediaAsset {
   id: string;
@@ -8,6 +9,7 @@ export interface AdminMediaAsset {
   displayName: string;
   altText: string | null;
   folder: AdminMediaFolder;
+  assetRole: AdminMediaAssetRole;
   tags: string[];
   thumbnailUrl: string;
   cardUrl: string;
@@ -34,12 +36,14 @@ export interface AdminMediaListResponse {
 export interface AdminMediaListParams {
   search?: string;
   folder?: 'all' | AdminMediaFolder;
+  assetRole?: 'all' | AdminMediaAssetRole;
   page?: number;
   limit?: number;
 }
 
 export interface UploadMediaOptions {
   folder?: AdminMediaFolder | undefined;
+  assetRole?: AdminMediaAssetRole | undefined;
   displayName?: string | undefined;
   altText?: string | undefined;
   tags?: string[] | undefined;
@@ -48,6 +52,7 @@ export interface UploadMediaOptions {
 export interface UpdateMediaPayload {
   displayName?: string | undefined;
   altText?: string | null | undefined;
+  assetRole?: AdminMediaAssetRole | undefined;
   tags?: string[] | undefined;
 }
 
@@ -83,6 +88,7 @@ export async function listAdminMedia(
   const qs = new URLSearchParams();
   if (params.search?.trim()) qs.set('search', params.search.trim());
   if (params.folder && params.folder !== 'all') qs.set('folder', params.folder);
+  if (params.assetRole && params.assetRole !== 'all') qs.set('assetRole', params.assetRole);
   if (params.page) qs.set('page', String(params.page));
   if (params.limit) qs.set('limit', String(params.limit));
   const queryString = qs.toString();
@@ -96,7 +102,11 @@ export async function uploadAdminMediaAsset(
   options: UploadMediaOptions = {},
 ): Promise<AdminMediaAsset> {
   const formData = new FormData();
-  formData.append('folder', options.folder ?? 'products');
+  const folder = options.folder ?? 'products';
+  formData.append('folder', folder);
+  if (options.assetRole) {
+    formData.append('assetRole', options.assetRole);
+  }
   if (options.displayName?.trim()) {
     formData.append('displayName', options.displayName.trim());
   }
@@ -170,4 +180,15 @@ export function extractFilenameFromUrl(url: string): string {
   const clean = url.split('?')[0] ?? url;
   const segments = clean.split('/').filter(Boolean);
   return segments[segments.length - 1] ?? url;
+}
+
+export function getMediaRoleLabel(role: AdminMediaAssetRole): string {
+  switch (role) {
+    case 'thumbnail':
+      return 'Thumbnail';
+    case 'gallery':
+      return 'Product Details';
+    case 'general':
+      return 'General';
+  }
 }

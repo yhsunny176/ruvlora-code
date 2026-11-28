@@ -21,6 +21,7 @@ import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
   MediaService,
   type ListMediaResponse,
+  type MediaAssetRole,
   type MediaFolder,
   type ProcessedMediaResult,
 } from './media.service';
@@ -28,6 +29,7 @@ import {
 const UpdateMediaSchema = z.object({
   displayName: z.string().trim().min(1).max(255).optional(),
   altText: z.string().trim().max(255).nullable().optional(),
+  assetRole: z.enum(['thumbnail', 'gallery', 'general']).optional(),
   tags: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
 });
 
@@ -71,12 +73,14 @@ export class MediaController {
   async listMedia(
     @Query('search') search?: string,
     @Query('folder') folder?: string,
+    @Query('assetRole') assetRole?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ): Promise<ListMediaResponse> {
     return this.mediaService.listMedia({
       search,
       folder,
+      assetRole,
       page: page ? Number.parseInt(page, 10) : undefined,
       limit: limit ? Number.parseInt(limit, 10) : undefined,
     });
@@ -98,6 +102,7 @@ export class MediaController {
     const buffer = await data.toBuffer();
     const fields = data.fields as Record<string, unknown> | undefined;
     const folder = readMultipartFieldValue(fields, 'folder') || 'products';
+    const rawRole = readMultipartFieldValue(fields, 'assetRole');
     const displayName = readMultipartFieldValue(fields, 'displayName');
     const altText = readMultipartFieldValue(fields, 'altText');
     const tags = parseMultipartTags(readMultipartFieldValue(fields, 'tags'));
@@ -107,10 +112,16 @@ export class MediaController {
       ? (folder as MediaFolder)
       : 'products';
 
+    const validRoles: readonly MediaAssetRole[] = ['thumbnail', 'gallery', 'general'];
+    const targetRole: MediaAssetRole | undefined = validRoles.includes(rawRole as MediaAssetRole)
+      ? (rawRole as MediaAssetRole)
+      : undefined;
+
     return this.mediaService.processAndUploadImage(buffer, data.mimetype, targetFolder, {
       originalFileName: data.filename,
       displayName,
       altText,
+      assetRole: targetRole,
       tags,
     });
   }

@@ -8,10 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   extractProductMatchKeywords,
+  getMediaRoleLabel,
   listAdminMedia,
   scoreMediaAssetMatch,
   uploadAdminMediaAsset,
   type AdminMediaAsset,
+  type AdminMediaAssetRole,
   type AdminMediaFolder,
   type ProductMatchContext,
 } from '@/lib/admin-media-client';
@@ -22,18 +24,20 @@ export interface MediaPickerModalProps {
   isOpen: boolean;
   mode: 'single' | 'multiple';
   folder?: AdminMediaFolder | undefined;
+  preferredRole?: AdminMediaAssetRole | undefined;
   productContext?: ProductMatchContext | undefined;
   alreadySelectedUrls?: string[] | undefined;
   onClose: () => void;
   onConfirm: (assets: AdminMediaAsset[]) => void;
 }
 
-type PickerTab = 'suggested' | 'folder' | 'all';
+type PickerTab = 'suggested' | 'role' | 'folder' | 'all';
 
 export function MediaPickerModal({
   isOpen,
   mode,
   folder = 'products',
+  preferredRole = 'gallery',
   productContext,
   alreadySelectedUrls = [],
   onClose,
@@ -43,7 +47,7 @@ export function MediaPickerModal({
 
   const [search, setSearch] = React.useState('');
   const [debouncedSearch, setDebouncedSearch] = React.useState('');
-  const [activeTab, setActiveTab] = React.useState<PickerTab>('folder');
+  const [activeTab, setActiveTab] = React.useState<PickerTab>('role');
   const [hasUserPickedTab, setHasUserPickedTab] = React.useState(false);
   const [selectedAssets, setSelectedAssets] = React.useState<AdminMediaAsset[]>([]);
   const [isUploading, setIsUploading] = React.useState(false);
@@ -68,7 +72,7 @@ export function MediaPickerModal({
       setSelectedAssets([]);
       setHasUserPickedTab(false);
       setUploadError(null);
-      setActiveTab('folder');
+      setActiveTab('role');
     }
   }, [isOpen]);
 
@@ -89,13 +93,20 @@ export function MediaPickerModal({
   }, [isOpen, onClose]);
 
   const queryFolder = activeTab === 'all' ? 'all' : folder;
+  const queryRole = activeTab === 'role' ? preferredRole : 'all';
 
   const mediaQuery = useQuery({
-    queryKey: ['admin', 'media', 'picker', { search: debouncedSearch, folder: queryFolder }],
+    queryKey: [
+      'admin',
+      'media',
+      'picker',
+      { search: debouncedSearch, folder: queryFolder, assetRole: queryRole },
+    ],
     queryFn: () =>
       listAdminMedia({
         search: debouncedSearch,
         folder: queryFolder,
+        assetRole: queryRole,
         page: 1,
         limit: 60,
       }),
@@ -105,16 +116,21 @@ export function MediaPickerModal({
   const allItems = React.useMemo(() => mediaQuery.data?.data ?? [], [mediaQuery.data]);
 
   const scoredItems = React.useMemo(() => {
-    return allItems.map((asset) => ({
-      asset,
-      score: scoreMediaAssetMatch(asset, keywords),
-    }));
-  }, [allItems, keywords]);
+    return allItems.map((asset) => {
+      const keywordScore = scoreMediaAssetMatch(asset, keywords);
+      const roleBoost = asset.assetRole === preferredRole ? 1 : 0;
+      return {
+        asset,
+        keywordScore,
+        totalScore: keywordScore * 10 + roleBoost,
+      };
+    });
+  }, [allItems, keywords, preferredRole]);
 
   const suggestedItems = React.useMemo(() => {
     return scoredItems
-      .filter((entry) => entry.score > 0)
-      .sort((a, b) => b.score - a.score)
+      .filter((entry) => entry.keywordScore > 0)
+      .sort((a, b) => b.totalScore - a.totalScore)
       .map((entry) => entry.asset);
   }, [scoredItems]);
 
@@ -123,7 +139,7 @@ export function MediaPickerModal({
     if (suggestedItems.length > 0) {
       setActiveTab('suggested');
     } else {
-      setActiveTab('folder');
+      setActiveTab('role');
     }
   }, [isOpen, hasUserPickedTab, mediaQuery.isLoading, suggestedItems.length]);
 
@@ -132,7 +148,7 @@ export function MediaPickerModal({
   const displayedItems: AdminMediaAsset[] =
     activeTab === 'suggested'
       ? suggestedItems
-      : [...scoredItems].sort((a, b) => b.score - a.score).map((entry) => entry.asset);
+      : [...scoredItems].sort((a, b) => b.totalScore - a.totalScore).map((entry) => entry.asset);
 
   const toggleSelect = (asset: AdminMediaAsset): void => {
     if (mode === 'single') {
@@ -163,6 +179,7 @@ export function MediaPickerModal({
       for (const file of filesToUpload) {
         const created = await uploadAdminMediaAsset(file, {
           folder,
+          assetRole: preferredRole,
           altText: productContext?.name?.trim() || undefined,
           tags: autoTags,
         });
@@ -192,6 +209,8 @@ export function MediaPickerModal({
     onClose();
   };
 
+  const roleTabLabel = preferredRole === 'thumbnail' ? 'Product Thumbnails' : 'Product Details';
+
   return (
     <div
       role="dialog"
@@ -205,7 +224,9 @@ export function MediaPickerModal({
         <div className="border-ledger bg-linen flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
           <div>
             <h2 id="media-picker-title" className="text-espresso text-base font-semibold">
-              {mode === 'single' ? 'Select Thumbnail from Gallery' : 'Select Gallery Images'}
+              {mode === 'single'
+                ? 'Select Product Thumbnail from Gallery'
+                : 'Select Product Details Images'}
             </h2>
             {productContext?.name ? (
               <p className="text-walnut text-xs">
@@ -223,7 +244,13 @@ export function MediaPickerModal({
               onClick={() => uploadInputRef.current?.click()}
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isUploading ? 'Uploading...' : 'Upload New'}</span>
+              <span>
+                {isUploading
+                  ? 'Uploading...'
+                  : preferredRole === 'thumbnail'
+                    ? 'Upload Thumbnail'
+                    : 'Upload Details Image'}
+              </span>
             </Button>
             <button
               type="button"
@@ -274,6 +301,22 @@ export function MediaPickerModal({
               type="button"
               onClick={() => {
                 setHasUserPickedTab(true);
+                setActiveTab('role');
+              }}
+              className={cn(
+                'cursor-pointer rounded-sm px-3 py-1.5 text-xs transition-colors duration-150',
+                activeTab === 'role'
+                  ? 'bg-elevated text-espresso shadow-sheet font-semibold'
+                  : 'text-walnut hover:text-espresso font-medium',
+              )}
+            >
+              {roleTabLabel}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setHasUserPickedTab(true);
                 setActiveTab('folder');
               }}
               className={cn(
@@ -303,12 +346,12 @@ export function MediaPickerModal({
             </button>
           </div>
 
-          <div className="relative w-full sm:w-72">
+          <div className="relative w-full sm:w-64">
             <Search className="text-muted pointer-events-none absolute top-2.5 left-2.5 h-4 w-4" />
             <Input
               type="search"
               aria-label="Filter gallery images by title, filename, or tag"
-              placeholder="Search image name, filename, tag..."
+              placeholder="Search image name, tag..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-8"
@@ -340,16 +383,16 @@ export function MediaPickerModal({
                 <p className="text-espresso text-sm font-semibold">
                   {activeTab === 'suggested'
                     ? 'No matching images found for this product yet'
-                    : 'No images found in this view'}
+                    : `No ${roleTabLabel.toLowerCase()} found in this view`}
                 </p>
                 <p className="text-walnut text-xs">
-                  {activeTab === 'suggested'
-                    ? 'Switch to All Product Images or upload a new image — it will automatically tag this product.'
+                  {activeTab === 'suggested' || activeTab === 'role'
+                    ? 'Switch to All Product Images or upload a new image directly for this role.'
                     : 'Try another search keyword or upload a new image.'}
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                {activeTab === 'suggested' ? (
+                {activeTab === 'suggested' || activeTab === 'role' ? (
                   <Button
                     type="button"
                     variant="outline"
@@ -412,7 +455,10 @@ export function MediaPickerModal({
                       ) : null}
 
                       <div className="absolute top-2 left-2 flex flex-col gap-1">
-                        {isSuggested ? <Badge variant="shipped">Suggested</Badge> : null}
+                        <Badge variant={asset.assetRole === 'thumbnail' ? 'shipped' : 'neutral'}>
+                          {getMediaRoleLabel(asset.assetRole)}
+                        </Badge>
+                        {isSuggested ? <Badge variant="pending">Match</Badge> : null}
                         {isAttached ? <Badge variant="confirmed">Attached</Badge> : null}
                       </div>
                     </div>
@@ -447,7 +493,7 @@ export function MediaPickerModal({
             {selectedAssets.length === 0
               ? mode === 'single'
                 ? 'Click an image to select it as thumbnail.'
-                : 'Click one or more images to add to the product gallery.'
+                : 'Click one or more images to add to the product details gallery.'
               : `${selectedAssets.length} image${selectedAssets.length > 1 ? 's' : ''} selected`}
           </p>
 
