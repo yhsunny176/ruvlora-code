@@ -5,7 +5,7 @@
 - **This session (planning only, no code):** Added **Phase 5.7** to `tasks/todo.md` and made it the priority. Updated `tasks/plan.md` and `spec/SPEC-admin-pages.md`.
   - **5.7.1 Live catalog:** storefront reads products from the backend; all dummy data (`SHOP_CATALOG_PRODUCTS`, `EXTRA_HOMEPAGE_PRODUCTS`) removed.
   - **5.7.2 Order flow:** audit, hardened `POST /checkout/cod` transaction, cart/checkout wiring, success + tracking, My Orders, admin stock restore, E2E.
-  - **5.7.3 Sales submenus:** All Orders, Add Manual Order, Carts, Wishlist (Call Queue removed). Suggestions table awaits owner picks (Pending filter and Returns filter recommended).
+  - **5.7.3 Sales submenus:** All Orders, Add Manual Order, Carts, Wishlist (Call Queue removed). Extras decided: Pending Confirmation + Returns & Cancellations filters added to the menu.
   - **Decision:** call tracking is minimal. Only `orders.call_status` (`not_called`/`called`) + `call_note` (≤200 chars). No attempts, history or queue page. Old 5.3d/5.3e replaced (D3 superseded).
 - **Known issue (pre-existing):** hydration warning on `/products`: `useAdminSession` role differs server vs client. Fix belongs in the session hook.
 - **Active Workstreams:**
@@ -15,7 +15,7 @@
 ## Next Task
 
 1. **[ ] Next:** **Task 5.7.1a** — public catalog read endpoints, `tasks/todo.md` Phase 5.7 (search "Task 5.7.1a").
-2. Schema changes (`5.3d`, `5.7.3b/c/d`) need owner approval before migration. Wishlist and cart tables do not exist yet.
+2. Schema changes for `5.3d`, `5.7.3b/c/d` are APPROVED by owner (2026-11-28); wishlist and cart tables do not exist yet.
 
 - **Skills to Use:** `ruvlora-workflow`, `spec-driven-development`, `test-driven-development`, `frontend-ui-engineering`
 
