@@ -532,7 +532,7 @@ export class ProductsService {
           skuPrefix: dto.skuPrefix ?? null,
           tags: dto.tags,
           seasons: dto.seasons,
-          occasions: dto.occasions,
+          occasions: dto.occasions ?? [],
           longevity: dto.longevity ?? null,
           sillage: dto.sillage ?? null,
           perfumer: dto.perfumer ?? null,

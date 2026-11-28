@@ -137,7 +137,7 @@ export const ProductInformationCreateSchema = z.object({
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be kebab-case'),
   concentration: FragranceConcentrationEnum,
   gender: GenderEnum.default('unisex'),
-  scentFamily: ScentFamilyEnum.optional().nullable(),
+  scentFamily: ScentFamilyEnum,
   skuPrefix: z
     .string()
     .trim()
@@ -156,9 +156,9 @@ export const ProductInformationCreateSchema = z.object({
   tags: z
     .array(z.string().trim().min(1, 'Tag cannot be empty').max(50))
     .min(1, 'Add at least one tag'),
-  seasons: z.array(SeasonEnum).default([]),
-  occasions: z.array(OccasionEnum).default([]),
-  longevity: LongevityEnum.optional().nullable(),
+  seasons: z.array(SeasonEnum).min(1, 'Select at least one season'),
+  occasions: z.array(OccasionEnum).optional().nullable(),
+  longevity: LongevityEnum,
   sillage: SillageEnum.optional().nullable(),
   perfumer: z.string().trim().max(150).optional().nullable(),
   releaseYear: z.number().int().min(1900).max(2100).optional().nullable(),
@@ -167,7 +167,7 @@ export const ProductInformationCreateSchema = z.object({
   isFeatured: z.boolean().default(false),
   isNewArrival: z.boolean().default(false),
   basePrice: z.number().min(0, 'Base price cannot be negative').default(0),
-  notes: z.array(ProductNoteItemSchema).default([]),
+  notes: z.array(ProductNoteItemSchema).min(1, 'Assign at least one fragrance note'),
 });
 
 export const ProductInformationUpdateSchema = ProductInformationCreateSchema.partial();

@@ -124,10 +124,14 @@ describe('Shared Zod Contracts & Validation', () => {
       expect(result.success).toBe(true);
     });
 
-    it('should reject empty features, tags, or non-kebab slug', () => {
+    it('should reject missing scentFamily, longevity, seasons, notes, or non-kebab slug', () => {
       const invalid = ProductInformationCreateSchema.safeParse({
         ...validCreatePayload,
         slug: 'Invalid Slug!',
+        scentFamily: undefined,
+        longevity: undefined,
+        seasons: [],
+        notes: [],
         features: [],
         tags: [],
       });

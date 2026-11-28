@@ -3,25 +3,21 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, CheckCircle2, ChevronDown } from 'lucide-react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import {
   FragranceConcentrationEnum,
   GenderEnum,
   LongevityEnum,
-  OccasionEnum,
   ProductInformationCreateSchema,
   ScentFamilyEnum,
   SeasonEnum,
-  SillageEnum,
   StockStatusEnum,
   type FragranceConcentration,
   type Gender,
   type Longevity,
-  type Occasion,
   type ProductInformationCreate,
   type ScentFamily,
   type Season,
-  type Sillage,
   type StockStatus,
 } from '@ruvlora/shared';
 import { Badge } from '@/components/ui/badge';
@@ -72,13 +68,6 @@ const LONGEVITY_LABELS: Record<Longevity, string> = {
   eternal: 'Eternal (12+ hrs)',
 };
 
-const SILLAGE_LABELS: Record<Sillage, string> = {
-  intimate: 'Intimate',
-  moderate: 'Moderate',
-  strong: 'Strong',
-  enormous: 'Enormous',
-};
-
 interface FormValues {
   name: string;
   slug: string;
@@ -86,6 +75,8 @@ interface FormValues {
   concentration: FragranceConcentration;
   gender: Gender;
   scentFamily: ScentFamily | '';
+  longevity: Longevity | '';
+  seasons: Season[];
   skuPrefix: string;
   tags: string[];
   stockStatus: StockStatus;
@@ -95,12 +86,6 @@ interface FormValues {
   shortDescription: string;
   descriptionJson: Record<string, unknown>;
   features: string[];
-  seasons: Season[];
-  occasions: Occasion[];
-  longevity: Longevity | '';
-  sillage: Sillage | '';
-  perfumer: string;
-  releaseYear: string;
   notes: SelectedNoteItem[];
 }
 
@@ -113,6 +98,8 @@ function buildInitialValues(product?: AdminProductRecord): FormValues {
       concentration: 'EDP',
       gender: 'unisex',
       scentFamily: '',
+      longevity: '',
+      seasons: [],
       skuPrefix: '',
       tags: [],
       stockStatus: 'in_stock',
@@ -122,12 +109,6 @@ function buildInitialValues(product?: AdminProductRecord): FormValues {
       shortDescription: '',
       descriptionJson: EMPTY_PROSEMIRROR_DOC,
       features: [],
-      seasons: [],
-      occasions: [],
-      longevity: '',
-      sillage: '',
-      perfumer: '',
-      releaseYear: '',
       notes: [],
     };
   }
@@ -140,6 +121,10 @@ function buildInitialValues(product?: AdminProductRecord): FormValues {
       'EDP') as FragranceConcentration,
     gender: (GenderEnum.safeParse(product.gender).data ?? 'unisex') as Gender,
     scentFamily: (ScentFamilyEnum.safeParse(product.scentFamily).data ?? '') as ScentFamily | '',
+    longevity: (LongevityEnum.safeParse(product.longevity).data ?? '') as Longevity | '',
+    seasons: (Array.isArray(product.seasons)
+      ? product.seasons.filter((s) => SeasonEnum.safeParse(s).success)
+      : []) as Season[],
     skuPrefix: product.skuPrefix ?? '',
     tags: Array.isArray(product.tags) ? product.tags : [],
     stockStatus: (StockStatusEnum.safeParse(product.stockStatus).data ?? 'in_stock') as StockStatus,
@@ -149,16 +134,6 @@ function buildInitialValues(product?: AdminProductRecord): FormValues {
     shortDescription: product.shortDescription ?? '',
     descriptionJson: product.descriptionJson ?? EMPTY_PROSEMIRROR_DOC,
     features: Array.isArray(product.features) ? product.features : [],
-    seasons: (Array.isArray(product.seasons)
-      ? product.seasons.filter((s) => SeasonEnum.safeParse(s).success)
-      : []) as Season[],
-    occasions: (Array.isArray(product.occasions)
-      ? product.occasions.filter((o) => OccasionEnum.safeParse(o).success)
-      : []) as Occasion[],
-    longevity: (LongevityEnum.safeParse(product.longevity).data ?? '') as Longevity | '',
-    sillage: (SillageEnum.safeParse(product.sillage).data ?? '') as Sillage | '',
-    perfumer: product.perfumer ?? '',
-    releaseYear: product.releaseYear ? String(product.releaseYear) : '',
     notes: Array.isArray(product.notes)
       ? product.notes.map((n) => ({ noteId: n.noteId, noteType: n.noteType }))
       : [],
@@ -183,7 +158,6 @@ export function ProductInformationForm({
   const [values, setValues] = React.useState<FormValues>(() => buildInitialValues(initialProduct));
   const [slugLocked, setSlugLocked] = React.useState(mode === 'edit');
   const [showSlugInput, setShowSlugInput] = React.useState(false);
-  const [showFragranceProfile, setShowFragranceProfile] = React.useState(false);
   const [isDirty, setIsDirty] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
   const [bannerError, setBannerError] = React.useState<string | null>(null);
@@ -251,15 +225,13 @@ export function ProductInformationForm({
     markDirty();
   };
 
-  const toggleMultiOption = <T extends string>(
-    list: T[],
-    item: T,
-    key: 'seasons' | 'occasions',
-  ): void => {
+  const toggleSeason = (season: Season): void => {
     if (isReadOnly) return;
-    const exists = list.includes(item);
-    const next = exists ? list.filter((entry) => entry !== item) : [...list, item];
-    updateField(key, next as FormValues[typeof key]);
+    const exists = values.seasons.includes(season);
+    const next = exists
+      ? values.seasons.filter((entry) => entry !== season)
+      : [...values.seasons, season];
+    updateField('seasons', next);
   };
 
   const handleClearAll = (): void => {
@@ -285,42 +257,29 @@ export function ProductInformationForm({
     const cleanedFeatures = values.features.map((f) => f.trim()).filter(Boolean);
     const cleanedTags = values.tags.map((t) => t.trim()).filter(Boolean);
 
-    const parsedYear = values.releaseYear.trim()
-      ? Number.parseInt(values.releaseYear.trim(), 10)
-      : null;
-
-    if (values.releaseYear.trim() && Number.isNaN(parsedYear)) {
-      setFieldErrors({ releaseYear: 'Release year must be a valid 4-digit year.' });
-      setShowFragranceProfile(true);
-      return;
-    }
-
     const longText = extractPlainTextFromDoc(values.descriptionJson);
     if (longText.length < 10) {
       setFieldErrors({
         descriptionJson: 'Long description must contain at least 10 characters.',
       });
+      setBannerError('Please fill in the highlighted required fields.');
       return;
     }
 
-    const payload: ProductInformationCreate = {
+    const rawPayload = {
       brandId: values.brandId,
       name: values.name.trim(),
       slug: values.slug.trim(),
       concentration: values.concentration,
       gender: values.gender,
-      scentFamily: values.scentFamily || null,
+      scentFamily: values.scentFamily || undefined,
+      longevity: values.longevity || undefined,
+      seasons: values.seasons,
       skuPrefix: values.skuPrefix.trim() || null,
       shortDescription: values.shortDescription.trim(),
       descriptionJson: values.descriptionJson,
       features: cleanedFeatures,
       tags: cleanedTags,
-      seasons: values.seasons,
-      occasions: values.occasions,
-      longevity: values.longevity || null,
-      sillage: values.sillage || null,
-      perfumer: values.perfumer.trim() || null,
-      releaseYear: parsedYear,
       stockStatus: values.stockStatus,
       isActive: values.isActive,
       isFeatured: values.isFeatured,
@@ -329,7 +288,7 @@ export function ProductInformationForm({
       notes: values.notes,
     };
 
-    const validation = ProductInformationCreateSchema.safeParse(payload);
+    const validation = ProductInformationCreateSchema.safeParse(rawPayload);
     if (!validation.success) {
       const nextErrors: Record<string, string> = {};
       for (const issue of validation.error.issues) {
@@ -346,10 +305,11 @@ export function ProductInformationForm({
       return;
     }
 
+    const validatedPayload: ProductInformationCreate = validation.data;
     setSavingIntent(intent);
     try {
       if (mode === 'create') {
-        const created = await createAdminProductInformation(validation.data);
+        const created = await createAdminProductInformation(validatedPayload);
         await queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
         queryClient.setQueryData(['admin', 'product', created.id], created);
         setIsDirty(false);
@@ -361,7 +321,7 @@ export function ProductInformationForm({
           router.push(`/products/${created.id}/information`);
         }
       } else if (initialProduct) {
-        const updated = await updateAdminProductInformation(initialProduct.id, validation.data);
+        const updated = await updateAdminProductInformation(initialProduct.id, validatedPayload);
         queryClient.setQueryData(['admin', 'product', initialProduct.id], updated);
         await queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
         setIsDirty(false);
@@ -387,11 +347,6 @@ export function ProductInformationForm({
       setSavingIntent(null);
     }
   };
-
-  const optionalSummaryParts: string[] = [];
-  if (values.notes.length > 0) optionalSummaryParts.push(`${values.notes.length} notes`);
-  if (values.longevity) optionalSummaryParts.push(LONGEVITY_LABELS[values.longevity]);
-  if (values.seasons.length > 0) optionalSummaryParts.push(`${values.seasons.length} seasons`);
 
   return (
     <div className="border-ledger bg-paper rounded-xl border p-6 sm:p-8">
@@ -429,9 +384,8 @@ export function ProductInformationForm({
         noValidate
         className="space-y-6"
       >
-        {/* Clean 2-Column Layout matching screen-1.jpg */}
         <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-2">
-          {/* LEFT COLUMN */}
+          {/* LEFT COLUMN: Storefront-Essential Identity & Filter Attributes */}
           <div className="space-y-4">
             {/* Product Name + Inline Slug Preview */}
             <div className="space-y-1.5">
@@ -565,15 +519,18 @@ export function ProductInformationForm({
               </div>
             </div>
 
-            {/* Scent Family & SKU Prefix */}
+            {/* Scent Family & Longevity */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="product-scent-family">Scent Family</Label>
+                <Label htmlFor="product-scent-family" required>
+                  Scent Family
+                </Label>
                 <Select
                   id="product-scent-family"
                   value={values.scentFamily}
                   disabled={isReadOnly}
                   onChange={(e) => updateField('scentFamily', e.target.value as ScentFamily | '')}
+                  aria-invalid={Boolean(fieldErrors['scentFamily'])}
                 >
                   <option value="">Select Scent Family</option>
                   {ScentFamilyEnum.options.map((family) => (
@@ -582,19 +539,63 @@ export function ProductInformationForm({
                     </option>
                   ))}
                 </Select>
+                {fieldErrors['scentFamily'] ? (
+                  <p className="text-status-danger-ink text-xs">{fieldErrors['scentFamily']}</p>
+                ) : null}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="product-sku-prefix">SKU Prefix (Optional)</Label>
-                <Input
-                  id="product-sku-prefix"
-                  value={values.skuPrefix}
+                <Label htmlFor="product-longevity" required>
+                  Longevity
+                </Label>
+                <Select
+                  id="product-longevity"
+                  value={values.longevity}
                   disabled={isReadOnly}
-                  onChange={(e) => updateField('skuPrefix', e.target.value.toUpperCase())}
-                  placeholder="e.g. FA-LIQBRUN"
-                  className="font-mono text-xs"
-                />
+                  onChange={(e) => updateField('longevity', e.target.value as Longevity | '')}
+                  aria-invalid={Boolean(fieldErrors['longevity'])}
+                >
+                  <option value="">Select Longevity</option>
+                  {LongevityEnum.options.map((item) => (
+                    <option key={item} value={item}>
+                      {LONGEVITY_LABELS[item]}
+                    </option>
+                  ))}
+                </Select>
+                {fieldErrors['longevity'] ? (
+                  <p className="text-status-danger-ink text-xs">{fieldErrors['longevity']}</p>
+                ) : null}
               </div>
+            </div>
+
+            {/* Best Season */}
+            <div className="space-y-1.5">
+              <Label required>Best Season</Label>
+              <div className="flex flex-wrap gap-1.5">
+                {SeasonEnum.options.map((season) => {
+                  const selected = values.seasons.includes(season);
+                  return (
+                    <button
+                      key={season}
+                      type="button"
+                      disabled={isReadOnly}
+                      aria-pressed={selected}
+                      onClick={() => toggleSeason(season)}
+                      className={cn(
+                        'cursor-pointer rounded-sm border px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60',
+                        selected
+                          ? 'border-btn-blue bg-btn-blue text-white'
+                          : 'border-strong bg-paper text-walnut hover:text-espresso',
+                      )}
+                    >
+                      {season}
+                    </button>
+                  );
+                })}
+              </div>
+              {fieldErrors['seasons'] ? (
+                <p className="text-status-danger-ink text-xs">{fieldErrors['seasons']}</p>
+              ) : null}
             </div>
 
             {/* Tags */}
@@ -648,33 +649,47 @@ export function ProductInformationForm({
               </div>
             </div>
 
-            {/* Minimal Inline Merchandising Flags */}
-            <div className="flex flex-wrap items-center gap-6 pt-1">
-              <label className="text-espresso inline-flex cursor-pointer items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={values.isFeatured}
+            {/* Optional SKU Prefix + Inline Merchandising Flags */}
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="product-sku-prefix">SKU Prefix (Optional)</Label>
+                <Input
+                  id="product-sku-prefix"
+                  value={values.skuPrefix}
                   disabled={isReadOnly}
-                  onChange={(e) => updateField('isFeatured', e.target.checked)}
-                  className="border-strong accent-btn-blue h-4 w-4 rounded-xs"
+                  onChange={(e) => updateField('skuPrefix', e.target.value.toUpperCase())}
+                  placeholder="e.g. FA-LIQBRUN"
+                  className="font-mono text-xs"
                 />
-                <span>Featured</span>
-              </label>
+              </div>
 
-              <label className="text-espresso inline-flex cursor-pointer items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={values.isNewArrival}
-                  disabled={isReadOnly}
-                  onChange={(e) => updateField('isNewArrival', e.target.checked)}
-                  className="border-strong accent-btn-blue h-4 w-4 rounded-xs"
-                />
-                <span>New Arrival</span>
-              </label>
+              <div className="flex flex-wrap items-center gap-6">
+                <label className="text-espresso inline-flex cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={values.isFeatured}
+                    disabled={isReadOnly}
+                    onChange={(e) => updateField('isFeatured', e.target.checked)}
+                    className="border-strong accent-btn-blue h-4 w-4 rounded-xs"
+                  />
+                  <span>Featured</span>
+                </label>
+
+                <label className="text-espresso inline-flex cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={values.isNewArrival}
+                    disabled={isReadOnly}
+                    onChange={(e) => updateField('isNewArrival', e.target.checked)}
+                    className="border-strong accent-btn-blue h-4 w-4 rounded-xs"
+                  />
+                  <span>New Arrival</span>
+                </label>
+              </div>
             </div>
           </div>
 
-          {/* RIGHT COLUMN matching screen-1.jpg */}
+          {/* RIGHT COLUMN: Descriptions, Features & Fragrance Notes Pyramid */}
           <div className="space-y-4">
             {/* Short Description */}
             <div className="space-y-1.5">
@@ -688,7 +703,7 @@ export function ProductInformationForm({
               </div>
               <Textarea
                 id="product-short-description"
-                rows={4}
+                rows={3}
                 maxLength={400}
                 disabled={isReadOnly}
                 value={values.shortDescription}
@@ -738,36 +753,10 @@ export function ProductInformationForm({
                 <p className="text-status-danger-ink text-xs">{fieldErrors['features']}</p>
               ) : null}
             </div>
-          </div>
-        </div>
 
-        {/* Collapsible Fragrance Notes & Performance Profile */}
-        <div className="border-ledger border-t pt-4">
-          <button
-            type="button"
-            aria-expanded={showFragranceProfile}
-            onClick={() => setShowFragranceProfile((prev) => !prev)}
-            className="text-espresso hover:text-btn-blue flex w-full cursor-pointer items-center justify-between py-1 text-left text-sm font-medium transition-colors duration-150"
-          >
-            <span>
-              Fragrance Notes Pyramid &amp; Performance (Optional)
-              {optionalSummaryParts.length > 0 ? (
-                <span className="text-muted ml-2 text-xs font-normal">
-                  ({optionalSummaryParts.join(' · ')})
-                </span>
-              ) : null}
-            </span>
-            <ChevronDown
-              className={cn(
-                'text-walnut h-4 w-4 transition-transform duration-150',
-                showFragranceProfile ? 'rotate-180' : '',
-              )}
-              aria-hidden="true"
-            />
-          </button>
-
-          {showFragranceProfile ? (
-            <div className="mt-4 space-y-5">
+            {/* Fragrance Notes Pyramid (Required) */}
+            <div className="space-y-1.5">
+              <Label required>Fragrance Notes</Label>
               <NotesSelector
                 availableNotes={availableNotes}
                 selectedNotes={values.notes}
@@ -778,129 +767,14 @@ export function ProductInformationForm({
                   void queryClient.invalidateQueries({ queryKey: ['admin', 'notes'] });
                 }}
               />
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="product-longevity">Longevity</Label>
-                  <Select
-                    id="product-longevity"
-                    value={values.longevity}
-                    disabled={isReadOnly}
-                    onChange={(e) => updateField('longevity', e.target.value as Longevity | '')}
-                  >
-                    <option value="">Select Longevity</option>
-                    {LongevityEnum.options.map((l) => (
-                      <option key={l} value={l}>
-                        {LONGEVITY_LABELS[l]}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="product-sillage">Sillage</Label>
-                  <Select
-                    id="product-sillage"
-                    value={values.sillage}
-                    disabled={isReadOnly}
-                    onChange={(e) => updateField('sillage', e.target.value as Sillage | '')}
-                  >
-                    <option value="">Select Sillage</option>
-                    {SillageEnum.options.map((s) => (
-                      <option key={s} value={s}>
-                        {SILLAGE_LABELS[s]}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="product-perfumer">Perfumer</Label>
-                  <Input
-                    id="product-perfumer"
-                    value={values.perfumer}
-                    disabled={isReadOnly}
-                    onChange={(e) => updateField('perfumer', e.target.value)}
-                    placeholder="e.g. Hamid Merati-Kashani"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="product-release-year">Release Year</Label>
-                  <Input
-                    id="product-release-year"
-                    type="number"
-                    min={1900}
-                    max={2100}
-                    value={values.releaseYear}
-                    disabled={isReadOnly}
-                    onChange={(e) => updateField('releaseYear', e.target.value)}
-                    placeholder="2024"
-                  />
-                  {fieldErrors['releaseYear'] ? (
-                    <p className="text-status-danger-ink text-xs">{fieldErrors['releaseYear']}</p>
-                  ) : null}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <span className="text-espresso block text-xs font-medium">Seasons</span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {SeasonEnum.options.map((season) => {
-                      const selected = values.seasons.includes(season);
-                      return (
-                        <button
-                          key={season}
-                          type="button"
-                          disabled={isReadOnly}
-                          aria-pressed={selected}
-                          onClick={() => toggleMultiOption(values.seasons, season, 'seasons')}
-                          className={cn(
-                            'cursor-pointer rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60',
-                            selected
-                              ? 'border-btn-blue bg-btn-blue text-white'
-                              : 'border-strong bg-paper text-walnut hover:text-espresso',
-                          )}
-                        >
-                          {season}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <span className="text-espresso block text-xs font-medium">Occasions</span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {OccasionEnum.options.map((occasion) => {
-                      const selected = values.occasions.includes(occasion);
-                      return (
-                        <button
-                          key={occasion}
-                          type="button"
-                          disabled={isReadOnly}
-                          aria-pressed={selected}
-                          onClick={() => toggleMultiOption(values.occasions, occasion, 'occasions')}
-                          className={cn(
-                            'cursor-pointer rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60',
-                            selected
-                              ? 'border-btn-blue bg-btn-blue text-white'
-                              : 'border-strong bg-paper text-walnut hover:text-espresso',
-                          )}
-                        >
-                          {occasion}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
+              {fieldErrors['notes'] ? (
+                <p className="text-status-danger-ink text-xs">{fieldErrors['notes']}</p>
+              ) : null}
             </div>
-          ) : null}
+          </div>
         </div>
 
-        {/* Bottom-Right Action Buttons matching screen-1.jpg: Clear All (Gray/Outline), Save (Purple), Next (Blue) */}
+        {/* Bottom-Right Action Buttons: Clear All, Save (Purple), Next (Blue) */}
         {!isReadOnly ? (
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
             <Button

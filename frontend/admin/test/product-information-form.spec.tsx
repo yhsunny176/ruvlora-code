@@ -42,9 +42,9 @@ describe('Product Information Screen-1 & 6-Tab Editor Shell', () => {
     );
   });
 
-  it('locks tabs 2-6 in create mode and enables all 6 tab links in edit mode', () => {
+  it('keeps all 6 tabs unlocked in both create mode and edit mode', () => {
     const createHtml = renderToStaticMarkup(
-      <ProductEditorShell activeTab="information">
+      <ProductEditorShell activeTab="information" onTabSelect={vi.fn()}>
         <div>Form Slot</div>
       </ProductEditorShell>,
     );
@@ -56,7 +56,7 @@ describe('Product Information Screen-1 & 6-Tab Editor Shell', () => {
     expect(createHtml).toContain('Media');
     expect(createHtml).toContain('FAQ');
     expect(createHtml).toContain('Related Products');
-    expect(createHtml).toContain('aria-disabled="true"');
+    expect(createHtml).not.toContain('aria-disabled="true"');
 
     const editHtml = renderToStaticMarkup(
       <ProductEditorShell
@@ -77,7 +77,7 @@ describe('Product Information Screen-1 & 6-Tab Editor Shell', () => {
     expect(editHtml).not.toContain('aria-disabled="true"');
   });
 
-  it('renders complete luxury fragrance fields and Clear All / Save / Next actions', () => {
+  it('renders required storefront fragrance fields and omits unused fields', () => {
     mockUseAdminSession.mockReturnValueOnce({
       admin: {
         id: 'owner-1',
@@ -103,17 +103,25 @@ describe('Product Information Screen-1 & 6-Tab Editor Shell', () => {
     expect(html).toContain('Edit slug');
     expect(html).toContain('Brand');
     expect(html).toContain('Concentration');
+    expect(html).toContain('Gender');
     expect(html).toContain('Scent Family');
-    expect(html).toContain('SKU Prefix (Optional)');
+    expect(html).toContain('Longevity');
+    expect(html).toContain('Best Season');
     expect(html).toContain('Tags');
     expect(html).toContain('Stock Status');
     expect(html).toContain('Short Description');
     expect(html).toContain('Long Description');
     expect(html).toContain('Features');
-    expect(html).toContain('Fragrance Notes Pyramid &amp; Performance (Optional)');
+    expect(html).toContain('Fragrance Notes');
     expect(html).toContain('Clear All');
     expect(html).toContain('>Save<');
     expect(html).toContain('>Next<');
+
+    // Non-storefront fields must be excluded
+    expect(html).not.toContain('Sillage');
+    expect(html).not.toContain('Perfumer');
+    expect(html).not.toContain('Release Year');
+    expect(html).not.toContain('Occasions');
   });
 
   it('hides mutation actions in read-only mode for staff', () => {
@@ -162,18 +170,19 @@ describe('Product Information Screen-1 & 6-Tab Editor Shell', () => {
         slug: 'liquid-brun',
         concentration: 'EDP' as const,
         gender: 'unisex' as const,
+        scentFamily: 'Gourmand' as const,
+        longevity: 'long_lasting' as const,
+        seasons: ['Winter' as const],
         shortDescription: 'Warm bourbon vanilla luxury scent for winter evenings.',
         descriptionJson: { type: 'doc', content: [{ type: 'paragraph' }] },
         features: ['100% Authentic Sealed Bottle'],
         tags: ['Winter'],
-        seasons: ['Winter' as const],
-        occasions: ['Evening / Formal' as const],
         stockStatus: 'in_stock' as const,
         isActive: true,
         isFeatured: false,
         isNewArrival: false,
         basePrice: 0,
-        notes: [],
+        notes: [{ noteId: '123e4567-e89b-12d3-a456-426614174010', noteType: 'top' as const }],
       };
 
       await createAdminProductInformation(payload);

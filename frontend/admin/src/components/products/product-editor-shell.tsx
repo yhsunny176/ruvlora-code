@@ -30,6 +30,7 @@ export interface ProductEditorShellProps {
   isActive?: boolean | undefined;
   activeTab: ProductEditorTabId;
   isDirty?: boolean | undefined;
+  onTabSelect?: ((tabId: ProductEditorTabId) => void) | undefined;
   children: React.ReactNode;
 }
 
@@ -39,12 +40,16 @@ export function ProductEditorShell({
   isActive,
   activeTab,
   isDirty = false,
+  onTabSelect,
   children,
 }: ProductEditorShellProps): React.JSX.Element {
   const isCreateMode = !productId;
 
-  const handleTabNavigation = (event: React.MouseEvent, targetTabId: ProductEditorTabId): void => {
-    if (isCreateMode || targetTabId === activeTab) {
+  const handleEditTabNavigation = (
+    event: React.MouseEvent,
+    targetTabId: ProductEditorTabId,
+  ): void => {
+    if (targetTabId === activeTab) {
       event.preventDefault();
       return;
     }
@@ -60,7 +65,7 @@ export function ProductEditorShell({
 
   return (
     <div className="mx-auto w-full max-w-[1320px] flex-1 space-y-5 px-6 py-7 sm:px-8">
-      {/* Clean Page Title matching screen-1.jpg */}
+      {/* Clean Page Title */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h1 className="text-espresso text-2xl font-semibold tracking-tight">
@@ -74,32 +79,36 @@ export function ProductEditorShell({
         </div>
       </div>
 
-      {/* Horizontal 6-Tab Pill Menu matching screen-1.jpg */}
+      {/* Horizontal 6-Tab Pill Menu (All tabs unlocked & directly clickable) */}
       <nav aria-label="Product editor sections" className="overflow-x-auto pb-1">
         <div className="bg-linen inline-flex min-w-max items-center gap-1 rounded-md p-1">
           {PRODUCT_EDITOR_TABS.map((tab) => {
             const isSelected = tab.id === activeTab;
-            const locked = isCreateMode && tab.id !== 'information';
-            const href = isCreateMode ? '/products/new' : `/products/${productId}/${tab.segment}`;
 
-            if (locked) {
+            if (isCreateMode) {
               return (
-                <span
+                <button
                   key={tab.id}
-                  aria-disabled="true"
-                  title="Save Product Information first to unlock this tab"
-                  className="text-walnut cursor-not-allowed rounded-sm px-4 py-1.5 text-sm font-normal opacity-60 select-none"
+                  type="button"
+                  onClick={() => onTabSelect?.(tab.id)}
+                  aria-current={isSelected ? 'page' : undefined}
+                  className={cn(
+                    'cursor-pointer rounded-sm px-4 py-1.5 text-sm transition-colors duration-150',
+                    isSelected
+                      ? 'bg-elevated text-espresso shadow-sheet font-medium'
+                      : 'text-walnut hover:text-espresso font-normal',
+                  )}
                 >
                   {tab.label}
-                </span>
+                </button>
               );
             }
 
             return (
               <Link
                 key={tab.id}
-                href={href}
-                onClick={(e) => handleTabNavigation(e, tab.id)}
+                href={`/products/${productId}/${tab.segment}`}
+                onClick={(e) => handleEditTabNavigation(e, tab.id)}
                 aria-current={isSelected ? 'page' : undefined}
                 className={cn(
                   'rounded-sm px-4 py-1.5 text-sm transition-colors duration-150',
