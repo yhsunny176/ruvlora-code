@@ -45,13 +45,7 @@ describe('Admin Sidebar RBAC & Layout Shell', () => {
 
     const productChildren =
       items.find((i) => i.id === 'product-management')?.children?.map((c) => c.id) ?? [];
-    expect(productChildren).toEqual([
-      'all-products',
-      'image-gallery',
-      'brands',
-      'fragrance-notes',
-      'inventory',
-    ]);
+    expect(productChildren).toEqual(['all-products', 'image-gallery', 'brands', 'inventory']);
     expect(productChildren).not.toContain('add-new-product');
     expect(productChildren).not.toContain('drafts');
   });

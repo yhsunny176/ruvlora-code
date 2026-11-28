@@ -43,8 +43,8 @@ describe('ProductsService (Admin Product Information)', () => {
     isNewArrival: false,
     basePrice: 0,
     notes: [
-      { noteId: '123e4567-e89b-12d3-a456-426614174010', noteType: 'top' },
-      { noteId: '123e4567-e89b-12d3-a456-426614174010', noteType: 'top' },
+      { name: 'Bergamot', noteType: 'top' },
+      { name: 'bergamot', noteType: 'top' },
     ],
   };
 
@@ -95,10 +95,14 @@ describe('ProductsService (Admin Product Information)', () => {
       images: [],
     };
     jest.spyOn(service, 'getAdminProductById').mockResolvedValue(expectedHydrated as never);
+    const resolveSpy = jest
+      .spyOn(service as never, 'resolveProductNotes')
+      .mockResolvedValue([{ noteId: '123e4567-e89b-12d3-a456-426614174010', noteType: 'top' }]);
 
     const result = await service.createAdminProductInformation(validDto);
 
     expect(result.id).toBe('prod-uuid-1');
+    expect(resolveSpy).toHaveBeenCalledWith(mockTx, validDto.notes);
     expect(txInsertNotesChain.values).toHaveBeenCalledWith([
       {
         productId: 'prod-uuid-1',
@@ -151,9 +155,13 @@ describe('ProductsService (Admin Product Information)', () => {
       .spyOn(service, 'getAdminProductById')
       .mockResolvedValue({ id: 'prod-uuid-1', name: 'Updated Fragrance' } as never);
 
+    jest
+      .spyOn(service as never, 'resolveProductNotes')
+      .mockResolvedValue([{ noteId: '123e4567-e89b-12d3-a456-426614174020', noteType: 'base' }]);
+
     const updated = await service.updateAdminProductInformation('prod-uuid-1', {
       name: 'Updated Fragrance',
-      notes: [{ noteId: '123e4567-e89b-12d3-a456-426614174020', noteType: 'base' }],
+      notes: [{ name: 'Oud', noteType: 'base' }],
     });
 
     expect(updated.name).toBe('Updated Fragrance');
@@ -222,5 +230,52 @@ describe('ProductsService (Admin Product Information)', () => {
 
     expect(saved.id).toBe('draft-uuid-1');
     expect(saved.isActive).toBe(false);
+  });
+
+  describe('resolveProductNotes (comma-entered note names)', () => {
+    const resolve = (executor: unknown, notes: unknown) =>
+      (
+        service as unknown as {
+          resolveProductNotes: (e: unknown, n: unknown) => Promise<unknown[]>;
+        }
+      ).resolveProductNotes(executor, notes);
+
+    it('creates missing notes, reuses existing ones, and de-duplicates per tier', async () => {
+      const selectRows = [
+        [{ id: 'id-rose', slug: 'rose' }],
+        [
+          { id: 'id-rose', slug: 'rose' },
+          { id: 'id-oud', slug: 'oud' },
+        ],
+      ];
+      const executor: any = {
+        select: jest.fn(() => ({
+          from: () => ({ where: () => Promise.resolve(selectRows.shift()) }),
+        })),
+        insert: jest.fn(() => ({
+          values: jest.fn(() => ({ onConflictDoNothing: () => Promise.resolve() })),
+        })),
+      };
+
+      const result = await resolve(executor, [
+        { name: 'Rose', noteType: 'heart' },
+        { name: ' rose ', noteType: 'heart' },
+        { name: 'Oud', noteType: 'base' },
+        { name: 'Rose', noteType: 'top' },
+      ]);
+
+      expect(executor.insert).toHaveBeenCalledTimes(1);
+      expect(result).toEqual([
+        { noteId: 'id-rose', noteType: 'heart' },
+        { noteId: 'id-oud', noteType: 'base' },
+        { noteId: 'id-rose', noteType: 'top' },
+      ]);
+    });
+
+    it('returns an empty list without touching the database when no notes are given', async () => {
+      const executor: any = { select: jest.fn(), insert: jest.fn() };
+      await expect(resolve(executor, [])).resolves.toEqual([]);
+      expect(executor.select).not.toHaveBeenCalled();
+    });
   });
 });

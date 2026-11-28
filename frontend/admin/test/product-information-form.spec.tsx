@@ -133,7 +133,7 @@ describe('Full 6-Tab Product Workspace (Draft Anywhere & Strict Publish)', () =>
         content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Warm vanilla scent.' }] }],
       },
       features: ['100% Authentic Sealed Bottle'],
-      notes: [{ noteId: '123e4567-e89b-12d3-a456-426614174010', noteType: 'top' as const }],
+      notes: [{ name: 'Bergamot', noteType: 'top' as const }],
       basePurchasePrice: '2800',
       basePrice: '4200',
       metaTitle: 'Liquid Brun EDP — Ruvlora',

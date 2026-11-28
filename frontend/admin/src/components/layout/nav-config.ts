@@ -61,12 +61,6 @@ export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
         roles: ['owner', 'manager', 'staff'],
       },
       {
-        id: 'fragrance-notes',
-        label: 'Fragrance Notes',
-        href: '/catalog/notes',
-        roles: ['owner', 'manager', 'staff'],
-      },
-      {
         id: 'inventory',
         label: 'Inventory',
         href: '/inventory',

@@ -117,7 +117,7 @@ describe('Shared Zod Contracts & Validation', () => {
       isFeatured: true,
       isNewArrival: false,
       basePrice: 0,
-      notes: [{ noteId: '123e4567-e89b-12d3-a456-426614174010', noteType: 'top' }],
+      notes: [{ name: 'Bergamot', noteType: 'top' }],
     };
 
     it('should accept valid fragrance product information payload', () => {

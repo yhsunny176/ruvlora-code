@@ -7,7 +7,6 @@ import {
 } from './admin-media-client';
 import type {
   Brand,
-  FragranceNote,
   ProductInformationCreate,
   ProductInformationUpdate,
   ProductVariantType,
@@ -25,15 +24,6 @@ export interface AdminBrandRecord {
   productCount?: number;
   createdAt?: string;
   updatedAt?: string;
-}
-
-export interface AdminFragranceNoteRecord {
-  id: string;
-  name: string;
-  slug: string;
-  category: string;
-  iconUrl: string | null;
-  usageCount?: number;
 }
 
 export interface AdminProductNoteRelation {
@@ -290,40 +280,6 @@ export async function updateBrand(id: string, payload: Partial<Brand>): Promise<
 export async function deleteBrand(id: string): Promise<{ deleted: boolean; id: string }> {
   return adminApiFetch<{ deleted: boolean; id: string }>(
     `/catalog/brands/${encodeURIComponent(id)}`,
-    { method: 'DELETE' },
-  );
-}
-
-export async function listFragranceNotes(): Promise<AdminFragranceNoteRecord[]> {
-  return adminApiFetch<AdminFragranceNoteRecord[]>('/catalog/notes');
-}
-
-export async function createFragranceNote(
-  payload: FragranceNote,
-): Promise<AdminFragranceNoteRecord> {
-  return adminApiFetch<AdminFragranceNoteRecord>('/catalog/notes', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-}
-
-export async function listAdminFragranceNotes(): Promise<AdminFragranceNoteRecord[]> {
-  return adminApiFetch<AdminFragranceNoteRecord[]>('/catalog/notes/admin');
-}
-
-export async function updateFragranceNote(
-  id: string,
-  payload: Partial<FragranceNote>,
-): Promise<AdminFragranceNoteRecord> {
-  return adminApiFetch<AdminFragranceNoteRecord>(`/catalog/notes/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  });
-}
-
-export async function deleteFragranceNote(id: string): Promise<{ deleted: boolean; id: string }> {
-  return adminApiFetch<{ deleted: boolean; id: string }>(
-    `/catalog/notes/${encodeURIComponent(id)}`,
     { method: 'DELETE' },
   );
 }

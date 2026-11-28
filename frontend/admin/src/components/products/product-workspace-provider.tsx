@@ -24,7 +24,7 @@ import {
   type StockStatus,
 } from '@ruvlora/shared';
 import { EMPTY_PROSEMIRROR_DOC, extractPlainTextFromDoc } from '@/components/editor/tiptap-editor';
-import type { SelectedNoteItem } from '@/components/products/notes-selector';
+import type { SelectedNoteItem } from '@/components/products/note-tier-inputs';
 import type { ProductEditorTabId } from '@/components/products/product-editor-shell';
 import {
   saveAdminProductWorkspace,
@@ -179,7 +179,7 @@ export function createInitialWorkspaceState(product?: AdminProductRecord): Produ
     descriptionJson: product.descriptionJson ?? EMPTY_PROSEMIRROR_DOC,
     features: Array.isArray(product.features) ? product.features : [],
     notes: Array.isArray(product.notes)
-      ? product.notes.map((n) => ({ noteId: n.noteId, noteType: n.noteType }))
+      ? product.notes.map((n) => ({ name: n.name, noteType: n.noteType }))
       : [],
     basePurchasePrice:
       product.basePurchasePrice && Number(product.basePurchasePrice) > 0

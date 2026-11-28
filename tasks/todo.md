@@ -1597,7 +1597,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ### Task 5.2.0d: UI — Brands (`/catalog/brands`) & Fragrance Notes (`/catalog/notes`) Pages
 
-**Description:** Build `/catalog/brands` (list with logo, country, product count, active toggle, and side-sheet create/edit with logo upload & SEO fields) and `/catalog/notes` (grouped by note category, inline create/edit, usage count, delete blocked when in use). Staff get view-only access.
+**Description:** Build `/catalog/brands` (list with logo, country, product count, active toggle, and side-sheet create/edit with logo upload & SEO fields) ~~and `/catalog/notes`~~ — dropped: notes are entered as comma-separated Top/Heart/Base text fields on the product form (no notes page or admin endpoints). Staff get view-only access.
 
 **Acceptance criteria:**
 

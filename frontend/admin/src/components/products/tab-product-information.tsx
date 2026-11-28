@@ -23,18 +23,12 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { EMPTY_PROSEMIRROR_DOC, TiptapEditor } from '@/components/editor/tiptap-editor';
-import { NotesSelector } from '@/components/products/notes-selector';
+import { NoteTierInputs } from '@/components/products/note-tier-inputs';
 import { QuickBrandDialog } from '@/components/products/quick-brand-dialog';
 import { TagChipInput } from '@/components/products/tag-chip-input';
 import { HighlightsEditor } from '@/components/products/highlights-editor';
 import { useProductWorkspace } from '@/components/products/product-workspace-provider';
-import {
-  listBrands,
-  listFragranceNotes,
-  slugifyText,
-  type AdminBrandRecord,
-  type AdminFragranceNoteRecord,
-} from '@/lib/admin-products-client';
+import { listBrands, slugifyText, type AdminBrandRecord } from '@/lib/admin-products-client';
 import { cn } from '@/lib/utils';
 
 const GENDER_LABELS: Record<Gender, string> = {
@@ -74,17 +68,10 @@ export function TabProductInformation(): React.JSX.Element {
   const [showSlugInput, setShowSlugInput] = React.useState(false);
   const [brandDialogOpen, setBrandDialogOpen] = React.useState(false);
   const [extraBrands, setExtraBrands] = React.useState<AdminBrandRecord[]>([]);
-  const [extraNotes, setExtraNotes] = React.useState<AdminFragranceNoteRecord[]>([]);
 
   const brandsQuery = useQuery({
     queryKey: ['admin', 'brands'],
     queryFn: listBrands,
-    staleTime: 60_000,
-  });
-
-  const notesQuery = useQuery({
-    queryKey: ['admin', 'notes'],
-    queryFn: listFragranceNotes,
     staleTime: 60_000,
   });
 
@@ -93,12 +80,6 @@ export function TabProductInformation(): React.JSX.Element {
     const seen = new Set(base.map((b) => b.id));
     return [...base, ...extraBrands.filter((b) => !seen.has(b.id))];
   }, [brandsQuery.data, extraBrands]);
-
-  const availableNotes = React.useMemo(() => {
-    const base = notesQuery.data ?? [];
-    const seen = new Set(base.map((n) => n.id));
-    return [...base, ...extraNotes.filter((n) => !seen.has(n.id))];
-  }, [notesQuery.data, extraNotes]);
 
   const handleNameChange = (nextName: string): void => {
     updateState((prev) => ({
@@ -497,15 +478,10 @@ export function TabProductInformation(): React.JSX.Element {
 
             <div className="space-y-1.5">
               <Label required>Fragrance Notes</Label>
-              <NotesSelector
-                availableNotes={availableNotes}
-                selectedNotes={state.notes}
+              <NoteTierInputs
+                notes={state.notes}
                 disabled={isReadOnly}
                 onChange={(nextNotes) => updateState((prev) => ({ ...prev, notes: nextNotes }))}
-                onNoteCreated={(created) => {
-                  setExtraNotes((prev) => [...prev, created]);
-                  void queryClient.invalidateQueries({ queryKey: ['admin', 'notes'] });
-                }}
               />
             </div>
           </div>

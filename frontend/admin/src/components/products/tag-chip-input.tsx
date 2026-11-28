@@ -44,6 +44,9 @@ export interface TagChipInputProps {
   disabled?: boolean | undefined;
   hasError?: boolean | undefined;
   maxTags?: number | undefined;
+  /** Singular noun used in helper text, e.g. 'tag' or 'note'. */
+  itemLabel?: string | undefined;
+  placeholder?: string | undefined;
 }
 
 export function TagChipInput({
@@ -53,6 +56,8 @@ export function TagChipInput({
   disabled = false,
   hasError = false,
   maxTags = MAX_PRODUCT_TAGS,
+  itemLabel = 'tag',
+  placeholder,
 }: TagChipInputProps): React.JSX.Element {
   const [draft, setDraft] = React.useState('');
   const [limitNotice, setLimitNotice] = React.useState<string | null>(null);
@@ -68,7 +73,7 @@ export function TagChipInput({
     setDraft('');
     setLimitNotice(
       result.skippedForLimit > 0
-        ? `Tag limit reached (${maxTags}). ${result.skippedForLimit} extra tag${result.skippedForLimit > 1 ? 's were' : ' was'} ignored.`
+        ? `Limit reached (${maxTags}). ${result.skippedForLimit} extra ${itemLabel}${result.skippedForLimit > 1 ? 's were' : ' was'} ignored.`
         : null,
     );
   };
@@ -116,7 +121,7 @@ export function TagChipInput({
             {!disabled ? (
               <button
                 type="button"
-                aria-label={`Remove tag ${tag}`}
+                aria-label={`Remove ${itemLabel} ${tag}`}
                 onClick={() => removeTag(tag)}
                 className="text-walnut hover:text-espresso cursor-pointer"
               >
@@ -137,10 +142,10 @@ export function TagChipInput({
             }}
             placeholder={
               isFull
-                ? 'Tag limit reached'
+                ? 'Limit reached'
                 : tags.length === 0
-                  ? 'Paste or type: Winter, Oud, Evening'
-                  : 'Add tag...'
+                  ? (placeholder ?? 'Paste or type: Winter, Oud, Evening')
+                  : `Add ${itemLabel}...`
             }
             className="h-7 min-w-36 flex-1 border-0 bg-transparent px-1 py-0 text-sm shadow-none focus-visible:ring-0"
           />
@@ -148,7 +153,7 @@ export function TagChipInput({
       </div>
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className={limitNotice ? 'text-status-warning-ink' : 'text-walnut'}>
-          {limitNotice ?? 'Separate tags with commas — paste many at once.'}
+          {limitNotice ?? `Separate ${itemLabel}s with commas — paste many at once.`}
         </span>
         <span className="text-muted font-mono">
           {tags.length}/{maxTags}

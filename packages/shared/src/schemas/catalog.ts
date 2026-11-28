@@ -95,8 +95,10 @@ export const ProductVariantSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
+export const MAX_NOTES_PER_TIER = 15;
+
 export const ProductNoteItemSchema = z.object({
-  noteId: z.string().uuid(),
+  name: z.string().trim().min(1).max(100),
   noteType: NoteTierEnum,
 });
 

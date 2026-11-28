@@ -19,6 +19,8 @@ import type {
   ProductWorkspaceSave,
 } from '@ruvlora/shared';
 
+const DEFAULT_NOTE_CATEGORY = 'Aromatic';
+
 export interface ProductQueryFilters {
   search?: string;
   brandSlug?: string;
@@ -560,7 +562,6 @@ export class ProductsService {
       resolvedSlug = `${resolvedSlug}-${Date.now().toString(36).slice(-4)}`;
     }
 
-    const uniqueNotes = dto.notes !== undefined ? this.deduplicateNotes(dto.notes) : undefined;
     const isActive = dto.saveMode === 'publish';
 
     const productValues = {
@@ -614,7 +615,8 @@ export class ProductsService {
         targetId = inserted.id;
       }
 
-      if (uniqueNotes !== undefined) {
+      if (dto.notes !== undefined) {
+        const uniqueNotes = await this.resolveProductNotes(tx, dto.notes);
         await tx.delete(productNotes).where(eq(productNotes.productId, targetId));
         if (uniqueNotes.length > 0) {
           await tx.insert(productNotes).values(
@@ -762,20 +764,63 @@ export class ProductsService {
     return this.getAdminProductById(productId);
   }
 
-  private deduplicateNotes(
-    notes: Array<{ noteId: string; noteType: string }> | undefined,
-  ): Array<{ noteId: string; noteType: string }> {
+  /**
+   * Resolves comma-entered note names into fragrance_notes rows (find-or-create by slug)
+   * and returns de-duplicated product_notes link values.
+   */
+  private async resolveProductNotes(
+    executor: Pick<typeof db, 'select' | 'insert'>,
+    notes: Array<{ name: string; noteType: string }> | undefined,
+  ): Promise<Array<{ noteId: string; noteType: string }>> {
     if (!notes || notes.length === 0) return [];
+
+    const nameBySlug = new Map<string, string>();
+    const links: Array<{ slug: string; noteType: string }> = [];
     const seen = new Set<string>();
-    const result: Array<{ noteId: string; noteType: string }> = [];
     for (const item of notes) {
-      const key = `${item.noteId}:${item.noteType}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        result.push(item);
-      }
+      const name = item.name.trim().slice(0, 100);
+      const slug = this.slugifyForDraft(name).slice(0, 100);
+      if (!name || !slug) continue;
+      const key = `${slug}:${item.noteType}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (!nameBySlug.has(slug)) nameBySlug.set(slug, name);
+      links.push({ slug, noteType: item.noteType });
     }
-    return result;
+    if (links.length === 0) return [];
+
+    const slugs = [...nameBySlug.keys()];
+    const findBySlugs = () =>
+      executor
+        .select({ id: fragranceNotes.id, slug: fragranceNotes.slug })
+        .from(fragranceNotes)
+        .where(inArray(fragranceNotes.slug, slugs));
+
+    let rows = await findBySlugs();
+    const known = new Set(rows.map((r) => r.slug));
+    const missing = slugs.filter((slug) => !known.has(slug));
+    if (missing.length > 0) {
+      await executor
+        .insert(fragranceNotes)
+        .values(
+          missing.map((slug) => ({
+            name: nameBySlug.get(slug) as string,
+            slug,
+            category: DEFAULT_NOTE_CATEGORY,
+          })),
+        )
+        .onConflictDoNothing();
+      rows = await findBySlugs();
+    }
+
+    const idBySlug = new Map(rows.map((r) => [r.slug, r.id]));
+    return links.map((l) => {
+      const noteId = idBySlug.get(l.slug);
+      if (!noteId) {
+        throw new ConflictException(`Could not save fragrance note: ${nameBySlug.get(l.slug)}`);
+      }
+      return { noteId, noteType: l.noteType };
+    });
   }
 
   async createAdminProductInformation(dto: ProductInformationCreate) {
@@ -798,8 +843,6 @@ export class ProductsService {
     if (!brand) {
       throw new NotFoundException(`Brand not found: ${dto.brandId}`);
     }
-
-    const uniqueNotes = this.deduplicateNotes(dto.notes);
 
     const createdId = await db.transaction(async (tx) => {
       const [inserted] = await tx
@@ -834,6 +877,7 @@ export class ProductsService {
         throw new Error('Failed to create product record');
       }
 
+      const uniqueNotes = await this.resolveProductNotes(tx, dto.notes);
       if (uniqueNotes.length > 0) {
         await tx.insert(productNotes).values(
           uniqueNotes.map((n) => ({
@@ -914,12 +958,11 @@ export class ProductsService {
     if (dto.isNewArrival !== undefined) updatePayload['isNewArrival'] = dto.isNewArrival;
     if (dto.basePrice !== undefined) updatePayload['basePrice'] = dto.basePrice.toFixed(2);
 
-    const uniqueNotes = dto.notes !== undefined ? this.deduplicateNotes(dto.notes) : undefined;
-
     await db.transaction(async (tx) => {
       await tx.update(products).set(updatePayload).where(eq(products.id, id));
 
-      if (uniqueNotes !== undefined) {
+      if (dto.notes !== undefined) {
+        const uniqueNotes = await this.resolveProductNotes(tx, dto.notes);
         await tx.delete(productNotes).where(eq(productNotes.productId, id));
         if (uniqueNotes.length > 0) {
           await tx.insert(productNotes).values(
@@ -1021,9 +1064,10 @@ export class ProductsService {
     }
 
     // 3. Insert Notes Pyramid
-    if (dto.notes && dto.notes.length > 0) {
+    const legacyNotes = await this.resolveProductNotes(db, dto.notes);
+    if (legacyNotes.length > 0) {
       await db.insert(productNotes).values(
-        dto.notes.map((n) => ({
+        legacyNotes.map((n) => ({
           productId: newProduct.id,
           noteId: n.noteId,
           noteType: n.noteType,
