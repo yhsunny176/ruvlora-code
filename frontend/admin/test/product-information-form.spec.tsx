@@ -77,7 +77,7 @@ describe('Product Information Screen-1 & 6-Tab Editor Shell', () => {
     expect(editHtml).not.toContain('aria-disabled="true"');
   });
 
-  it('renders complete luxury fragrance fields and Clear All / Save / Save & Next actions', () => {
+  it('renders complete luxury fragrance fields and Clear All / Save / Next actions', () => {
     mockUseAdminSession.mockReturnValueOnce({
       admin: {
         id: 'owner-1',
@@ -100,20 +100,20 @@ describe('Product Information Screen-1 & 6-Tab Editor Shell', () => {
     );
 
     expect(html).toContain('Product Name');
-    expect(html).toContain('URL Slug');
-    expect(html).toContain('Brand / Fragrance House');
+    expect(html).toContain('Edit slug');
+    expect(html).toContain('Brand');
     expect(html).toContain('Concentration');
-    expect(html).toContain('Olfactory Family');
+    expect(html).toContain('Scent Family');
     expect(html).toContain('SKU Prefix (Optional)');
-    expect(html).toContain('Merchandising Tags');
-    expect(html).toContain('Fragrance Performance &amp; Heritage');
+    expect(html).toContain('Tags');
     expect(html).toContain('Stock Status');
     expect(html).toContain('Short Description');
-    expect(html).toContain('Long Description (Editorial Story)');
-    expect(html).toContain('Key Highlights &amp; Authenticity Guarantees');
-    expect(html).toContain('Olfactory Notes Pyramid');
+    expect(html).toContain('Long Description');
+    expect(html).toContain('Features');
+    expect(html).toContain('Fragrance Notes Pyramid &amp; Performance (Optional)');
     expect(html).toContain('Clear All');
-    expect(html).toContain('Save &amp; Next');
+    expect(html).toContain('>Save<');
+    expect(html).toContain('>Next<');
   });
 
   it('hides mutation actions in read-only mode for staff', () => {
@@ -139,7 +139,7 @@ describe('Product Information Screen-1 & 6-Tab Editor Shell', () => {
     );
 
     expect(html).toContain('Read-only (Staff)');
-    expect(html).not.toContain('Save &amp; Next');
+    expect(html).not.toContain('>Next<');
     expect(html).not.toContain('Clear All');
   });
 

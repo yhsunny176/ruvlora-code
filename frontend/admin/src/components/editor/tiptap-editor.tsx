@@ -50,8 +50,8 @@ export function TiptapEditor({
   value,
   onChange,
   disabled = false,
-  placeholder = 'Write the full olfactory narrative, wearer experience, and authenticity details...',
-  ariaLabel = 'Long product description',
+  placeholder = 'Write the full fragrance description...',
+  ariaLabel = 'Long description',
   hasError = false,
 }: TiptapEditorProps): React.JSX.Element {
   const isUpdatingFromPropRef = React.useRef(false);
@@ -75,7 +75,7 @@ export function TiptapEditor({
         'aria-multiline': 'true',
         'aria-label': ariaLabel,
         class:
-          'min-h-[150px] max-h-[340px] overflow-y-auto px-3.5 py-3 text-sm text-espresso focus:outline-none [&_h2]:mt-3 [&_h2]:mb-1.5 [&_h2]:text-base [&_h2]:font-semibold [&_h3]:mt-2.5 [&_h3]:mb-1 [&_h3]:text-sm [&_h3]:font-semibold [&_p]:mb-2 [&_ul]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:mb-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-amber [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-walnut',
+          'min-h-[128px] max-h-[280px] overflow-y-auto px-3 py-2.5 text-sm text-espresso focus:outline-none [&_h2]:mt-2.5 [&_h2]:mb-1 [&_h2]:text-base [&_h2]:font-semibold [&_h3]:mt-2 [&_h3]:mb-1 [&_h3]:text-sm [&_h3]:font-semibold [&_p]:mb-1.5 [&_ul]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:mb-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-strong [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-walnut',
       },
     },
     onUpdate: ({ editor: current }) => {
@@ -153,17 +153,16 @@ export function TiptapEditor({
     <div
       className={cn(
         'bg-paper overflow-hidden rounded-md border transition-colors duration-150',
-        hasError ? 'border-status-danger-border' : 'border-strong focus-within:border-amber',
+        hasError ? 'border-btn-red' : 'border-strong focus-within:border-btn-blue',
         disabled ? 'bg-linen opacity-75' : '',
       )}
     >
-      {/* Toolbar */}
       <div
         role="toolbar"
         aria-label="Rich text formatting"
-        className="border-ledger bg-linen flex flex-wrap items-center justify-between gap-1 border-b px-2.5 py-1.5"
+        className="border-ledger bg-linen flex flex-wrap items-center justify-between gap-1 border-b px-2 py-1"
       >
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-0.5">
           {toolbarItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -175,9 +174,9 @@ export function TiptapEditor({
                 disabled={disabled || !editor}
                 onClick={item.action}
                 className={cn(
-                  'focus-visible:ring-focus-ring inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45',
+                  'focus-visible:ring-focus-ring inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm transition-colors duration-150 focus-visible:ring-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45',
                   item.active
-                    ? 'bg-espresso text-paper'
+                    ? 'bg-sidebar text-white'
                     : 'text-walnut hover:bg-paper hover:text-espresso',
                 )}
               >
@@ -187,7 +186,7 @@ export function TiptapEditor({
           })}
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           <button
             type="button"
             aria-label="Undo"
@@ -209,10 +208,9 @@ export function TiptapEditor({
         </div>
       </div>
 
-      {/* Editor Area */}
       <div className="relative">
         {!plainText ? (
-          <p className="text-muted pointer-events-none absolute top-3 left-3.5 text-sm">
+          <p className="text-muted pointer-events-none absolute top-2.5 left-3 text-sm">
             {placeholder}
           </p>
         ) : null}

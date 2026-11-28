@@ -7,18 +7,19 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary:
-          'bg-amber text-paper border border-amber-deep hover:bg-amber-deep active:translate-y-[0.5px]',
-        espresso: 'bg-espresso text-paper border border-espresso hover:bg-walnut',
-        outline: 'bg-paper text-espresso border border-strong hover:bg-linen',
-        ghost: 'bg-transparent text-walnut hover:bg-linen hover:text-espresso',
-        danger:
-          'bg-status-danger-bg text-status-danger-ink border border-status-danger-border hover:bg-[#f5d5d2]',
+        primary: 'bg-btn-blue text-white border border-btn-blue hover:bg-btn-blue-hover',
+        save: 'bg-btn-purple text-white border border-btn-purple hover:bg-btn-purple-hover',
+        espresso: 'bg-sidebar text-white border border-sidebar hover:bg-sidebar-surface',
+        outline: 'bg-paper text-walnut border border-strong hover:bg-btn-gray hover:text-espresso',
+        secondary: 'bg-btn-gray text-espresso border border-ledger hover:bg-btn-gray-hover',
+        warning: 'bg-btn-yellow text-espresso border border-btn-yellow hover:bg-btn-yellow-hover',
+        danger: 'bg-btn-red text-white border border-btn-red hover:bg-btn-red-hover',
+        ghost: 'bg-transparent text-walnut hover:bg-btn-gray hover:text-espresso',
       },
       size: {
         sm: 'h-8 px-3 text-xs',
-        md: 'h-9 px-3.5 text-sm',
-        lg: 'h-10 px-4 text-sm',
+        md: 'h-9 px-4 text-sm',
+        lg: 'h-10 px-5 text-sm',
       },
     },
     defaultVariants: {

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, CheckCircle2, Lock, LockOpen, Plus, Sparkles } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronDown } from 'lucide-react';
 import {
   FragranceConcentrationEnum,
   GenderEnum,
@@ -29,7 +29,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import {
   EMPTY_PROSEMIRROR_DOC,
@@ -53,8 +52,6 @@ import {
 import { ApiError } from '@/lib/query-client';
 import { useAdminSession } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
-
-type Concentration = FragranceConcentration;
 
 const GENDER_LABELS: Record<Gender, string> = {
   unisex: 'Unisex',
@@ -86,7 +83,7 @@ interface FormValues {
   name: string;
   slug: string;
   brandId: string;
-  concentration: Concentration;
+  concentration: FragranceConcentration;
   gender: Gender;
   scentFamily: ScentFamily | '';
   skuPrefix: string;
@@ -140,7 +137,7 @@ function buildInitialValues(product?: AdminProductRecord): FormValues {
     slug: product.slug,
     brandId: product.brandId,
     concentration: (FragranceConcentrationEnum.safeParse(product.concentration).data ??
-      'EDP') as Concentration,
+      'EDP') as FragranceConcentration,
     gender: (GenderEnum.safeParse(product.gender).data ?? 'unisex') as Gender,
     scentFamily: (ScentFamilyEnum.safeParse(product.scentFamily).data ?? '') as ScentFamily | '',
     skuPrefix: product.skuPrefix ?? '',
@@ -185,6 +182,8 @@ export function ProductInformationForm({
 
   const [values, setValues] = React.useState<FormValues>(() => buildInitialValues(initialProduct));
   const [slugLocked, setSlugLocked] = React.useState(mode === 'edit');
+  const [showSlugInput, setShowSlugInput] = React.useState(false);
+  const [showFragranceProfile, setShowFragranceProfile] = React.useState(false);
   const [isDirty, setIsDirty] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
   const [bannerError, setBannerError] = React.useState<string | null>(null);
@@ -256,7 +255,7 @@ export function ProductInformationForm({
     list: T[],
     item: T,
     key: 'seasons' | 'occasions',
-  ) => {
+  ): void => {
     if (isReadOnly) return;
     const exists = list.includes(item);
     const next = exists ? list.filter((entry) => entry !== item) : [...list, item];
@@ -292,6 +291,7 @@ export function ProductInformationForm({
 
     if (values.releaseYear.trim() && Number.isNaN(parsedYear)) {
       setFieldErrors({ releaseYear: 'Release year must be a valid 4-digit year.' });
+      setShowFragranceProfile(true);
       return;
     }
 
@@ -339,7 +339,10 @@ export function ProductInformationForm({
         }
       }
       setFieldErrors(nextErrors);
-      setBannerError('Please review the highlighted fields before saving.');
+      if (nextErrors['slug']) {
+        setShowSlugInput(true);
+      }
+      setBannerError('Please fill in the highlighted required fields.');
       return;
     }
 
@@ -367,7 +370,7 @@ export function ProductInformationForm({
         if (intent === 'next') {
           router.push(`/products/${initialProduct.id}/pricing-seo`);
         } else {
-          setToastMessage('Product Information saved to database.');
+          setToastMessage('Product Information saved.');
         }
       }
     } catch (err) {
@@ -375,6 +378,7 @@ export function ProductInformationForm({
         setBannerError(err.message);
         if (err.status === 409 && err.message.toLowerCase().includes('slug')) {
           setFieldErrors((prev) => ({ ...prev, slug: err.message }));
+          setShowSlugInput(true);
         }
       } else {
         setBannerError('Unable to save product information. Please retry.');
@@ -384,26 +388,22 @@ export function ProductInformationForm({
     }
   };
 
-  return (
-    <div className="border-strong bg-paper shadow-sheet rounded-lg border p-6 sm:p-8">
-      {/* Card Title + Status Badges */}
-      <div className="border-ledger mb-6 flex flex-wrap items-center justify-between gap-3 border-b pb-4">
-        <div className="flex items-center gap-2.5">
-          <h2 className="text-espresso text-lg font-semibold">Product Information</h2>
-          {isDirty ? <Badge variant="pending">Unsaved changes</Badge> : null}
-          {isReadOnly ? <Badge variant="neutral">Read-only (Staff)</Badge> : null}
-        </div>
+  const optionalSummaryParts: string[] = [];
+  if (values.notes.length > 0) optionalSummaryParts.push(`${values.notes.length} notes`);
+  if (values.longevity) optionalSummaryParts.push(LONGEVITY_LABELS[values.longevity]);
+  if (values.seasons.length > 0) optionalSummaryParts.push(`${values.seasons.length} seasons`);
 
-        <span className="text-muted text-xs">
-          Step 1 of 6 · Core fragrance details &amp; olfactory profile
-        </span>
+  return (
+    <div className="border-ledger bg-paper rounded-xl border p-6 sm:p-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-espresso text-lg font-semibold">Product Information</h2>
+        {isReadOnly ? <Badge variant="neutral">Read-only (Staff)</Badge> : null}
       </div>
 
-      {/* Feedback Alerts */}
       {bannerError ? (
         <div
           role="alert"
-          className="border-status-danger-border bg-status-danger-bg text-status-danger-ink mb-6 flex items-center gap-2 rounded-md border px-4 py-3 text-sm font-medium"
+          className="border-status-danger-border bg-status-danger-bg text-status-danger-ink mb-5 flex items-center gap-2 rounded-md border px-3.5 py-2.5 text-sm"
         >
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{bannerError}</span>
@@ -414,7 +414,7 @@ export function ProductInformationForm({
         <div
           role="status"
           aria-live="polite"
-          className="border-status-success-border bg-status-success-bg text-status-success-ink mb-6 flex items-center gap-2 rounded-md border px-4 py-3 text-sm font-medium"
+          className="border-status-success-border bg-status-success-bg text-status-success-ink mb-5 flex items-center gap-2 rounded-md border px-3.5 py-2.5 text-sm"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{toastMessage}</span>
@@ -427,90 +427,81 @@ export function ProductInformationForm({
           void handleSubmit('save');
         }}
         noValidate
-        className="space-y-8"
+        className="space-y-6"
       >
-        {/* 2-Column Main Layout matching screen-1.jpg */}
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-          {/* LEFT COLUMN: Identity, Classification, Tags, Performance & Stock */}
-          <div className="space-y-5">
-            {/* Product Name */}
+        {/* Clean 2-Column Layout matching screen-1.jpg */}
+        <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-2">
+          {/* LEFT COLUMN */}
+          <div className="space-y-4">
+            {/* Product Name + Inline Slug Preview */}
             <div className="space-y-1.5">
-              <Label htmlFor="product-name" required>
-                Product Name
-              </Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="product-name" required>
+                  Product Name
+                </Label>
+                {!isReadOnly ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowSlugInput((prev) => !prev)}
+                    className="text-btn-blue cursor-pointer text-xs font-medium hover:underline"
+                  >
+                    {showSlugInput ? 'Hide slug' : 'Edit slug'}
+                  </button>
+                ) : null}
+              </div>
               <Input
                 id="product-name"
                 value={values.name}
                 disabled={isReadOnly}
                 onChange={(e) => handleNameChange(e.target.value)}
-                placeholder="e.g. Liquid Brun Eau de Parfum"
+                placeholder="Enter Product Name here"
                 aria-invalid={Boolean(fieldErrors['name'])}
               />
               {fieldErrors['name'] ? (
                 <p className="text-status-danger-ink text-xs">{fieldErrors['name']}</p>
               ) : null}
+
+              {showSlugInput ? (
+                <div className="pt-1.5">
+                  <Label htmlFor="product-slug" required className="mb-1 text-xs">
+                    URL Slug
+                  </Label>
+                  <Input
+                    id="product-slug"
+                    value={values.slug}
+                    disabled={isReadOnly}
+                    onChange={(e) => {
+                      setSlugLocked(true);
+                      updateField('slug', e.target.value.toLowerCase());
+                    }}
+                    placeholder="liquid-brun-eau-de-parfum"
+                    className="h-9 font-mono text-xs"
+                    aria-invalid={Boolean(fieldErrors['slug'])}
+                  />
+                  {fieldErrors['slug'] ? (
+                    <p className="text-status-danger-ink mt-1 text-xs">{fieldErrors['slug']}</p>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="text-muted truncate font-mono text-[11px]">
+                  /product/{values.slug || 'auto-generated-slug'}
+                </p>
+              )}
             </div>
 
-            {/* URL Slug (Auto-generated + Lock Toggle) */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="product-slug" required>
-                  URL Slug
-                </Label>
-                {!isReadOnly ? (
-                  <button
-                    type="button"
-                    onClick={() => setSlugLocked((prev) => !prev)}
-                    className="text-amber hover:text-amber-deep inline-flex cursor-pointer items-center gap-1 text-xs font-medium"
-                  >
-                    {slugLocked ? (
-                      <>
-                        <Lock className="h-3 w-3" aria-hidden="true" />
-                        <span>Custom slug locked</span>
-                      </>
-                    ) : (
-                      <>
-                        <LockOpen className="h-3 w-3" aria-hidden="true" />
-                        <span>Auto-syncing from name</span>
-                      </>
-                    )}
-                  </button>
-                ) : null}
-              </div>
-              <Input
-                id="product-slug"
-                value={values.slug}
-                disabled={isReadOnly}
-                onChange={(e) => {
-                  setSlugLocked(true);
-                  updateField('slug', e.target.value.toLowerCase());
-                }}
-                placeholder="liquid-brun-eau-de-parfum"
-                className="font-mono text-xs"
-                aria-invalid={Boolean(fieldErrors['slug'])}
-              />
-              <p className="text-muted text-[11px]">
-                Storefront URL: <span className="font-mono">/product/{values.slug || 'slug'}</span>
-              </p>
-              {fieldErrors['slug'] ? (
-                <p className="text-status-danger-ink text-xs">{fieldErrors['slug']}</p>
-              ) : null}
-            </div>
-
-            {/* Brand + Quick Add Brand */}
+            {/* Brand */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <Label htmlFor="product-brand" required>
-                  Brand / Fragrance House
+                  Brand
                 </Label>
                 {!isReadOnly ? (
                   <button
                     type="button"
                     onClick={() => setBrandDialogOpen(true)}
-                    className="text-amber hover:text-amber-deep inline-flex cursor-pointer items-center gap-1 text-xs font-semibold"
+                    className="text-btn-blue cursor-pointer text-xs font-medium hover:underline"
                   >
-                    <Plus className="h-3 w-3" aria-hidden="true" />
-                    <span>Add Brand</span>
+                    + Add Brand
                   </button>
                 ) : null}
               </div>
@@ -525,7 +516,6 @@ export function ProductInformationForm({
                 {brands.map((brand) => (
                   <option key={brand.id} value={brand.id}>
                     {brand.name}
-                    {brand.countryOfOrigin ? ` (${brand.countryOfOrigin})` : ''}
                   </option>
                 ))}
               </Select>
@@ -544,7 +534,9 @@ export function ProductInformationForm({
                   id="product-concentration"
                   value={values.concentration}
                   disabled={isReadOnly}
-                  onChange={(e) => updateField('concentration', e.target.value as Concentration)}
+                  onChange={(e) =>
+                    updateField('concentration', e.target.value as FragranceConcentration)
+                  }
                 >
                   {FragranceConcentrationEnum.options.map((item) => (
                     <option key={item} value={item}>
@@ -556,7 +548,7 @@ export function ProductInformationForm({
 
               <div className="space-y-1.5">
                 <Label htmlFor="product-gender" required>
-                  Gender / Collection
+                  Gender
                 </Label>
                 <Select
                   id="product-gender"
@@ -573,10 +565,10 @@ export function ProductInformationForm({
               </div>
             </div>
 
-            {/* Olfactory Family & SKU Prefix */}
+            {/* Scent Family & SKU Prefix */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="product-scent-family">Olfactory Family</Label>
+                <Label htmlFor="product-scent-family">Scent Family</Label>
                 <Select
                   id="product-scent-family"
                   value={values.scentFamily}
@@ -608,7 +600,7 @@ export function ProductInformationForm({
             {/* Tags */}
             <div className="space-y-1.5">
               <Label htmlFor="product-tags" required>
-                Merchandising Tags
+                Tags
               </Label>
               <TagChipInput
                 id="product-tags"
@@ -622,16 +614,172 @@ export function ProductInformationForm({
               ) : null}
             </div>
 
-            {/* Fragrance Performance Metadata */}
-            <div className="border-ledger bg-canvas space-y-4 rounded-md border p-4">
-              <div className="flex items-center gap-2">
-                <Sparkles className="text-amber h-4 w-4" aria-hidden="true" />
-                <h3 className="text-espresso text-sm font-semibold">
-                  Fragrance Performance &amp; Heritage
-                </h3>
+            {/* Stock Status & Visibility */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="product-stock-status" required>
+                  Stock Status
+                </Label>
+                <Select
+                  id="product-stock-status"
+                  value={values.stockStatus}
+                  disabled={isReadOnly}
+                  onChange={(e) => updateField('stockStatus', e.target.value as StockStatus)}
+                >
+                  {StockStatusEnum.options.map((status) => (
+                    <option key={status} value={status}>
+                      {STOCK_STATUS_LABELS[status]}
+                    </option>
+                  ))}
+                </Select>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="product-visibility">Visibility</Label>
+                <Select
+                  id="product-visibility"
+                  value={values.isActive ? 'published' : 'draft'}
+                  disabled={isReadOnly}
+                  onChange={(e) => updateField('isActive', e.target.value === 'published')}
+                >
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                </Select>
+              </div>
+            </div>
+
+            {/* Minimal Inline Merchandising Flags */}
+            <div className="flex flex-wrap items-center gap-6 pt-1">
+              <label className="text-espresso inline-flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={values.isFeatured}
+                  disabled={isReadOnly}
+                  onChange={(e) => updateField('isFeatured', e.target.checked)}
+                  className="border-strong accent-btn-blue h-4 w-4 rounded-xs"
+                />
+                <span>Featured</span>
+              </label>
+
+              <label className="text-espresso inline-flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={values.isNewArrival}
+                  disabled={isReadOnly}
+                  onChange={(e) => updateField('isNewArrival', e.target.checked)}
+                  className="border-strong accent-btn-blue h-4 w-4 rounded-xs"
+                />
+                <span>New Arrival</span>
+              </label>
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN matching screen-1.jpg */}
+          <div className="space-y-4">
+            {/* Short Description */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="product-short-description" required>
+                  Short Description
+                </Label>
+                <span className="text-muted font-mono text-[11px]">
+                  {values.shortDescription.length}/400
+                </span>
+              </div>
+              <Textarea
+                id="product-short-description"
+                rows={4}
+                maxLength={400}
+                disabled={isReadOnly}
+                value={values.shortDescription}
+                onChange={(e) => updateField('shortDescription', e.target.value)}
+                placeholder="Description"
+                aria-invalid={Boolean(fieldErrors['shortDescription'])}
+                className={fieldErrors['shortDescription'] ? 'border-btn-red' : undefined}
+              />
+              {fieldErrors['shortDescription'] ? (
+                <p className="text-status-danger-ink text-xs">{fieldErrors['shortDescription']}</p>
+              ) : null}
+            </div>
+
+            {/* Long Description (Tiptap ProseMirror JSON) */}
+            <div className="space-y-1.5">
+              <Label htmlFor="product-long-description" required>
+                Long Description
+              </Label>
+              <TiptapEditor
+                id="product-long-description"
+                value={values.descriptionJson}
+                disabled={isReadOnly}
+                hasError={Boolean(fieldErrors['descriptionJson'])}
+                onChange={(nextJson) => updateField('descriptionJson', nextJson)}
+              />
+              {fieldErrors['descriptionJson'] ? (
+                <p className="text-status-danger-ink text-xs">{fieldErrors['descriptionJson']}</p>
+              ) : null}
+            </div>
+
+            {/* Features */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="product-features" required>
+                  Features
+                </Label>
+                <span className="text-muted text-[11px]">One highlight per line</span>
+              </div>
+              <HighlightsEditor
+                id="product-features"
+                features={values.features}
+                disabled={isReadOnly}
+                hasError={Boolean(fieldErrors['features'])}
+                onChange={(nextFeatures) => updateField('features', nextFeatures)}
+              />
+              {fieldErrors['features'] ? (
+                <p className="text-status-danger-ink text-xs">{fieldErrors['features']}</p>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        {/* Collapsible Fragrance Notes & Performance Profile */}
+        <div className="border-ledger border-t pt-4">
+          <button
+            type="button"
+            aria-expanded={showFragranceProfile}
+            onClick={() => setShowFragranceProfile((prev) => !prev)}
+            className="text-espresso hover:text-btn-blue flex w-full cursor-pointer items-center justify-between py-1 text-left text-sm font-medium transition-colors duration-150"
+          >
+            <span>
+              Fragrance Notes Pyramid &amp; Performance (Optional)
+              {optionalSummaryParts.length > 0 ? (
+                <span className="text-muted ml-2 text-xs font-normal">
+                  ({optionalSummaryParts.join(' · ')})
+                </span>
+              ) : null}
+            </span>
+            <ChevronDown
+              className={cn(
+                'text-walnut h-4 w-4 transition-transform duration-150',
+                showFragranceProfile ? 'rotate-180' : '',
+              )}
+              aria-hidden="true"
+            />
+          </button>
+
+          {showFragranceProfile ? (
+            <div className="mt-4 space-y-5">
+              <NotesSelector
+                availableNotes={availableNotes}
+                selectedNotes={values.notes}
+                disabled={isReadOnly}
+                onChange={(nextNotes) => updateField('notes', nextNotes)}
+                onNoteCreated={(created) => {
+                  setExtraNotes((prev) => [...prev, created]);
+                  void queryClient.invalidateQueries({ queryKey: ['admin', 'notes'] });
+                }}
+              />
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="product-longevity">Longevity</Label>
                   <Select
@@ -650,7 +798,7 @@ export function ProductInformationForm({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="product-sillage">Sillage / Projection</Label>
+                  <Label htmlFor="product-sillage">Sillage</Label>
                   <Select
                     id="product-sillage"
                     value={values.sillage}
@@ -658,14 +806,16 @@ export function ProductInformationForm({
                     onChange={(e) => updateField('sillage', e.target.value as Sillage | '')}
                   >
                     <option value="">Select Sillage</option>
-                    {SILLAGE_EnumOptions(SillageEnum.options)}
+                    {SillageEnum.options.map((s) => (
+                      <option key={s} value={s}>
+                        {SILLAGE_LABELS[s]}
+                      </option>
+                    ))}
                   </Select>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="product-perfumer">Perfumer / Nose (Optional)</Label>
+                  <Label htmlFor="product-perfumer">Perfumer</Label>
                   <Input
                     id="product-perfumer"
                     value={values.perfumer}
@@ -676,7 +826,7 @@ export function ProductInformationForm({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="product-release-year">Release Year (Optional)</Label>
+                  <Label htmlFor="product-release-year">Release Year</Label>
                   <Input
                     id="product-release-year"
                     type="number"
@@ -685,7 +835,7 @@ export function ProductInformationForm({
                     value={values.releaseYear}
                     disabled={isReadOnly}
                     onChange={(e) => updateField('releaseYear', e.target.value)}
-                    placeholder="e.g. 2024"
+                    placeholder="2024"
                   />
                   {fieldErrors['releaseYear'] ? (
                     <p className="text-status-danger-ink text-xs">{fieldErrors['releaseYear']}</p>
@@ -693,187 +843,66 @@ export function ProductInformationForm({
                 </div>
               </div>
 
-              {/* Seasons */}
-              <div className="space-y-1.5">
-                <span className="text-espresso block text-xs font-semibold">Best Seasons</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {SeasonEnum.options.map((season) => {
-                    const selected = values.seasons.includes(season);
-                    return (
-                      <button
-                        key={season}
-                        type="button"
-                        disabled={isReadOnly}
-                        aria-pressed={selected}
-                        onClick={() => toggleMultiOption(values.seasons, season, 'seasons')}
-                        className={cn(
-                          'cursor-pointer rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60',
-                          selected
-                            ? 'border-amber-deep bg-amber text-paper'
-                            : 'border-ledger bg-paper text-walnut hover:border-strong hover:text-espresso',
-                        )}
-                      >
-                        {season}
-                      </button>
-                    );
-                  })}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <span className="text-espresso block text-xs font-medium">Seasons</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SeasonEnum.options.map((season) => {
+                      const selected = values.seasons.includes(season);
+                      return (
+                        <button
+                          key={season}
+                          type="button"
+                          disabled={isReadOnly}
+                          aria-pressed={selected}
+                          onClick={() => toggleMultiOption(values.seasons, season, 'seasons')}
+                          className={cn(
+                            'cursor-pointer rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60',
+                            selected
+                              ? 'border-btn-blue bg-btn-blue text-white'
+                              : 'border-strong bg-paper text-walnut hover:text-espresso',
+                          )}
+                        >
+                          {season}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="text-espresso block text-xs font-medium">Occasions</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {OccasionEnum.options.map((occasion) => {
+                      const selected = values.occasions.includes(occasion);
+                      return (
+                        <button
+                          key={occasion}
+                          type="button"
+                          disabled={isReadOnly}
+                          aria-pressed={selected}
+                          onClick={() => toggleMultiOption(values.occasions, occasion, 'occasions')}
+                          className={cn(
+                            'cursor-pointer rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60',
+                            selected
+                              ? 'border-btn-blue bg-btn-blue text-white'
+                              : 'border-strong bg-paper text-walnut hover:text-espresso',
+                          )}
+                        >
+                          {occasion}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-
-              {/* Occasions */}
-              <div className="space-y-1.5">
-                <span className="text-espresso block text-xs font-semibold">Ideal Occasions</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {OccasionEnum.options.map((occasion) => {
-                    const selected = values.occasions.includes(occasion);
-                    return (
-                      <button
-                        key={occasion}
-                        type="button"
-                        disabled={isReadOnly}
-                        aria-pressed={selected}
-                        onClick={() => toggleMultiOption(values.occasions, occasion, 'occasions')}
-                        className={cn(
-                          'cursor-pointer rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60',
-                          selected
-                            ? 'border-amber-deep bg-amber text-paper'
-                            : 'border-ledger bg-paper text-walnut hover:border-strong hover:text-espresso',
-                        )}
-                      >
-                        {occasion}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             </div>
-
-            {/* Stock Status & Merchandising Flags */}
-            <div className="border-ledger bg-canvas space-y-4 rounded-md border p-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="product-stock-status" required>
-                  Stock Status
-                </Label>
-                <Select
-                  id="product-stock-status"
-                  value={values.stockStatus}
-                  disabled={isReadOnly}
-                  onChange={(e) => updateField('stockStatus', e.target.value as StockStatus)}
-                >
-                  {StockStatusEnum.options.map((status) => (
-                    <option key={status} value={status}>
-                      {STOCK_STATUS_LABELS[status]}
-                    </option>
-                  ))}
-                </Select>
-                <p className="text-muted text-[11px]">
-                  Exact per-bottle ml stock quantities are managed on the Add Variants tab &amp;
-                  Inventory Ledger.
-                </p>
-              </div>
-
-              <div className="border-ledger space-y-3 border-t pt-3">
-                <Switch
-                  checked={values.isActive}
-                  disabled={isReadOnly}
-                  onCheckedChange={(next) => updateField('isActive', next)}
-                  label="Published on Storefront"
-                  description="Turn off to save as Draft while completing variants and media."
-                />
-                <Switch
-                  checked={values.isFeatured}
-                  disabled={isReadOnly}
-                  onCheckedChange={(next) => updateField('isFeatured', next)}
-                  label="Featured Fragrance"
-                  description="Highlight in curated homepage collections and Best Sellers."
-                />
-                <Switch
-                  checked={values.isNewArrival}
-                  disabled={isReadOnly}
-                  onCheckedChange={(next) => updateField('isNewArrival', next)}
-                  label="Mark as New Arrival"
-                  description="Include in /shop?sort=newest and New Arrivals spotlights."
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* RIGHT COLUMN: Short Description, Long Description (Tiptap), Highlights & Notes Pyramid */}
-          <div className="space-y-5">
-            {/* Short Description */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="product-short-description" required>
-                  Short Description
-                </Label>
-                <span className="text-muted font-mono text-[11px]">
-                  {values.shortDescription.length} / 400
-                </span>
-              </div>
-              <Textarea
-                id="product-short-description"
-                rows={4}
-                maxLength={400}
-                disabled={isReadOnly}
-                value={values.shortDescription}
-                onChange={(e) => updateField('shortDescription', e.target.value)}
-                placeholder="Concise luxury summary shown above the fold on the product page..."
-                aria-invalid={Boolean(fieldErrors['shortDescription'])}
-              />
-              {fieldErrors['shortDescription'] ? (
-                <p className="text-status-danger-ink text-xs">{fieldErrors['shortDescription']}</p>
-              ) : null}
-            </div>
-
-            {/* Long Description (Tiptap ProseMirror JSON) */}
-            <div className="space-y-1.5">
-              <Label htmlFor="product-long-description" required>
-                Long Description (Editorial Story)
-              </Label>
-              <TiptapEditor
-                id="product-long-description"
-                value={values.descriptionJson}
-                disabled={isReadOnly}
-                hasError={Boolean(fieldErrors['descriptionJson'])}
-                onChange={(nextJson) => updateField('descriptionJson', nextJson)}
-              />
-              {fieldErrors['descriptionJson'] ? (
-                <p className="text-status-danger-ink text-xs">{fieldErrors['descriptionJson']}</p>
-              ) : null}
-            </div>
-
-            {/* Features / Key Highlights */}
-            <div className="space-y-1.5">
-              <Label htmlFor="product-new-highlight" required>
-                Key Highlights &amp; Authenticity Guarantees
-              </Label>
-              <HighlightsEditor
-                features={values.features}
-                disabled={isReadOnly}
-                onChange={(nextFeatures) => updateField('features', nextFeatures)}
-              />
-              {fieldErrors['features'] ? (
-                <p className="text-status-danger-ink text-xs">{fieldErrors['features']}</p>
-              ) : null}
-            </div>
-
-            {/* Olfactory Notes Pyramid */}
-            <NotesSelector
-              availableNotes={availableNotes}
-              selectedNotes={values.notes}
-              disabled={isReadOnly}
-              onChange={(nextNotes) => updateField('notes', nextNotes)}
-              onNoteCreated={(created) => {
-                setExtraNotes((prev) => [...prev, created]);
-                void queryClient.invalidateQueries({ queryKey: ['admin', 'notes'] });
-              }}
-            />
-          </div>
+          ) : null}
         </div>
 
-        {/* Bottom-Right Action Bar matching screen-1.jpg */}
+        {/* Bottom-Right Action Buttons matching screen-1.jpg: Clear All (Gray/Outline), Save (Purple), Next (Blue) */}
         {!isReadOnly ? (
-          <div className="border-ledger flex flex-wrap items-center justify-end gap-3 border-t pt-5">
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
             <Button
               type="button"
               variant="outline"
@@ -883,7 +912,7 @@ export function ProductInformationForm({
             >
               Clear All
             </Button>
-            <Button type="submit" variant="espresso" size="lg" disabled={savingIntent !== null}>
+            <Button type="submit" variant="save" size="lg" disabled={savingIntent !== null}>
               {savingIntent === 'save' ? 'Saving...' : 'Save'}
             </Button>
             <Button
@@ -893,7 +922,7 @@ export function ProductInformationForm({
               disabled={savingIntent !== null}
               onClick={() => void handleSubmit('next')}
             >
-              {savingIntent === 'next' ? 'Saving...' : 'Save & Next'}
+              {savingIntent === 'next' ? 'Saving...' : 'Next'}
             </Button>
           </div>
         ) : null}
@@ -910,12 +939,4 @@ export function ProductInformationForm({
       />
     </div>
   );
-}
-
-function SILLAGE_EnumOptions(options: readonly Sillage[]): React.JSX.Element[] {
-  return options.map((item) => (
-    <option key={item} value={item}>
-      {SILLAGE_LABELS[item]}
-    </option>
-  ));
 }
