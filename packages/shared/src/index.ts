@@ -34,6 +34,9 @@ import type {
   AdminVariantInputSchema,
   AdminImageInputSchema,
   AdminFaqInputSchema,
+  AdminProductBulkStatusSchema,
+  AdminProductListQuerySchema,
+  AdminStockStateEnum,
   ProductDiscountTypeEnum,
   ProductSchema,
   ProductVariantSchema,
@@ -71,6 +74,9 @@ export type ProductWorkspaceSave = z.infer<typeof ProductWorkspaceSaveSchema>;
 export type AdminVariantInput = z.infer<typeof AdminVariantInputSchema>;
 export type AdminImageInput = z.infer<typeof AdminImageInputSchema>;
 export type AdminFaqInput = z.infer<typeof AdminFaqInputSchema>;
+export type AdminProductBulkStatus = z.infer<typeof AdminProductBulkStatusSchema>;
+export type AdminProductListQuery = z.infer<typeof AdminProductListQuerySchema>;
+export type AdminStockState = z.infer<typeof AdminStockStateEnum>;
 export type ProductDiscountType = z.infer<typeof ProductDiscountTypeEnum>;
 export type FragranceConcentration = z.infer<typeof FragranceConcentrationEnum>;
 export type Gender = z.infer<typeof GenderEnum>;

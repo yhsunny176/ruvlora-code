@@ -312,3 +312,35 @@ export const ProductWorkspaceSaveSchema = z.discriminatedUnion('saveMode', [
   ProductWorkspaceDraftSchema,
   ProductWorkspacePublishSchema,
 ]);
+
+// ---------------------------------------------------------------------------
+// ADMIN PRODUCT LIST
+// ---------------------------------------------------------------------------
+
+/** Stock state derived from active variants (not the stored `stock_status` column). */
+export const AdminStockStateEnum = z.enum(['in_stock', 'low_stock', 'out_of_stock']);
+
+export const AdminProductListQuerySchema = z.object({
+  search: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .transform((value) => (value ? value : undefined)),
+  status: z.enum(['all', 'active', 'draft']).default('all'),
+  stockState: AdminStockStateEnum.optional(),
+  brandId: z.string().uuid().optional(),
+  concentration: FragranceConcentrationEnum.optional(),
+  gender: GenderEnum.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const AdminProductBulkStatusSchema = z.object({
+  ids: z
+    .array(z.string().uuid())
+    .min(1, 'Select at least one product')
+    .max(100, 'Select at most 100 products')
+    .transform((ids) => [...new Set(ids)]),
+  isActive: z.boolean(),
+});
