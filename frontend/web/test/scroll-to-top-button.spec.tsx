@@ -18,10 +18,10 @@ describe('ScrollToTopButton', () => {
     expect(html).toContain('pointer-events-none');
     expect(html).toContain('opacity-0');
     expect(html).toContain('duration-300');
-    expect(html).toContain('ease-[var(--ease-editorial)]');
+    expect(html).toContain('ease-editorial');
     expect(html).toContain('motion-reduce:transition-none');
-    expect(html).toContain('var(--color-ink-brand)');
-    expect(html).toContain('var(--color-accent-gold)');
+    expect(html).toContain('text-brand');
+    expect(html).toContain('border-accent-gold/55');
   });
 
   it('renders cleanly inside SmoothScrollProvider', () => {

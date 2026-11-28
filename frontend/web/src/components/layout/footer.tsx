@@ -58,7 +58,7 @@ export interface StorefrontFooterProps {
 }
 
 const FOOTER_LINK_CLASS =
-  'inline-flex min-h-[44px] items-center font-sans text-[14px] leading-[1.4] font-normal text-[var(--color-ink-on-dark-muted)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-gold)] motion-reduce:transition-none md:min-h-0';
+  'inline-flex min-h-[44px] items-center font-sans text-[14px] leading-[1.4] font-normal text-on-dark-muted transition-colors duration-[250ms] ease-editorial hover:text-accent-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-gold motion-reduce:transition-none md:min-h-0';
 
 function SocialIcon({ id }: { id: FooterSocialLink['id'] }): React.JSX.Element {
   if (id === 'facebook') {
@@ -123,10 +123,7 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
       ref={footerRef}
       aria-label="Storefront footer"
       data-storefront-footer="true"
-      className={cn(
-        'w-full bg-[var(--color-surface-footer)] text-[var(--color-ink-on-dark)]',
-        className,
-      )}
+      className={cn('bg-footer-surface text-on-dark w-full', className)}
     >
       <div className="mx-auto flex w-full max-w-[1440px] flex-col justify-between gap-12 px-3 pt-14 pb-12 sm:px-6 md:px-8 lg:flex-row lg:items-start lg:gap-12 lg:px-12 xl:px-20 xl:pt-[64px] xl:pb-[48px]">
         {/* Left: Gold Emblem/Wordmark & Authentic Fragrances Tagline */}
@@ -134,12 +131,12 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
           <Link
             href="/"
             aria-label="Ruvlora home"
-            className="inline-block rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-accent-gold)]"
+            className="focus-visible:outline-accent-gold inline-block rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-4"
           >
             <span
               role="img"
               aria-label="Ruvlora"
-              className="block h-[41px] w-[192px] bg-[var(--color-accent-gold)]"
+              className="bg-accent-gold block h-[41px] w-[192px]"
               style={{
                 maskImage: 'url(/logo/ruvlora-logo-primary.svg)',
                 WebkitMaskImage: 'url(/logo/ruvlora-logo-primary.svg)',
@@ -153,7 +150,7 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
             />
           </Link>
 
-          <p className="mt-[30px] max-w-[404px] font-sans text-[15px] leading-[1.6] font-normal text-[var(--color-ink-on-dark)]">
+          <p className="text-on-dark mt-[30px] max-w-[404px] font-sans text-[15px] leading-[1.6] font-normal">
             {FOOTER_TAGLINE}
           </p>
         </div>
@@ -161,7 +158,7 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
         {/* Right: Information, Useful Links & Get In Touch Columns */}
         <div className="grid w-full grid-cols-1 gap-10 sm:grid-cols-3 lg:w-[580px] lg:shrink-0 xl:w-[628px] xl:grid-cols-[218px_217px_193px] xl:gap-0 xl:pt-[6px]">
           <nav aria-label="Information" data-footer-column="true">
-            <h2 className="font-sans text-[16px] leading-[1.3] font-medium text-[var(--color-ink-on-dark)]">
+            <h2 className="text-on-dark font-sans text-[16px] leading-[1.3] font-medium">
               Information
             </h2>
             <ul className="mt-3 space-y-0 md:mt-6 md:space-y-[18px]">
@@ -176,7 +173,7 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
           </nav>
 
           <nav aria-label="Useful Links" data-footer-column="true">
-            <h2 className="font-sans text-[16px] leading-[1.3] font-medium text-[var(--color-ink-on-dark)]">
+            <h2 className="text-on-dark font-sans text-[16px] leading-[1.3] font-medium">
               Useful Links
             </h2>
             <ul className="mt-3 space-y-0 md:mt-6 md:space-y-[18px]">
@@ -191,10 +188,10 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
           </nav>
 
           <div data-footer-column="true">
-            <h2 className="font-sans text-[16px] leading-[1.3] font-medium text-[var(--color-ink-on-dark)]">
+            <h2 className="text-on-dark font-sans text-[16px] leading-[1.3] font-medium">
               Get In Touch
             </h2>
-            <address className="mt-3 space-y-2 font-sans text-[14px] leading-[1.4] font-normal text-[var(--color-ink-on-dark-muted)] not-italic md:mt-6 md:space-y-[18px]">
+            <address className="text-on-dark-muted mt-3 space-y-2 font-sans text-[14px] leading-[1.4] font-normal not-italic md:mt-6 md:space-y-[18px]">
               <p>
                 <a href={FOOTER_CONTACT_INFO.phoneHref} className={FOOTER_LINK_CLASS}>
                   {FOOTER_CONTACT_INFO.phoneDisplay}
@@ -208,17 +205,17 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
       </div>
 
       {/* Full-Width Bottom Hairline Divider */}
-      <div className="w-full border-t border-[var(--color-border-footer)]">
+      <div className="border-footer-border w-full border-t">
         <div
           data-footer-bottom="true"
           className="mx-auto flex w-full max-w-[1440px] flex-col items-start justify-between gap-4 px-3 py-7 sm:flex-row sm:items-center sm:px-6 md:px-8 lg:px-12 xl:px-20 xl:py-[32px]"
         >
-          <p className="font-sans text-[14px] leading-[1.4] font-medium text-[var(--color-ink-on-dark)]">
+          <p className="text-on-dark font-sans text-[14px] leading-[1.4] font-medium">
             © {currentYear} Ruvlora. All Rights Reserved.
           </p>
 
           <div className="flex flex-wrap items-center gap-6 sm:gap-7">
-            <span className="font-sans text-[16px] leading-none font-medium text-[var(--color-ink-on-dark)]">
+            <span className="text-on-dark font-sans text-[16px] leading-none font-medium">
               Follow Us:
             </span>
             <ul className="flex items-center gap-6 sm:gap-7">
@@ -228,7 +225,7 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-2.5 font-sans text-[15px] leading-none font-normal text-[var(--color-ink-on-dark)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-gold)] motion-reduce:transition-none md:min-h-0"
+                    className="text-on-dark ease-editorial hover:text-accent-gold focus-visible:outline-accent-gold inline-flex min-h-[44px] items-center gap-2.5 font-sans text-[15px] leading-none font-normal transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none md:min-h-0"
                   >
                     <SocialIcon id={social.id} />
                     <span>{social.label}</span>

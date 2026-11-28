@@ -198,7 +198,7 @@ export function OurServicesSection({
       aria-label={ariaLabel}
       data-our-services-section="true"
       className={cn(
-        'w-full overflow-x-clip bg-[var(--color-surface-services)] py-9 sm:py-10 md:py-11 lg:py-12 xl:py-[52px]',
+        'bg-services-surface w-full overflow-x-clip py-9 sm:py-10 md:py-11 lg:py-12 xl:py-[52px]',
         className,
       )}
     >
@@ -217,8 +217,7 @@ export function OurServicesSection({
                 data-service-pillar="true"
                 className={cn(
                   'relative flex items-center gap-4 sm:gap-5 lg:gap-3.5 xl:gap-[24px]',
-                  hasNextPillar &&
-                    'border-b border-[var(--color-accent-gold)]/30 pb-6 sm:border-b-0 sm:pb-0',
+                  hasNextPillar && 'border-accent-gold/30 border-b pb-6 sm:border-b-0 sm:pb-0',
                   isEvenIndex && hasNextPillar && 'sm:pr-6 md:pr-8',
                   !isEvenIndex && 'sm:pl-6 md:pl-8',
                   index === 0 && 'lg:pr-4 lg:pl-0 xl:pr-6',
@@ -228,17 +227,17 @@ export function OurServicesSection({
               >
                 <div
                   data-service-badge="true"
-                  className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[var(--color-accent-gold)] sm:h-[60px] sm:w-[60px] lg:h-[54px] lg:w-[54px] xl:h-[68px] xl:w-[68px]"
+                  className="border-accent-gold flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border-[1.5px] sm:h-[60px] sm:w-[60px] lg:h-[54px] lg:w-[54px] xl:h-[68px] xl:w-[68px]"
                 >
-                  <div className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-[var(--color-accent-gold)] text-white sm:h-[38px] sm:w-[38px] lg:h-[34px] lg:w-[34px] xl:h-[42px] xl:w-[42px]">
+                  <div className="bg-accent-gold flex h-[36px] w-[36px] items-center justify-center rounded-full text-white sm:h-[38px] sm:w-[38px] lg:h-[34px] lg:w-[34px] xl:h-[42px] xl:w-[42px]">
                     <ServicePillarIcon icon={pillar.id} />
                   </div>
                 </div>
                 <div className="min-w-0">
-                  <h3 className="font-sans text-[15px] leading-[1.35] font-semibold text-[var(--color-ink-brand)] lg:text-[13.5px] xl:text-[15px]">
+                  <h3 className="text-brand font-sans text-[15px] leading-[1.35] font-semibold lg:text-[13.5px] xl:text-[15px]">
                     {pillar.title}
                   </h3>
-                  <p className="mt-1.5 font-sans text-[13.5px] leading-[1.55] font-normal text-[var(--color-ink-secondary)] sm:text-[14px] lg:mt-1.5 lg:text-[12.5px] lg:leading-[1.5] xl:mt-2 xl:text-[14px] xl:leading-[1.6]">
+                  <p className="text-secondary mt-1.5 font-sans text-[13.5px] leading-[1.55] font-normal sm:text-[14px] lg:mt-1.5 lg:text-[12.5px] lg:leading-[1.5] xl:mt-2 xl:text-[14px] xl:leading-[1.6]">
                     {pillar.description}
                   </p>
                 </div>
@@ -247,7 +246,7 @@ export function OurServicesSection({
                     aria-hidden="true"
                     data-service-divider="true"
                     className={cn(
-                      'pointer-events-none absolute top-1/2 right-0 h-[64px] w-px -translate-y-1/2 bg-[var(--color-accent-gold)] xl:h-[72px]',
+                      'bg-accent-gold pointer-events-none absolute top-1/2 right-0 h-[64px] w-px -translate-y-1/2 xl:h-[72px]',
                       isEvenIndex ? 'hidden sm:block' : 'hidden lg:block',
                     )}
                   />

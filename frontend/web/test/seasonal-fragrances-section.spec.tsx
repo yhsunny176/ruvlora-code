@@ -20,14 +20,14 @@ describe('SeasonalFragrancesSection (Section 6 — Winter’s Most Wanted Scents
     const html = renderToStaticMarkup(<SeasonalFragrancesSection />);
 
     expect(html).toContain('<section');
-    expect(html).toContain('bg-[var(--color-surface-warm)]');
+    expect(html).toContain('bg-surface-warm');
     expect(html).toContain('data-season="winter"');
     expect(html).toContain('aria-label="Winter’s Most Wanted Scents"');
 
     // Centered header with flanking gold hairlines & no subtitle
     expect(html).toContain('data-seasonal-header="true"');
     expect(html).toContain('Winter’s Most Wanted Scents');
-    expect(html).toContain('bg-[var(--color-accent-gold)]');
+    expect(html).toContain('bg-accent-gold');
     expect(html).not.toContain(
       'Rich vanilla, smoky oud &amp; warm amber — the fragrances everyone is reaching for this winter.',
     );
@@ -56,7 +56,7 @@ describe('SeasonalFragrancesSection (Section 6 — Winter’s Most Wanted Scents
     expect(html).toContain('data-favorite-btn="true"');
     expect(html).toContain('data-add-to-cart-btn="true"');
     expect(html).toContain('duration-300');
-    expect(html).toContain('ease-[var(--ease-editorial)]');
+    expect(html).toContain('ease-editorial');
     expect(html).toContain('lg:opacity-0');
     expect(html).toContain('lg:group-hover:opacity-100');
 
@@ -65,7 +65,7 @@ describe('SeasonalFragrancesSection (Section 6 — Winter’s Most Wanted Scents
     expect(html).toContain('href="/shop?season=winter"');
     expect(html).toContain('View All Winter Collection');
     expect(html).toContain('border-[1.5px]');
-    expect(html).toContain('hover:bg-[var(--color-ink-brand)]');
+    expect(html).toContain('hover:bg-brand');
     expect(html).toContain('hover:text-white');
   });
 

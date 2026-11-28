@@ -139,12 +139,12 @@ function BrandLogoTrack({ brands, isClone }: BrandLogoTrackProps): React.JSX.Ele
               tabIndex={isClone ? -1 : undefined}
               aria-hidden={isClone ? true : undefined}
               aria-label={isClone ? undefined : `Shop ${brand.name} perfumes`}
-              className="group flex h-full min-h-[44px] w-full min-w-[44px] items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--color-accent-gold)] focus-visible:outline-none focus-visible:ring-inset"
+              className="group focus-visible:ring-accent-gold flex h-full min-h-[44px] w-full min-w-[44px] items-center justify-center focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
             >
               <span
                 aria-hidden="true"
                 style={maskStyle}
-                className="block h-full w-full bg-[var(--color-accent-gold)] transition-colors duration-150 group-hover:bg-[#E0AF4F] group-focus-visible:bg-[#E0AF4F]"
+                className="bg-accent-gold block h-full w-full transition-colors duration-150 group-hover:bg-[#E0AF4F] group-focus-visible:bg-[#E0AF4F]"
               />
             </Link>
           </li>
@@ -272,7 +272,7 @@ export function BrandLogoMarquee({
       onFocusCapture={handleFocusCapture}
       onBlurCapture={handleBlurCapture}
       className={cn(
-        'relative h-[72px] w-full touch-pan-y scrollbar-none overflow-hidden bg-[var(--color-ink-brand)] select-none motion-reduce:touch-pan-x motion-reduce:snap-x motion-reduce:snap-mandatory motion-reduce:overflow-x-auto sm:h-[84px] md:h-[92px] lg:h-[102px] xl:h-[112px]',
+        'bg-brand relative h-[72px] w-full touch-pan-y scrollbar-none overflow-hidden select-none motion-reduce:touch-pan-x motion-reduce:snap-x motion-reduce:snap-mandatory motion-reduce:overflow-x-auto sm:h-[84px] md:h-[92px] lg:h-[102px] xl:h-[112px]',
         className,
       )}
     >
@@ -280,12 +280,12 @@ export function BrandLogoMarquee({
       <div
         aria-hidden="true"
         data-marquee-edge="left"
-        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-5 bg-gradient-to-r from-[var(--color-ink-brand)] to-transparent motion-reduce:hidden sm:w-8 md:w-10 xl:hidden"
+        className="from-brand pointer-events-none absolute inset-y-0 left-0 z-10 w-5 bg-gradient-to-r to-transparent motion-reduce:hidden sm:w-8 md:w-10 xl:hidden"
       />
       <div
         aria-hidden="true"
         data-marquee-edge="right"
-        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-5 bg-gradient-to-l from-[var(--color-ink-brand)] to-transparent motion-reduce:hidden sm:w-8 md:w-10 xl:hidden"
+        className="from-brand pointer-events-none absolute inset-y-0 right-0 z-10 w-5 bg-gradient-to-l to-transparent motion-reduce:hidden sm:w-8 md:w-10 xl:hidden"
       />
 
       <div className="flex h-full w-max items-center">

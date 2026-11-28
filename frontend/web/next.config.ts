@@ -60,13 +60,21 @@ function buildContentSecurityPolicy(): string {
     ...(mediaOrigin ? [mediaOrigin] : []),
   ].join(' ');
 
+  const isDev = process.env.NODE_ENV !== 'production';
+  const scriptSrc = [
+    "'self'",
+    "'unsafe-inline'",
+    ...(isDev ? ["'unsafe-eval'"] : []),
+    'https://challenges.cloudflare.com',
+  ].join(' ');
+
   const directives = [
     "default-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
     "frame-ancestors 'none'",
     "form-action 'self'",
-    "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+    `script-src ${scriptSrc}`,
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
     `img-src ${imgSrc}`,
@@ -89,6 +97,20 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@ruvlora/shared'],
   images: {
     remotePatterns: mediaRemotePattern ? [mediaRemotePattern] : [],
+  },
+  async rewrites() {
+    const target = (process.env.API_PROXY_TARGET || process.env.NEXT_PUBLIC_API_URL || '')
+      .trim()
+      .replace(/\/+$/, '');
+    if (!target || (!target.startsWith('http://') && !target.startsWith('https://'))) {
+      return [];
+    }
+    return [
+      {
+        source: '/api/v1/:path*',
+        destination: `${target}/:path*`,
+      },
+    ];
   },
   async headers() {
     return [

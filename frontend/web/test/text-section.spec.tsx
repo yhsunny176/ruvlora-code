@@ -23,7 +23,7 @@ describe('TextSection (Section 9 — ruvlora-design/text-section.jpg)', () => {
     expect(html).toContain('<section');
     expect(html).toContain('aria-label="Ruvlora editorial philosophy"');
     expect(html).toContain('data-text-section="true"');
-    expect(html).toContain('bg-[var(--color-surface-background)]');
+    expect(html).toContain('bg-surface');
     expect(html).toContain('xl:py-[88px]');
     expect(html).toContain('max-w-[1440px]');
     expect(html).toContain('xl:px-20');
@@ -38,7 +38,7 @@ describe('TextSection (Section 9 — ruvlora-design/text-section.jpg)', () => {
     expect(html).toContain('xl:leading-[1.38]');
     expect(html).toContain('text-center');
     expect(html).toContain('xl:max-w-[860px]');
-    expect(html).toContain('text-[var(--color-ink-editorial-active)]');
+    expect(html).toContain('text-editorial-active');
 
     const expectedWords = EDITORIAL_STATEMENT.split(/\s+/);
     const renderedWordCount = (html.match(/data-editorial-word="true"/g) ?? []).length;

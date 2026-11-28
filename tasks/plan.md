@@ -92,26 +92,27 @@ Storefront development proceeds **page by page, section by section**, matching o
   - **Task 4.1h-r _(Completed)_:** **Responsive Conversion — Section 7 Expanded Brands Mega-Menu** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`, plus accessible mobile `Brands` expandable sub-menu inside `MobileNavDrawer`)
   - **Task 4.1i _(Completed)_:** **Section 8 — Storefront Footer Section (Desktop + GSAP)** (replace base footer placeholder with full dark luxury `StorefrontFooter` matching owner-provided design / `ruvlora-design/footer.jpg` plus any owner-provided assets: Ruvlora gold crest + brand tagline, `Information` / `Useful Links` / `Get In Touch` columns, bottom hairline with copyright & `Follow Us` social links + restrained GSAP scroll reveal)
   - **Task 4.1i-r _(Completed)_:** **Responsive Conversion — Section 8 Storefront Footer** (Tailwind CSS breakpoints across `320px`, `768px`, `1024px`, `1440px`, stacked mobile columns, `≥ 44px` touch targets, zero horizontal overflow)
-  - **Task 4.1j _(Next)_:** **Section 9 — Text Section (Desktop + GSAP)** (`TextSection` matching `ruvlora-design/text-section.jpg`: centered `Instrument Serif` brand statement with progressive two-tone GSAP `ScrollTrigger` word-reveal and `prefers-reduced-motion` fallback)
-  - **Task 4.1j-r:** **Responsive Conversion — Section 9 Text Section** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
-  - **Task 4.1k:** **Section 10 — Our Services Section (Desktop + GSAP)** (`OurServicesSection` matching `ruvlora-design/our-services.jpg`: 4 trust pillars with double-ring gold circular icons and vertical gold hairlines + restrained GSAP staggered reveal)
-  - **Task 4.1k-r:** **Responsive Conversion — Section 10 Our Services** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
-  - **Task 4.1l:** **Section 11 — Men Collection (`The Gentleman's Collection`, Desktop + GSAP)** (`MenCollectionSection` matching `ruvlora-design/gentleman's-collection.jpg` with `৳` BDT pricing, shared `ProductCard` quick-action animations, and GSAP `ScrollTrigger.batch` reveal)
-  - **Task 4.1l-r:** **Responsive Conversion — Section 11 Men Collection** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
-  - **Task 4.1m:** **Section 12 — Promotion Banner Section (`Scent for Everyone`, Desktop + GSAP)** (`PromotionBannerSection` matching `ruvlora-design/promotion-banner-section.jpg` using `/banner/couple-holding-perfumes.webp`, warm bronze-umber editorial panel, `Shop Your Fragrance` CTA, and GSAP `ScrollTrigger` reveal)
-  - **Task 4.1m-r:** **Responsive Conversion — Section 12 Promotion Banner** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
-  - **Task 4.1n:** **Section 13 — Women Collection (`Her Signature Scent`, Desktop + GSAP)** (`WomenCollectionSection` matching `ruvlora-design/her-signature-scent.jpg` with `৳` BDT pricing, shared `ProductCard` quick-action animations, and GSAP `ScrollTrigger.batch` reveal)
-  - **Task 4.1n-r:** **Responsive Conversion — Section 13 Women Collection** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
+  - **Task 4.1j _(Completed)_:** **Section 9 — Text Section (Desktop + GSAP)** (`TextSection` matching `ruvlora-design/text-section.jpg`: centered `Instrument Serif` brand statement with progressive two-tone GSAP `ScrollTrigger` word-reveal and `prefers-reduced-motion` fallback)
+  - **Task 4.1j-r _(Completed)_:** **Responsive Conversion — Section 9 Text Section** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
+  - **Task 4.1k _(Completed)_:** **Section 10 — Our Services Section (Desktop + GSAP)** (`OurServicesSection` matching `ruvlora-design/our-services.jpg`: 4 trust pillars with double-ring gold circular icons and vertical gold hairlines + restrained GSAP staggered reveal)
+  - **Task 4.1k-r _(Completed)_:** **Responsive Conversion — Section 10 Our Services** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
+  - **Task 4.1l _(Completed)_:** **Section 11 — Men Collection (`The Gentleman's Collection`, Desktop + GSAP)** (`MenCollectionSection` matching `ruvlora-design/gentleman's-collection.jpg` with `৳` BDT pricing, shared `ProductCard` quick-action animations, and GSAP `ScrollTrigger.batch` reveal)
+  - **Task 4.1l-r _(Completed)_:** **Responsive Conversion — Section 11 Men Collection** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
+  - **Task 4.1m _(Completed)_:** **Section 12 — Promotion Banner Section (`Scent for Everyone`, Desktop + GSAP)** (`PromotionBannerSection` matching `ruvlora-design/promotion-banner-section.jpg` using `/banner/couple-holding-perfumes.webp`, warm bronze-umber editorial panel, `Shop Your Fragrance` CTA, and GSAP `ScrollTrigger` reveal)
+  - **Task 4.1m-r _(Completed)_:** **Responsive Conversion — Section 12 Promotion Banner** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
+  - **Task 4.1n _(Completed)_:** **Section 13 — Women Collection (`Her Signature Scent`, Desktop + GSAP)** (`WomenCollectionSection` matching `ruvlora-design/her-signature-scent.jpg` with `৳` BDT pricing, shared `ProductCard` quick-action animations, and GSAP `ScrollTrigger.batch` reveal)
+  - **Task 4.1n-r _(Completed)_:** **Responsive Conversion — Section 13 Women Collection** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
   - _(Subsequent Landing Page sections follow the same Desktop → Responsive `-r` paired workflow before advancing to Page 2)_
-- **Task 4.2 — Page 2: Shop & Catalog Page (`/shop`):** Multi-attribute filters (`nuqs` + desktop filter sidebar + mobile `vaul` drawer) and responsive product grid
-- **Task 4.3 — Page 3: Product Detail Page (`/product/[slug]`):** RSC Fragrance Note Pyramid, Image Gallery & interactive Bottle Variant Picker
-- **Task 4.4 — Cart Drawer & State:** Persistent Zustand Cart store & sliding cart drawer (`vaul`)
-- **Task 4.5 — Page 4: Guest COD Checkout (`/checkout` & `/order-success/[orderNumber]`):** Cloudflare Turnstile widget, BD phone validation & dynamic delivery zone fee calculation
-- **Task 4.6 — Storefront SEO & Discovery:** Dynamic SEO metadata, JSON-LD schemas, `sitemap.ts` & `robots.ts`
+- **Task 4.2 _(Completed)_ — Page 2: Shop & Catalog Page (`/shop`):** Multi-attribute filters (`nuqs` + desktop filter sidebar + mobile `vaul` drawer) and responsive product grid
+- **Task 4.3 _(Next)_ — Page 3: Product Detail Page (`/product/[slug]`):** RSC Fragrance Note Pyramid, Image Gallery & interactive Bottle Variant Picker (matching `ruvlora-design/product-page.jpg` & `ruvlora-design/product-details.jpg`)
+- **Task 4.4 — Add-to-Cart Sidebar & Cart State:** Persistent Zustand Cart store + auto-opening sliding Add-to-Cart sidebar (`vaul`, right-side drawer on desktop / bottom sheet on mobile) showing added items summary, quantity controls, BDT subtotal, and CTAs to View Cart (`/cart`) & Checkout (`/checkout`)
+- **Task 4.5 — Page 4: View Cart Page (`/cart`):** Dedicated full-page cart review (`/cart`) with line items, bottle variant details, stock-capped quantity steppers, item removal, empty state, and BDT order summary with `Proceed to Checkout` CTA
+- **Task 4.6 — Page 5: Guest COD Checkout (`/checkout` & `/order-success/[orderNumber]`):** Cloudflare Turnstile widget, BD phone validation & dynamic delivery zone fee calculation
+- **Task 4.7 — Storefront SEO & Discovery:** Dynamic SEO metadata, JSON-LD schemas, `sitemap.ts` & `robots.ts`
 
 #### Checkpoint 4: Storefront Verified
 
-- [ ] Storefront UI matches owner-provided screenshots; 100% RSC product page; Turnstile validates COD checkout; order lands in database in `PENDING` status.
+- [ ] Storefront UI matches owner-provided screenshots; 100% RSC product page; auto-opening Add-to-Cart sidebar and `/cart` View Cart page work seamlessly; Turnstile validates COD checkout; order lands in database in `PENDING` status.
 
 ### Phase 5: Admin Management Panel (`frontend/admin`)
 

@@ -68,7 +68,7 @@ export function ProductCard({
           {...(onCardClick ? { onClick: onCardClick } : {})}
           {...(tabIndex !== undefined ? { tabIndex } : {})}
           draggable={false}
-          className="block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-border-focus)]"
+          className="focus-visible:outline-focus block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
         >
           <img
             src={product.imageSrc}
@@ -78,7 +78,7 @@ export function ProductCard({
             draggable={false}
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover transition-transform duration-500 ease-[var(--ease-editorial)] group-hover:scale-[1.03]"
+            className="ease-editorial h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
         </Link>
 
@@ -95,11 +95,9 @@ export function ProductCard({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => onToggleFavorite(product)}
           className={cn(
-            'group/fav absolute z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[var(--color-surface-elevated)]/90 backdrop-blur-[2px] transition-[transform,background-color,color,box-shadow] duration-[250ms] ease-[var(--ease-editorial)] hover:scale-110 hover:bg-[var(--color-surface-elevated)] hover:shadow-[0_4px_12px_rgba(38,21,14,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] active:scale-95 motion-reduce:transition-none',
+            'group/fav bg-surface-elevated/90 ease-editorial hover:bg-surface-elevated focus-visible:outline-focus absolute z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full backdrop-blur-[2px] transition-[transform,background-color,color,box-shadow] duration-[250ms] hover:scale-110 hover:shadow-[0_4px_12px_rgba(38,21,14,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none',
             isHorizontalMobile ? 'top-2 right-2 sm:top-3 sm:right-3' : 'top-3 right-3',
-            isFavorite
-              ? 'text-[var(--color-accent-gold)]'
-              : 'text-[var(--color-ink-primary)] hover:text-[var(--color-ink-brand)]',
+            isFavorite ? 'text-accent-gold' : 'text-primary hover:text-brand',
           )}
         >
           <svg
@@ -112,7 +110,7 @@ export function ProductCard({
             strokeWidth="1.65"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="transition-transform duration-[250ms] ease-[var(--ease-editorial)] group-hover/fav:scale-110 motion-reduce:transition-none"
+            className="ease-editorial transition-transform duration-[250ms] group-hover/fav:scale-110 motion-reduce:transition-none"
           >
             <path d="M11 18.25C11 18.25 1.75 12.35 1.75 6.45C1.75 3.65 3.95 1.55 6.65 1.55C8.45 1.55 10.05 2.55 11 4.05C11.95 2.55 13.55 1.55 15.35 1.55C18.05 1.55 20.25 3.65 20.25 6.45C20.25 12.35 11 18.25 11 18.25Z" />
           </svg>
@@ -135,7 +133,7 @@ export function ProductCard({
         >
           <h3
             className={cn(
-              'font-sans font-normal text-[var(--color-ink-primary)] transition-colors duration-150 group-hover:text-[var(--color-ink-brand)]',
+              'text-primary group-hover:text-brand font-sans font-normal transition-colors duration-150',
               isHorizontalMobile
                 ? 'line-clamp-2 text-[15px] leading-[1.3] sm:line-clamp-1 sm:text-[17px] sm:leading-[1.35]'
                 : 'line-clamp-1 text-[16px] leading-[1.35] sm:text-[17px]',
@@ -145,14 +143,14 @@ export function ProductCard({
           </h3>
           <p
             className={cn(
-              'font-sans leading-none font-normal text-[var(--color-ink-primary)] tabular-nums',
+              'text-primary font-sans leading-none font-normal tabular-nums',
               isHorizontalMobile
                 ? 'mt-1.5 text-[14px] sm:mt-2.5 sm:text-[16px]'
                 : 'mt-2 text-[15px] sm:mt-2.5 sm:text-[16px]',
             )}
           >
             {product.compareAtPriceBdt ? (
-              <span className="mr-1.5 text-[var(--color-ink-secondary)] line-through">
+              <span className="text-secondary mr-1.5 line-through">
                 ৳{product.compareAtPriceBdt}
               </span>
             ) : null}
@@ -163,10 +161,10 @@ export function ProductCard({
         {noteSummary ? (
           <p
             className={cn(
-              'truncate font-sans tracking-[0.015em] text-[var(--color-ink-secondary)]',
+              'text-secondary truncate font-sans tracking-[0.015em]',
               isHorizontalMobile
-                ? 'order-2 mt-1.5 text-[11.5px] leading-[1.35] sm:order-3 sm:mt-3 sm:border-t sm:border-[var(--color-border-hairline)]/80 sm:pt-2.5 sm:text-[12px] sm:leading-[1.4]'
-                : 'mt-2.5 border-t border-[var(--color-border-hairline)]/80 pt-2 text-[12px] leading-[1.4] sm:mt-3 sm:pt-2.5',
+                ? 'sm:border-hairline/80 order-2 mt-1.5 text-[11.5px] leading-[1.35] sm:order-3 sm:mt-3 sm:border-t sm:pt-2.5 sm:text-[12px] sm:leading-[1.4]'
+                : 'border-hairline/80 mt-2.5 border-t pt-2 text-[12px] leading-[1.4] sm:mt-3 sm:pt-2.5',
             )}
           >
             {noteSummary}
@@ -180,7 +178,7 @@ export function ProductCard({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => onAddToCart(product)}
           className={cn(
-            'inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[4px] bg-[var(--color-ink-brand)] px-4 py-2.5 font-sans text-[14px] leading-none font-normal tracking-[0.02em] text-white transition-[opacity,transform,background-color,border-color,color] duration-300 ease-[var(--ease-editorial)] hover:bg-[var(--color-accent-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-border-focus)] active:scale-[0.98] active:bg-[#B88527] motion-reduce:transition-none lg:pointer-events-none lg:translate-y-3 lg:scale-[0.98] lg:opacity-0 lg:group-focus-within:pointer-events-auto lg:group-focus-within:translate-y-0 lg:group-focus-within:scale-100 lg:group-focus-within:opacity-100 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:scale-100 lg:group-hover:opacity-100 lg:motion-reduce:translate-y-0 lg:motion-reduce:scale-100',
+            'bg-brand ease-editorial hover:bg-accent-gold focus-visible:outline-focus inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[4px] px-4 py-2.5 font-sans text-[14px] leading-none font-normal tracking-[0.02em] text-white transition-[opacity,transform,background-color,border-color,color] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] active:bg-[#B88527] motion-reduce:transition-none lg:pointer-events-none lg:translate-y-3 lg:scale-[0.98] lg:opacity-0 lg:group-focus-within:pointer-events-auto lg:group-focus-within:translate-y-0 lg:group-focus-within:scale-100 lg:group-focus-within:opacity-100 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:scale-100 lg:group-hover:opacity-100 lg:motion-reduce:translate-y-0 lg:motion-reduce:scale-100',
             isHorizontalMobile ? 'order-3 mt-2.5 sm:order-2 sm:mt-3.5' : 'mt-3.5',
           )}
         >

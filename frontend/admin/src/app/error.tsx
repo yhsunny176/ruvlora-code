@@ -12,12 +12,12 @@ export default function AdminError({
   reset: () => void;
 }): React.JSX.Element {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--color-surface-canvas)] px-4 py-12 text-[var(--color-ink-espresso)]">
+    <main className="bg-canvas text-espresso flex min-h-screen items-center justify-center px-4 py-12">
       <section
         aria-labelledby="admin-error-heading"
-        className="w-full max-w-md overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] shadow-[var(--shadow-sheet)]"
+        className="border-strong bg-paper shadow-sheet w-full max-w-md overflow-hidden rounded-lg border"
       >
-        <div className="flex items-center justify-between border-b border-[var(--color-border-ledger)] bg-[var(--color-surface-linen)] px-5 py-3.5">
+        <div className="border-ledger bg-linen flex items-center justify-between border-b px-5 py-3.5">
           <img
             src="/logo/ruvlora-logo-primary.svg"
             alt="Ruvlora"
@@ -25,7 +25,7 @@ export default function AdminError({
             height={27}
             className="h-6 w-auto"
           />
-          <span className="rounded-[var(--radius-sm)] border border-[var(--color-status-danger-border)] bg-[var(--color-status-danger-bg)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--color-status-danger-ink)]">
+          <span className="border-status-danger-border bg-status-danger-bg text-status-danger-ink rounded-sm border px-2 py-0.5 font-mono text-xs font-semibold">
             ERROR
           </span>
         </div>
@@ -34,18 +34,18 @@ export default function AdminError({
           <div>
             <h1
               id="admin-error-heading"
-              className="text-lg font-semibold tracking-tight text-[var(--color-ink-espresso)]"
+              className="text-espresso text-lg font-semibold tracking-tight"
             >
               Operations view interrupted
             </h1>
-            <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-ink-walnut)]">
+            <p className="text-walnut mt-1.5 text-sm leading-relaxed">
               This desk view encountered an unexpected issue. Retry loading the panel or return to
               the dashboard overview.
             </p>
           </div>
 
           {error.digest ? (
-            <div className="rounded-[var(--radius-sm)] border border-[var(--color-border-ledger)] bg-[var(--color-surface-canvas)] px-3 py-2 font-mono text-xs text-[var(--color-ink-muted)]">
+            <div className="border-ledger bg-canvas text-muted rounded-sm border px-3 py-2 font-mono text-xs">
               Ref: {error.digest}
             </div>
           ) : null}

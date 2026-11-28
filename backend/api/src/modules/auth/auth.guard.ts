@@ -1,8 +1,36 @@
-import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { AuthService } from './auth.service';
-import { IS_PUBLIC_KEY } from './roles.decorator';
 import type { FastifyRequest } from 'fastify';
+import type { AuthAppScope } from '../../database/schema';
+import { readScopedAuthCookie } from './auth-cookies.util';
+import { AuthService } from './auth.service';
+import { AUTH_SCOPE_KEY, IS_PUBLIC_KEY, type AuthenticatedUser } from './roles.decorator';
+
+function isAdminRoutePath(rawUrl: string | undefined): boolean {
+  if (!rawUrl) {
+    return false;
+  }
+  const pathOnly = rawUrl.split('?')[0] ?? '';
+  return pathOnly === '/admin' || pathOnly.startsWith('/admin/');
+}
+
+function assertAdminMfaAssurance(
+  user: AuthenticatedUser,
+  inferredScope: AuthAppScope | undefined,
+): void {
+  if (inferredScope === 'admin' && user.aal !== 'aal2') {
+    throw new ForbiddenException({
+      code: 'MFA_REQUIRED',
+      message: 'Mandatory multi-factor authentication (aal2) is required for admin access.',
+    });
+  }
+}
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -21,20 +49,39 @@ export class AuthGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest<FastifyRequest & { user?: unknown }>();
-    const authHeader = request.headers['authorization'];
+    const explicitScope = this.reflector.getAllAndOverride<AuthAppScope | undefined>(
+      AUTH_SCOPE_KEY,
+      [context.getHandler(), context.getClass()],
+    );
 
-    if (!authHeader || typeof authHeader !== 'string') {
-      throw new UnauthorizedException('Missing authorization header');
+    const request = context.switchToHttp().getRequest<FastifyRequest & { user?: unknown }>();
+    const inferredScope: AuthAppScope | undefined =
+      explicitScope ?? (isAdminRoutePath(request.url) ? 'admin' : undefined);
+    const cookieLookupScope: AuthAppScope = inferredScope ?? 'web';
+
+    const cookieHeader =
+      typeof request.headers?.['cookie'] === 'string' ? request.headers['cookie'] : undefined;
+    const cookieToken = readScopedAuthCookie(cookieHeader, cookieLookupScope, 'access');
+
+    if (cookieToken) {
+      const user = await this.authService.verifyToken(cookieToken, cookieLookupScope);
+      assertAdminMfaAssurance(user, inferredScope);
+      request.user = user;
+      return true;
     }
 
-    const [scheme, token] = authHeader.split(' ');
+    const authHeader = request.headers?.['authorization'];
+    if (!authHeader || typeof authHeader !== 'string') {
+      throw new UnauthorizedException('Missing authorization credentials');
+    }
 
-    if (scheme?.toLowerCase() !== 'bearer' || !token) {
+    const [scheme, bearerToken] = authHeader.split(' ');
+    if (scheme?.toLowerCase() !== 'bearer' || !bearerToken) {
       throw new UnauthorizedException('Invalid authorization format. Expected: Bearer <token>');
     }
 
-    const user = await this.authService.verifyToken(token);
+    const user = await this.authService.verifyToken(bearerToken, inferredScope);
+    assertAdminMfaAssurance(user, inferredScope);
     request.user = user;
 
     return true;

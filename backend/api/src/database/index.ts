@@ -2,8 +2,11 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as schema from './schema';
 import * as dotenv from 'dotenv';
+import { resolve } from 'node:path';
 
-dotenv.config();
+dotenv.config({
+  path: [resolve(__dirname, '../../.env'), resolve(__dirname, '../../../../.env')],
+});
 
 const connectionString =
   process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/ruvlora_db';

@@ -1,11 +1,8 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 :root {
   /* Ruvlora Storefront Tokens (extracted from ruvlora-design/menu.jpg) */
   --color-surface-background: #fdfdfd;
-  --color-surface-elevated: #ffffff;
-  --color-surface-subtle: #f7f6f2;
-  --color-surface-warm: #fef9ef;
   --color-surface-services: #f3eee8;
   --color-surface-promo: #4a320c;
 
@@ -24,9 +21,6 @@
   --color-border-input: #a1a09c;
   --color-border-focus: #26150e;
 
-  /* Accent Tokens */
-  --color-accent-gold: #ce9933;
-
   /* Dark Footer Surface & Ink Tokens (extracted from ruvlora-design/footer.jpg) */
   --color-surface-footer: #1c1505;
   --color-ink-on-dark: #ffffff;
@@ -39,12 +33,20 @@
   --duration-button: 250ms;
   --duration-card-action: 300ms;
   --duration-reveal: 600ms;
+}
+
+@theme {
+  --color-surface-elevated: #ffffff;
+  --color-surface-subtle: #f7f6f2;
+  --color-surface-warm: #fef9ef;
+  --color-accent-gold: #ce9933;
+  --color-badge-discount: #b92b27;
+  --color-status-confirmed: #15803d;
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
   --color-surface: var(--color-surface-background);
-  --color-surface-warm: var(--color-surface-warm);
   --color-services-surface: var(--color-surface-services);
   --color-promo-surface: var(--color-surface-promo);
   --color-brand: var(--color-ink-brand);
@@ -57,13 +59,14 @@
   --color-hairline: var(--color-border-hairline);
   --color-navbar-border: var(--color-border-navbar);
   --color-input-border: var(--color-border-input);
-  --color-accent-gold: var(--color-accent-gold);
+  --color-focus: var(--color-border-focus);
   --color-footer-surface: var(--color-surface-footer);
   --color-on-dark: var(--color-ink-on-dark);
   --color-on-dark-muted: var(--color-ink-on-dark-muted);
   --color-footer-border: var(--color-border-footer);
   --font-sans: var(--font-storefront-sans), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-storefront-serif), Georgia, 'Times New Roman', serif;
+  --font-manrope: var(--font-profile-manrope), ui-sans-serif, system-ui, sans-serif;
 }
 
 ::selection {

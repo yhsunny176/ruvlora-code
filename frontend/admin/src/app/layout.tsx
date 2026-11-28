@@ -36,7 +36,7 @@ export default function RootLayout({
 }>): React.JSX.Element {
   return (
     <html lang="en" className={`${adminSans.variable} ${adminMono.variable}`}>
-      <body className="min-h-screen bg-[var(--color-surface-canvas)] font-sans text-[var(--color-ink-espresso)] antialiased">
+      <body className="bg-canvas text-espresso min-h-screen font-sans antialiased">
         <AdminQueryProvider>{children}</AdminQueryProvider>
       </body>
     </html>

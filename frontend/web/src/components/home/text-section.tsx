@@ -83,14 +83,14 @@ export function TextSection({
       aria-label={ariaLabel}
       data-text-section="true"
       className={cn(
-        'w-full overflow-x-clip bg-[var(--color-surface-background)] py-12 sm:py-14 md:py-16 lg:py-20 xl:py-[88px]',
+        'bg-surface w-full overflow-x-clip py-12 sm:py-14 md:py-16 lg:py-20 xl:py-[88px]',
         className,
       )}
     >
       <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-6 md:px-8 lg:px-12 xl:px-20">
         <p
           data-editorial-statement="true"
-          className="mx-auto max-w-[380px] text-center font-serif text-[30px] leading-[1.34] font-normal tracking-[-0.005em] text-balance text-[var(--color-ink-editorial-active)] min-[375px]:text-[32px] sm:max-w-[600px] sm:text-[34px] sm:leading-[1.35] md:max-w-[720px] md:text-[36px] md:leading-[1.36] lg:max-w-[800px] lg:text-[38px] lg:leading-[1.36] xl:max-w-[860px] xl:text-[38px] xl:leading-[1.38]"
+          className="text-editorial-active mx-auto max-w-[380px] text-center font-serif text-[30px] leading-[1.34] font-normal tracking-[-0.005em] text-balance min-[375px]:text-[32px] sm:max-w-[600px] sm:text-[34px] sm:leading-[1.35] md:max-w-[720px] md:text-[36px] md:leading-[1.36] lg:max-w-[800px] lg:text-[38px] lg:leading-[1.36] xl:max-w-[860px] xl:text-[38px] xl:leading-[1.38]"
         >
           {words.map((word, index) => (
             <React.Fragment key={`${word}-${index}`}>

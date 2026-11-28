@@ -19,6 +19,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { AdminLogoutButton } from '@/components/auth/admin-logout-controls';
 import { formatBdPhone, formatBdt } from '@/lib/utils';
 
 interface SyntheticPendingOrder {
@@ -105,17 +106,14 @@ const SYNTHETIC_QUEUE_ORDERS: SyntheticPendingOrder[] = [
 
 export default function AdminShellOverviewPage(): React.JSX.Element {
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--color-surface-canvas)] text-[var(--color-ink-espresso)] lg:flex-row">
+    <div className="bg-canvas text-espresso flex min-h-screen flex-col lg:flex-row">
       {/* Desktop Left Navigation Rail (248px warm linen) */}
       <aside
         aria-label="Admin primary navigation"
-        className="hidden border-r border-[var(--color-border-ledger)] bg-[var(--color-surface-linen)] lg:flex lg:w-[248px] lg:shrink-0 lg:flex-col"
+        className="border-ledger bg-linen hidden border-r lg:flex lg:w-[248px] lg:shrink-0 lg:flex-col"
       >
-        <div className="flex items-center justify-between border-b border-[var(--color-border-ledger)] px-5 py-4">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2.5 focus-visible:rounded-[var(--radius-sm)]"
-          >
+        <div className="border-ledger flex items-center justify-between border-b px-5 py-4">
+          <Link href="/" className="inline-flex items-center gap-2.5 focus-visible:rounded-sm">
             {/* Official Ruvlora Brand Asset */}
             <img
               src="/logo/ruvlora-logo-primary.svg"
@@ -133,22 +131,22 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
             <Link
               href="/"
               aria-current="page"
-              className="flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-3 py-2 font-semibold text-[var(--color-ink-espresso)] shadow-[var(--shadow-sheet)]"
+              className="border-strong bg-paper text-espresso shadow-sheet flex items-center justify-between rounded-md border px-3 py-2 font-semibold"
             >
               <span className="inline-flex items-center gap-2.5">
-                <LayoutDashboard className="h-4 w-4 text-[var(--color-accent-amber)]" />
+                <LayoutDashboard className="text-amber h-4 w-4" />
                 Dashboard
               </span>
             </Link>
           </div>
 
           <div className="space-y-1">
-            <div className="px-3 pb-1 text-xs font-semibold text-[var(--color-ink-muted)]">
+            <div className="text-muted px-3 pb-1 text-xs font-semibold">
               Sales &amp; COD Verification
             </div>
             <Link
               href="/orders"
-              className="flex items-center justify-between rounded-[var(--radius-md)] px-3 py-2 font-medium text-[var(--color-ink-walnut)] hover:bg-[var(--color-surface-paper)] hover:text-[var(--color-ink-espresso)]"
+              className="text-walnut hover:bg-paper hover:text-espresso flex items-center justify-between rounded-md px-3 py-2 font-medium"
             >
               <span className="inline-flex items-center gap-2.5">
                 <FileSpreadsheet className="h-4 w-4" />
@@ -158,19 +156,17 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
             </Link>
             <Link
               href="/orders/queue"
-              className="flex items-center justify-between rounded-[var(--radius-md)] px-3 py-2 font-medium text-[var(--color-ink-walnut)] hover:bg-[var(--color-surface-paper)] hover:text-[var(--color-ink-espresso)]"
+              className="text-walnut hover:bg-paper hover:text-espresso flex items-center justify-between rounded-md px-3 py-2 font-medium"
             >
               <span className="inline-flex items-center gap-2.5">
-                <PhoneCall className="h-4 w-4 text-[var(--color-accent-amber)]" />
+                <PhoneCall className="text-amber h-4 w-4" />
                 Call Queue
               </span>
-              <span className="font-mono text-xs font-semibold text-[var(--color-status-warning-ink)]">
-                18h
-              </span>
+              <span className="text-status-warning-ink font-mono text-xs font-semibold">18h</span>
             </Link>
             <Link
               href="/customers"
-              className="flex items-center justify-between rounded-[var(--radius-md)] px-3 py-2 font-medium text-[var(--color-ink-walnut)] hover:bg-[var(--color-surface-paper)] hover:text-[var(--color-ink-espresso)]"
+              className="text-walnut hover:bg-paper hover:text-espresso flex items-center justify-between rounded-md px-3 py-2 font-medium"
             >
               <span className="inline-flex items-center gap-2.5">
                 <Users className="h-4 w-4" />
@@ -180,12 +176,10 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
           </div>
 
           <div className="space-y-1">
-            <div className="px-3 pb-1 text-xs font-semibold text-[var(--color-ink-muted)]">
-              Fragrance Catalog
-            </div>
+            <div className="text-muted px-3 pb-1 text-xs font-semibold">Fragrance Catalog</div>
             <Link
               href="/products"
-              className="flex items-center justify-between rounded-[var(--radius-md)] px-3 py-2 font-medium text-[var(--color-ink-walnut)] hover:bg-[var(--color-surface-paper)] hover:text-[var(--color-ink-espresso)]"
+              className="text-walnut hover:bg-paper hover:text-espresso flex items-center justify-between rounded-md px-3 py-2 font-medium"
             >
               <span className="inline-flex items-center gap-2.5">
                 <Sparkles className="h-4 w-4" />
@@ -194,7 +188,7 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
             </Link>
             <Link
               href="/catalog/brands"
-              className="flex items-center justify-between rounded-[var(--radius-md)] px-3 py-2 font-medium text-[var(--color-ink-walnut)] hover:bg-[var(--color-surface-paper)] hover:text-[var(--color-ink-espresso)]"
+              className="text-walnut hover:bg-paper hover:text-espresso flex items-center justify-between rounded-md px-3 py-2 font-medium"
             >
               <span className="inline-flex items-center gap-2.5">
                 <Package className="h-4 w-4" />
@@ -203,10 +197,10 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
             </Link>
             <Link
               href="/inventory"
-              className="flex items-center justify-between rounded-[var(--radius-md)] px-3 py-2 font-medium text-[var(--color-ink-walnut)] hover:bg-[var(--color-surface-paper)] hover:text-[var(--color-ink-espresso)]"
+              className="text-walnut hover:bg-paper hover:text-espresso flex items-center justify-between rounded-md px-3 py-2 font-medium"
             >
               <span className="inline-flex items-center gap-2.5">
-                <AlertTriangle className="h-4 w-4 text-[var(--color-status-warning-ink)]" />
+                <AlertTriangle className="text-status-warning-ink h-4 w-4" />
                 Inventory Ledger
               </span>
               <Badge variant="danger">2 low</Badge>
@@ -214,12 +208,10 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
           </div>
 
           <div className="space-y-1">
-            <div className="px-3 pb-1 text-xs font-semibold text-[var(--color-ink-muted)]">
-              System (Owner)
-            </div>
+            <div className="text-muted px-3 pb-1 text-xs font-semibold">System (Owner)</div>
             <Link
               href="/settings"
-              className="flex items-center justify-between rounded-[var(--radius-md)] px-3 py-2 font-medium text-[var(--color-ink-walnut)] hover:bg-[var(--color-surface-paper)] hover:text-[var(--color-ink-espresso)]"
+              className="text-walnut hover:bg-paper hover:text-espresso flex items-center justify-between rounded-md px-3 py-2 font-medium"
             >
               <span className="inline-flex items-center gap-2.5">
                 <Settings className="h-4 w-4" />
@@ -229,24 +221,25 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
           </div>
         </nav>
 
-        <div className="border-t border-[var(--color-border-ledger)] p-4">
+        <div className="border-ledger space-y-2.5 border-t p-4">
           <Link
             href="/account"
-            className="flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border-ledger)] bg-[var(--color-surface-paper)] px-3 py-2.5 text-xs hover:border-[var(--color-border-strong)]"
+            className="border-ledger bg-paper hover:border-strong flex items-center justify-between rounded-md border px-3 py-2.5 text-xs"
           >
             <div>
-              <div className="font-semibold text-[var(--color-ink-espresso)]">Owner Session</div>
-              <div className="text-[var(--color-ink-muted)]">TOTP MFA Verified</div>
+              <div className="text-espresso font-semibold">Owner Session</div>
+              <div className="text-muted">TOTP MFA Verified</div>
             </div>
-            <UserCheck className="h-4 w-4 text-[var(--color-status-success-ink)]" />
+            <UserCheck className="text-status-success-ink h-4 w-4" />
           </Link>
+          <AdminLogoutButton />
         </div>
       </aside>
 
       {/* Main Operational Workspace */}
       <div className="flex flex-1 flex-col pb-16 lg:pb-0">
         {/* Top Header Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border-ledger)] bg-[var(--color-surface-paper)] px-4 py-3.5 sm:px-6">
+        <header className="border-ledger bg-paper flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <img
               src="/logo/ruvlora-logo-primary.svg"
@@ -255,7 +248,7 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
               height={27}
               className="h-7 w-auto lg:hidden"
             />
-            <h1 className="text-lg font-semibold tracking-tight text-[var(--color-ink-espresso)] sm:text-xl">
+            <h1 className="text-espresso text-lg font-semibold tracking-tight sm:text-xl">
               COD Operations &amp; Dispatch Desk
             </h1>
             <Badge
@@ -268,7 +261,7 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
 
           <div className="flex items-center gap-2.5">
             <div className="relative w-56 sm:w-64">
-              <Search className="pointer-events-none absolute top-2.5 left-2.5 h-4 w-4 text-[var(--color-ink-muted)]" />
+              <Search className="text-muted pointer-events-none absolute top-2.5 left-2.5 h-4 w-4" />
               <Input
                 type="search"
                 aria-label="Search order number, customer phone, or SKU"
@@ -282,6 +275,7 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
                 <span>Start Call Queue (3)</span>
               </Button>
             </Link>
+            <AdminLogoutButton className="lg:hidden" />
           </div>
         </header>
 
@@ -289,26 +283,26 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
           {/* Signature Component: COD Call Verification & Dispatch Strip */}
           <section
             aria-label="Immediate operational actions"
-            className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] shadow-[var(--shadow-sheet)]"
+            className="border-strong bg-paper shadow-sheet overflow-hidden rounded-lg border"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-ledger)] bg-[var(--color-surface-linen)] px-4 py-2.5">
-              <h2 className="text-sm font-semibold text-[var(--color-ink-espresso)]">
+            <div className="border-ledger bg-linen flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
+              <h2 className="text-espresso text-sm font-semibold">
                 Live Verification &amp; Fulfillment Gate
               </h2>
-              <span className="font-mono text-xs text-[var(--color-ink-walnut)]">
+              <span className="text-walnut font-mono text-xs">
                 Asia/Dhaka · Cash on Delivery Only (BDT)
               </span>
             </div>
 
-            <div className="grid grid-cols-1 divide-y divide-[var(--color-border-ledger)] md:grid-cols-3 md:divide-x md:divide-y-0">
+            <div className="divide-ledger grid grid-cols-1 divide-y md:grid-cols-3 md:divide-x md:divide-y-0">
               {/* Gate 1: Pending to Call */}
               <div className="flex flex-col justify-between gap-3 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold text-[var(--color-ink-espresso)]">
+                    <h3 className="text-espresso text-sm font-semibold">
                       Pending Phone Verification
                     </h3>
-                    <p className="mt-1 text-xs text-[var(--color-ink-walnut)]">
+                    <p className="text-walnut mt-1 text-xs">
                       3 COD orders awaiting customer confirmation call
                     </p>
                   </div>
@@ -317,14 +311,11 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
                     Oldest 18h
                   </Badge>
                 </div>
-                <div className="flex items-center justify-between border-t border-[var(--color-border-ledger)] pt-3 text-xs">
-                  <span className="font-mono font-medium text-[var(--color-ink-espresso)]">
+                <div className="border-ledger flex items-center justify-between border-t pt-3 text-xs">
+                  <span className="text-espresso font-mono font-medium">
                     Collect: {formatBdt(38880)}
                   </span>
-                  <Link
-                    href="/orders/queue"
-                    className="font-semibold text-[var(--color-accent-amber)] hover:underline"
-                  >
+                  <Link href="/orders/queue" className="text-amber font-semibold hover:underline">
                     Open Call Queue →
                   </Link>
                 </div>
@@ -334,10 +325,10 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
               <div className="flex flex-col justify-between gap-3 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold text-[var(--color-ink-espresso)]">
+                    <h3 className="text-espresso text-sm font-semibold">
                       Confirmed &amp; Ready to Pack
                     </h3>
-                    <p className="mt-1 text-xs text-[var(--color-ink-walnut)]">
+                    <p className="text-walnut mt-1 text-xs">
                       1 verified order ready for A4 / 80mm slip &amp; courier handoff
                     </p>
                   </div>
@@ -345,13 +336,13 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
                     <Truck className="h-3.5 w-3.5" />1 ready
                   </Badge>
                 </div>
-                <div className="flex items-center justify-between border-t border-[var(--color-border-ledger)] pt-3 text-xs">
-                  <span className="font-mono font-medium text-[var(--color-ink-espresso)]">
+                <div className="border-ledger flex items-center justify-between border-t pt-3 text-xs">
+                  <span className="text-espresso font-mono font-medium">
                     Collect: {formatBdt(22150)}
                   </span>
                   <Link
                     href="/orders?status=confirmed"
-                    className="font-semibold text-[var(--color-ink-espresso)] hover:underline"
+                    className="text-espresso font-semibold hover:underline"
                   >
                     Print &amp; Dispatch →
                   </Link>
@@ -362,10 +353,8 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
               <div className="flex flex-col justify-between gap-3 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold text-[var(--color-ink-espresso)]">
-                      Low-Stock Perfume SKUs
-                    </h3>
-                    <p className="mt-1 text-xs text-[var(--color-ink-walnut)]">
+                    <h3 className="text-espresso text-sm font-semibold">Low-Stock Perfume SKUs</h3>
+                    <p className="text-walnut mt-1 text-xs">
                       2 variants below threshold (atomic FOR UPDATE lock active)
                     </p>
                   </div>
@@ -373,14 +362,9 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
                     <AlertTriangle className="h-3.5 w-3.5" />2 SKUs
                   </Badge>
                 </div>
-                <div className="flex items-center justify-between border-t border-[var(--color-border-ledger)] pt-3 text-xs">
-                  <span className="font-mono text-[var(--color-ink-walnut)]">
-                    DIOR-SAV-EDP-100 (2 left)
-                  </span>
-                  <Link
-                    href="/inventory"
-                    className="font-semibold text-[var(--color-ink-espresso)] hover:underline"
-                  >
+                <div className="border-ledger flex items-center justify-between border-t pt-3 text-xs">
+                  <span className="text-walnut font-mono">DIOR-SAV-EDP-100 (2 left)</span>
+                  <Link href="/inventory" className="text-espresso font-semibold hover:underline">
                     Adjust Stock →
                   </Link>
                 </div>
@@ -391,11 +375,11 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
           {/* Pending COD Verification Queue Table (Desktop) & Card List (Mobile 360px) */}
           <section
             aria-label="Recent COD orders requiring action"
-            className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] shadow-[var(--shadow-sheet)]"
+            className="border-strong bg-paper shadow-sheet overflow-hidden rounded-lg border"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border-ledger)] px-4 py-3">
+            <div className="border-ledger flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
               <div className="flex items-center gap-2.5">
-                <h2 className="text-base font-semibold text-[var(--color-ink-espresso)]">
+                <h2 className="text-espresso text-base font-semibold">
                   COD Order Verification Ledger
                 </h2>
                 <Badge variant="code">Synthetic Sample</Badge>
@@ -413,7 +397,7 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[var(--color-border-ledger)] bg-[var(--color-surface-linen)] text-xs font-semibold text-[var(--color-ink-walnut)]">
+                  <tr className="border-ledger bg-linen text-walnut border-b text-xs font-semibold">
                     <th className="px-4 py-2.5">Order &amp; Placed</th>
                     <th className="px-4 py-2.5">Customer &amp; Tap-to-Call</th>
                     <th className="px-4 py-2.5">Delivery Zone</th>
@@ -423,56 +407,47 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
                     <th className="px-4 py-2.5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--color-border-ledger)]">
+                <tbody className="divide-ledger divide-y">
                   {SYNTHETIC_QUEUE_ORDERS.map((order) => {
                     const phone = formatBdPhone(order.customerPhone);
                     return (
-                      <tr
-                        key={order.id}
-                        className="transition-colors duration-150 hover:bg-[var(--color-surface-canvas)]"
-                      >
+                      <tr key={order.id} className="hover:bg-canvas transition-colors duration-150">
                         <td className="px-4 py-3 align-top">
                           <Link
                             href={`/orders/${order.id}`}
-                            className="font-mono text-xs font-semibold text-[var(--color-ink-espresso)] hover:underline"
+                            className="text-espresso font-mono text-xs font-semibold hover:underline"
                           >
                             {order.orderNumber}
                           </Link>
-                          <div className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
+                          <div className="text-muted mt-0.5 text-xs">
                             <time dateTime={order.placedIso} title={order.placedIso}>
                               {order.placedAgo}
                             </time>
                           </div>
                         </td>
                         <td className="px-4 py-3 align-top">
-                          <div className="font-medium text-[var(--color-ink-espresso)]">
-                            {order.customerName}
-                          </div>
+                          <div className="text-espresso font-medium">{order.customerName}</div>
                           <a
                             href={phone.telHref}
-                            className="mt-0.5 inline-flex items-center gap-1 font-mono text-xs font-medium text-[var(--color-accent-amber)] hover:underline"
+                            className="text-amber mt-0.5 inline-flex items-center gap-1 font-mono text-xs font-medium hover:underline"
                           >
                             <PhoneCall className="h-3 w-3" />
                             {phone.display}
                           </a>
                         </td>
                         <td className="px-4 py-3 align-top">
-                          <div className="text-xs font-medium text-[var(--color-ink-espresso)]">
-                            {order.city}
-                          </div>
-                          <div className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
-                            {order.zone}
-                          </div>
+                          <div className="text-espresso text-xs font-medium">{order.city}</div>
+                          <div className="text-muted mt-0.5 text-xs">{order.zone}</div>
                         </td>
                         <td className="px-4 py-3 align-top">
-                          <div className="text-xs font-medium text-[var(--color-ink-espresso)]">
+                          <div className="text-espresso text-xs font-medium">
                             {order.itemSummary}
                           </div>
                           <div className="mt-1">
                             <Badge variant="code">{order.sku}</Badge>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-right align-top font-mono font-semibold text-[var(--color-ink-espresso)]">
+                        <td className="text-espresso px-4 py-3 text-right align-top font-mono font-semibold">
                           {formatBdt(order.totalBdt)}
                         </td>
                         <td className="px-4 py-3 align-top">
@@ -522,7 +497,7 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
             </div>
 
             {/* Mobile Card List (360px Phone COD Verification Layout) */}
-            <div className="divide-y divide-[var(--color-border-ledger)] md:hidden">
+            <div className="divide-ledger divide-y md:hidden">
               {SYNTHETIC_QUEUE_ORDERS.map((order) => {
                 const phone = formatBdPhone(order.customerPhone);
                 return (
@@ -530,7 +505,7 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
                     <div className="flex items-center justify-between gap-2">
                       <Link
                         href={`/orders/${order.id}`}
-                        className="font-mono text-xs font-semibold text-[var(--color-ink-espresso)] underline"
+                        className="text-espresso font-mono text-xs font-semibold underline"
                       >
                         {order.orderNumber}
                       </Link>
@@ -548,18 +523,18 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
                     </div>
                     <div className="flex items-baseline justify-between gap-2">
                       <div>
-                        <div className="text-sm font-semibold text-[var(--color-ink-espresso)]">
+                        <div className="text-espresso text-sm font-semibold">
                           {order.customerName}
                         </div>
-                        <div className="text-xs text-[var(--color-ink-walnut)]">
+                        <div className="text-walnut text-xs">
                           {order.city} ({order.zone})
                         </div>
                       </div>
-                      <div className="font-mono text-sm font-bold text-[var(--color-ink-espresso)]">
+                      <div className="text-espresso font-mono text-sm font-bold">
                         {formatBdt(order.totalBdt)}
                       </div>
                     </div>
-                    <div className="flex items-center justify-between gap-2 text-xs text-[var(--color-ink-walnut)]">
+                    <div className="text-walnut flex items-center justify-between gap-2 text-xs">
                       <span>{order.itemSummary}</span>
                       <Badge variant="code">{order.sku}</Badge>
                     </div>
@@ -587,33 +562,33 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
       {/* Mobile Persistent Bottom Bar (SPEC-admin-pages §2: Dashboard · Orders · Queue · More) */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[var(--color-border-strong)] bg-[var(--color-surface-paper)] px-2 py-2 lg:hidden"
+        className="border-strong bg-paper fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t px-2 py-2 lg:hidden"
       >
         <Link
           href="/"
           aria-current="page"
-          className="flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-semibold text-[var(--color-ink-espresso)]"
+          className="text-espresso flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-semibold"
         >
-          <LayoutDashboard className="h-4 w-4 text-[var(--color-accent-amber)]" />
+          <LayoutDashboard className="text-amber h-4 w-4" />
           <span>Dashboard</span>
         </Link>
         <Link
           href="/orders"
-          className="flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-medium text-[var(--color-ink-walnut)]"
+          className="text-walnut flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-medium"
         >
           <FileSpreadsheet className="h-4 w-4" />
           <span>Orders</span>
         </Link>
         <Link
           href="/orders/queue"
-          className="flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-medium text-[var(--color-ink-walnut)]"
+          className="text-walnut flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-medium"
         >
-          <PhoneCall className="h-4 w-4 text-[var(--color-accent-amber)]" />
+          <PhoneCall className="text-amber h-4 w-4" />
           <span>Queue (3)</span>
         </Link>
         <Link
           href="/account"
-          className="flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-medium text-[var(--color-ink-walnut)]"
+          className="text-walnut flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-medium"
         >
           <Settings className="h-4 w-4" />
           <span>More</span>

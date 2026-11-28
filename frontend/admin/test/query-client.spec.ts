@@ -1,5 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, adminApiFetch, createAdminQueryClient } from '../src/lib/query-client';
+import {
+  AdminAuthApiError,
+  enrollAdminMfa,
+  fetchCurrentAdmin,
+  loginAdmin,
+  logoutAdmin,
+  logoutAllAdminSessions,
+  verifyAdminMfa,
+} from '../src/lib/auth-client';
 import { formatBdPhone, formatBdt } from '../src/lib/utils';
 
 describe('adminApiFetch automatic 401 silent token refresh', () => {
@@ -139,5 +148,145 @@ describe('createAdminQueryClient retry policy & BDT/Phone utilities', () => {
       display: '+880 1712-345678',
       telHref: 'tel:+8801712345678',
     });
+  });
+});
+
+describe('Admin BFF cookie auth-client & 401/MFA_REQUIRED handling (Task A5b)', () => {
+  const originalFetch = global.fetch;
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    vi.restoreAllMocks();
+  });
+
+  it('executes login -> enrollMfa -> verifyMfa -> logout with credentials: include', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ mfaRequired: true, enrollmentRequired: true }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          secret: 'JBSWY3DPEHPK3PXP',
+          manualSetupCode: 'JBSW-Y3DP-EHPK-3PXP',
+          otpauthUri: 'otpauth://totp/Ruvlora%20Admin:owner%40ruvlora.com?secret=JBSWY3DPEHPK3PXP',
+          issuer: 'Ruvlora Admin',
+          accountEmail: 'owner@ruvlora.com',
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          admin: {
+            id: 'admin-1',
+            email: 'owner@ruvlora.com',
+            fullName: 'Ruvlora Owner',
+            role: 'owner',
+            mfaVerified: true,
+            mfaEnrolledAt: '2026-11-27T06:00:00.000Z',
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ loggedOut: true }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ loggedOut: true, allDevices: true }),
+      });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const step1 = await loginAdmin(
+      { email: 'owner@ruvlora.com', password: 'OwnerBootstrap#2026!', rememberMe: true },
+      { baseUrl: '/api/v1' },
+    );
+    expect(step1).toEqual({ mfaRequired: true, enrollmentRequired: true });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/admin/auth/login',
+      expect.objectContaining({ method: 'POST', credentials: 'include' }),
+    );
+
+    const enrolled = await enrollAdminMfa({ baseUrl: '/api/v1' });
+    expect(enrolled.manualSetupCode).toBe('JBSW-Y3DP-EHPK-3PXP');
+
+    const verified = await verifyAdminMfa({ code: '123456' }, { baseUrl: '/api/v1' });
+    expect(verified.admin.mfaVerified).toBe(true);
+
+    await logoutAdmin({ baseUrl: '/api/v1' });
+    await logoutAllAdminSessions({ baseUrl: '/api/v1' });
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
+  it('performs silent /admin/auth/refresh on 401 in fetchCurrentAdmin and routes 403 MFA_REQUIRED to /login/mfa', async () => {
+    const fetchMock = vi
+      .fn()
+      // 1. GET /admin/auth/me -> 401
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        json: async () => ({ statusCode: 401, message: 'Expired access cookie' }),
+      })
+      // 2. POST /admin/auth/refresh -> 200
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ authenticated: true }),
+      })
+      // 3. Retried GET /admin/auth/me -> 200
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          admin: {
+            id: 'admin-1',
+            email: 'owner@ruvlora.com',
+            fullName: 'Ruvlora Owner',
+            role: 'owner',
+            mfaVerified: true,
+            mfaEnrolledAt: '2026-11-27T06:00:00.000Z',
+          },
+        }),
+      });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const admin = await fetchCurrentAdmin({ baseUrl: '/api/v1' });
+    expect(admin?.email).toBe('owner@ruvlora.com');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+
+    // 403 MFA_REQUIRED in adminApiFetch invokes onMfaRequired callback so unverified MFA never stays on dashboard
+    const onMfaRequired = vi.fn();
+    const mfaFetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          statusCode: 403,
+          code: 'MFA_REQUIRED',
+          message: 'Mandatory multi-factor authentication (aal2) is required.',
+        }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    await expect(
+      adminApiFetch('/admin/orders', {
+        baseUrl: '/api/v1',
+        fetchImpl: mfaFetchMock,
+        authAdapter: {
+          onMfaRequired,
+        },
+      }),
+    ).rejects.toMatchObject({
+      status: 403,
+      code: 'MFA_REQUIRED',
+    });
+    expect(onMfaRequired).toHaveBeenCalledTimes(1);
+    expect(AdminAuthApiError).toBeDefined();
   });
 });

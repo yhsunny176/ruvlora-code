@@ -2,12 +2,14 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { AccountMenu, UserProfileIcon } from '@/components/layout/account-menu';
 import { cn, formatCartItemsLabel } from '@/lib/utils';
+import { selectCartItemCount, useCartStore } from '@/stores/cart-store';
 
 export const DEFAULT_SEARCH_PLACEHOLDER = 'Try Searching \u201Cliquid brun\u201D';
 
 export interface StorefrontHeaderProps {
-  /** Number of items currently in the customer's shopping bag (defaults to 3 per reference design) */
+  /** Optional override for cart item count; reads live Zustand cart count when omitted */
   cartItemCount?: number;
   /** Initial search input query */
   defaultSearchQuery?: string;
@@ -21,6 +23,8 @@ export interface StorefrontHeaderProps {
   onWishlistClick?: () => void;
   /** Callback when the account/profile button is clicked */
   onAccountClick?: () => void;
+  /** Hide the header's mobile search bar on routes (like `/shop`) that provide live in-page filtering */
+  hideMobileSearch?: boolean;
   className?: string;
 }
 
@@ -93,40 +97,28 @@ function WishlistHeartIcon({ className }: { className?: string }): React.JSX.Ele
   );
 }
 
-/**
- * User profile outline icon matching `ruvlora-design/menu.jpg`.
- */
-function UserProfileIcon({ className }: { className?: string }): React.JSX.Element {
-  return (
-    <svg
-      aria-hidden="true"
-      width="18"
-      height="20"
-      viewBox="0 0 18 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.65"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <circle cx="9" cy="5.5" r="3.75" />
-      <path d="M1.75 18.25V16.65C1.75 14.3 3.65 12.4 6 12.4H12C14.35 12.4 16.25 14.3 16.25 16.65V18.25" />
-    </svg>
-  );
-}
-
 export function StorefrontHeader({
-  cartItemCount = 3,
+  cartItemCount,
   defaultSearchQuery = '',
   searchPlaceholder = DEFAULT_SEARCH_PLACEHOLDER,
   onSearchSubmit,
   onCartClick,
   onWishlistClick,
   onAccountClick,
+  hideMobileSearch = false,
   className,
 }: StorefrontHeaderProps): React.JSX.Element {
   const [searchQuery, setSearchQuery] = React.useState(defaultSearchQuery);
+  const [hasMounted, setHasMounted] = React.useState(false);
+  const storeItems = useCartStore((state) => state.items);
+  const openCart = useCartStore((state) => state.openCart);
+
+  React.useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
+  const resolvedCartItemCount =
+    cartItemCount !== undefined ? cartItemCount : hasMounted ? selectCartItemCount(storeItems) : 0;
 
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -140,15 +132,10 @@ export function StorefrontHeader({
     }
   };
 
-  const itemsLabel = formatCartItemsLabel(cartItemCount);
+  const itemsLabel = formatCartItemsLabel(resolvedCartItemCount);
 
   return (
-    <header
-      className={cn(
-        'w-full border-b border-[var(--color-border-hairline)] bg-[var(--color-surface-background)] text-[var(--color-ink-primary)]',
-        className,
-      )}
-    >
+    <header className={cn('border-hairline bg-surface text-primary w-full border-b', className)}>
       <div className="mx-auto flex h-[64px] w-full max-w-[1440px] items-center justify-between gap-2 px-3 sm:h-[72px] sm:gap-4 sm:px-6 md:grid md:h-[91px] md:grid-cols-[1fr_auto_1fr] md:items-center md:px-8 lg:px-12 xl:px-20">
         {/* Left: Ruvlora Crest & Wordmark */}
         <div className="flex items-center justify-start">
@@ -175,7 +162,7 @@ export function StorefrontHeader({
             onSubmit={handleFormSubmit}
             className="relative flex h-[42px] w-[260px] items-center lg:w-[360px] xl:w-[384px]"
           >
-            <SearchIcon className="pointer-events-none absolute left-[18px] h-5 w-5 text-[var(--color-ink-muted)]" />
+            <SearchIcon className="text-muted pointer-events-none absolute left-[18px] h-5 w-5" />
             <input
               type="search"
               name="q"
@@ -183,7 +170,7 @@ export function StorefrontHeader({
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={searchPlaceholder}
               aria-label="Search fragrances"
-              className="h-full w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] pr-3.5 pl-[46px] text-[15px] font-normal text-[var(--color-ink-primary)] transition-colors duration-150 placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
+              className="border-input-border bg-surface text-primary placeholder:text-placeholder focus:border-focus focus:bg-surface-elevated h-full w-full rounded-[4px] border pr-3.5 pl-[46px] text-[15px] font-normal transition-colors duration-150 focus:outline-none"
             />
           </form>
         </div>
@@ -196,9 +183,9 @@ export function StorefrontHeader({
           {/* Shopping Bag Trigger with Item Count ("3 Items" + Bag Icon) */}
           <button
             type="button"
-            onClick={onCartClick}
+            onClick={onCartClick ?? openCart}
             aria-label={`Shopping bag, ${itemsLabel}`}
-            className="group inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[4px] px-1.5 py-1.5 text-[15px] font-normal text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75 sm:gap-2.5 sm:px-0 md:min-h-0 lg:gap-3.5"
+            className="group text-primary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[4px] px-1.5 py-1.5 text-[15px] font-normal transition-opacity duration-150 hover:opacity-75 sm:gap-2.5 sm:px-0 md:min-h-0 lg:gap-3.5"
           >
             <span className="hidden leading-none tracking-[-0.01em] tabular-nums min-[380px]:inline">
               {itemsLabel}
@@ -207,9 +194,9 @@ export function StorefrontHeader({
               aria-hidden="true"
               className="text-[13px] leading-none font-medium tabular-nums min-[380px]:hidden"
             >
-              {cartItemCount}
+              {resolvedCartItemCount}
             </span>
-            <ShoppingBagIcon className="h-[22px] w-[20px] shrink-0 text-[var(--color-ink-primary)]" />
+            <ShoppingBagIcon className="text-primary h-[22px] w-[20px] shrink-0" />
           </button>
 
           {/* Wishlist Trigger */}
@@ -217,46 +204,52 @@ export function StorefrontHeader({
             type="button"
             onClick={onWishlistClick}
             aria-label="Wishlist"
-            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75 md:h-auto md:w-auto md:py-1.5"
+            className="text-primary inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] transition-opacity duration-150 hover:opacity-75 md:h-auto md:w-auto md:py-1.5"
           >
             <WishlistHeartIcon className="h-[20px] w-[22px] shrink-0" />
           </button>
 
-          {/* Account Trigger */}
-          <button
-            type="button"
-            onClick={onAccountClick}
-            aria-label="Customer account"
-            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] text-[var(--color-ink-primary)] transition-opacity duration-150 hover:opacity-75 md:h-auto md:w-auto md:py-1.5"
-          >
-            <UserProfileIcon className="h-[20px] w-[18px] shrink-0" />
-          </button>
+          {/* Account Trigger: guest /login link or signed-in account menu (/profile + Sign out) */}
+          {onAccountClick ? (
+            <button
+              type="button"
+              onClick={onAccountClick}
+              aria-label="Customer account"
+              className="text-primary inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] transition-opacity duration-150 hover:opacity-75 md:h-auto md:w-auto md:py-1.5"
+            >
+              <UserProfileIcon className="h-[20px] w-[18px] shrink-0" />
+            </button>
+          ) : (
+            <AccountMenu />
+          )}
         </nav>
       </div>
 
       {/* Always-Visible Mobile Search Bar (320px–767px viewports) */}
-      <div
-        id="storefront-mobile-search"
-        className="border-t border-[var(--color-border-hairline)] bg-[var(--color-surface-background)] px-3 py-3 sm:px-6 md:hidden"
-      >
-        <form
-          role="search"
-          aria-label="Search fragrances on mobile"
-          onSubmit={handleFormSubmit}
-          className="relative flex h-[42px] w-full items-center"
+      {!hideMobileSearch ? (
+        <div
+          id="storefront-mobile-search"
+          className="border-hairline bg-surface border-t px-3 py-3 sm:px-6 md:hidden"
         >
-          <SearchIcon className="pointer-events-none absolute left-[18px] h-5 w-5 text-[var(--color-ink-muted)]" />
-          <input
-            type="search"
-            name="q"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder={searchPlaceholder}
-            aria-label="Search fragrances"
-            className="h-full w-full rounded-[4px] border border-[var(--color-border-input)] bg-[var(--color-surface-background)] pr-3.5 pl-[46px] text-[15px] font-normal text-[var(--color-ink-primary)] placeholder:text-[var(--color-ink-placeholder)] focus:border-[var(--color-border-focus)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
-          />
-        </form>
-      </div>
+          <form
+            role="search"
+            aria-label="Search fragrances on mobile"
+            onSubmit={handleFormSubmit}
+            className="relative flex h-[42px] w-full items-center"
+          >
+            <SearchIcon className="text-muted pointer-events-none absolute left-[18px] h-5 w-5" />
+            <input
+              type="search"
+              name="q"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder={searchPlaceholder}
+              aria-label="Search fragrances"
+              className="border-input-border bg-surface text-primary placeholder:text-placeholder focus:border-focus focus:bg-surface-elevated h-full w-full rounded-[4px] border pr-3.5 pl-[46px] text-[15px] font-normal focus:outline-none"
+            />
+          </form>
+        </div>
+      ) : null}
     </header>
   );
 }

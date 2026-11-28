@@ -12,7 +12,7 @@ export class CheckoutController {
 
   @Post('cod')
   @Public()
-  @Throttle({ checkout: { limit: 3, ttl: 900000 } }) // 3 orders per 15 minutes limit
+  @Throttle({ default: { limit: 3, ttl: 900000 } }) // 3 orders per 15 minutes limit
   async placeCodOrder(
     @Body(new ZodValidationPipe(CreateOrderDtoSchema)) dto: CreateOrderDto,
     @Req() req: FastifyRequest,

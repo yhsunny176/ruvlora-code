@@ -323,7 +323,7 @@ export function MenuNavBar({
       aria-label="Primary"
       onBlurCapture={handleNavBlurCapture}
       className={cn(
-        'relative z-30 w-full border-b border-[var(--color-border-navbar)] bg-[var(--color-surface-background)] text-[var(--color-ink-primary)]',
+        'border-navbar-border bg-surface text-primary relative z-30 w-full border-b',
         className,
       )}
     >
@@ -337,7 +337,7 @@ export function MenuNavBar({
             aria-expanded={mobileMenuOpen}
             aria-controls={MOBILE_NAV_DRAWER_ID}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-[4px] px-1.5 text-[13px] leading-none font-normal tracking-[0.06em] text-[var(--color-ink-primary)] uppercase transition-colors duration-150 hover:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none"
+            className="text-primary hover:text-brand focus-visible:ring-focus inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-[4px] px-1.5 text-[13px] leading-none font-normal tracking-[0.06em] uppercase transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
           >
             <HamburgerIcon className="h-4 w-5 shrink-0" />
             <span>Menu</span>
@@ -369,7 +369,7 @@ export function MenuNavBar({
                   aria-expanded={isBrands ? brandsMenuOpen : undefined}
                   aria-controls={isBrands ? BRANDS_MEGA_MENU_ID : undefined}
                   aria-haspopup={isBrands ? 'true' : undefined}
-                  className="flex h-full w-full items-center justify-center px-1 text-[12px] leading-none font-normal tracking-[0.02em] whitespace-nowrap text-[var(--color-ink-primary)] uppercase transition-colors duration-150 hover:text-[var(--color-ink-brand)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:outline-none focus-visible:ring-inset lg:px-2 lg:text-[14px] xl:text-[16px]"
+                  className="text-primary hover:text-brand focus-visible:ring-focus flex h-full w-full items-center justify-center px-1 text-[12px] leading-none font-normal tracking-[0.02em] whitespace-nowrap uppercase transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset lg:px-2 lg:text-[14px] xl:text-[16px]"
                 >
                   <span>{item.label}</span>
                 </Link>
@@ -385,7 +385,7 @@ export function MenuNavBar({
               ref={indicatorRef}
               data-nav-indicator="true"
               aria-hidden="true"
-              className="block h-full w-full origin-left bg-[var(--color-accent-gold)] opacity-0 will-change-[transform,opacity]"
+              className="bg-accent-gold block h-full w-full origin-left opacity-0 will-change-[transform,opacity]"
             />
           </li>
         </ul>

@@ -39,7 +39,7 @@ describe('OurServicesSection (Section 10 — ruvlora-design/our-services.jpg)', 
     expect(html).toContain('<section');
     expect(html).toContain('aria-label="Our services"');
     expect(html).toContain('data-our-services-section="true"');
-    expect(html).toContain('bg-[var(--color-surface-services)]');
+    expect(html).toContain('bg-services-surface');
     expect(html).toContain('xl:py-[52px]');
     expect(html).toContain('max-w-[1440px]');
     expect(html).toContain('xl:px-20');
@@ -56,8 +56,8 @@ describe('OurServicesSection (Section 10 — ruvlora-design/our-services.jpg)', 
 
     expect(html).toContain('xl:h-[68px] xl:w-[68px]');
     expect(html).toContain('xl:h-[42px] xl:w-[42px]');
-    expect(html).toContain('border-[var(--color-accent-gold)]');
-    expect(html).toContain('bg-[var(--color-accent-gold)]');
+    expect(html).toContain('border-accent-gold');
+    expect(html).toContain('bg-accent-gold');
     expect(html).toContain('xl:h-[72px]');
 
     const decodedHtml = html.replaceAll('&amp;', '&');
@@ -76,7 +76,7 @@ describe('OurServicesSection (Section 10 — ruvlora-design/our-services.jpg)', 
     expect(html).toContain('grid-cols-1');
     expect(html).toContain('sm:grid-cols-2');
     expect(html).toContain('lg:grid-cols-4');
-    expect(html).toContain('border-b border-[var(--color-accent-gold)]/30 pb-6 sm:border-b-0');
+    expect(html).toContain('border-accent-gold/30 border-b pb-6 sm:border-b-0');
 
     const dividerMatches = html.match(/data-service-divider="true" class="[^"]+"/g) ?? [];
     expect(dividerMatches).toHaveLength(3);

@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
-import { Instrument_Serif, Plus_Jakarta_Sans } from 'next/font/google';
+import { Instrument_Serif, Manrope, Plus_Jakarta_Sans } from 'next/font/google';
+import { NuqsAdapter } from 'nuqs/adapters/next/app';
+import { CartDrawer } from '@/components/cart/cart-drawer';
 import { ScrollToTopButton } from '@/components/layout/scroll-to-top-button';
+import { AuthProvider } from '@/components/providers/auth-provider';
 import { SmoothScrollProvider } from '@/components/providers/smooth-scroll-provider';
 import './globals.css';
 
@@ -16,6 +19,13 @@ const storefrontSerif = Instrument_Serif({
   weight: ['400'],
   style: ['normal', 'italic'],
   variable: '--font-storefront-serif',
+  display: 'swap',
+});
+
+const profileManrope = Manrope({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-profile-manrope',
   display: 'swap',
 });
 
@@ -38,12 +48,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>): React.JSX.Element {
   return (
-    <html lang="en" className={`${storefrontSans.variable} ${storefrontSerif.variable}`}>
-      <body className="flex min-h-screen flex-col bg-[var(--color-surface-background)] font-sans text-[var(--color-ink-primary)] antialiased">
-        <SmoothScrollProvider>
-          {children}
-          <ScrollToTopButton />
-        </SmoothScrollProvider>
+    <html
+      lang="en"
+      className={`${storefrontSans.variable} ${storefrontSerif.variable} ${profileManrope.variable}`}
+    >
+      <body className="bg-surface text-primary flex min-h-screen flex-col font-sans antialiased">
+        <AuthProvider>
+          <SmoothScrollProvider>
+            <NuqsAdapter>{children}</NuqsAdapter>
+            <CartDrawer />
+            <ScrollToTopButton />
+          </SmoothScrollProvider>
+        </AuthProvider>
       </body>
     </html>
   );

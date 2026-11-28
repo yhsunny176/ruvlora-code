@@ -12,7 +12,7 @@ export default function AdminGlobalError({
 }): React.JSX.Element {
   return (
     <html lang="en">
-      <body className="flex min-h-screen items-center justify-center bg-[#f8f5f0] bg-[var(--color-surface-canvas)] px-4 py-12 font-sans text-[#26150e] text-[var(--color-ink-espresso)] antialiased">
+      <body className="bg-canvas text-espresso flex min-h-screen items-center justify-center bg-[#f8f5f0] px-4 py-12 font-sans text-[#26150e] antialiased">
         <main className="w-full max-w-md overflow-hidden rounded-[8px] border border-[#c6b9a3] bg-[#fcfbf8] shadow-[0_2px_8px_rgba(38,21,14,0.06)]">
           <div className="flex items-center justify-between border-b border-[#ded5c5] bg-[#f1ece2] px-5 py-3.5">
             <img

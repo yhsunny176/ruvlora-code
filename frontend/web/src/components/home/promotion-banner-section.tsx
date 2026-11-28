@@ -300,7 +300,7 @@ export function PromotionBannerSection({
       aria-label={ariaLabel}
       data-promotion-banner-section="true"
       className={cn(
-        'relative w-full overflow-hidden bg-[var(--color-surface-background)] py-10 sm:py-12 md:py-16 lg:py-20 xl:py-[80px]',
+        'bg-surface relative w-full overflow-hidden py-10 sm:py-12 md:py-16 lg:py-20 xl:py-[80px]',
         className,
       )}
     >
@@ -308,7 +308,7 @@ export function PromotionBannerSection({
         <div
           ref={bannerRef}
           data-promo-banner="true"
-          className="relative grid w-full grid-cols-1 bg-[var(--color-surface-promo)] lg:min-h-[420px] lg:grid-cols-[1.55fr_1fr] xl:min-h-[459px] xl:grid-cols-[845fr_435fr]"
+          className="bg-promo-surface relative grid w-full grid-cols-1 lg:min-h-[420px] lg:grid-cols-[1.55fr_1fr] xl:min-h-[459px] xl:grid-cols-[845fr_435fr]"
         >
           <div
             ref={mediaSlotRef}
@@ -338,16 +338,16 @@ export function PromotionBannerSection({
 
           <div
             data-promo-panel="true"
-            className="relative z-10 flex flex-col justify-between bg-[var(--color-surface-promo)] px-5 pt-7 pb-6 text-[var(--color-ink-on-dark)] sm:px-8 sm:pt-9 sm:pb-8 md:px-10 md:pt-10 md:pb-9 lg:px-9 lg:pt-10 lg:pb-9 xl:px-[48px] xl:pt-[52px] xl:pb-[48px]"
+            className="bg-promo-surface text-on-dark relative z-10 flex flex-col justify-between px-5 pt-7 pb-6 sm:px-8 sm:pt-9 sm:pb-8 md:px-10 md:pt-10 md:pb-9 lg:px-9 lg:pt-10 lg:pb-9 xl:px-[48px] xl:pt-[52px] xl:pb-[48px]"
           >
             <span
               aria-hidden="true"
               data-promo-seam="true"
-              className="pointer-events-none absolute top-0 left-0 h-px w-full bg-[var(--color-accent-gold)]/35 lg:h-full lg:w-px"
+              className="bg-accent-gold/35 pointer-events-none absolute top-0 left-0 h-px w-full lg:h-full lg:w-px"
             />
 
             <div>
-              <h2 className="font-serif text-[32px] leading-[1.15] font-normal tracking-[-0.01em] text-[var(--color-ink-on-dark)] sm:text-[36px] md:text-[40px] lg:text-[38px] xl:text-[44px]">
+              <h2 className="text-on-dark font-serif text-[32px] leading-[1.15] font-normal tracking-[-0.01em] sm:text-[36px] md:text-[40px] lg:text-[38px] xl:text-[44px]">
                 {headingWords.map((word, index) => (
                   <React.Fragment key={`${word}-${index}`}>
                     <span
@@ -367,7 +367,7 @@ export function PromotionBannerSection({
               </h2>
               <p
                 data-promo-copy-item="true"
-                className="mt-4 font-sans text-[14px] leading-[1.6] font-normal text-[var(--color-ink-on-dark-muted)] sm:mt-5 sm:text-[15px] lg:mt-6 xl:mt-[28px]"
+                className="text-on-dark-muted mt-4 font-sans text-[14px] leading-[1.6] font-normal sm:mt-5 sm:text-[15px] lg:mt-6 xl:mt-[28px]"
               >
                 {description}
               </p>
@@ -377,14 +377,14 @@ export function PromotionBannerSection({
               <Link
                 href={ctaHref}
                 data-promo-cta="true"
-                className="group/cta inline-flex min-h-[44px] items-center font-sans text-[15px] leading-none font-medium text-[var(--color-ink-on-dark)] transition-colors duration-[250ms] ease-[var(--ease-editorial)] hover:text-[var(--color-accent-gold)] active:scale-[0.98] motion-reduce:transition-none sm:text-[16px] md:min-h-0"
+                className="group/cta text-on-dark ease-editorial hover:text-accent-gold inline-flex min-h-[44px] items-center font-sans text-[15px] leading-none font-medium transition-colors duration-[250ms] active:scale-[0.98] motion-reduce:transition-none sm:text-[16px] md:min-h-0"
               >
                 <span className="relative inline-block pb-[6px]">
                   <span>{ctaLabel}</span>
                   <span
                     aria-hidden="true"
                     data-promo-cta-line="true"
-                    className="pointer-events-none absolute right-0 bottom-0 left-0 h-[1.5px] bg-current transition-colors duration-[250ms] ease-[var(--ease-editorial)] motion-reduce:transition-none"
+                    className="ease-editorial pointer-events-none absolute right-0 bottom-0 left-0 h-[1.5px] bg-current transition-colors duration-[250ms] motion-reduce:transition-none"
                   />
                 </span>
               </Link>

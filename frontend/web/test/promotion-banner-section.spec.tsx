@@ -33,7 +33,7 @@ describe('PromotionBannerSection (Section 12 — ruvlora-design/promotion-banner
     expect(html).toContain('<section');
     expect(html).toContain('aria-label="Scent for Everyone promotion"');
     expect(html).toContain('data-promotion-banner-section="true"');
-    expect(html).toContain('bg-[var(--color-surface-background)]');
+    expect(html).toContain('bg-surface');
     expect(html).toContain('py-10 sm:py-12 md:py-16 lg:py-20 xl:py-[80px]');
     expect(html).toContain('overflow-hidden');
     expect(html).toContain('max-w-[1440px]');
@@ -42,7 +42,7 @@ describe('PromotionBannerSection (Section 12 — ruvlora-design/promotion-banner
     expect(html).toContain('grid-cols-1');
     expect(html).toContain('lg:grid-cols-[1.55fr_1fr]');
     expect(html).toContain('xl:grid-cols-[845fr_435fr]');
-    expect(html).toContain('bg-[var(--color-surface-promo)]');
+    expect(html).toContain('bg-promo-surface');
   });
 
   it('renders left portrait slot, atmospheric veil, adaptive seam, masked heading words, and CTA underline', () => {
@@ -73,7 +73,7 @@ describe('PromotionBannerSection (Section 12 — ruvlora-design/promotion-banner
     expect(html).toContain('data-promo-cta-line="true"');
     expect(html).toContain('href="/shop"');
     expect(html).toContain(PROMOTION_BANNER_CTA_LABEL);
-    expect(html).toContain('ease-[var(--ease-editorial)]');
+    expect(html).toContain('ease-editorial');
     expect(html).toContain('motion-reduce:transition-none');
   });
 

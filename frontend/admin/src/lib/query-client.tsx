@@ -2,7 +2,11 @@
 
 import * as React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { sanitizeRedirectPath } from '@ruvlora/shared';
+import { isAdminAuthApiConfigured, refreshAdminSession } from './auth-client';
 import { resolveAdminApiBaseUrl } from './env';
+
+export const COOKIE_SESSION_REFRESHED_TOKEN = '__cookie_session__';
 
 export class ApiError extends Error {
   public readonly status: number;
@@ -36,30 +40,52 @@ export interface AdminAuthAdapter {
   getAccessToken?: TokenGetter;
   refreshAccessToken: TokenRefreshHandler;
   onAuthFailure?: AuthFailureHandler;
+  onMfaRequired?: AuthFailureHandler;
 }
 
 const defaultRedirectOnAuthFailure: AuthFailureHandler = (nextPath) => {
   if (typeof window === 'undefined') {
     return;
   }
-  const currentPath = nextPath ?? `${window.location.pathname}${window.location.search}`;
+  const rawPath = nextPath ?? `${window.location.pathname}${window.location.search}`;
+  const safePath = sanitizeRedirectPath(rawPath, '/');
   const target =
-    currentPath && currentPath !== '/login'
-      ? `/login?next=${encodeURIComponent(currentPath)}`
-      : '/login';
+    safePath && safePath !== '/login' ? `/login?next=${encodeURIComponent(safePath)}` : '/login';
   window.location.assign(target);
+};
+
+const defaultRedirectOnMfaRequired: AuthFailureHandler = (nextPath) => {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  const rawPath = nextPath ?? `${window.location.pathname}${window.location.search}`;
+  const safePath = sanitizeRedirectPath(rawPath, '/');
+  window.location.assign(`/login/mfa?next=${encodeURIComponent(safePath)}`);
+};
+
+const defaultCookieRefreshAccessToken: TokenRefreshHandler = async () => {
+  if (!isAdminAuthApiConfigured()) {
+    return null;
+  }
+  try {
+    await refreshAdminSession();
+    return COOKIE_SESSION_REFRESHED_TOKEN;
+  } catch {
+    return null;
+  }
 };
 
 let activeAuthAdapter: AdminAuthAdapter = {
   getAccessToken: () => null,
-  refreshAccessToken: async () => null,
+  refreshAccessToken: defaultCookieRefreshAccessToken,
   onAuthFailure: defaultRedirectOnAuthFailure,
+  onMfaRequired: defaultRedirectOnMfaRequired,
 };
 
 let inflightRefreshPromise: Promise<string | null> | null = null;
 
 /**
- * Registers the active auth adapter (wired to Supabase session refresh in Task 4.1c).
+ * Registers or overrides the active auth adapter.
  */
 export function configureAdminAuthAdapter(adapter: Partial<AdminAuthAdapter>): void {
   activeAuthAdapter = {
@@ -93,8 +119,8 @@ export interface ApiFetchOptions extends RequestInit {
 }
 
 /**
- * Admin API fetch wrapper with automatic silent token refresh on 401 (single retry).
- * If the silent refresh fails or the retried request still returns 401, calls `onAuthFailure`.
+ * Admin API fetch wrapper with automatic silent token refresh on 401 (single retry)
+ * and automatic `/login/mfa` redirect when 403 `MFA_REQUIRED` is returned.
  */
 export async function adminApiFetch<T = unknown>(
   path: string,
@@ -117,7 +143,11 @@ export async function adminApiFetch<T = unknown>(
   if (path.startsWith('http')) {
     url = path;
   } else {
-    const resolvedBaseUrl = baseUrl ?? resolveAdminApiBaseUrl();
+    const resolvedBaseUrl =
+      baseUrl ??
+      (typeof window !== 'undefined' && isAdminAuthApiConfigured()
+        ? '/api/v1'
+        : resolveAdminApiBaseUrl());
     if (!resolvedBaseUrl) {
       throw new ApiError(503, 'Backend API URL is not configured for this environment.', {
         code: 'API_NOT_CONFIGURED',
@@ -134,7 +164,7 @@ export async function adminApiFetch<T = unknown>(
     if (requestInit.body && typeof requestInit.body === 'string' && !headers.has('Content-Type')) {
       headers.set('Content-Type', 'application/json');
     }
-    if (token) {
+    if (token && token !== COOKIE_SESSION_REFRESHED_TOKEN) {
       headers.set('Authorization', `Bearer ${token}`);
     }
 
@@ -175,20 +205,28 @@ export async function adminApiFetch<T = unknown>(
   if (!response.ok) {
     let payload: unknown = null;
     let message = `Request failed with status ${response.status}`;
+    let code: string | undefined;
     try {
       payload = await response.json();
-      if (
-        payload &&
-        typeof payload === 'object' &&
-        'message' in payload &&
-        typeof (payload as { message: unknown }).message === 'string'
-      ) {
-        message = (payload as { message: string }).message;
+      if (payload && typeof payload === 'object') {
+        const obj = payload as Record<string, unknown>;
+        if (typeof obj['message'] === 'string') {
+          message = obj['message'];
+        }
+        if (typeof obj['code'] === 'string') {
+          code = obj['code'];
+        }
       }
     } catch {
       // Non-JSON error body
     }
+
+    if (response.status === 403 && code === 'MFA_REQUIRED') {
+      adapter.onMfaRequired?.();
+    }
+
     throw new ApiError(response.status, message, {
+      code,
       details: payload,
       retriedAfterRefresh,
     });

@@ -1,0 +1,41 @@
+import type * as React from 'react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { AuthShell } from '@/components/auth/auth-shell';
+import { LoginForm } from '@/components/auth/login-form';
+
+export const metadata: Metadata = {
+  title: 'Sign In',
+  description: 'Sign in to your Ruvlora customer account.',
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
+export default async function CustomerLoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}): Promise<React.JSX.Element> {
+  const params = await searchParams;
+
+  return (
+    <AuthShell
+      title="Sign In"
+      footer={
+        <p>
+          New to Ruvlora?{' '}
+          <Link
+            href="/register"
+            className="text-brand font-medium underline underline-offset-4 transition-opacity hover:opacity-75"
+          >
+            Create an account
+          </Link>
+        </p>
+      }
+    >
+      <LoginForm nextPath={params.next} />
+    </AuthShell>
+  );
+}

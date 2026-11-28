@@ -70,7 +70,7 @@ describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => 
     expect(html).toContain('justify-center');
     expect(html).toContain('text-[26px]');
     expect(html).toContain('Best Selling Fragrances');
-    expect(html).toContain('bg-[var(--color-accent-gold)]');
+    expect(html).toContain('bg-accent-gold');
     expect(html).not.toContain('All Products');
 
     expect(html).toContain('data-bestseller-cta="true"');
@@ -78,8 +78,8 @@ describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => 
     expect(html).toContain('Explore All Fragrances');
     expect(html).toContain('border-[1.5px]');
     expect(html).toContain('bg-transparent');
-    expect(html).toContain('border-[var(--color-ink-brand)]');
-    expect(html).toContain('hover:bg-[var(--color-ink-brand)]');
+    expect(html).toContain('border-brand');
+    expect(html).toContain('hover:bg-brand');
     expect(html).toContain('hover:text-white');
   });
 
@@ -110,9 +110,9 @@ describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => 
 
     expect(html).toContain('data-add-to-cart-btn="true"');
     expect(html).toContain('Add to Cart');
-    expect(html).toContain('bg-[var(--color-ink-brand)]');
+    expect(html).toContain('bg-brand');
     expect(html).toContain('duration-300');
-    expect(html).toContain('ease-[var(--ease-editorial)]');
+    expect(html).toContain('ease-editorial');
     expect(html).toContain('lg:translate-y-3');
     expect(html).toContain('lg:opacity-0');
     expect(html).toContain('lg:group-hover:opacity-100');

@@ -54,10 +54,10 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
     const indicatorMatches = html.match(/data-nav-indicator="true"/g) ?? [];
     expect(indicatorMatches).toHaveLength(1);
     expect(html).toContain(
-      'bg-[var(--color-accent-gold)] opacity-0 will-change-[transform,opacity]',
+      'bg-accent-gold block h-full w-full origin-left opacity-0 will-change-[transform,opacity]',
     );
     expect(html).toContain('origin-left');
-    expect(html).not.toContain('bg-[var(--color-accent-gold)] opacity-100');
+    expect(html).not.toContain('bg-accent-gold opacity-100');
   });
 
   it('switches aria-current="page" when activeId is provided without adding a resting gold bar', () => {
@@ -69,7 +69,7 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
       /<a[^>]*aria-current="page"[^>]*href="\/shop\?view=brands"[^>]*><span>BRANDS<\/span>/,
     );
     expect(html).not.toMatch(/<a[^>]*aria-current="page"[^>]*href="\/"[^>]*>/);
-    expect(html).not.toContain('bg-[var(--color-accent-gold)] opacity-100');
+    expect(html).not.toContain('bg-accent-gold opacity-100');
   });
 
   it('resolves active navigation IDs accurately across paths and overrides', () => {
@@ -93,7 +93,7 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
     expect(html).toContain('text-[12px] leading-none');
     expect(html).toContain('lg:px-2 lg:text-[14px] xl:text-[16px]');
     expect(html).toContain('focus-visible:ring-inset');
-    expect(html).not.toContain('text-[var(--color-ink-secondary)] uppercase');
+    expect(html).not.toContain('text-secondary uppercase');
     expect(html).not.toContain(`id="${MOBILE_NAV_DRAWER_ID}"`);
   });
 
@@ -166,7 +166,8 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
     expect(html).toContain('aria-label="Brands directory"');
     expect(html).toContain('data-brands-mega-menu="true"');
     expect(html).toContain('data-lenis-prevent');
-    expect(html).toContain('border-t border-b border-t-[var(--color-border-navbar)]');
+    expect(html).toContain('border-t-navbar-border border-b-hairline');
+    expect(html).toContain('border-t border-b');
     expect(html).toContain('md:px-8 md:py-9 lg:px-12 lg:py-11 xl:px-20 xl:py-[48px]');
     expect(html).toContain('max-w-[200px]');
     expect(html).toContain('lg:max-w-[240px] xl:max-w-[268px]');

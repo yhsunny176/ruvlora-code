@@ -8,7 +8,7 @@ module.exports = {
     '^.+\\.js$': '<rootDir>/jest-esm-transformer.cjs',
   },
   transformIgnorePatterns: [
-    'node_modules[/\\\\](?!\\.pnpm[/\\\\](@nestjs\\+|jose@)|@nestjs[/\\\\]|jose[/\\\\])',
+    'node_modules[/\\\\](?!\\.pnpm[/\\\\](@nestjs\\+|jose@|path-to-regexp@)|@nestjs[/\\\\]|jose[/\\\\]|path-to-regexp[/\\\\])',
   ],
   testEnvironment: 'node',
   moduleNameMapper: {
