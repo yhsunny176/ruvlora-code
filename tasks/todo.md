@@ -1953,7 +1953,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Execution order:** `5.7.1` (live catalog) → `5.7.2` (order flow) → `5.3a–5.3c` (All Orders / detail) → `5.3d` (call note) → `5.7.3` (Sales submenus). `5.7.2` needs real variant IDs from `5.7.1`; Manual Order in `5.7.3` reuses the checkout service from `5.7.2`.
 
-**Ask-first gates (CLAUDE.md):** schema changes in `5.3d`, `5.7.3b`, `5.7.3c`, `5.7.3d`, and any change to the order state machine in `5.7.2`. Present the migration before generating it.
+**Schema approvals (owner, 2026-11-28): APPROVED** for `5.3d` (`call_status`, `call_note`), `5.7.3b` (`orders.source`), `5.7.3c` (`carts`, `cart_items`) and `5.7.3d` (`wishlist_items`). Still ask first for any change to the order state machine in `5.7.2`, and for schema changes beyond those listed.
 
 **Decision (2026-11-28): Call tracking is minimal.** No call attempts, call history, call counts, or call-queue page. Each order has only a short `call_status` (`not_called` | `called`) and a short free-text `call_note` (max 200 chars). Supersedes decision D3 and the old Tasks `5.3d`/`5.3e`.
 
@@ -2249,14 +2249,14 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 #### Sub-Phase 5.7.3: Admin Sidebar — Sales Submenus
 
-**Target Sales menu:** All Orders · Add Manual Order · Carts · Wishlist (+ approved suggestions below). **Call Queue is removed** from the nav (see call-tracking decision).
+**Target Sales menu (final, owner delegated extras to Claude 2026-11-28):** All Orders · Pending Confirmation · Add Manual Order · Carts · Wishlist · Returns & Cancellations, with Customers and Blocklist joining the group when Phase 5.5 lands. **Call Queue is removed** from the nav (see call-tracking decision).
 
-**Suggested additions for a production-grade admin (owner to pick; none built until approved):**
+**Extras decision:** include Pending Confirmation and Returns & Cancellations now (cheap saved filters on All Orders); Customers and Blocklist move under Sales in 5.5; the rest stay in the v1.1 backlog.
 
 | Suggestion                           | Why it matters in BD COD                                                                   | Cost                                  | Recommendation                 |
 | ------------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------- | ------------------------------ |
-| **Pending Confirmation** (filter)    | One-click view of orders awaiting a phone call; replaces the call queue                    | Tiny (saved filter on All Orders)     | **Yes, include**               |
-| **Returns & Cancellations** (filter) | RTO is the main COD loss; track reasons and stock restored                                 | Small (saved filter + reason summary) | **Yes, include**               |
+| **Pending Confirmation** (filter)    | One-click view of orders awaiting a phone call; replaces the call queue                    | Tiny (saved filter on All Orders)     | **Included now**               |
+| **Returns & Cancellations** (filter) | RTO is the main COD loss; track reasons and stock restored                                 | Small (saved filter + reason summary) | **Included now**               |
 | **Customers**                        | Order history, repeat buyers, phone lookup (already planned in `5.5`)                      | Planned                               | Move under Sales               |
 | **Blocklist**                        | Fake-order phones/IPs (already planned in `5.5c`)                                          | Planned                               | Move under Sales               |
 | **Coupons**                          | Promotions; schema exists, UI is v1.1 backlog                                              | Medium                                | Later                          |
@@ -2266,7 +2266,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ### Task 5.7.3a: Sidebar restructure & route shells
 
-**Description:** Update `nav-config.ts` Sales children to: All Orders (`/orders`), Add Manual Order (`/orders/new`), Carts (`/orders/carts`), Wishlist (`/orders/wishlists`); remove Call Queue and the mobile "Queue" tab (bottom bar becomes Dashboard · Orders · More). Create the three route shells with empty states so the links never 404. Roles: staff can view all four and add manual orders; only owner/manager can delete or convert.
+**Description:** Update `nav-config.ts` Sales children to: All Orders (`/orders`), Pending Confirmation (`/orders?status=pending`), Add Manual Order (`/orders/new`), Carts (`/orders/carts`), Wishlist (`/orders/wishlists`), Returns & Cancellations (`/orders?status=cancelled,returned`); remove Call Queue and the mobile "Queue" tab (bottom bar becomes Dashboard · Orders · More). Create the three route shells with empty states so the links never 404. Roles: staff can view all four and add manual orders; only owner/manager can delete or convert.
 
 **Acceptance criteria:**
 
@@ -2288,7 +2288,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ### Task 5.7.3b: Add Manual Order (phone/WhatsApp/Facebook orders)
 
-**Description:** `/orders/new` form: search or create customer by phone, add variants (live search, stock shown), delivery zone and address, optional discount, source (`phone` / `whatsapp` / `facebook` / `walk-in`), note. `POST /admin/orders/manual` reuses the `5.7.2b` placement transaction (stock lock, history, inventory log) but skips Turnstile and records the creating admin. **Schema change (ask first):** `orders.source varchar(20) not null default 'web'`.
+**Description:** `/orders/new` form: search or create customer by phone, add variants (live search, stock shown), delivery zone and address, optional discount, source (`phone` / `whatsapp` / `facebook` / `walk-in`), note. `POST /admin/orders/manual` reuses the `5.7.2b` placement transaction (stock lock, history, inventory log) but skips Turnstile and records the creating admin. **Schema change (approved 2026-11-28):** `orders.source varchar(20) not null default 'web'`.
 
 **Acceptance criteria:**
 
@@ -2310,7 +2310,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ### Task 5.7.3c: Carts — capture API & admin Carts page
 
-**Description:** Capture storefront carts server-side so staff can follow up on abandoned ones. **Schema change (ask first):** `carts` (id, session/customer id, phone/email if known, status `active|abandoned|converted`, subtotal, timestamps) and `cart_items`. Storefront syncs the cart (debounced, only after contact info is entered at checkout or the user is logged in). Admin `/orders/carts`: list with value, items, contact, age, status; "Convert to manual order"; abandoned = no activity for 24h; owner/manager can delete.
+**Description:** Capture storefront carts server-side so staff can follow up on abandoned ones. **Schema change (approved 2026-11-28):** `carts` (id, session/customer id, phone/email if known, status `active|abandoned|converted`, subtotal, timestamps) and `cart_items`. Storefront syncs the cart (debounced, only after contact info is entered at checkout or the user is logged in). Admin `/orders/carts`: list with value, items, contact, age, status; "Convert to manual order"; abandoned = no activity for 24h; owner/manager can delete.
 
 **Acceptance criteria:**
 
@@ -2332,7 +2332,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ### Task 5.7.3d: Wishlist — storefront feature & admin Wishlist page
 
-**Description:** No wishlist exists today. Storefront: heart button on cards/detail, `/wishlist` page, guest list in localStorage merged into the account on login. **Schema change (ask first):** `wishlist_items` (customer_id, product_id, created_at; unique pair). Admin `/orders/wishlists`: products ranked by wishlist count (demand signal), drill down to customers (phone for follow-up), filter by in/out of stock.
+**Description:** No wishlist exists today. Storefront: heart button on cards/detail, `/wishlist` page, guest list in localStorage merged into the account on login. **Schema change (approved 2026-11-28):** `wishlist_items` (customer_id, product_id, created_at; unique pair). Admin `/orders/wishlists`: products ranked by wishlist count (demand signal), drill down to customers (phone for follow-up), filter by in/out of stock.
 
 **Acceptance criteria:**
 
@@ -2352,7 +2352,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Checkpoint: Sales Menu (5.7.3)
 
-- [ ] All four Sales submenus work, role-filtered, usable on phone; approved suggestions scheduled.
+- [ ] All Sales submenus work, role-filtered, usable on phone; approved suggestions scheduled.
 
 ---
 
@@ -2440,7 +2440,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Decision 2026-11-28:** Ignore call history entirely. No attempt counter, no call log, no call queue. Each order only carries whether the customer was called and one short note. (Supersedes D3 and the former Tasks 5.3d/5.3e; `/orders/queue` is not built.)
 
-**Description:** **Ask first (schema change):** add `orders.call_status varchar(12) not null default 'not_called'` (`not_called` | `called`) and `orders.call_note varchar(200)` via a Drizzle migration. Add `PATCH /admin/orders/:id/call` (all roles) taking `{ callStatus, callNote? }`; it updates the two columns only, with no history rows and no timestamps. Replace the 5.3a list/detail fields accordingly. Orders list shows a "Called / Not called" chip with a one-tap toggle; "Pending confirmation" is a filter on All Orders (`status=pending`), optionally `callStatus=not_called`. Order detail has the status select and the note field.
+**Description:** **Schema change (approved 2026-11-28):** add `orders.call_status varchar(12) not null default 'not_called'` (`not_called` | `called`) and `orders.call_note varchar(200)` via a Drizzle migration. Add `PATCH /admin/orders/:id/call` (all roles) taking `{ callStatus, callNote? }`; it updates the two columns only, with no history rows and no timestamps. Replace the 5.3a list/detail fields accordingly. Orders list shows a "Called / Not called" chip with a one-tap toggle; "Pending confirmation" is a filter on All Orders (`status=pending`), optionally `callStatus=not_called`. Order detail has the status select and the note field.
 
 **Acceptance criteria:**
 
