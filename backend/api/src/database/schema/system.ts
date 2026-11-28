@@ -9,6 +9,7 @@ import {
   jsonb,
   index,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { products } from './catalog';
 
 // Site Settings (DB-driven, cached with Next.js revalidate tag)
@@ -137,4 +138,37 @@ export const reviews = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index('idx_reviews_product_status').on(table.productId, table.status)],
+);
+
+// Media Assets (Cloudflare R2 Library)
+export const mediaAssets = pgTable(
+  'media_assets',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    fileName: varchar('file_name', { length: 255 }).notNull(),
+    displayName: varchar('display_name', { length: 255 }).notNull(),
+    altText: varchar('alt_text', { length: 255 }),
+    folder: varchar('folder', { length: 50 }).default('products').notNull(),
+    tags: jsonb('tags').$type<string[]>().default([]).notNull(),
+    thumbnailUrl: text('thumbnail_url').notNull(),
+    cardUrl: text('card_url').notNull(),
+    fullUrl: text('full_url').notNull(),
+    thumbnailKey: text('thumbnail_key').notNull(),
+    cardKey: text('card_key').notNull(),
+    fullKey: text('full_key').notNull(),
+    mimeType: varchar('mime_type', { length: 50 }).default('image/webp').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_media_assets_folder').on(table.folder),
+    index('idx_media_assets_created_at').on(table.createdAt),
+    index('idx_media_assets_display_name_trgm').using(
+      'gin',
+      sql`${table.displayName} gin_trgm_ops`,
+    ),
+  ],
 );

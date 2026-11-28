@@ -23,6 +23,7 @@ describe('Admin Sidebar RBAC & Layout Shell', () => {
     const productChildren =
       items.find((i) => i.id === 'product-management')?.children?.map((c) => c.id) ?? [];
     expect(productChildren).toContain('add-new-product');
+    expect(productChildren).toContain('image-gallery');
     expect(productChildren).toContain('drafts');
   });
 
@@ -44,7 +45,13 @@ describe('Admin Sidebar RBAC & Layout Shell', () => {
 
     const productChildren =
       items.find((i) => i.id === 'product-management')?.children?.map((c) => c.id) ?? [];
-    expect(productChildren).toEqual(['all-products', 'brands', 'fragrance-notes', 'inventory']);
+    expect(productChildren).toEqual([
+      'all-products',
+      'image-gallery',
+      'brands',
+      'fragrance-notes',
+      'inventory',
+    ]);
     expect(productChildren).not.toContain('add-new-product');
     expect(productChildren).not.toContain('drafts');
   });
@@ -61,6 +68,7 @@ describe('Admin Sidebar RBAC & Layout Shell', () => {
     expect(html).toContain('Product Management');
     expect(html).toContain('All Products');
     expect(html).toContain('Add New Product');
+    expect(html).toContain('Image Gallery');
     expect(html).toContain('LOGOUT');
     expect(html).toContain('Mobile bottom navigation');
     expect(html).toContain('Workspace Content');

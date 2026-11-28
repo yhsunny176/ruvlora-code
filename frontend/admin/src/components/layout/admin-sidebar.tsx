@@ -75,6 +75,7 @@ function isGroupActive(
   if (item.id === 'product-management') {
     return (
       pathname.startsWith('/products') ||
+      pathname.startsWith('/media') ||
       pathname.startsWith('/catalog') ||
       pathname.startsWith('/inventory')
     );
@@ -98,6 +99,7 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
     'product-management':
       pathname === '/' ||
       pathname.startsWith('/products') ||
+      pathname.startsWith('/media') ||
       pathname.startsWith('/catalog') ||
       pathname.startsWith('/inventory'),
     sales: pathname.startsWith('/orders'),
@@ -108,6 +110,7 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
   React.useEffect(() => {
     if (
       pathname.startsWith('/products') ||
+      pathname.startsWith('/media') ||
       pathname.startsWith('/catalog') ||
       pathname.startsWith('/inventory')
     ) {

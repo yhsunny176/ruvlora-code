@@ -1,4 +1,10 @@
 import { adminApiFetch } from './query-client';
+import {
+  uploadAdminMediaAsset,
+  type AdminMediaAsset,
+  type AdminMediaFolder,
+  type UploadMediaOptions,
+} from './admin-media-client';
 import type {
   Brand,
   FragranceNote,
@@ -163,15 +169,7 @@ export interface AdminProductListParams {
   limit?: number;
 }
 
-export interface UploadedMediaResult {
-  id: string;
-  thumbnailUrl: string;
-  cardUrl: string;
-  fullUrl: string;
-  width: number;
-  height: number;
-  format: string;
-}
+export type UploadedMediaResult = AdminMediaAsset;
 
 export function slugifyText(input: string): string {
   return input
@@ -251,14 +249,12 @@ export async function deleteAdminProduct(id: string): Promise<{ deleted: boolean
 
 export async function uploadAdminMedia(
   file: File,
-  folder: 'products' | 'brands' | 'banners' = 'products',
+  folder: AdminMediaFolder = 'products',
+  metadata?: Omit<UploadMediaOptions, 'folder'>,
 ): Promise<UploadedMediaResult> {
-  const formData = new FormData();
-  formData.append('folder', folder);
-  formData.append('file', file);
-  return adminApiFetch<UploadedMediaResult>('/admin/media/upload', {
-    method: 'POST',
-    body: formData,
+  return uploadAdminMediaAsset(file, {
+    folder,
+    ...metadata,
   });
 }
 
