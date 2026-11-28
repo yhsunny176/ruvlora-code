@@ -547,7 +547,10 @@ export function ProductWorkspaceProvider({
     createInitialWorkspaceState(initialProduct),
   );
   const [slugLocked, setSlugLocked] = React.useState<boolean>(Boolean(initialProduct));
-  const [isDirty, setIsDirty] = React.useState(false);
+  const [baseline, setBaseline] = React.useState<string>(() =>
+    JSON.stringify(createInitialWorkspaceState(initialProduct)),
+  );
+  const isDirty = React.useMemo(() => JSON.stringify(state) !== baseline, [state, baseline]);
   const [savingIntent, setSavingIntent] = React.useState<'draft' | 'publish' | null>(null);
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
   const [errorBanner, setErrorBanner] = React.useState<string | null>(null);
@@ -562,7 +565,6 @@ export function ProductWorkspaceProvider({
   const updateState = React.useCallback(
     (updater: (prev: ProductWorkspaceState) => ProductWorkspaceState) => {
       setState((prev) => updater(prev));
-      setIsDirty(true);
       setToastMessage(null);
       setErrorBanner(null);
     },
@@ -571,7 +573,6 @@ export function ProductWorkspaceProvider({
 
   const resetFields = React.useCallback((fields: Partial<ProductWorkspaceState>) => {
     setState((prev) => ({ ...prev, ...fields }));
-    setIsDirty(true);
     setToastMessage(null);
   }, []);
 
@@ -606,8 +607,9 @@ export function ProductWorkspaceProvider({
         const saved = await saveAdminProductWorkspace(payload, productId);
         setProductId(saved.id);
         setIsActive(saved.isActive);
-        setState(createInitialWorkspaceState(saved));
-        setIsDirty(false);
+        const savedState = createInitialWorkspaceState(saved);
+        setState(savedState);
+        setBaseline(JSON.stringify(savedState));
         queryClient.setQueryData(['admin', 'product', saved.id], saved);
         await queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
 
@@ -649,8 +651,9 @@ export function ProductWorkspaceProvider({
       const saved = await saveAdminProductWorkspace(payload, productId);
       setProductId(saved.id);
       setIsActive(saved.isActive);
-      setState(createInitialWorkspaceState(saved));
-      setIsDirty(false);
+      const savedState = createInitialWorkspaceState(saved);
+      setState(savedState);
+      setBaseline(JSON.stringify(savedState));
       queryClient.setQueryData(['admin', 'product', saved.id], saved);
       await queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
 

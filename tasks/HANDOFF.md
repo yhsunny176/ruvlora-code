@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** Main variant: Product Information tab now has Bottle Size/Stock/SKU; saving creates a locked "Main" Full Presentation variant (price from Pricing tab) via new `product_variants.is_main` column (migration `0007`, run `pnpm db:migrate` in `backend/api`). Variants tab lists it first, read-only; extra variants sit beside it. Before that: comma-separated fragrance notes, brands management.
+- **Last Completed:** Product editor unsaved-changes prompt fix: `isDirty` is now derived (state vs saved baseline) and Tiptap only reports focused user edits. Root cause not confirmed in browser; if the tab-switch prompt still appears, ask which tab/flow. Before that: Main variant: Product Information tab now has Bottle Size/Stock/SKU; saving creates a locked "Main" Full Presentation variant (price from Pricing tab) via new `product_variants.is_main` column (migration `0007`, run `pnpm db:migrate` in `backend/api`). Variants tab lists it first, read-only; extra variants sit beside it. Before that: comma-separated fragrance notes, brands management.
 - **Active Workstreams:**
   - **Admin Panel (`frontend/admin` — ACTIVE):** Next up is **Phase 5.3 (Order Operations & COD Call Queue)** (`tasks/todo.md` lines 1950–2156).
   - **Storefront UI (`frontend/web`):** Major pages complete; `Task 4.7a`–`4.7b` (SEO/Sitemap) deferred until after Admin Product Management.

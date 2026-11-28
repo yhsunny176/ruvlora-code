@@ -80,6 +80,9 @@ export function TiptapEditor({
     },
     onUpdate: ({ editor: current }) => {
       if (isUpdatingFromPropRef.current) return;
+      // Programmatic updates (schema normalization, content sync) happen while the editor is
+      // unfocused; only report real user edits so the form is not marked dirty spuriously.
+      if (!current.isFocused) return;
       onChange(current.getJSON() as Record<string, unknown>);
     },
   });
