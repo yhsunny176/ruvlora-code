@@ -118,7 +118,7 @@ export const productNotes = pgTable(
   ],
 );
 
-// Product Variants (SKU, ml, BDT price, stock)
+// Product Variants (SKU, variant type, ml, BDT price, stock)
 export const productVariants = pgTable(
   'product_variants',
   {
@@ -126,6 +126,7 @@ export const productVariants = pgTable(
     productId: uuid('product_id')
       .notNull()
       .references(() => products.id, { onDelete: 'cascade' }),
+    variantType: varchar('variant_type', { length: 40 }).default('full_presentation').notNull(),
     variantName: varchar('variant_name', { length: 120 }),
     sku: varchar('sku', { length: 100 }).notNull().unique(),
     volumeMl: integer('volume_ml').notNull(),

@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** Cloudflare R2 Media Library & Image Gallery (`media_assets` table + `0004_bouncy_the_captain.sql` migration, `GET/POST/PATCH/DELETE /admin/media`, R2 object deletion, sidebar `Image Gallery` `/media` page, and upgraded product `TabMedia` + smart `MediaPickerModal` matching `screen04.jpg`).
+- **Last Completed:** Perfume Product Variants (`ProductVariantTypeEnum`: `full_presentation` / `tester_unit` / `decant`, `0005_foamy_ben_grimm.sql` migration, `variantSku` image linking on workspace save, modular `TabVariants` UX with format cards & tailored ml sizes, and unsaved variant selection in `TabMedia`).
 - **Active Workstreams:**
   - **Admin Panel (`frontend/admin` — ACTIVE):** Next up is **`Task 5.2.0d`** (Brands `/catalog/brands` & Fragrance Notes `/catalog/notes` management pages) or **Phase 5.3 (Order Operations & COD Call Queue)** (`tasks/todo.md` lines 1950–2156).
   - **Storefront UI (`frontend/web`):** Major pages complete; `Task 4.7a`–`4.7b` (SEO/Sitemap) deferred until after Admin Product Management.

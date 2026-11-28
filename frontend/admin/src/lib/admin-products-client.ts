@@ -10,6 +10,7 @@ import type {
   FragranceNote,
   ProductInformationCreate,
   ProductInformationUpdate,
+  ProductVariantType,
   ProductWorkspaceSave,
 } from '@ruvlora/shared';
 
@@ -41,6 +42,7 @@ export interface AdminProductNoteRelation {
 export interface AdminProductVariantRecord {
   id: string;
   productId: string;
+  variantType: ProductVariantType;
   variantName: string | null;
   sku: string;
   volumeMl: number;

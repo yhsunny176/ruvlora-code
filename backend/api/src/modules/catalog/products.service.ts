@@ -627,6 +627,7 @@ export class ProductsService {
         }
       }
 
+      const skuToVariantId = new Map<string, string>();
       if (dto.variants !== undefined) {
         const existingVariants = await tx
           .select({ id: productVariants.id })
@@ -637,6 +638,7 @@ export class ProductsService {
 
         for (const variant of dto.variants) {
           const variantRow = {
+            variantType: variant.variantType ?? 'full_presentation',
             variantName: variant.variantName ?? null,
             sku: variant.sku,
             volumeMl: variant.volumeMl,
@@ -661,15 +663,22 @@ export class ProductsService {
 
           if (variant.id && existingIds.has(variant.id)) {
             retainedIds.add(variant.id);
+            skuToVariantId.set(variant.sku, variant.id);
             await tx
               .update(productVariants)
               .set({ ...variantRow, updatedAt: new Date() })
               .where(eq(productVariants.id, variant.id));
           } else {
-            await tx.insert(productVariants).values({
-              productId: targetId,
-              ...variantRow,
-            });
+            const [insertedVariant] = await tx
+              .insert(productVariants)
+              .values({
+                productId: targetId,
+                ...variantRow,
+              })
+              .returning({ id: productVariants.id, sku: productVariants.sku });
+            if (insertedVariant) {
+              skuToVariantId.set(insertedVariant.sku, insertedVariant.id);
+            }
           }
         }
 
@@ -703,7 +712,9 @@ export class ProductsService {
           await tx.insert(productImages).values(
             dto.images.map((img, idx) => ({
               productId: targetId,
-              variantId: img.variantId ?? null,
+              variantId:
+                img.variantId ??
+                (img.variantSku ? (skuToVariantId.get(img.variantSku) ?? null) : null),
               imageUrl: img.imageUrl,
               altText: img.altText || dto.name,
               sortOrder: img.sortOrder ?? idx,
@@ -997,6 +1008,7 @@ export class ProductsService {
       await db.insert(productVariants).values(
         dto.variants.map((v) => ({
           productId: newProduct.id,
+          variantType: v.variantType ?? 'full_presentation',
           sku: v.sku,
           volumeMl: v.volumeMl,
           price: v.price.toString(),

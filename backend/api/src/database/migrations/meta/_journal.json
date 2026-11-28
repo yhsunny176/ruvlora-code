@@ -36,6 +36,13 @@
       "when": 1795853915545,
       "tag": "0004_bouncy_the_captain",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795855361700,
+      "tag": "0005_foamy_ben_grimm",
+      "breakpoints": true
     }
   ]
 }

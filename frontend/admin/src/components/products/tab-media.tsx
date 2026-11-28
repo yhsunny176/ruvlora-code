@@ -22,6 +22,7 @@ import {
   type WorkspaceImageItem,
 } from '@/components/products/product-workspace-provider';
 import { extractFilenameFromUrl, type AdminMediaAsset } from '@/lib/admin-media-client';
+import { getVariantTypeShortLabel } from '@/components/products/variants/variant-types';
 import { listBrands, uploadAdminMedia } from '@/lib/admin-products-client';
 import { ApiError } from '@/lib/query-client';
 import { cn } from '@/lib/utils';
@@ -31,7 +32,7 @@ export function TabMedia(): React.JSX.Element {
   const { state, isReadOnly, isSaving, savingIntent, updateState, saveDraft, goToTab } =
     useProductWorkspace();
 
-  const [selectedVariantId, setSelectedVariantId] = React.useState('');
+  const [selectedVariantKey, setSelectedVariantKey] = React.useState('');
   const [thumbnailUrlDraft, setThumbnailUrlDraft] = React.useState('');
   const [galleryUrlDraft, setGalleryUrlDraft] = React.useState('');
   const [showThumbUrlInput, setShowThumbUrlInput] = React.useState(false);
@@ -71,11 +72,20 @@ export function TabMedia(): React.JSX.Element {
   const galleryImages = state.images.filter((img) => img.localId !== primaryImage?.localId);
   const sharedAltText = primaryImage?.altText ?? '';
 
+  const selectedVariantObj = React.useMemo(() => {
+    if (!selectedVariantKey) return undefined;
+    return state.variants.find((v) => (v.id || v.localId) === selectedVariantKey);
+  }, [selectedVariantKey, state.variants]);
+
   const variantLabelMap = React.useMemo(() => {
     const map = new Map<string, string>();
     for (const variant of state.variants) {
+      const label = `${getVariantTypeShortLabel(variant.variantType)} · ${variant.volumeMl} ml`;
       if (variant.id) {
-        map.set(variant.id, variant.variantName || `${variant.volumeMl} ml`);
+        map.set(variant.id, label);
+      }
+      if (variant.sku) {
+        map.set(variant.sku, label);
       }
     }
     return map;
@@ -103,7 +113,8 @@ export function TabMedia(): React.JSX.Element {
         });
         uploadedItems.push({
           localId: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          variantId: selectedVariantId,
+          variantId: selectedVariantObj?.id ?? '',
+          variantSku: selectedVariantObj?.sku,
           imageUrl: result.fullUrl || result.cardUrl,
           altText: sharedAltText || result.altText || state.name || 'Ruvlora perfume bottle',
           sortOrder: state.images.length + uploadedItems.length,
@@ -156,7 +167,8 @@ export function TabMedia(): React.JSX.Element {
         }
         newItems.push({
           localId: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          variantId: selectedVariantId,
+          variantId: selectedVariantObj?.id ?? '',
+          variantSku: selectedVariantObj?.sku,
           imageUrl: chosenUrl,
           altText: sharedAltText || asset.altText || state.name || asset.displayName,
           sortOrder: prev.images.length + newItems.length,
@@ -189,7 +201,8 @@ export function TabMedia(): React.JSX.Element {
 
     const newItem: WorkspaceImageItem = {
       localId: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      variantId: selectedVariantId,
+      variantId: selectedVariantObj?.id ?? '',
+      variantSku: selectedVariantObj?.sku,
       imageUrl: trimmed,
       altText: sharedAltText || state.name || 'Ruvlora perfume bottle',
       sortOrder: state.images.length,
@@ -279,17 +292,15 @@ export function TabMedia(): React.JSX.Element {
           <Select
             id="media-variant-select"
             disabled={isReadOnly}
-            value={selectedVariantId}
-            onChange={(e) => setSelectedVariantId(e.target.value)}
+            value={selectedVariantKey}
+            onChange={(e) => setSelectedVariantKey(e.target.value)}
           >
             <option value="">All Variants (Default)</option>
-            {state.variants
-              .filter((v) => Boolean(v.id))
-              .map((variant) => (
-                <option key={variant.localId} value={variant.id}>
-                  {variant.variantName} ({variant.sku})
-                </option>
-              ))}
+            {state.variants.map((variant) => (
+              <option key={variant.localId} value={variant.id || variant.localId}>
+                {variant.variantName} ({variant.sku})
+              </option>
+            ))}
           </Select>
         </div>
 
@@ -325,9 +336,13 @@ export function TabMedia(): React.JSX.Element {
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge variant="shipped">Primary Thumbnail</Badge>
-                      {primaryImage.variantId && variantLabelMap.get(primaryImage.variantId) ? (
+                      {variantLabelMap.get(
+                        primaryImage.variantId || primaryImage.variantSku || '',
+                      ) ? (
                         <Badge variant="neutral">
-                          {variantLabelMap.get(primaryImage.variantId)}
+                          {variantLabelMap.get(
+                            primaryImage.variantId || primaryImage.variantSku || '',
+                          )}
                         </Badge>
                       ) : null}
                     </div>
@@ -544,8 +559,10 @@ export function TabMedia(): React.JSX.Element {
                         >
                           {extractFilenameFromUrl(img.imageUrl)}
                         </p>
-                        {img.variantId && variantLabelMap.get(img.variantId) ? (
-                          <Badge variant="neutral">{variantLabelMap.get(img.variantId)}</Badge>
+                        {variantLabelMap.get(img.variantId || img.variantSku || '') ? (
+                          <Badge variant="neutral">
+                            {variantLabelMap.get(img.variantId || img.variantSku || '')}
+                          </Badge>
                         ) : null}
                       </div>
                     </div>

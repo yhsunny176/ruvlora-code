@@ -37,6 +37,7 @@ import type {
   ProductDiscountTypeEnum,
   ProductSchema,
   ProductVariantSchema,
+  ProductVariantTypeEnum,
   ScentFamilyEnum,
   SeasonEnum,
   SillageEnum,
@@ -60,6 +61,7 @@ export type AdminResetPasswordInput = z.infer<typeof AdminResetPasswordSchema>;
 export type Brand = z.infer<typeof BrandSchema>;
 export type FragranceNote = z.infer<typeof FragranceNoteSchema>;
 export type ProductVariant = z.infer<typeof ProductVariantSchema>;
+export type ProductVariantType = z.infer<typeof ProductVariantTypeEnum>;
 export type Product = z.infer<typeof ProductSchema>;
 export type ProductInformationCreate = z.infer<typeof ProductInformationCreateSchema>;
 export type ProductInformationUpdate = z.infer<typeof ProductInformationUpdateSchema>;

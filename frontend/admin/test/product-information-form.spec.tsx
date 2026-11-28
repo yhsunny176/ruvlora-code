@@ -90,8 +90,11 @@ describe('Full 6-Tab Product Workspace (Draft Anywhere & Strict Publish)', () =>
     expect(html).toContain('On Page SEO');
     expect(html).toContain('Base Purchase Price');
     // Tab 3
-    expect(html).toContain('Bottle Sizes (ml)');
-    expect(html).toContain('Add Variant');
+    expect(html).toContain('Full Presentation');
+    expect(html).toContain('Tester Unit');
+    expect(html).toContain('Decant');
+    expect(html).toContain('Bottle / Vial Sizes (ml)');
+    expect(html).toContain('Add Full Box Variant');
     // Tab 4
     expect(html).toContain('Thumbnail Image');
     expect(html).toContain('Image Alt Text');
@@ -138,8 +141,9 @@ describe('Full 6-Tab Product Workspace (Draft Anywhere & Strict Publish)', () =>
       variants: [
         {
           localId: 'v-1',
-          variantName: '100 ml Bottle',
-          sku: 'FA-LIQ-100',
+          variantType: 'full_presentation' as const,
+          variantName: 'Full Presentation — 100 ml',
+          sku: 'FA-LIQ-FP-100',
           volumeMl: 100,
           purchasePrice: '2800',
           price: '4200',

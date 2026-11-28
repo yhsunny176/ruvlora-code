@@ -1,150 +1,188 @@
 'use client';
 
 import * as React from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
-import type { ProductDiscountType } from '@ruvlora/shared';
+import type { ProductVariantType } from '@ruvlora/shared';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
 import {
   useProductWorkspace,
   type WorkspaceVariantItem,
 } from '@/components/products/product-workspace-provider';
-import { slugifyText } from '@/lib/admin-products-client';
-import { cn } from '@/lib/utils';
+import { VariantTypeSelector } from './variants/variant-type-selector';
+import { VariantBuilderForm, type VariantBuilderDraft } from './variants/variant-builder-form';
+import { VariantsLedgerTable } from './variants/variants-ledger-table';
+import {
+  VARIANT_TYPE_CONFIG,
+  buildSuggestedVariantSku,
+  formatDefaultVariantName,
+  getVariantTypeLabel,
+} from './variants/variant-types';
 
-const BOTTLE_SIZES_ML = [10, 30, 50, 100, 200] as const;
+function createEmptyDraft(type: ProductVariantType = 'full_presentation'): VariantBuilderDraft {
+  return {
+    variantType: type,
+    variantName: '',
+    sku: '',
+    purchasePrice: '',
+    sellingPrice: '',
+    stockQuantity: '',
+    discountType: 'flat',
+    discountValue: '',
+    selectedSizes: [VARIANT_TYPE_CONFIG[type].defaultSize],
+    customMl: '',
+  };
+}
 
 export function TabVariants(): React.JSX.Element {
   const { state, isReadOnly, isSaving, savingIntent, updateState, saveDraft, goToTab } =
     useProductWorkspace();
 
   const [editingLocalId, setEditingLocalId] = React.useState<string | null>(null);
-  const [variantName, setVariantName] = React.useState('');
-  const [sku, setSku] = React.useState('');
-  const [purchasePrice, setPurchasePrice] = React.useState('');
-  const [sellingPrice, setSellingPrice] = React.useState('');
-  const [stockQuantity, setStockQuantity] = React.useState('');
-  const [discountType, setDiscountType] = React.useState<ProductDiscountType>('flat');
-  const [discountValue, setDiscountValue] = React.useState('');
-  const [selectedSizes, setSelectedSizes] = React.useState<number[]>([100]);
-  const [customMl, setCustomMl] = React.useState('');
+  const [draft, setDraft] = React.useState<VariantBuilderDraft>(() =>
+    createEmptyDraft('full_presentation'),
+  );
   const [formError, setFormError] = React.useState<string | null>(null);
 
-  const toggleSize = (ml: number): void => {
+  const countsByType = React.useMemo<Record<ProductVariantType, number>>(
+    () => ({
+      full_presentation: state.variants.filter((v) => v.variantType === 'full_presentation').length,
+      tester_unit: state.variants.filter((v) => v.variantType === 'tester_unit').length,
+      decant: state.variants.filter((v) => v.variantType === 'decant').length,
+    }),
+    [state.variants],
+  );
+
+  const handleSelectVariantType = (nextType: ProductVariantType): void => {
     if (isReadOnly) return;
-    if (editingLocalId) {
-      setSelectedSizes([ml]);
-      return;
-    }
-    setSelectedSizes((prev) =>
-      prev.includes(ml) ? prev.filter((item) => item !== ml) : [...prev, ml],
-    );
-  };
-
-  const handleSelectAllSizes = (): void => {
-    if (isReadOnly || editingLocalId) return;
-    setSelectedSizes((prev) =>
-      prev.length === BOTTLE_SIZES_ML.length ? [] : [...BOTTLE_SIZES_ML],
-    );
-  };
-
-  const resetBuilder = (): void => {
-    setEditingLocalId(null);
-    setVariantName('');
-    setSku('');
-    setPurchasePrice('');
-    setSellingPrice('');
-    setStockQuantity('');
-    setDiscountType('flat');
-    setDiscountValue('');
-    setSelectedSizes([100]);
-    setCustomMl('');
     setFormError(null);
+    setDraft((prev) => ({
+      ...prev,
+      variantType: nextType,
+      selectedSizes: editingLocalId
+        ? prev.selectedSizes
+        : [VARIANT_TYPE_CONFIG[nextType].defaultSize],
+    }));
   };
 
-  const buildSuggestedSku = (ml: number): string => {
-    const prefix =
-      state.skuPrefix.trim() ||
-      slugifyText(state.name || 'RUVLORA')
-        .toUpperCase()
-        .replace(/-/g, '')
-        .slice(0, 8);
-    return `${prefix}-${state.concentration.replace(/\s+/g, '').toUpperCase().slice(0, 4)}-${ml}`;
+  const resetBuilder = (keepType: ProductVariantType = draft.variantType): void => {
+    setEditingLocalId(null);
+    setDraft(createEmptyDraft(keepType));
+    setFormError(null);
   };
 
   const handleAddOrUpdateVariant = (): void => {
     if (isReadOnly) return;
     setFormError(null);
 
-    const parsedSizes = [...selectedSizes];
-    const customParsed = Number.parseInt(customMl.trim(), 10);
-    if (customMl.trim() && Number.isFinite(customParsed) && customParsed > 0) {
-      if (!parsedSizes.includes(customParsed)) parsedSizes.push(customParsed);
+    const parsedSizes = [...draft.selectedSizes];
+    const customParsed = Number.parseInt(draft.customMl.trim(), 10);
+    if (draft.customMl.trim() && Number.isFinite(customParsed) && customParsed > 0) {
+      if (!parsedSizes.includes(customParsed)) {
+        parsedSizes.push(customParsed);
+      }
     }
 
     if (parsedSizes.length === 0) {
-      setFormError('Select at least one bottle size (ml).');
+      setFormError('Select at least one bottle or vial size (ml).');
       return;
     }
 
-    const effectiveSelling = Number(sellingPrice || state.basePrice);
+    const effectiveSelling = Number(draft.sellingPrice || state.basePrice);
     if (!Number.isFinite(effectiveSelling) || effectiveSelling <= 0) {
-      setFormError(
-        'Enter a valid Variant Selling Price (or set Base Selling Price in Pricing & SEO).',
-      );
+      setFormError('Enter a valid Selling Price (৳) or set Base Selling Price in Pricing & SEO.');
       return;
     }
 
-    const effectiveStock = stockQuantity.trim()
-      ? Math.max(0, Number.parseInt(stockQuantity.trim(), 10) || 0)
+    const effectiveStock = draft.stockQuantity.trim()
+      ? Math.max(0, Number.parseInt(draft.stockQuantity.trim(), 10) || 0)
       : 0;
 
     if (editingLocalId) {
       const ml = parsedSizes[0]!;
-      const nextSku = sku.trim() || buildSuggestedSku(ml);
+      const duplicate = state.variants.find(
+        (v) =>
+          v.localId !== editingLocalId && v.variantType === draft.variantType && v.volumeMl === ml,
+      );
+      if (duplicate) {
+        setFormError(
+          `${getVariantTypeLabel(draft.variantType)} (${ml} ml) already exists in this product.`,
+        );
+        return;
+      }
+
+      const nextSku =
+        draft.sku.trim() ||
+        buildSuggestedVariantSku(
+          state.name,
+          state.skuPrefix,
+          state.concentration,
+          draft.variantType,
+          ml,
+        );
+
       updateState((prev) => ({
         ...prev,
         variants: prev.variants.map((v) =>
           v.localId === editingLocalId
             ? {
                 ...v,
-                variantName: variantName.trim() || `${ml} ml`,
+                variantType: draft.variantType,
+                variantName:
+                  draft.variantName.trim() || formatDefaultVariantName(draft.variantType, ml),
                 sku: nextSku,
                 volumeMl: ml,
-                purchasePrice: purchasePrice || prev.basePurchasePrice,
+                purchasePrice: draft.purchasePrice || prev.basePurchasePrice,
                 price: String(effectiveSelling),
-                discountType,
-                discountValue,
+                discountType: draft.discountType,
+                discountValue: draft.discountValue,
                 stockQuantity: String(effectiveStock),
               }
             : v,
         ),
       }));
-      resetBuilder();
+      resetBuilder(draft.variantType);
+      return;
+    }
+
+    const duplicateSize = parsedSizes.find((ml) =>
+      state.variants.some((v) => v.variantType === draft.variantType && v.volumeMl === ml),
+    );
+    if (duplicateSize !== undefined) {
+      setFormError(
+        `${getVariantTypeLabel(draft.variantType)} (${duplicateSize} ml) is already added. Edit it in the table instead.`,
+      );
       return;
     }
 
     const newVariants: WorkspaceVariantItem[] = parsedSizes.map((ml) => {
-      const baseLabel = variantName.trim();
+      const customBase = draft.variantName.trim();
       const label =
-        parsedSizes.length === 1 && baseLabel
-          ? baseLabel
-          : baseLabel
-            ? `${baseLabel} (${ml} ml)`
-            : `${ml} ml`;
+        parsedSizes.length === 1 && customBase
+          ? customBase
+          : customBase
+            ? `${customBase} (${ml} ml)`
+            : formatDefaultVariantName(draft.variantType, ml);
       const resolvedSku =
-        parsedSizes.length === 1 && sku.trim() ? sku.trim() : buildSuggestedSku(ml);
+        parsedSizes.length === 1 && draft.sku.trim()
+          ? draft.sku.trim()
+          : buildSuggestedVariantSku(
+              state.name,
+              state.skuPrefix,
+              state.concentration,
+              draft.variantType,
+              ml,
+            );
+
       return {
         localId: `var-${Date.now()}-${ml}-${Math.random().toString(36).slice(2, 6)}`,
+        variantType: draft.variantType,
         variantName: label,
         sku: resolvedSku,
         volumeMl: ml,
-        purchasePrice: purchasePrice || state.basePurchasePrice,
+        purchasePrice: draft.purchasePrice || state.basePurchasePrice,
         price: String(effectiveSelling),
-        discountType,
-        discountValue,
+        discountType: draft.discountType,
+        discountValue: draft.discountValue,
         stockQuantity: String(effectiveStock),
         lowStockThreshold: '5',
         isActive: true,
@@ -155,20 +193,26 @@ export function TabVariants(): React.JSX.Element {
       ...prev,
       variants: [...prev.variants, ...newVariants],
     }));
-    resetBuilder();
+    resetBuilder(draft.variantType);
   };
 
   const handleEditRow = (item: WorkspaceVariantItem): void => {
     setEditingLocalId(item.localId);
-    setVariantName(item.variantName);
-    setSku(item.sku);
-    setPurchasePrice(item.purchasePrice);
-    setSellingPrice(item.price);
-    setStockQuantity(item.stockQuantity);
-    setDiscountType(item.discountType);
-    setDiscountValue(item.discountValue);
-    setSelectedSizes([item.volumeMl]);
     setFormError(null);
+    const presetSizes = VARIANT_TYPE_CONFIG[item.variantType].sizes;
+    const isPreset = presetSizes.includes(item.volumeMl);
+    setDraft({
+      variantType: item.variantType,
+      variantName: item.variantName,
+      sku: item.sku,
+      purchasePrice: item.purchasePrice,
+      sellingPrice: item.price,
+      stockQuantity: item.stockQuantity,
+      discountType: item.discountType,
+      discountValue: item.discountValue,
+      selectedSizes: isPreset ? [item.volumeMl] : [],
+      customMl: isPreset ? '' : String(item.volumeMl),
+    });
   };
 
   const handleDeleteRow = (localId: string): void => {
@@ -177,253 +221,54 @@ export function TabVariants(): React.JSX.Element {
       ...prev,
       variants: prev.variants.filter((v) => v.localId !== localId),
     }));
-    if (editingLocalId === localId) resetBuilder();
+    if (editingLocalId === localId) resetBuilder(draft.variantType);
   };
 
   return (
     <div className="space-y-6">
-      <div className="border-ledger bg-paper rounded-xl border p-6 sm:p-8">
-        <h2 className="text-espresso mb-6 text-lg font-semibold">Variants</h2>
-
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.15fr]">
-          {/* Left Builder (matching screen-3.jpg) */}
-          <div className="space-y-4">
-            {formError ? (
-              <div
-                role="alert"
-                className="border-status-danger-border bg-status-danger-bg text-status-danger-ink rounded-md border px-3 py-2 text-xs font-medium"
-              >
-                {formError}
-              </div>
-            ) : null}
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="variant-name">Variant Name</Label>
-                <Input
-                  id="variant-name"
-                  disabled={isReadOnly}
-                  value={variantName}
-                  onChange={(e) => setVariantName(e.target.value)}
-                  placeholder="e.g. Retail Bottle"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="variant-sku">SKU (Auto if blank)</Label>
-                <Input
-                  id="variant-sku"
-                  disabled={isReadOnly}
-                  value={sku}
-                  onChange={(e) => setSku(e.target.value.toUpperCase())}
-                  placeholder="e.g. FA-LIQ-100"
-                  className="font-mono text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="variant-purchase-price">Variant Purchase Price (Optional)</Label>
-                <Input
-                  id="variant-purchase-price"
-                  type="number"
-                  min={0}
-                  disabled={isReadOnly}
-                  value={purchasePrice}
-                  onChange={(e) => setPurchasePrice(e.target.value)}
-                  placeholder={state.basePurchasePrice || 'Purchase Price'}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="variant-selling-price" required>
-                  Variant Selling Price (৳)
-                </Label>
-                <Input
-                  id="variant-selling-price"
-                  type="number"
-                  min={0}
-                  disabled={isReadOnly}
-                  value={sellingPrice}
-                  onChange={(e) => setSellingPrice(e.target.value)}
-                  placeholder={state.basePrice || 'Selling Price'}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="variant-stock" required>
-                Variant Stock
-              </Label>
-              <Input
-                id="variant-stock"
-                type="number"
-                min={0}
-                disabled={isReadOnly}
-                value={stockQuantity}
-                onChange={(e) => setStockQuantity(e.target.value)}
-                placeholder="Stock Amount"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="variant-discount">Discount (Optional)</Label>
-              <div className="grid grid-cols-[120px_1fr] gap-2.5">
-                <Select
-                  aria-label="Variant discount type"
-                  value={discountType}
-                  disabled={isReadOnly}
-                  onChange={(e) => setDiscountType(e.target.value as ProductDiscountType)}
-                >
-                  <option value="flat">Flat</option>
-                  <option value="percentage">Percentage</option>
-                </Select>
-                <Input
-                  id="variant-discount"
-                  type="number"
-                  min={0}
-                  disabled={isReadOnly}
-                  value={discountValue}
-                  onChange={(e) => setDiscountValue(e.target.value)}
-                  placeholder={discountType === 'flat' ? 'Amount in Tk.' : 'Percentage %'}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label required>Bottle Sizes (ml)</Label>
-              <div className="flex flex-wrap items-center gap-2">
-                {BOTTLE_SIZES_ML.map((ml) => {
-                  const selected = selectedSizes.includes(ml);
-                  return (
-                    <button
-                      key={ml}
-                      type="button"
-                      disabled={isReadOnly}
-                      aria-pressed={selected}
-                      onClick={() => toggleSize(ml)}
-                      className={cn(
-                        'cursor-pointer rounded-sm border px-3 py-1.5 text-xs font-medium transition-colors duration-150',
-                        selected
-                          ? 'border-btn-blue bg-btn-blue text-white'
-                          : 'border-strong bg-paper text-walnut hover:text-espresso',
-                      )}
-                    >
-                      {ml} ml
-                    </button>
-                  );
-                })}
-                {!editingLocalId ? (
-                  <button
-                    type="button"
-                    disabled={isReadOnly}
-                    onClick={handleSelectAllSizes}
-                    className="border-strong bg-paper text-walnut hover:text-espresso cursor-pointer rounded-sm border px-3 py-1.5 text-xs font-medium"
-                  >
-                    Select All
-                  </button>
-                ) : null}
-                <Input
-                  type="number"
-                  min={1}
-                  aria-label="Custom ml size"
-                  placeholder="Custom ml"
-                  disabled={isReadOnly}
-                  value={customMl}
-                  onChange={(e) => setCustomMl(e.target.value)}
-                  className="h-8 w-24 text-xs"
-                />
-              </div>
-            </div>
+      <div className="border-ledger bg-paper space-y-6 rounded-xl border p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-espresso text-lg font-semibold">Product Variants</h2>
+            <p className="text-walnut mt-0.5 text-xs">
+              Offer this fragrance as a Full Presentation, Tester Unit, and/or Decant. At least one
+              variant is required before publishing.
+            </p>
           </div>
+          <Badge variant={state.variants.length > 0 ? 'confirmed' : 'pending'}>
+            {state.variants.length > 0
+              ? `${state.variants.length} variant${state.variants.length > 1 ? 's' : ''} ready`
+              : 'At least 1 variant required to publish'}
+          </Badge>
+        </div>
 
-          {/* Right Variants Table (matching screen-3.jpg) */}
-          <div className="flex flex-col justify-between gap-4">
-            <div className="border-ledger overflow-hidden rounded-lg border">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-ledger bg-linen/70 text-espresso border-b text-xs font-semibold">
-                    <th className="px-4 py-3">Variant Name</th>
-                    <th className="px-3 py-3">P. Price</th>
-                    <th className="px-3 py-3">S. Price</th>
-                    <th className="px-3 py-3">Stock</th>
-                    <th className="px-3 py-3">Discount</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-ledger divide-y">
-                  {state.variants.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="text-muted px-4 py-10 text-center text-xs">
-                        No bottle variants added yet. Select sizes and click Add Variant.
-                      </td>
-                    </tr>
-                  ) : (
-                    state.variants.map((item) => (
-                      <tr key={item.localId} className="hover:bg-linen/40">
-                        <td className="px-4 py-3">
-                          <div className="text-espresso font-medium">{item.variantName}</div>
-                          <div className="text-muted font-mono text-[11px]">{item.sku}</div>
-                        </td>
-                        <td className="text-walnut px-3 py-3 font-mono text-xs">
-                          {item.purchasePrice ? `৳${item.purchasePrice}` : '—'}
-                        </td>
-                        <td className="text-espresso px-3 py-3 font-mono text-xs font-semibold">
-                          ৳{item.price}
-                        </td>
-                        <td className="text-walnut px-3 py-3 font-mono text-xs">
-                          {item.stockQuantity}
-                        </td>
-                        <td className="text-walnut px-3 py-3 text-xs">
-                          {item.discountValue
-                            ? item.discountType === 'percentage'
-                              ? `${item.discountValue}%`
-                              : `৳${item.discountValue}`
-                            : '—'}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          {!isReadOnly ? (
-                            <div className="inline-flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                aria-label={`Edit ${item.variantName}`}
-                                onClick={() => handleEditRow(item)}
-                                className="border-ledger bg-paper text-walnut hover:text-espresso inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm border"
-                              >
-                                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                              </button>
-                              <button
-                                type="button"
-                                aria-label={`Delete ${item.variantName}`}
-                                onClick={() => handleDeleteRow(item.localId)}
-                                className="border-ledger bg-paper text-walnut hover:text-btn-red inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm border"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              </button>
-                            </div>
-                          ) : null}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+        <VariantTypeSelector
+          selectedType={draft.variantType}
+          countsByType={countsByType}
+          disabled={isReadOnly}
+          onSelect={handleSelectVariantType}
+        />
 
-            {!isReadOnly ? (
-              <div className="flex items-center justify-end gap-2">
-                {editingLocalId ? (
-                  <Button type="button" variant="outline" size="md" onClick={resetBuilder}>
-                    Cancel Edit
-                  </Button>
-                ) : null}
-                <Button type="button" variant="danger" size="md" onClick={handleAddOrUpdateVariant}>
-                  {editingLocalId ? 'Update Variant' : 'Add Variant'}
-                </Button>
-              </div>
-            ) : null}
-          </div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.15fr]">
+          <VariantBuilderForm
+            draft={draft}
+            isEditing={editingLocalId !== null}
+            isReadOnly={isReadOnly}
+            basePurchasePrice={state.basePurchasePrice}
+            baseSellingPrice={state.basePrice}
+            formError={formError}
+            onChange={setDraft}
+            onSubmit={handleAddOrUpdateVariant}
+            onCancelEdit={() => resetBuilder(draft.variantType)}
+          />
+
+          <VariantsLedgerTable
+            variants={state.variants}
+            editingLocalId={editingLocalId}
+            isReadOnly={isReadOnly}
+            onEdit={handleEditRow}
+            onDelete={handleDeleteRow}
+          />
         </div>
       </div>
 

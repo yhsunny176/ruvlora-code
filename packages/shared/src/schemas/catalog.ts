@@ -80,9 +80,12 @@ export const FragranceNoteSchema = z.object({
   iconUrl: z.string().url().optional().nullable(),
 });
 
+export const ProductVariantTypeEnum = z.enum(['full_presentation', 'tester_unit', 'decant']);
+
 export const ProductVariantSchema = z.object({
   id: z.string().uuid().optional(),
   productId: z.string().uuid().optional(),
+  variantType: ProductVariantTypeEnum.default('full_presentation'),
   sku: z.string().min(3).max(100),
   volumeMl: z.number().int().positive('Volume in ml must be positive'),
   price: z.number().positive('Price in BDT must be positive'),
@@ -176,6 +179,7 @@ export const ProductDiscountTypeEnum = z.enum(['percentage', 'flat']);
 
 export const AdminVariantInputSchema = z.object({
   id: z.string().uuid().optional(),
+  variantType: ProductVariantTypeEnum.default('full_presentation'),
   variantName: z.string().trim().max(120).optional().nullable(),
   sku: z.string().trim().min(2, 'SKU must be at least 2 characters').max(100),
   volumeMl: z.number().int().positive('Bottle size (ml) must be positive'),
@@ -192,6 +196,7 @@ export const AdminVariantInputSchema = z.object({
 export const AdminImageInputSchema = z.object({
   id: z.string().uuid().optional(),
   variantId: z.string().uuid().optional().nullable(),
+  variantSku: z.string().trim().max(100).optional().nullable(),
   imageUrl: z.string().trim().min(1, 'Image URL is required'),
   altText: z.string().trim().max(255).default(''),
   sortOrder: z.number().int().min(0).default(0),
@@ -280,7 +285,10 @@ export const ProductWorkspacePublishSchema = z.object({
         price: z.number().positive('Variant selling price must be greater than 0'),
       }),
     )
-    .min(1, 'Add at least one bottle variant before publishing'),
+    .min(
+      1,
+      'Add at least one variant (Full Presentation, Tester Unit, or Decant) before publishing',
+    ),
   images: z
     .array(
       AdminImageInputSchema.extend({

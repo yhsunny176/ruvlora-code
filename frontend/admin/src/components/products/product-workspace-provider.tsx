@@ -8,6 +8,7 @@ import {
   GenderEnum,
   LongevityEnum,
   ProductDiscountTypeEnum,
+  ProductVariantTypeEnum,
   ProductWorkspacePublishSchema,
   ScentFamilyEnum,
   SeasonEnum,
@@ -16,6 +17,7 @@ import {
   type Gender,
   type Longevity,
   type ProductDiscountType,
+  type ProductVariantType,
   type ProductWorkspaceSave,
   type ScentFamily,
   type Season,
@@ -35,6 +37,7 @@ import { useAdminSession } from '@/lib/use-admin-session';
 export interface WorkspaceVariantItem {
   id?: string | undefined;
   localId: string;
+  variantType: ProductVariantType;
   variantName: string;
   sku: string;
   volumeMl: number;
@@ -51,6 +54,7 @@ export interface WorkspaceImageItem {
   id?: string | undefined;
   localId: string;
   variantId: string;
+  variantSku?: string | undefined;
   imageUrl: string;
   altText: string;
   sortOrder: number;
@@ -195,6 +199,8 @@ export function createInitialWorkspaceState(product?: AdminProductRecord): Produ
       ? product.variants.map((v) => ({
           id: v.id,
           localId: v.id,
+          variantType: (ProductVariantTypeEnum.safeParse(v.variantType).data ??
+            'full_presentation') as ProductVariantType,
           variantName: v.variantName ?? `${v.volumeMl} ml`,
           sku: v.sku,
           volumeMl: v.volumeMl,
@@ -209,15 +215,21 @@ export function createInitialWorkspaceState(product?: AdminProductRecord): Produ
         }))
       : [],
     images: Array.isArray(product.images)
-      ? product.images.map((img) => ({
-          id: img.id,
-          localId: img.id,
-          variantId: img.variantId ?? '',
-          imageUrl: img.imageUrl,
-          altText: img.altText ?? '',
-          sortOrder: img.sortOrder,
-          isPrimary: img.isPrimary,
-        }))
+      ? product.images.map((img) => {
+          const matchedVariant = img.variantId
+            ? product.variants?.find((v) => v.id === img.variantId)
+            : undefined;
+          return {
+            id: img.id,
+            localId: img.id,
+            variantId: img.variantId ?? '',
+            variantSku: matchedVariant?.sku,
+            imageUrl: img.imageUrl,
+            altText: img.altText ?? '',
+            sortOrder: img.sortOrder,
+            isPrimary: img.isPrimary,
+          };
+        })
       : [],
     faqs: Array.isArray(product.faqs)
       ? product.faqs.map((f) => ({
@@ -282,6 +294,7 @@ export function buildWorkspacePayload(
     metaDescription: state.metaDescription.trim() || null,
     variants: state.variants.map((v) => ({
       ...(v.id ? { id: v.id } : {}),
+      variantType: v.variantType,
       variantName: v.variantName.trim() || `${v.volumeMl} ml`,
       sku: v.sku.trim(),
       volumeMl: v.volumeMl,
@@ -293,14 +306,20 @@ export function buildWorkspacePayload(
       lowStockThreshold: Math.max(1, Number.parseInt(v.lowStockThreshold || '5', 10) || 5),
       isActive: v.isActive,
     })),
-    images: state.images.map((img, idx) => ({
-      ...(img.id ? { id: img.id } : {}),
-      variantId: img.variantId || null,
-      imageUrl: img.imageUrl.trim(),
-      altText: img.altText.trim(),
-      sortOrder: idx,
-      isPrimary: img.isPrimary,
-    })),
+    images: state.images.map((img, idx) => {
+      const matchedPersistedVariant = img.variantId
+        ? state.variants.find((v) => v.id === img.variantId)
+        : undefined;
+      return {
+        ...(img.id ? { id: img.id } : {}),
+        variantId: matchedPersistedVariant?.id ?? null,
+        variantSku: img.variantSku || null,
+        imageUrl: img.imageUrl.trim(),
+        altText: img.altText.trim(),
+        sortOrder: idx,
+        isPrimary: img.isPrimary,
+      };
+    }),
     faqs: state.faqs.map((faq, idx) => ({
       ...(faq.id ? { id: faq.id } : {}),
       question: faq.question.trim(),
@@ -359,7 +378,9 @@ export function validateWorkspaceForPublish(state: ProductWorkspaceState): Publi
   }
 
   if (state.variants.length === 0) {
-    variantErrors.push('Add at least one bottle variant (e.g. 50 ml / 100 ml).');
+    variantErrors.push(
+      'Add at least one variant (Full Presentation, Tester Unit, or Decant) before publishing.',
+    );
   } else {
     const invalidVariant = state.variants.find(
       (v) => !v.sku.trim() || v.volumeMl <= 0 || Number(v.price) <= 0,
