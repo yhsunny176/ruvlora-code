@@ -1,8 +1,9 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import Link from 'next/link';
-import { ArrowRight, ChevronRight, ShoppingBag, Undo2, X } from 'lucide-react';
+import { ArrowRight, ChevronRight, ShoppingBag } from 'lucide-react';
 import { CartLedgerRow } from '@/components/cart/cart-ledger-row';
 import { CartSummaryFolio } from '@/components/cart/cart-summary-folio';
 import { ShopProductCard } from '@/components/shop/shop-product-card';
@@ -68,10 +69,8 @@ export function CartPageClient(): React.JSX.Element {
   const [zones, setZones] =
     React.useState<readonly CheckoutDeliveryZone[]>(FALLBACK_CHECKOUT_ZONES);
   const [selectedZoneSlug, setSelectedZoneSlug] = React.useState<DeliveryZoneSlug>('inside-dhaka');
-  const [lastRemovedItem, setLastRemovedItem] = React.useState<CartItem | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = React.useState(false);
   const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
-  const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     setHasMounted(true);
@@ -101,18 +100,7 @@ export function CartPageClient(): React.JSX.Element {
     return (filtered.length >= 4 ? filtered : sorted).slice(0, 4);
   }, [items]);
 
-  const handleRemoveItem = (item: CartItem): void => {
-    setLastRemovedItem(item);
-    setConfirmClearOpen(false);
-    setStatusMessage(null);
-    removeItem(item.id);
-  };
-
-  const handleUndoRemove = (): void => {
-    if (!lastRemovedItem) {
-      return;
-    }
-    const restored = lastRemovedItem;
+  const handleUndoRemove = (restored: CartItem): void => {
     addItem(
       {
         id: restored.id,
@@ -133,15 +121,21 @@ export function CartPageClient(): React.JSX.Element {
       },
       { openSidebar: false },
     );
-    setLastRemovedItem(null);
-    setStatusMessage(`Restored ${restored.name} (${restored.sizeMl} ml) to your bag.`);
+    toast.success(`Restored ${restored.name} (${restored.sizeMl} ml) to your bag.`);
+  };
+
+  const handleRemoveItem = (item: CartItem): void => {
+    setConfirmClearOpen(false);
+    removeItem(item.id);
+    toast(`Removed ${item.name} (${item.sizeMl} ml) from your bag.`, {
+      action: { label: 'Undo', onClick: () => handleUndoRemove(item) },
+    });
   };
 
   const handleConfirmClear = (): void => {
     clearCart();
     setConfirmClearOpen(false);
-    setLastRemovedItem(null);
-    setStatusMessage('Cleared all items from your bag.');
+    toast.success('Cleared all items from your bag.');
   };
 
   const handleToggleFavorite = (product: ShopProduct): void => {
@@ -158,9 +152,8 @@ export function CartPageClient(): React.JSX.Element {
 
   const handleAddRecommendationToCart = (product: ShopProduct): void => {
     addItem(buildCardCartItemInput(product), { openSidebar: false });
-    setLastRemovedItem(null);
     setConfirmClearOpen(false);
-    setStatusMessage(`Added ${product.name} (${product.defaultSizeMl} ml) to your bag.`);
+    toast.success(`Added ${product.name} (${product.defaultSizeMl} ml) to your bag.`);
   };
 
   if (!hasMounted) {
@@ -246,65 +239,6 @@ export function CartPageClient(): React.JSX.Element {
           </div>
         ) : null}
       </div>
-
-      {/* Non-Destructive Undo Notice */}
-      {lastRemovedItem ? (
-        <div
-          role="status"
-          aria-live="polite"
-          data-cart-undo-banner="true"
-          className="border-hairline bg-surface-subtle mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[4px] border px-4 py-3"
-        >
-          <p className="text-primary font-sans text-[13.5px]">
-            Removed{' '}
-            <span className="text-brand font-medium">
-              {lastRemovedItem.name} ({lastRemovedItem.sizeMl} ml)
-            </span>{' '}
-            from your bag.
-          </p>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              data-cart-undo-btn="true"
-              onClick={handleUndoRemove}
-              className="border-brand text-brand hover:bg-brand focus-visible:outline-focus inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-[4px] border px-3 font-sans text-[12.5px] font-medium transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
-            >
-              <Undo2 aria-hidden="true" className="h-3.5 w-3.5" />
-              <span>Undo</span>
-            </button>
-
-            <button
-              type="button"
-              aria-label="Dismiss removal notice"
-              onClick={() => setLastRemovedItem(null)}
-              className="text-muted hover:text-brand focus-visible:outline-focus inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[4px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
-            >
-              <X aria-hidden="true" className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Inline Status Feedback (Add from recommendations / Restore / Clear) */}
-      {statusMessage && !lastRemovedItem ? (
-        <div
-          role="status"
-          aria-live="polite"
-          data-cart-status-banner="true"
-          className="border-hairline bg-surface-subtle mt-5 flex items-center justify-between gap-3 rounded-[4px] border px-4 py-2.5"
-        >
-          <p className="text-brand font-sans text-[13.5px] font-medium">{statusMessage}</p>
-          <button
-            type="button"
-            aria-label="Dismiss status message"
-            onClick={() => setStatusMessage(null)}
-            className="text-muted hover:text-brand focus-visible:outline-focus inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[4px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            <X aria-hidden="true" className="h-4 w-4" />
-          </button>
-        </div>
-      ) : null}
 
       {/* Main Content: Populated Two-Column Ledger OR Empty Bag State */}
       {items.length > 0 ? (

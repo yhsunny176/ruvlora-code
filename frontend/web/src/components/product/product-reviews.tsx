@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import { CheckCircle2, ChevronLeft, ChevronRight, Star, ThumbsUp } from 'lucide-react';
 import { ProductReviewForm } from '@/components/product/product-review-form';
 import type { ProductReview } from '@/lib/product-details';
@@ -26,7 +27,6 @@ export function ProductReviews({
   const [reviews, setReviews] = React.useState<readonly ProductReview[]>(initialReviews);
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [isWriting, setIsWriting] = React.useState(false);
-  const [submittedNotice, setSubmittedNotice] = React.useState('');
 
   const safeReviews = reviews.length > 0 ? reviews : initialReviews;
   const activeReview = safeReviews[activeIndex % Math.max(1, safeReviews.length)];
@@ -51,7 +51,7 @@ export function ProductReviews({
     setReviews((prev) => [newReview, ...prev]);
     setActiveIndex(0);
     setIsWriting(false);
-    setSubmittedNotice(`Thank you, ${data.author}. Your review was added.`);
+    toast.success(`Thank you, ${data.author}. Your review was added.`);
   };
 
   return (
@@ -172,15 +172,6 @@ export function ProductReviews({
             onSubmitReview={handleSubmitReview}
             onCancel={() => setIsWriting(false)}
           />
-        ) : null}
-
-        {submittedNotice ? (
-          <p
-            role="status"
-            className="mt-3 text-center font-sans text-[12.5px] font-medium text-[#1F7A4C]"
-          >
-            {submittedNotice}
-          </p>
         ) : null}
       </div>
     </section>

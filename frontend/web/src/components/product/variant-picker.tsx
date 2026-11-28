@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ShieldCheck, Truck, Zap } from 'lucide-react';
@@ -85,7 +86,7 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
       maxStock: selectedVariant.stockQuantity,
     });
     setIsAdded(true);
-    setLiveStatus(`Added ${product.name} (${selectedVariant.sizeMl} ml) to cart.`);
+    toast.success(`Added ${product.name} (${selectedVariant.sizeMl} ml) to cart.`);
   };
 
   const handleBuyNow = (): void => {

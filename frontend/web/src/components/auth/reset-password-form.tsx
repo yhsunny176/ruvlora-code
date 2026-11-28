@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { toast } from 'sonner';
 import { ResetPasswordSchema } from '@ruvlora/shared';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { AuthApiError, confirmCustomerPasswordReset, isAuthApiConfigured } from '@/lib/auth-client';
@@ -15,7 +16,6 @@ export interface ResetPasswordFormProps {
 interface ResetErrors {
   password?: string;
   confirmPassword?: string;
-  form?: string;
 }
 
 export function ResetPasswordForm({ token }: ResetPasswordFormProps): React.JSX.Element {
@@ -106,12 +106,11 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps): React.JSX.
       });
       setCompleted(true);
     } catch (err) {
-      setErrors({
-        form:
-          err instanceof AuthApiError
-            ? err.message
-            : 'Unable to reset your password right now. Please request a fresh link.',
-      });
+      toast.error(
+        err instanceof AuthApiError
+          ? err.message
+          : 'Unable to reset your password right now. Please request a fresh link.',
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -119,16 +118,6 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps): React.JSX.
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      {errors.form ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-[4px] border border-[#e2b4b4] bg-[#fdf4f4] px-3.5 py-3 text-sm text-[#9b2c2c]"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{errors.form}</span>
-        </div>
-      ) : null}
-
       <div className="space-y-2.5">
         <PasswordInput
           id="reset-password"

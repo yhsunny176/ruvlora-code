@@ -1,10 +1,10 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  AlertCircle,
   Check,
   ChevronDown,
   ChevronUp,
@@ -128,7 +128,6 @@ export function CheckoutFormClient({
   const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
 
   const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({});
-  const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = React.useState(false);
   const [lastRemovedItem, setLastRemovedItem] = React.useState<CartItem | null>(null);
@@ -386,7 +385,6 @@ export function CheckoutFormClient({
       return;
     }
 
-    setSubmitError(null);
     const errors = validateForm();
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
@@ -413,7 +411,6 @@ export function CheckoutFormClient({
       return;
     }
 
-    setSubmitError(null);
     setFieldErrors({});
     setIsSubmitting(true);
 
@@ -460,9 +457,9 @@ export function CheckoutFormClient({
           setFieldErrors(apiFieldErrors);
           focusFirstError(apiFieldErrors);
         }
-        setSubmitError(error.message);
+        toast.error(error.message);
       } else {
-        setSubmitError(
+        toast.error(
           'Something went wrong while placing your order. Please review your details and try again.',
         );
       }
@@ -1163,17 +1160,6 @@ export function CheckoutFormClient({
               error={fieldErrors.turnstile}
             />
           </div>
-
-          {/* Form-level Error Alert */}
-          {submitError ? (
-            <div
-              role="alert"
-              className="border-badge-discount/30 text-badge-discount mt-4 flex items-start gap-2.5 rounded-[4px] border bg-[#fdf3f2] px-3.5 py-3 font-sans text-[13px] leading-[1.45]"
-            >
-              <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{submitError}</span>
-            </div>
-          ) : null}
 
           {/* Confirm Order CTA */}
           <button

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import { AlertCircle, CheckCircle2, MailCheck } from 'lucide-react';
 import {
@@ -42,8 +43,6 @@ export interface VerifyEmailCardProps {
 
 export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps): React.JSX.Element {
   const [cooldown, setCooldown] = React.useState(0);
-  const [resentNotice, setResentNotice] = React.useState<string | null>(null);
-  const [resendError, setResendError] = React.useState<string | null>(null);
   const [verifyState, setVerifyState] = React.useState<'idle' | 'verified' | 'failed'>('idle');
   const [verifyMessage, setVerifyMessage] = React.useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = React.useState<string | undefined>(undefined);
@@ -92,18 +91,17 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
     if (cooldown > 0) {
       return;
     }
-    setResendError(null);
     setCooldown(60);
 
     if (email && isAuthApiConfigured()) {
       try {
         const res = await resendCustomerVerification({ email, turnstileToken });
-        setResentNotice(res.message);
+        toast.success(res.message);
         setTurnstileResetKey((k) => k + 1);
         return;
       } catch (err) {
         setTurnstileResetKey((k) => k + 1);
-        setResendError(
+        toast.error(
           err instanceof AuthApiError
             ? err.message
             : 'Unable to resend verification email right now.',
@@ -112,7 +110,7 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
       }
     }
 
-    setResentNotice(
+    toast.success(
       email
         ? `If ${email} is pending verification, a new link has been queued.`
         : 'If your account is pending verification, a new link has been queued.',
@@ -144,17 +142,6 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
         >
           {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend verification email'}
         </button>
-
-        {resentNotice ? (
-          <p role="status" aria-live="polite" className="text-center text-xs text-[#1e5631]">
-            {resentNotice}
-          </p>
-        ) : null}
-        {resendError ? (
-          <p role="alert" className="text-center text-xs text-[#9b2c2c]">
-            {resendError}
-          </p>
-        ) : null}
       </div>
     );
   }
@@ -208,13 +195,6 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
       >
         {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend verification email'}
       </button>
-
-      {resentNotice ? <p className="text-center text-xs text-[#1e5631]">{resentNotice}</p> : null}
-      {resendError ? (
-        <p role="alert" className="text-center text-xs text-[#9b2c2c]">
-          {resendError}
-        </p>
-      ) : null}
 
       <div className="pt-1 text-center">
         <Link
