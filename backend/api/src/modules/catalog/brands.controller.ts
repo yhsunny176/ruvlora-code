@@ -17,7 +17,7 @@ import { db } from '../../database';
 import { brands, products } from '../../database/schema';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, Public } from '../auth/roles.decorator';
+import { AuthScope, Roles, Public } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { BrandSchema, type Brand } from '@ruvlora/shared';
 
@@ -36,6 +36,7 @@ export class BrandsController {
 
   @Get('admin')
   @UseGuards(AuthGuard, RolesGuard)
+  @AuthScope('admin')
   @Roles('owner', 'manager', 'staff')
   async listAdminBrands() {
     const [allBrands, productCounts] = await Promise.all([
@@ -76,6 +77,7 @@ export class BrandsController {
 
   @Post()
   @UseGuards(AuthGuard, RolesGuard)
+  @AuthScope('admin')
   @Roles('owner', 'manager')
   async createBrand(@Body(new ZodValidationPipe(BrandSchema)) dto: Brand) {
     const existing = await db
@@ -108,6 +110,7 @@ export class BrandsController {
 
   @Patch(':id')
   @UseGuards(AuthGuard, RolesGuard)
+  @AuthScope('admin')
   @Roles('owner', 'manager')
   async updateBrand(
     @Param('id', ParseUUIDPipe) id: string,
@@ -154,6 +157,7 @@ export class BrandsController {
 
   @Delete(':id')
   @UseGuards(AuthGuard, RolesGuard)
+  @AuthScope('admin')
   @Roles('owner', 'manager')
   async deleteBrand(@Param('id', ParseUUIDPipe) id: string) {
     const [existing] = await db.select().from(brands).where(eq(brands.id, id)).limit(1);

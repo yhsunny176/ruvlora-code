@@ -4,7 +4,7 @@ import { db } from '../../database';
 import { fragranceNotes } from '../../database/schema';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, Public } from '../auth/roles.decorator';
+import { AuthScope, Roles, Public } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { FragranceNoteSchema, type FragranceNote } from '@ruvlora/shared';
 
@@ -21,6 +21,7 @@ export class NotesController {
 
   @Post()
   @UseGuards(AuthGuard, RolesGuard)
+  @AuthScope('admin')
   @Roles('owner', 'manager')
   async createNote(@Body(new ZodValidationPipe(FragranceNoteSchema)) dto: FragranceNote) {
     const existing = await db

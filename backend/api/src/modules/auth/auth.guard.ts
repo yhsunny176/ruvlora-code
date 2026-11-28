@@ -10,7 +10,13 @@ import type { FastifyRequest } from 'fastify';
 import type { AuthAppScope } from '../../database/schema';
 import { readScopedAuthCookie } from './auth-cookies.util';
 import { AuthService } from './auth.service';
-import { AUTH_SCOPE_KEY, IS_PUBLIC_KEY, type AuthenticatedUser } from './roles.decorator';
+import {
+  AUTH_SCOPE_KEY,
+  IS_PUBLIC_KEY,
+  ROLES_KEY,
+  type AuthenticatedUser,
+  type UserRole,
+} from './roles.decorator';
 
 function isAdminRoutePath(rawUrl: string | undefined): boolean {
   if (!rawUrl) {
@@ -18,6 +24,14 @@ function isAdminRoutePath(rawUrl: string | undefined): boolean {
   }
   const pathOnly = rawUrl.split('?')[0] ?? '';
   return pathOnly === '/admin' || pathOnly.startsWith('/admin/');
+}
+
+function isAdminOnlyRoles(roles: UserRole[] | undefined): boolean {
+  return (
+    Array.isArray(roles) &&
+    roles.length > 0 &&
+    roles.every((role) => role === 'owner' || role === 'manager' || role === 'staff')
+  );
 }
 
 function assertAdminMfaAssurance(
@@ -53,10 +67,15 @@ export class AuthGuard implements CanActivate {
       AUTH_SCOPE_KEY,
       [context.getHandler(), context.getClass()],
     );
+    const requiredRoles = this.reflector.getAllAndOverride<UserRole[] | undefined>(ROLES_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
 
     const request = context.switchToHttp().getRequest<FastifyRequest & { user?: unknown }>();
     const inferredScope: AuthAppScope | undefined =
-      explicitScope ?? (isAdminRoutePath(request.url) ? 'admin' : undefined);
+      explicitScope ??
+      (isAdminRoutePath(request.url) || isAdminOnlyRoles(requiredRoles) ? 'admin' : undefined);
     const cookieLookupScope: AuthAppScope = inferredScope ?? 'web';
 
     const cookieHeader =
