@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import { Toaster } from '@/components/ui/toaster';
 import { AdminQueryProvider } from '@/lib/query-client';
 import './globals.css';
 
@@ -38,6 +39,7 @@ export default function RootLayout({
     <html lang="en" className={`${adminSans.variable} ${adminMono.variable}`}>
       <body className="bg-canvas text-espresso min-h-screen font-sans antialiased">
         <AdminQueryProvider>{children}</AdminQueryProvider>
+        <Toaster />
       </body>
     </html>
   );

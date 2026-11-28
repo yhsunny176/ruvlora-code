@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Image as ImageIcon, Search, Sparkles, Upload, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -51,7 +52,6 @@ export function MediaPickerModal({
   const [hasUserPickedTab, setHasUserPickedTab] = React.useState(false);
   const [selectedAssets, setSelectedAssets] = React.useState<AdminMediaAsset[]>([]);
   const [isUploading, setIsUploading] = React.useState(false);
-  const [uploadError, setUploadError] = React.useState<string | null>(null);
 
   const uploadInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -71,7 +71,6 @@ export function MediaPickerModal({
       setDebouncedSearch('');
       setSelectedAssets([]);
       setHasUserPickedTab(false);
-      setUploadError(null);
       setActiveTab('role');
     }
   }, [isOpen]);
@@ -166,7 +165,6 @@ export function MediaPickerModal({
 
   const handleInlineUpload = async (files: FileList | null): Promise<void> => {
     if (!files || files.length === 0) return;
-    setUploadError(null);
     setIsUploading(true);
 
     const autoTags = [productContext?.name, productContext?.slug, productContext?.brandName]
@@ -193,7 +191,7 @@ export function MediaPickerModal({
         setSelectedAssets((prev) => [...prev, ...uploaded]);
       }
     } catch (err) {
-      setUploadError(
+      toast.error(
         err instanceof ApiError
           ? err.message
           : 'Failed to upload image. Verify R2 configuration and file size.',
@@ -372,15 +370,6 @@ export function MediaPickerModal({
 
         {/* Body Grid */}
         <div className="flex-1 overflow-y-auto p-5">
-          {uploadError ? (
-            <div
-              role="alert"
-              className="border-status-danger-border bg-status-danger-bg text-status-danger-ink mb-4 rounded-md border px-3.5 py-2.5 text-xs font-medium"
-            >
-              {uploadError}
-            </div>
-          ) : null}
-
           {mediaQuery.isLoading ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
               {Array.from({ length: 8 }).map((_, idx) => (

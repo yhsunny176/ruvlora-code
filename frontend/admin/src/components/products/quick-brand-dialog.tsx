@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -83,13 +84,14 @@ export function QuickBrandDialog({
       setSlugLocked(false);
       setCountryOfOrigin('');
       onCreated(created);
+      toast.success(`Brand "${created.name}" created.`);
       onClose();
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError('Unable to create brand. Please verify API connectivity.');
-      }
+      toast.error(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to create brand. Please verify API connectivity.',
+      );
     } finally {
       setIsSubmitting(false);
     }

@@ -1,10 +1,17 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
+import { toast } from 'sonner';
 import { LogOut, ShieldOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { isAdminAuthApiConfigured, logoutAdmin, logoutAllAdminSessions } from '@/lib/auth-client';
+import {
+  AdminAuthApiError,
+  isAdminAuthApiConfigured,
+  logoutAdmin,
+  logoutAllAdminSessions,
+} from '@/lib/auth-client';
+
+const goToLogin = (): void => window.location.assign('/login');
 
 export interface AdminLogoutButtonProps {
   className?: string | undefined;
@@ -14,12 +21,11 @@ export interface AdminLogoutButtonProps {
  * Compact Operations Desk sign-out trigger for the sidebar footer and mobile header.
  */
 export function AdminLogoutButton({ className }: AdminLogoutButtonProps): React.JSX.Element {
-  const [signedOutNotice, setSignedOutNotice] = React.useState(false);
   const [isBusy, setIsBusy] = React.useState(false);
 
   const handleSignOut = async (): Promise<void> => {
     if (!isAdminAuthApiConfigured()) {
-      setSignedOutNotice(true);
+      toast.info('Session ended.', { action: { label: 'Go to login', onClick: goToLogin } });
       return;
     }
 
@@ -28,10 +34,8 @@ export function AdminLogoutButton({ className }: AdminLogoutButtonProps): React.
       await logoutAdmin();
     } finally {
       setIsBusy(false);
-      setSignedOutNotice(true);
-      if (typeof window !== 'undefined') {
-        window.location.assign('/login');
-      }
+      toast.success('Session ended.');
+      goToLogin();
     }
   };
 
@@ -48,14 +52,6 @@ export function AdminLogoutButton({ className }: AdminLogoutButtonProps): React.
         <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{isBusy ? 'Signing out...' : 'Sign out'}</span>
       </Button>
-      {signedOutNotice ? (
-        <p role="status" aria-live="polite" className="text-walnut mt-1.5 text-[11px] leading-snug">
-          Session ended.{' '}
-          <Link href="/login" className="text-amber font-semibold underline">
-            Go to /login
-          </Link>
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -64,15 +60,15 @@ export function AdminLogoutButton({ className }: AdminLogoutButtonProps): React.
  * Full session revocation actions for /account (single device and all devices).
  */
 export function AdminSessionActions(): React.JSX.Element {
-  const [feedback, setFeedback] = React.useState<string | null>(null);
   const [busyMode, setBusyMode] = React.useState<'single' | 'all' | null>(null);
 
   const handleAction = async (mode: 'single' | 'all'): Promise<void> => {
     if (!isAdminAuthApiConfigured()) {
-      setFeedback(
+      toast.info(
         mode === 'all'
           ? 'All active Operations Desk sessions queued for global revocation once backend auth API is connected.'
           : 'Current browser session queued for sign-out once backend auth API is connected.',
+        { action: { label: 'Go to login', onClick: goToLogin } },
       );
       return;
     }
@@ -81,59 +77,46 @@ export function AdminSessionActions(): React.JSX.Element {
     try {
       if (mode === 'all') {
         await logoutAllAdminSessions();
-        setFeedback('All active Operations Desk sessions have been revoked.');
+        toast.success('All active Operations Desk sessions have been revoked.');
       } else {
         await logoutAdmin();
-        setFeedback('Signed out of this browser session.');
+        toast.success('Signed out of this browser session.');
       }
-      if (typeof window !== 'undefined') {
-        window.location.assign('/login');
-      }
+      goToLogin();
+    } catch (err) {
+      toast.error(
+        err instanceof AdminAuthApiError ? err.message : 'Unable to sign out. Please try again.',
+      );
     } finally {
       setBusyMode(null);
     }
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-2.5 sm:flex-row">
-        <Button
-          type="button"
-          variant="outline"
-          size="md"
-          disabled={busyMode !== null}
-          onClick={() => void handleAction('single')}
-          className="flex-1"
-        >
-          <LogOut className="h-4 w-4" aria-hidden="true" />
-          <span>{busyMode === 'single' ? 'Signing out...' : 'Sign out'}</span>
-        </Button>
+    <div className="flex flex-col gap-2.5 sm:flex-row">
+      <Button
+        type="button"
+        variant="outline"
+        size="md"
+        disabled={busyMode !== null}
+        onClick={() => void handleAction('single')}
+        className="flex-1"
+      >
+        <LogOut className="h-4 w-4" aria-hidden="true" />
+        <span>{busyMode === 'single' ? 'Signing out...' : 'Sign out'}</span>
+      </Button>
 
-        <Button
-          type="button"
-          variant="danger"
-          size="md"
-          disabled={busyMode !== null}
-          onClick={() => void handleAction('all')}
-          className="flex-1"
-        >
-          <ShieldOff className="h-4 w-4" aria-hidden="true" />
-          <span>{busyMode === 'all' ? 'Revoking all...' : 'Sign out all devices'}</span>
-        </Button>
-      </div>
-
-      {feedback ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="border-ledger bg-linen text-espresso flex flex-wrap items-center justify-between gap-2 rounded-md border px-3.5 py-2.5 text-xs"
-        >
-          <span>{feedback}</span>
-          <Link href="/login" className="text-amber font-semibold underline underline-offset-4">
-            Return to /login
-          </Link>
-        </div>
-      ) : null}
+      <Button
+        type="button"
+        variant="danger"
+        size="md"
+        disabled={busyMode !== null}
+        onClick={() => void handleAction('all')}
+        className="flex-1"
+      >
+        <ShieldOff className="h-4 w-4" aria-hidden="true" />
+        <span>{busyMode === 'all' ? 'Revoking all...' : 'Sign out all devices'}</span>
+      </Button>
     </div>
   );
 }

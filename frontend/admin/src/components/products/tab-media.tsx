@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -40,7 +41,6 @@ export function TabMedia(): React.JSX.Element {
   const [showGalleryUrlInput, setShowGalleryUrlInput] = React.useState(false);
   const [pickerTarget, setPickerTarget] = React.useState<'thumbnail' | 'gallery' | null>(null);
   const [dragOverTarget, setDragOverTarget] = React.useState<'thumbnail' | 'gallery' | null>(null);
-  const [uploadError, setUploadError] = React.useState<string | null>(null);
   const [uploadingTarget, setUploadingTarget] = React.useState<'thumbnail' | 'gallery' | null>(
     null,
   );
@@ -99,7 +99,6 @@ export function TabMedia(): React.JSX.Element {
     target: 'thumbnail' | 'gallery',
   ): Promise<void> => {
     if (!files || files.length === 0 || isReadOnly) return;
-    setUploadError(null);
     setUploadingTarget(target);
 
     const autoTags = [state.name, state.slug, currentBrandName]
@@ -145,7 +144,7 @@ export function TabMedia(): React.JSX.Element {
         };
       });
     } catch (err) {
-      setUploadError(
+      toast.error(
         err instanceof ApiError
           ? err.message
           : 'Upload failed. Verify Cloudflare R2 configuration or attach an image URL.',
@@ -157,7 +156,6 @@ export function TabMedia(): React.JSX.Element {
 
   const handleGallerySelect = (assets: AdminMediaAsset[]): void => {
     if (assets.length === 0 || isReadOnly || !pickerTarget) return;
-    setUploadError(null);
 
     const target = pickerTarget;
     updateState((prev) => {
@@ -201,7 +199,6 @@ export function TabMedia(): React.JSX.Element {
   const attachUrl = (url: string, target: 'thumbnail' | 'gallery'): void => {
     const trimmed = url.trim();
     if (!trimmed || isReadOnly) return;
-    setUploadError(null);
 
     const newItem: WorkspaceImageItem = {
       localId: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -280,15 +277,6 @@ export function TabMedia(): React.JSX.Element {
     <div className="space-y-6">
       <div className="border-ledger bg-paper space-y-6 rounded-xl border p-6 sm:p-8">
         <h2 className="text-espresso text-lg font-semibold">Media</h2>
-
-        {uploadError ? (
-          <div
-            role="alert"
-            className="border-status-danger-border bg-status-danger-bg text-status-danger-ink rounded-md border px-3.5 py-2.5 text-xs font-medium"
-          >
-            {uploadError}
-          </div>
-        ) : null}
 
         {/* Select Variant (matching screen04.jpg) */}
         <div className="space-y-1.5">

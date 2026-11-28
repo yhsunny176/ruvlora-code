@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   FragranceConcentrationEnum,
   GenderEnum,
@@ -524,10 +525,8 @@ export interface ProductWorkspaceContextValue {
   state: ProductWorkspaceState;
   slugLocked: boolean;
   setSlugLocked: React.Dispatch<React.SetStateAction<boolean>>;
-  toastMessage: string | null;
-  errorBanner: string | null;
   publishErrors: PublishTabErrorGroup[];
-  clearFeedback: () => void;
+  clearPublishErrors: () => void;
   updateState: (updater: (prev: ProductWorkspaceState) => ProductWorkspaceState) => void;
   resetFields: (fields: Partial<ProductWorkspaceState>) => void;
   saveDraft: (nextTab?: ProductEditorTabId) => Promise<void>;
@@ -566,32 +565,27 @@ export function ProductWorkspaceProvider({
   );
   const isDirty = React.useMemo(() => JSON.stringify(state) !== baseline, [state, baseline]);
   const [savingIntent, setSavingIntent] = React.useState<'draft' | 'publish' | null>(null);
-  const [toastMessage, setToastMessage] = React.useState<string | null>(() =>
-    initialProduct && !getMainVariant(createInitialWorkspaceState(initialProduct))
-      ? MISSING_MAIN_VARIANT_NOTICE
-      : null,
-  );
-  const [errorBanner, setErrorBanner] = React.useState<string | null>(null);
   const [publishErrors, setPublishErrors] = React.useState<PublishTabErrorGroup[]>([]);
 
-  const clearFeedback = React.useCallback(() => {
-    setToastMessage(null);
-    setErrorBanner(null);
-    setPublishErrors([]);
-  }, []);
+  const initialMissingMain =
+    initialProduct !== undefined && !getMainVariant(createInitialWorkspaceState(initialProduct));
+  React.useEffect(() => {
+    if (initialMissingMain) {
+      toast.warning(MISSING_MAIN_VARIANT_NOTICE, { id: 'missing-main-variant' });
+    }
+  }, [initialMissingMain]);
+
+  const clearPublishErrors = React.useCallback(() => setPublishErrors([]), []);
 
   const updateState = React.useCallback(
     (updater: (prev: ProductWorkspaceState) => ProductWorkspaceState) => {
       setState((prev) => updater(prev));
-      setToastMessage(null);
-      setErrorBanner(null);
     },
     [],
   );
 
   const resetFields = React.useCallback((fields: Partial<ProductWorkspaceState>) => {
     setState((prev) => ({ ...prev, ...fields }));
-    setToastMessage(null);
   }, []);
 
   const goToTab = React.useCallback(
@@ -610,10 +604,10 @@ export function ProductWorkspaceProvider({
   const saveDraft = React.useCallback(
     async (nextTab?: ProductEditorTabId) => {
       if (isReadOnly) return;
-      clearFeedback();
+      setPublishErrors([]);
 
       if (state.name.trim().length < 2) {
-        setErrorBanner(
+        toast.error(
           'Enter a Product Name (at least 2 characters) in Product Information to save as a draft.',
         );
         return;
@@ -621,7 +615,7 @@ export function ProductWorkspaceProvider({
 
       const mainIssue = getMainVariantSaveIssue(state);
       if (mainIssue === 'would-delete') {
-        setErrorBanner(
+        toast.error(
           'Bottle Size cannot be empty: saving would delete the main variant. Enter a size in Product Information.',
         );
         return;
@@ -639,37 +633,39 @@ export function ProductWorkspaceProvider({
         queryClient.setQueryData(['admin', 'product', saved.id], saved);
         await queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
 
+        if (mainIssue === 'missing') {
+          toast.warning(MISSING_MAIN_VARIANT_NOTICE, { id: 'missing-main-variant' });
+        } else {
+          toast.success('Draft saved.');
+        }
+
         if (!productId) {
           const targetTab = nextTab ?? activeTab;
           router.replace(`/products/${saved.id}/${targetTab}`);
         } else if (nextTab) {
           goToTab(nextTab);
-        } else {
-          setToastMessage(
-            mainIssue === 'missing' ? MISSING_MAIN_VARIANT_NOTICE : 'Draft saved to database.',
-          );
         }
       } catch (err) {
-        setErrorBanner(
+        toast.error(
           err instanceof ApiError ? err.message : 'Unable to save draft. Please try again.',
         );
       } finally {
         setSavingIntent(null);
       }
     },
-    [isReadOnly, clearFeedback, state, productId, queryClient, activeTab, router, goToTab],
+    [isReadOnly, state, productId, queryClient, activeTab, router, goToTab],
   );
 
   const publishProduct = React.useCallback(async () => {
     if (isReadOnly) return;
-    clearFeedback();
+    setPublishErrors([]);
 
     const groups = validateWorkspaceForPublish(state);
     if (groups.length > 0) {
       setPublishErrors(groups);
-      setErrorBanner(
-        'Cannot publish yet. Please complete all required information across the highlighted tabs below (or click Save Draft to continue later).',
-      );
+      toast.error('Cannot publish yet.', {
+        description: 'Complete the required fields listed below, or save as a draft.',
+      });
       return;
     }
 
@@ -685,19 +681,18 @@ export function ProductWorkspaceProvider({
       queryClient.setQueryData(['admin', 'product', saved.id], saved);
       await queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
 
+      toast.success('Product published and live on the storefront.');
       if (!productId) {
         router.replace(`/products/${saved.id}/information`);
-      } else {
-        setToastMessage('Product published and live on Ruvlora storefront.');
       }
     } catch (err) {
-      setErrorBanner(
+      toast.error(
         err instanceof ApiError ? err.message : 'Unable to publish product. Please try again.',
       );
     } finally {
       setSavingIntent(null);
     }
-  }, [isReadOnly, clearFeedback, state, productId, queryClient, router]);
+  }, [isReadOnly, state, productId, queryClient, router]);
 
   return (
     <ProductWorkspaceContext.Provider
@@ -711,10 +706,8 @@ export function ProductWorkspaceProvider({
         state,
         slugLocked,
         setSlugLocked,
-        toastMessage,
-        errorBanner,
         publishErrors,
-        clearFeedback,
+        clearPublishErrors,
         updateState,
         resetFields,
         saveDraft,

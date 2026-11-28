@@ -16,7 +16,6 @@ export interface MediaUploaderPanelProps {
   uploadStatus: {
     total: number;
     completed: number;
-    error: string | null;
   } | null;
   onChangeFolder: (folder: AdminMediaFolder) => void;
   onChangeRole: (role: AdminMediaAssetRole) => void;
@@ -54,7 +53,7 @@ export function MediaUploaderPanel({
   const [isDragOver, setIsDragOver] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const isUploading = uploadStatus !== null && uploadStatus.error === null;
+  const isUploading = uploadStatus !== null;
   const activeRoleLabel =
     uploadFolder !== 'products'
       ? `${uploadFolder.charAt(0).toUpperCase()}${uploadFolder.slice(1)} Asset`
@@ -202,15 +201,6 @@ export function MediaUploaderPanel({
           }}
         />
       </div>
-
-      {uploadStatus?.error ? (
-        <div
-          role="alert"
-          className="border-status-danger-border bg-status-danger-bg text-status-danger-ink rounded-md border px-3.5 py-2.5 text-xs font-medium"
-        >
-          {uploadStatus.error}
-        </div>
-      ) : null}
     </div>
   );
 }

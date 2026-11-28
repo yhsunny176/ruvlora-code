@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
 import { Check, Copy, Trash2, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -38,7 +39,6 @@ export function MediaDetailModal({
   const [tagsInput, setTagsInput] = React.useState('');
   const [copiedUrl, setCopiedUrl] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (asset) {
@@ -48,7 +48,6 @@ export function MediaDetailModal({
       setTagsInput(asset.tags.join(', '));
       setCopiedUrl(false);
       setConfirmDelete(false);
-      setError(null);
     }
   }, [asset]);
 
@@ -79,10 +78,11 @@ export function MediaDetailModal({
     },
     onSuccess: (updated) => {
       onSaved(updated);
+      toast.success('Image details saved.');
       onClose();
     },
     onError: (err) => {
-      setError(err instanceof ApiError ? err.message : 'Unable to save image details.');
+      toast.error(err instanceof ApiError ? err.message : 'Unable to save image details.');
     },
   });
 
@@ -93,10 +93,11 @@ export function MediaDetailModal({
     },
     onSuccess: (res) => {
       onDeleted(res.id);
+      toast.success('Image deleted.');
       onClose();
     },
     onError: (err) => {
-      setError(err instanceof ApiError ? err.message : 'Unable to delete image from R2.');
+      toast.error(err instanceof ApiError ? err.message : 'Unable to delete image from R2.');
     },
   });
 
@@ -108,7 +109,7 @@ export function MediaDetailModal({
       setCopiedUrl(true);
       setTimeout(() => setCopiedUrl(false), 1800);
     } catch {
-      setError('Clipboard permission denied. Copy the URL from the field below.');
+      toast.error('Clipboard permission denied. Copy the URL from the field below.');
     }
   };
 
@@ -209,15 +210,6 @@ export function MediaDetailModal({
             className="flex flex-col justify-between space-y-4"
           >
             <div className="space-y-4">
-              {error ? (
-                <div
-                  role="alert"
-                  className="border-status-danger-border bg-status-danger-bg text-status-danger-ink rounded-md border px-3 py-2 text-xs font-medium"
-                >
-                  {error}
-                </div>
-              ) : null}
-
               <div className="space-y-1.5">
                 <Label htmlFor="media-asset-role">Image Type</Label>
                 <Select

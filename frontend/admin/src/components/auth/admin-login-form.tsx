@@ -1,9 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
+import { toast } from 'sonner';
 import { AdminLoginSchema, sanitizeRedirectPath } from '@ruvlora/shared';
-import { AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AdminAuthApiError, isAdminAuthApiConfigured, loginAdmin } from '@/lib/auth-client';
@@ -17,7 +17,6 @@ export interface AdminLoginFormProps {
 interface FieldErrors {
   email?: string;
   password?: string;
-  form?: string;
 }
 
 /**
@@ -32,12 +31,10 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
   const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
   const [errors, setErrors] = React.useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     setErrors({});
-    setStatusMessage(null);
 
     const parsed = AdminLoginSchema.safeParse({
       email,
@@ -67,9 +64,11 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
         ? '7-day persistent device session'
         : '12-hour browser session';
 
-      setStatusMessage(
-        `Credentials validated for ${parsed.data.email} (${sessionMode}). Proceed to mandatory 6-digit TOTP verification for ${safeNext}.`,
-      );
+      const mfaHref = `/login/mfa?next=${encodeURIComponent(safeNext)}`;
+      toast.success(`Credentials validated for ${parsed.data.email} (${sessionMode}).`, {
+        description: 'Continue to the mandatory 6-digit TOTP verification.',
+        action: { label: 'Continue', onClick: () => window.location.assign(mfaHref) },
+      });
       setIsSubmitting(false);
       return;
     }
@@ -84,18 +83,17 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
 
       const mfaMode = result.enrollmentRequired ? 'enroll' : 'verify';
       const mfaHref = `/login/mfa?mode=${mfaMode}&next=${encodeURIComponent(safeNext)}`;
-      setStatusMessage('Password verified. Redirecting to mandatory TOTP MFA...');
+      toast.success('Password verified. Redirecting to TOTP MFA...');
       if (typeof window !== 'undefined') {
         window.location.assign(mfaHref);
       }
     } catch (err) {
       setTurnstileResetKey((k) => k + 1);
-      setErrors({
-        form:
-          err instanceof AdminAuthApiError
-            ? err.message
-            : 'Unable to reach Operations Desk authentication service.',
-      });
+      toast.error(
+        err instanceof AdminAuthApiError
+          ? err.message
+          : 'Unable to reach Operations Desk authentication service.',
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -103,38 +101,6 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      {errors.form ? (
-        <div
-          role="alert"
-          className="border-status-danger-border bg-status-danger-bg text-status-danger-ink flex items-start gap-2.5 rounded-md border px-3.5 py-3 text-xs"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{errors.form}</span>
-        </div>
-      ) : null}
-
-      {statusMessage ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="border-status-success-border bg-status-success-bg text-status-success-ink space-y-2 rounded-md border px-3.5 py-3 text-xs"
-        >
-          <div className="flex items-start gap-2">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{statusMessage}</span>
-          </div>
-          <div>
-            <Link
-              href={`/login/mfa?next=${encodeURIComponent(safeNext)}`}
-              className="inline-flex items-center gap-1 font-semibold underline underline-offset-4 hover:opacity-80"
-            >
-              <span>Continue to 6-digit TOTP MFA</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      ) : null}
-
       <div className="space-y-1.5">
         <label htmlFor="admin-login-email" className="text-espresso block text-sm font-medium">
           Admin Email

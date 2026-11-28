@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
@@ -66,7 +67,6 @@ export default function MediaGalleryPage(): React.JSX.Element {
   const [uploadStatus, setUploadStatus] = React.useState<{
     total: number;
     completed: number;
-    error: string | null;
   } | null>(null);
 
   const [selectedAsset, setSelectedAsset] = React.useState<AdminMediaAsset | null>(null);
@@ -130,7 +130,7 @@ export default function MediaGalleryPage(): React.JSX.Element {
       .map((t) => t.trim())
       .filter(Boolean);
 
-    setUploadStatus({ total: fileArray.length, completed: 0, error: null });
+    setUploadStatus({ total: fileArray.length, completed: 0 });
 
     let completedCount = 0;
     try {
@@ -141,19 +141,26 @@ export default function MediaGalleryPage(): React.JSX.Element {
           tags: parsedTags,
         });
         completedCount += 1;
-        setUploadStatus({ total: fileArray.length, completed: completedCount, error: null });
+        setUploadStatus({ total: fileArray.length, completed: completedCount });
       }
       await queryClient.invalidateQueries({ queryKey: ['admin', 'media'] });
-      setTimeout(() => setUploadStatus(null), 1500);
+      toast.success(
+        fileArray.length === 1 ? 'Image uploaded.' : `${fileArray.length} images uploaded.`,
+      );
     } catch (err) {
-      setUploadStatus({
-        total: fileArray.length,
-        completed: completedCount,
-        error:
-          err instanceof ApiError
-            ? err.message
-            : 'Upload failed. Verify Cloudflare R2 credentials and file format.',
+      const reason =
+        err instanceof ApiError
+          ? err.message
+          : 'Upload failed. Verify Cloudflare R2 credentials and file format.';
+      toast.error(reason, {
+        description:
+          completedCount > 0 ? `${completedCount} of ${fileArray.length} uploaded.` : undefined,
       });
+      if (completedCount > 0) {
+        await queryClient.invalidateQueries({ queryKey: ['admin', 'media'] });
+      }
+    } finally {
+      setUploadStatus(null);
     }
   };
 

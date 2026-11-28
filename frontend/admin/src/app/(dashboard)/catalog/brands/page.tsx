@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { AlertCircle, Award, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,6 @@ export default function BrandsManagementPage(): React.JSX.Element {
   const [modalOpen, setModalOpen] = React.useState(false);
   const [editingBrand, setEditingBrand] = React.useState<AdminBrandRecord | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null);
-  const [actionError, setActionError] = React.useState<string | null>(null);
 
   const brandsQuery = useQuery({
     queryKey: ['admin', 'brands', 'full'],
@@ -33,12 +33,12 @@ export default function BrandsManagementPage(): React.JSX.Element {
     mutationFn: (id: string) => deleteBrand(id),
     onSuccess: async () => {
       setConfirmDeleteId(null);
-      setActionError(null);
+      toast.success('Brand deleted.');
       await queryClient.invalidateQueries({ queryKey: ['admin', 'brands'] });
     },
     onError: (err) => {
       setConfirmDeleteId(null);
-      setActionError(
+      toast.error(
         err instanceof ApiError ? err.message : 'Unable to delete brand. Check linked products.',
       );
     },
@@ -67,7 +67,6 @@ export default function BrandsManagementPage(): React.JSX.Element {
   );
 
   const handleSaved = async (): Promise<void> => {
-    setActionError(null);
     await queryClient.invalidateQueries({ queryKey: ['admin', 'brands'] });
   };
 
@@ -101,15 +100,6 @@ export default function BrandsManagementPage(): React.JSX.Element {
           </Button>
         ) : null}
       </div>
-
-      {actionError ? (
-        <div
-          role="alert"
-          className="border-status-danger-border bg-status-danger-bg text-status-danger-ink rounded-md border px-4 py-3 text-xs font-medium"
-        >
-          {actionError}
-        </div>
-      ) : null}
 
       {/* Filter & Search Bar */}
       <div className="border-strong bg-paper shadow-sheet flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
@@ -296,10 +286,7 @@ export default function BrandsManagementPage(): React.JSX.Element {
                               <button
                                 type="button"
                                 aria-label={`Delete ${brand.name}`}
-                                onClick={() => {
-                                  setActionError(null);
-                                  setConfirmDeleteId(brand.id);
-                                }}
+                                onClick={() => setConfirmDeleteId(brand.id)}
                                 className="border-ledger bg-paper text-walnut hover:text-btn-red inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm border"
                               >
                                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

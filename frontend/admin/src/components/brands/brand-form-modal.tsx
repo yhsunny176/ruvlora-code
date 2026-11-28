@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { Image as ImageIcon, Link as LinkIcon, Trash2, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -105,7 +106,7 @@ export function BrandFormModal({
       setLogoUrl(uploaded.fullUrl || uploaded.cardUrl);
       await queryClient.invalidateQueries({ queryKey: ['admin', 'media'] });
     } catch (err) {
-      setError(
+      toast.error(
         err instanceof ApiError
           ? err.message
           : 'Logo upload failed. Allowed: SVG, PNG, WebP, JPG, AVIF up to 10 MB.',
@@ -157,9 +158,12 @@ export function BrandFormModal({
         ? await updateBrand(initialBrand.id, payload)
         : await createBrand(payload);
       onSaved(saved);
+      toast.success(initialBrand ? 'Brand updated.' : 'Brand created.');
       onClose();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Unable to save brand. Please try again.');
+      toast.error(
+        err instanceof ApiError ? err.message : 'Unable to save brand. Please try again.',
+      );
     } finally {
       setIsSubmitting(false);
     }
