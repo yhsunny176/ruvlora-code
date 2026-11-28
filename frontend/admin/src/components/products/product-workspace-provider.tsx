@@ -264,7 +264,10 @@ export function buildWorkspacePayload(
   saveMode: 'draft' | 'publish',
 ): ProductWorkspaceSave {
   const cleanedFeatures = state.features.map((f) => f.trim()).filter(Boolean);
-  const cleanedTags = state.tags.map((t) => t.trim()).filter(Boolean);
+  const cleanedTags = state.tags
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 10);
   const resolvedSlug = state.slug.trim() || slugifyText(state.name);
 
   return {

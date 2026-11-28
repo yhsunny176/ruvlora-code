@@ -158,7 +158,8 @@ export const ProductInformationCreateSchema = z.object({
     .min(1, 'Add at least one highlight'),
   tags: z
     .array(z.string().trim().min(1, 'Tag cannot be empty').max(50))
-    .min(1, 'Add at least one tag'),
+    .min(1, 'Add at least one tag')
+    .max(10, 'Maximum 10 tags allowed'),
   seasons: z.array(SeasonEnum).min(1, 'Select at least one season'),
   occasions: z.array(OccasionEnum).optional().nullable(),
   longevity: LongevityEnum,
@@ -231,7 +232,7 @@ const WorkspaceBaseFields = {
   shortDescription: z.string().trim().max(400).optional().nullable(),
   descriptionJson: z.record(z.string(), z.any()).optional(),
   features: z.array(z.string().trim()).optional().default([]),
-  tags: z.array(z.string().trim()).optional().default([]),
+  tags: z.array(z.string().trim()).max(10, 'Maximum 10 tags allowed').optional().default([]),
   stockStatus: StockStatusEnum.optional().default('in_stock'),
   isFeatured: z.boolean().optional().default(false),
   isNewArrival: z.boolean().optional().default(false),
@@ -273,7 +274,10 @@ export const ProductWorkspacePublishSchema = z.object({
     .max(400),
   descriptionJson: z.record(z.string(), z.any()),
   features: z.array(z.string().trim().min(1)).min(1, 'Add at least one feature highlight'),
-  tags: z.array(z.string().trim().min(1)).min(1, 'Add at least one tag'),
+  tags: z
+    .array(z.string().trim().min(1))
+    .min(1, 'Add at least one tag')
+    .max(10, 'Maximum 10 tags allowed'),
   notes: z.array(ProductNoteItemSchema).min(1, 'Assign at least one fragrance note'),
   basePurchasePrice: z.number().positive('Base purchase price must be greater than 0'),
   basePrice: z.number().positive('Base selling price must be greater than 0'),
