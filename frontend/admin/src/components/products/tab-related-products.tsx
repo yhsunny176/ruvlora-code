@@ -47,7 +47,7 @@ export function TabRelatedProducts(): React.JSX.Element {
           id: found.id,
           name: found.name,
           slug: found.slug,
-          basePrice: found.basePrice,
+          basePrice: found.price,
           primaryImage: found.primaryImage,
         },
       ],

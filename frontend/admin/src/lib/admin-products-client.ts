@@ -6,6 +6,7 @@ import {
   type UploadMediaOptions,
 } from './admin-media-client';
 import type {
+  AdminStockState,
   Brand,
   ProductInformationCreate,
   ProductInformationUpdate,
@@ -127,24 +128,38 @@ export interface AdminProductListItem {
   id: string;
   name: string;
   slug: string;
-  shortDescription: string | null;
   concentration: string;
   gender: string;
-  scentFamily: string | null;
   skuPrefix: string | null;
-  stockStatus: string;
   isActive: boolean;
-  isFeatured: boolean;
-  isNewArrival: boolean;
-  basePrice: string;
   brandId: string | null;
   brandName: string | null;
-  brandSlug: string | null;
+  /** Main variant SKU (falls back to the smallest bottle). */
+  sku: string | null;
+  /** Main variant prices, falling back to the product's base prices. */
+  purchasePrice: string | null;
+  price: string;
+  discountType: string | null;
+  discountValue: string | null;
   variantCount: number;
   totalStock: number;
+  stockState: AdminStockState;
   primaryImage: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AdminProductStats {
+  total: number;
+  inStock: number;
+  lowStock: number;
+  outOfStock: number;
+  addedThisMonth: number;
+}
+
+export interface AdminProductBulkStatusResult {
+  updated: string[];
+  skipped: Array<{ id: string; name: string | null; reasons: string[] }>;
 }
 
 export interface AdminProductListResponse {
@@ -158,13 +173,14 @@ export interface AdminProductListResponse {
 }
 
 export interface AdminProductListParams {
-  search?: string;
-  status?: 'all' | 'active' | 'draft';
-  brandId?: string;
-  concentration?: string;
-  gender?: string;
-  page?: number;
-  limit?: number;
+  search?: string | undefined;
+  status?: 'all' | 'active' | 'draft' | undefined;
+  stockState?: AdminStockState | undefined;
+  brandId?: string | undefined;
+  concentration?: string | undefined;
+  gender?: string | undefined;
+  page?: number | undefined;
+  limit?: number | undefined;
 }
 
 export type UploadedMediaResult = AdminMediaAsset;
@@ -185,6 +201,7 @@ export async function listAdminProducts(
   const qs = new URLSearchParams();
   if (params.search?.trim()) qs.set('search', params.search.trim());
   if (params.status && params.status !== 'all') qs.set('status', params.status);
+  if (params.stockState) qs.set('stockState', params.stockState);
   if (params.brandId) qs.set('brandId', params.brandId);
   if (params.concentration) qs.set('concentration', params.concentration);
   if (params.gender) qs.set('gender', params.gender);
@@ -194,6 +211,20 @@ export async function listAdminProducts(
   return adminApiFetch<AdminProductListResponse>(
     queryString ? `/admin/products?${queryString}` : '/admin/products',
   );
+}
+
+export async function getAdminProductStats(): Promise<AdminProductStats> {
+  return adminApiFetch<AdminProductStats>('/admin/products/stats');
+}
+
+export async function bulkSetAdminProductStatus(
+  ids: string[],
+  isActive: boolean,
+): Promise<AdminProductBulkStatusResult> {
+  return adminApiFetch<AdminProductBulkStatusResult>('/admin/products/bulk-status', {
+    method: 'PATCH',
+    body: JSON.stringify({ ids, isActive }),
+  });
 }
 
 export async function getAdminProduct(id: string): Promise<AdminProductRecord> {

@@ -1,9 +1,13 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** Sonner toasts for action feedback in both apps. `sonner@^2.0.8` added to `frontend/admin` and `frontend/web`; outlets are `admin/src/components/ui/toaster.tsx` (top-right, status-* tokens) and `web/src/components/providers/toaster.tsx` (top-center), mounted in each root layout with `unstyled` + Tailwind classNames. Rule: **action results** (save/publish/delete/upload/sign-in/sign-out/API failures, cart & favourite actions, review submitted) use `toast.*` from `sonner`; **per-field validation, client-side form validation banners (brand modal, variants, FAQ), Turnstile errors, full-page states (reset/verify/forgot "sent" screens, load-error states) and the product publish-blockers checklist stay inline.** Product editor: `toastMessage`/`errorBanner` removed from the workspace context; `clearFeedback` -> `clearPublishErrors`. Cart page: the removal banner is now a toast with an Undo action. Not yet visually checked in the browser. Before: unslop pass on add-product tabs; Variants redesign slice (a); main variant via `product_variants.is_main` (migration `0007`).
+- **Last Completed:** Admin **All Products** page redesigned to `ruvlora-design/admin-panel/all-products.jpg` (shoe reference adapted to fragrance). Stats cards (Total / In / Low / Out of stock, "N added this month"; cards double as stock filters), search + Filter panel (brand, concentration, gender), All/Drafts/Published tabs (no "Unpublished": `isActive` only, by decision), CSV/PDF/Excel export of all matching rows, table with checkbox selection, main-variant SKU, P./S. price, discount, stock chip + units, pagination, and a floating bulk bar (Export, Publish, Unpublish, Delete).
+  - **API:** `GET /admin/products` now Zod-validated (`AdminProductListQuerySchema`) with `stockState` filter; stock state is **derived from active variants** (`total=0` → out, any variant `stock <= low_stock_threshold` → low), not the `products.stock_status` column. New `GET /admin/products/stats` and `PATCH /admin/products/bulk-status` (owner/manager). Bulk publish re-runs `ProductWorkspacePublishSchema` per product via `product-publish-readiness.ts` and returns `skipped` with reasons.
+  - **Deps:** `exceljs`, `jspdf`, `jspdf-autotable` in `frontend/admin` (approved), loaded via dynamic import in `lib/product-export.ts`. PDF prints "Tk." because jsPDF fonts lack ৳.
+  - Visually checked in Edge at 1440 and 375 with mocked API; all three exports download.
+- **Known issue (pre-existing):** hydration warning on `/products`: `useAdminSession` role differs server vs client, so `!isReadOnly` blocks (Add Product link) mismatch. Same as before this change; fix belongs in the session hook.
 - **Active Workstreams:**
-  - **Admin Panel (`frontend/admin` — ACTIVE):** Next up is **Phase 5.3 (Order Operations & COD Call Queue)** (`tasks/todo.md` lines 1950–2156). New mutations there should use `toast` from `sonner`.
+  - **Admin Panel (`frontend/admin` — ACTIVE):** Next up is **Phase 5.3 (Order Operations & COD Call Queue)** (`tasks/todo.md` lines 1950–2156). New mutations use `toast` from `sonner`.
   - **Storefront UI (`frontend/web`):** Major pages complete; `Task 4.7a`–`4.7b` (SEO/Sitemap) deferred until after Admin Product Management.
   - **Auth (`tasks/plan-auth.md`):** Phases 1–5b complete; Phase 6 (`Task A6`: Bangladesh SMS OTP) deferred.
 
@@ -20,3 +24,4 @@
 - Tailwind CSS v4 rule (`GEMINI.md`): never use `[var(--...)]` bracket syntax for design tokens; use `@theme` / `@theme inline` utilities.
 - Tiptap `useEditor` must pass `immediatelyRender: false` for Next.js 16 SSR compatibility.
 - Cloudflare R2 (`ruvlora-media-dev`) verified live; keep `CLOUDFLARE_R2_PUBLIC_DOMAIN` hostname-only in `backend/api/.env` and `NEXT_PUBLIC_MEDIA_URL` with `https://` in `frontend/admin/.env` & `frontend/web/.env`.
+- Playwright is not installed in the repo. For admin screenshots, use `playwright-core` from a scratch dir with `channel: 'msedge'`, a fake `ruvlora_admin_at` cookie (dev guard only decodes it) and `page.route('**/api/v1/**')` mocks.
