@@ -1601,13 +1601,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Brands and fragrance notes can be created, edited, and (when unused) deleted by `owner`/`manager`.
-- [ ] `staff` sees read-only views with mutation actions hidden/disabled.
+- [x] Brands and fragrance notes can be created, edited, and (when unused) deleted by `owner`/`manager`.
+- [x] `staff` sees read-only views with mutation actions hidden/disabled.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` covers brands and notes management UI.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/admin test` covers brands and notes management UI.
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
 
 **Dependencies:** Task 5.2.0b  
 **Files likely touched:**

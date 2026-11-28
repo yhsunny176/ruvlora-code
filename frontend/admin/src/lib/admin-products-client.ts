@@ -33,6 +33,7 @@ export interface AdminFragranceNoteRecord {
   slug: string;
   category: string;
   iconUrl: string | null;
+  usageCount?: number;
 }
 
 export interface AdminProductNoteRelation {
@@ -304,4 +305,25 @@ export async function createFragranceNote(
     method: 'POST',
     body: JSON.stringify(payload),
   });
+}
+
+export async function listAdminFragranceNotes(): Promise<AdminFragranceNoteRecord[]> {
+  return adminApiFetch<AdminFragranceNoteRecord[]>('/catalog/notes/admin');
+}
+
+export async function updateFragranceNote(
+  id: string,
+  payload: Partial<FragranceNote>,
+): Promise<AdminFragranceNoteRecord> {
+  return adminApiFetch<AdminFragranceNoteRecord>(`/catalog/notes/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteFragranceNote(id: string): Promise<{ deleted: boolean; id: string }> {
+  return adminApiFetch<{ deleted: boolean; id: string }>(
+    `/catalog/notes/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  );
 }
