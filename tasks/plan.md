@@ -127,7 +127,8 @@ Page spec: [spec/SPEC-admin-pages.md](../spec/SPEC-admin-pages.md). Auth foundat
   - **5.2.4 Page 4 — Media** (`/products/[id]/media`): product media attach/reorder/primary API + R2 gallery uploader UI with variant linking and alt text.
   - **5.2.5 Page 5 — FAQ** (`/products/[id]/faq`): product FAQs CRUD/reorder API + Q&A manager UI.
   - **5.2.6 Page 6 — Related Products** (`/products/[id]/related`): related products query/sync API + searchable related-products picker & ordering UI.
-- **Phase 5.3 — Order Operations:** order filters/notes API, `/orders`, `/orders/[id]`, call-attempt DB/API, `/orders/queue`, realtime notice, dual A4/80mm print CSS & pages.
+- **Phase 5.7 — Storefront Go-Live (priority, before rest of 5.3):** live catalog on storefront (no dummy data), end-to-end customer order flow, Sales submenus (All Orders, Add Manual Order, Carts, Wishlist). See `tasks/todo.md` Phase 5.7.
+- **Phase 5.3 — Order Operations:** order filters/notes API, `/orders`, `/orders/[id]`, simple call status/note (no call history), realtime notice, dual A4/80mm print CSS & pages.
 - **Phase 5.4 — Inventory & Dashboard:** stock + dashboard summary APIs, `/inventory`, `/inventory/logs`, `/` live dashboard with KPIs & lazy Recharts.
 - **Phase 5.5 — Customers & Fraud:** customers + blocklist APIs, `/customers`, `/customers/[id]`, `/customers/blocklist`.
 - **Phase 5.6 — Storefront Banners & Settings:** banners API + drag-and-drop `/banners`, `/settings` (General, SEO, Delivery Zones, 301 Redirects).
@@ -137,7 +138,7 @@ Page spec: [spec/SPEC-admin-pages.md](../spec/SPEC-admin-pages.md). Auth foundat
 
 - [ ] Admin UI matches owner-provided design screenshots; role-filtered shell + MFA verified.
 - [ ] Phased 6-page Product Management workspace (Information, Pricing & SEO, Add Variants, Media, FAQ, Related Products), brands & notes operational.
-- [ ] Staff can verify COD orders by phone (queue) and update status on mobile; both A4 and 80mm thermal receipts print cleanly; inventory, dashboard, customers, blocklist, banners and settings manageable.
+- [ ] Staff can verify COD orders by phone (Pending filter + called/not-called note) and update status on mobile; both A4 and 80mm thermal receipts print cleanly; inventory, dashboard, customers, blocklist, banners and settings manageable.
 
 ### Phase 6: System Verification, E2E Testing & Dokploy Production Packaging
 

@@ -5,10 +5,10 @@
 
 ## 1. Scope decisions (confirmed 2026-11-23; updated 2026-11-28)
 
-- **Launch scope:** Admin UI redesign (Phase 5.1), phased 6-page Product Management workspace + Brands/Notes (Phase 5.2), Order Operations & Call Queue (Phase 5.3), Inventory & Dashboard (Phase 5.4), Customers & Blocklist (Phase 5.5), Banners & Settings/Redirects (Phase 5.6), plus Account/MFA (already implemented under `tasks/plan-auth.md`).
+- **Launch scope:** Admin UI redesign (Phase 5.1), phased 6-page Product Management workspace + Brands/Notes (Phase 5.2), Order Operations (Phase 5.3), Storefront Go-Live & Sales submenus (Phase 5.7), Inventory & Dashboard (Phase 5.4), Customers & Blocklist (Phase 5.5), Banners & Settings/Redirects (Phase 5.6), plus Account/MFA (already implemented under `tasks/plan-auth.md`).
 - **Deferred to "v1.1 admin":** Coupons, Reviews moderation, CMS pages, Homepage sections, Audit-log viewer, Admin user management.
-- **Devices:** desktop-first for catalog, inventory and settings. **Orders, order detail and the call queue must work fully on a phone** (staff call customers and confirm on the go).
-- **Volume:** up to ~50 orders/day at launch, a few hundred per day during sales. Orders therefore gets a focused **call queue**, not just a table.
+- **Devices:** desktop-first for catalog, inventory and settings. **Orders and order detail must work fully on a phone** (staff call customers and confirm on the go).
+- **Volume:** up to ~50 orders/day at launch, a few hundred per day during sales. Orders are worked from the Orders list with a Pending filter; each order has only a called/not-called status and a short note (no call history).
 
 ## 2. Information architecture
 
@@ -16,7 +16,9 @@
 flowchart LR
   Login["/login + /login/mfa"] --> Dash["/ Dashboard"]
   Dash --> Orders["/orders"]
-  Orders --> Queue["/orders/queue (call queue)"]
+  Orders --> NewOrder["/orders/new (manual order)"]
+  Orders --> Carts["/orders/carts"]
+  Orders --> Wish["/orders/wishlists"]
   Orders --> OrderDetail["/orders/[id]"]
   OrderDetail --> Print["/orders/[id]/print"]
   Dash --> Products["/products"]
@@ -42,7 +44,7 @@ flowchart LR
 | Group      | Items                                              | Owner | Manager |            Staff             |
 | ---------- | -------------------------------------------------- | :---: | :-----: | :--------------------------: |
 | —          | Dashboard                                          |  ✅   |   ✅    | ✅ (counts only, no revenue) |
-| Sales      | Orders · Call queue                                |  ✅   |   ✅    |              ✅              |
+| Sales      | All Orders · Add Manual Order · Carts · Wishlist   |  ✅   |   ✅    |              ✅              |
 | Sales      | Customers · Blocklist                              |  ✅   |   ✅    |              ❌              |
 | Catalog    | Products                                           |  ✅   |   ✅    |         👁 view only          |
 | Catalog    | Brands · Notes                                     |  ✅   |   ✅    |         👁 view only          |
@@ -51,7 +53,7 @@ flowchart LR
 | System     | Settings (General, SEO, Delivery zones, Redirects) |  ✅   |   ❌    |              ❌              |
 | —          | Account (profile, MFA, sign out)                   |  ✅   |   ✅    |              ✅              |
 
-**Mobile:** the sidebar becomes a bottom bar with Dashboard · Orders · Queue · More. Sections not fully supported on phones (catalog editing, settings) stay readable but show a hint to use a larger screen for editing.
+**Mobile:** the sidebar becomes a bottom bar with Dashboard · Orders · More. Sections not fully supported on phones (catalog editing, settings) stay readable but show a hint to use a larger screen for editing.
 
 ## 3. Cross-cutting behaviour (applies to every page)
 
@@ -63,7 +65,7 @@ flowchart LR
 - **Money & time:** BDT formatted as `৳1,250` (no decimals unless non-zero). Times shown in Asia/Dhaka with relative time ("12 min ago") and the absolute time on hover.
 - **Phones:** always shown normalized (`+880 1XXX-XXXXXX`) with a one-tap `tel:` link.
 - **Accessibility:** WCAG 2.2 AA, full keyboard operation, visible focus, status never conveyed by colour alone (badge text plus icon).
-- **Realtime:** new orders arrive via Supabase Realtime and show a non-blocking "N new orders" notice on Orders/Queue plus a badge on the Orders nav item. Optional sound, off by default.
+- **Realtime:** new orders arrive via Supabase Realtime and show a non-blocking "N new orders" notice on Orders plus a badge on the Orders nav item. Optional sound, off by default.
 
 ## 4. Pages
 
@@ -81,7 +83,7 @@ Each page lists: **Job**, **Roles**, **Features**, **States/edge cases**, **API*
 
 - **Job:** "What needs my attention right now?" Answer it in 5 seconds.
 - **Features:**
-  - **Action strip, first:** Pending to call (count, oldest age) → Queue · Confirmed awaiting shipment → Orders · Low-stock variants → Inventory.
+  - **Action strip, first:** Pending to call (count, oldest age) → Orders (Pending filter) · Confirmed awaiting shipment → Orders · Low-stock variants → Inventory.
   - **Today / 7 days / 30 days:** orders count, delivered revenue (owner/manager only), cancel and return rate (RTO signal).
   - Charts (lazy-loaded): orders and revenue over time, status distribution.
   - Recent orders (last 10) with status.
@@ -102,17 +104,12 @@ Each page lists: **Job**, **Roles**, **Features**, **States/edge cases**, **API*
 - **API:** ✅ `GET /admin/orders` (extend with search/filter params in `5.3a`).
 - **Todo:** `5.3a`, `5.3b`.
 
-### 4.4 Call queue — `/orders/queue`
+### 4.4 Call status — no queue page (decision 2026-11-28)
 
-- **Job:** work through pending COD orders one by one. This is the core anti-RTO ritual.
-- **Features:**
-  - Oldest-first list of `pending` orders. Focus mode shows one order at a time: customer, phone (big tap-to-call), address, items, total, flags, previous orders by this phone (delivered/returned history).
-  - Outcome buttons: **Confirmed** · **No answer** (logs an attempt, moves the order down the queue, shows the attempt count) · **Cancel** (reason required: fake, unreachable 24h, customer declined, duplicate) · **Block & cancel** (owner/manager).
-  - Keyboard shortcuts on desktop (C confirm, N no answer, X cancel, J/K next/previous).
-  - Orders older than 24h with no answer are highlighted for cancellation.
-- **States:** queue empty ("All pending orders handled"), concurrent edit (another staff member already confirmed → refresh notice).
-- **API:** ✅ status transition `PATCH /admin/orders/:id/status`. ❌ "call attempts" storage and per-phone order history need endpoints (decision D3).
-- **Todo:** `5.3d`, `5.3e`.
+- **Job:** know whether a pending COD order's customer has been called.
+- **Features:** each order has `call_status` (`not_called` | `called`) and one short `call_note` (≤200 chars). Shown as a chip with one-tap toggle on the Orders list and as a field on order detail. "Pending confirmation" is the Orders list filtered by `status=pending` (optionally `callStatus=not_called`).
+- **Explicitly out of scope:** call attempts, call history, attempt counters, timestamps, call-queue page and shortcuts.
+- **API:** `PATCH /admin/orders/:id/call` (Task `5.3d`; schema change, ask first). Status changes still use `PATCH /admin/orders/:id/status`.
 
 ### 4.5 Order detail — `/orders/[id]`
 
@@ -208,30 +205,30 @@ Coupons · Reviews moderation · CMS pages (Tiptap) · Homepage sections · Audi
 
 ## 6. Decisions (resolved 2026-11-23; extended 2026-11-28)
 
-| ID  | Decision                                     | Resolution                                                                                                        |
-| --- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| D1  | Settings / delivery zones / redirects access | **Owner only.** API guards tightened on `settings.controller.ts` in Task `5.1c`.                                  |
-| D2  | Order detail: page or drawer                 | **Full page** `/orders/[id]`.                                                                                     |
-| D3  | Storing "no answer" call attempts            | **New DB fields** `orders.call_attempts`, `orders.last_call_attempt_at` (schema change approved; Task `5.3d`).    |
-| D4  | Where missing API endpoints go               | **Phase 5 `api` sub-task just before each page** that needs it.                                                   |
-| D5  | Product editor structure                     | **Phased 6-page workspace** (`/products/[id]/{information,pricing-seo,variants,media,faq,related}`; Phase `5.2`). |
+| ID  | Decision                                     | Resolution                                                                                                                                       |
+| --- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| D1  | Settings / delivery zones / redirects access | **Owner only.** API guards tightened on `settings.controller.ts` in Task `5.1c`.                                                                 |
+| D2  | Order detail: page or drawer                 | **Full page** `/orders/[id]`.                                                                                                                    |
+| D3  | Call tracking                                | **Superseded 2026-11-28:** no attempts/history/queue. Only `orders.call_status` (`not_called`/`called`) + `call_note` (≤200 chars); Task `5.3d`. |
+| D4  | Where missing API endpoints go               | **Phase 5 `api` sub-task just before each page** that needs it.                                                                                  |
+| D5  | Product editor structure                     | **Phased 6-page workspace** (`/products/[id]/{information,pricing-seo,variants,media,faq,related}`; Phase `5.2`).                                |
 
 Task breakdown: [`tasks/todo.md`](../tasks/todo.md) Phase 5 (Tasks `5.1a`–`5.6d`).
 
 ## 7. API gaps summary (for planning)
 
-| Needed                                                                       | Status / Phase             | For page                             |
-| ---------------------------------------------------------------------------- | -------------------------- | ------------------------------------ |
-| `GET /admin/auth/me` (role, MFA status)                                      | ✅ Built (`plan-auth.md`)  | Shell (`5.1b`), Account (`5.1c`)     |
-| Owner-only guard on `settings/admin*`, zones, redirects                      | ⚠ Guard tighten (`5.1c`)   | Settings                             |
-| `product_faqs` + `related_products` DB tables & migrations                   | ❌ Needed (`5.2.0a`)       | Product FAQ, Related Products        |
-| Admin product list (incl. inactive), `GET/PATCH/DELETE /admin/products/:id`  | ❌ Needed (`5.2.0b`)       | Products, Information, Pricing & SEO |
-| `PATCH/DELETE` brands, notes                                                 | ❌ Needed (`5.2.0b`)       | Brands & Notes                       |
-| Variant CRUD (`/admin/products/:id/variants`)                                | ❌ Needed (`5.2.3a`)       | Add Variants                         |
-| Product media attach/reorder/primary (`/admin/products/:id/media`)           | ❌ Needed (`5.2.4a`)       | Media                                |
-| Product FAQs CRUD/reorder (`/admin/products/:id/faqs`)                       | ❌ Needed (`5.2.5a`)       | FAQ                                  |
-| Related products sync (`/admin/products/:id/related`)                        | ❌ Needed (`5.2.6a`)       | Related Products                     |
-| `POST /admin/orders/:id/notes`, search/filter params, call attempts, history | ❌ Needed (`5.3a`, `5.3d`) | Orders, Queue, Detail                |
-| `GET /admin/inventory`, `GET /admin/dashboard/summary`                       | ❌ Needed (`5.4a`)         | Inventory, Dashboard                 |
-| Customers list/detail/block + Blocklist CRUD                                 | ❌ Needed (`5.5a`)         | Customers, Blocklist                 |
-| Banners CRUD + reorder                                                       | ❌ Needed (`5.6a`)         | Banners                              |
+| Needed                                                                          | Status / Phase             | For page                             |
+| ------------------------------------------------------------------------------- | -------------------------- | ------------------------------------ |
+| `GET /admin/auth/me` (role, MFA status)                                         | ✅ Built (`plan-auth.md`)  | Shell (`5.1b`), Account (`5.1c`)     |
+| Owner-only guard on `settings/admin*`, zones, redirects                         | ⚠ Guard tighten (`5.1c`)   | Settings                             |
+| `product_faqs` + `related_products` DB tables & migrations                      | ❌ Needed (`5.2.0a`)       | Product FAQ, Related Products        |
+| Admin product list (incl. inactive), `GET/PATCH/DELETE /admin/products/:id`     | ❌ Needed (`5.2.0b`)       | Products, Information, Pricing & SEO |
+| `PATCH/DELETE` brands, notes                                                    | ❌ Needed (`5.2.0b`)       | Brands & Notes                       |
+| Variant CRUD (`/admin/products/:id/variants`)                                   | ❌ Needed (`5.2.3a`)       | Add Variants                         |
+| Product media attach/reorder/primary (`/admin/products/:id/media`)              | ❌ Needed (`5.2.4a`)       | Media                                |
+| Product FAQs CRUD/reorder (`/admin/products/:id/faqs`)                          | ❌ Needed (`5.2.5a`)       | FAQ                                  |
+| Related products sync (`/admin/products/:id/related`)                           | ❌ Needed (`5.2.6a`)       | Related Products                     |
+| `POST /admin/orders/:id/notes`, search/filter params, call status/note, history | ❌ Needed (`5.3a`, `5.3d`) | Orders, Detail                       |
+| `GET /admin/inventory`, `GET /admin/dashboard/summary`                          | ❌ Needed (`5.4a`)         | Inventory, Dashboard                 |
+| Customers list/detail/block + Blocklist CRUD                                    | ❌ Needed (`5.5a`)         | Customers, Blocklist                 |
+| Banners CRUD + reorder                                                          | ❌ Needed (`5.6a`)         | Banners                              |

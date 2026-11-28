@@ -1947,6 +1947,415 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
+### Phase 5.7: Storefront Go-Live — Live Catalog, Sales Menu & End-to-End Order Flow (PRIORITY — runs before the rest of 5.3)
+
+**Why:** Admin can now create products, but the storefront still renders hard-coded dummy data and the order flow has not been proven end to end. Added 2026-11-28.
+
+**Execution order:** `5.7.1` (live catalog) → `5.7.2` (order flow) → `5.3a–5.3c` (All Orders / detail) → `5.3d` (call note) → `5.7.3` (Sales submenus). `5.7.2` needs real variant IDs from `5.7.1`; Manual Order in `5.7.3` reuses the checkout service from `5.7.2`.
+
+**Ask-first gates (CLAUDE.md):** schema changes in `5.3d`, `5.7.3b`, `5.7.3c`, `5.7.3d`, and any change to the order state machine in `5.7.2`. Present the migration before generating it.
+
+**Decision (2026-11-28): Call tracking is minimal.** No call attempts, call history, call counts, or call-queue page. Each order has only a short `call_status` (`not_called` | `called`) and a short free-text `call_note` (max 200 chars). Supersedes decision D3 and the old Tasks `5.3d`/`5.3e`.
+
+---
+
+#### Sub-Phase 5.7.1: Live Catalog on the Storefront (no dummy products)
+
+### Task 5.7.1a: API — public catalog read endpoints (list, detail, filters)
+
+**Description:** Verify and complete `GET /catalog/products` and `GET /catalog/products/:slug` so they can fully replace the static data: only `isActive` products, brand/category/gender/concentration/price/note filters, sort (popularity, newest, price), pagination, `bestSeller` / `newArrival` flags for the home page, and detail with variants (ml, price, compare-at, stock state), media, notes pyramid, FAQs and related products. Never expose draft products, cost, or raw stock counts (only in/low/out).
+
+**Acceptance criteria:**
+
+- [ ] Query is Zod-validated (`PublicProductListQuerySchema` in `packages/shared`); response schemas shared with the web app.
+- [ ] Draft/inactive products return 404 by slug and never appear in lists.
+- [ ] Stock state derived from active variants (same rule as admin); out-of-stock products still listed, flagged.
+- [ ] Brand list endpoint returns only brands that have published products.
+
+**Verification:**
+
+- [ ] Tests pass: focused Jest spec for public list filters, sort, pagination, draft exclusion.
+- [ ] `pnpm --filter @ruvlora/shared build` and `pnpm --filter @ruvlora/api typecheck`.
+
+**Dependencies:** Checkpoint 5.2.6  
+**Files likely touched:** `backend/api/src/modules/catalog/products.controller.ts`, `products.service.ts`, `packages/shared/src/schemas/catalog.ts`, `backend/api/test/catalog-public.spec.ts`
+
+**Estimated scope:** Medium (4 files)
+
+---
+
+### Task 5.7.1b: Web — catalog data layer (server fetch, caching, mapping)
+
+**Description:** Add `frontend/web/src/lib/catalog-api.ts`: typed server-side fetchers using the shared Zod schemas, `next` revalidate + cache tags (`products`, `product:<slug>`), mapping API payloads to the existing `StorefrontProduct` / `ShopProduct` view models so current components keep working. Graceful error and empty handling.
+
+**Acceptance criteria:**
+
+- [ ] One module owns all catalog fetching; no component imports static product arrays.
+- [ ] API failure renders an error state, never stale dummy data.
+- [ ] Media URLs built from `NEXT_PUBLIC_MEDIA_URL`.
+
+**Verification:**
+
+- [ ] Tests pass: Vitest for mappers and fetch error paths.
+
+**Dependencies:** Task 5.7.1a  
+**Files likely touched:** `frontend/web/src/lib/catalog-api.ts`, `frontend/web/src/lib/catalog-mappers.ts`, `frontend/web/test/catalog-api.spec.ts`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 5.7.1c: Shop page (`/shop`) on live data
+
+**Description:** Switch `/shop` (filters, sort, search, URL state) to the API. Server-side filtering and pagination replace `shop-catalog.ts` client filtering. Skeleton, empty ("no products yet"), no-results, and error states.
+
+**Acceptance criteria:**
+
+- [ ] Admin-created and published product appears in `/shop`; unpublishing removes it after revalidation.
+- [ ] Filter/sort state stays in the URL; works at 320–1440.
+
+**Verification:**
+
+- [ ] Manual check: create a product in admin, publish, see it in `/shop`; unpublish, it disappears.
+- [ ] `pnpm --filter web typecheck && pnpm --filter web test`.
+
+**Dependencies:** Task 5.7.1b  
+**Files likely touched:** `frontend/web/src/app/shop/page.tsx`, `components/shop/shop-catalog-client.tsx`, `lib/search-params.ts`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 5.7.1d: Product detail page (`/product/[slug]`) on live data
+
+**Description:** Render detail from the API: variant picker with real variant IDs and stock state, gallery from media, note pyramid, accordion, FAQs, related products, SEO metadata. Unknown/draft slug → `notFound()`. Add-to-cart uses real `productId` / `variantId` (UUIDs).
+
+**Acceptance criteria:**
+
+- [ ] Out-of-stock variants disabled; low-stock message shown.
+- [ ] `generateMetadata` uses the product's SEO fields.
+- [ ] Cart item carries real variant ID, name, size and image.
+
+**Verification:**
+
+- [ ] Manual check: open an admin-created product and add each variant to the cart.
+- [ ] Tests pass: `pnpm --filter web test`.
+
+**Dependencies:** Task 5.7.1b  
+**Files likely touched:** `frontend/web/src/app/product/[slug]/page.tsx`, `components/product/variant-picker.tsx`, `components/product/variant-purchase-actions.tsx`, `lib/product-details.ts`
+
+**Estimated scope:** Medium (4 files)
+
+---
+
+### Task 5.7.1e: Home page, header search & brand pages on live data
+
+**Description:** Replace home sections (best sellers, new arrivals, brands) and header search/brand links with API data. Hide a section entirely when it has no products rather than showing placeholders.
+
+**Acceptance criteria:**
+
+- [ ] No home section shows hard-coded products.
+- [ ] Empty store renders a clean "collection coming soon" state, not a broken layout.
+
+**Verification:**
+
+- [ ] Manual check: with zero published products, home, shop and header render without errors.
+
+**Dependencies:** Task 5.7.1b  
+**Files likely touched:** `frontend/web/src/app/page.tsx`, `components/home/*`, `components/layout/header.tsx`, `lib/storefront-brands.ts`
+
+**Estimated scope:** Medium (4–5 files)
+
+---
+
+### Task 5.7.1f: Remove dummy data & guard against regression
+
+**Description:** Delete `SHOP_CATALOG_PRODUCTS`, `EXTRA_HOMEPAGE_PRODUCTS`, static product seeds and unused `/public/products/*` images. Bump the persisted cart store version so stale dummy items in customers' localStorage are discarded. Add a test that fails if static product arrays return.
+
+**Acceptance criteria:**
+
+- [ ] `grep` for the removed constants returns nothing; build passes.
+- [ ] Old persisted carts migrate cleanly (dropped, no crash).
+
+**Verification:**
+
+- [ ] `pnpm --filter web build && pnpm --filter web test`.
+
+**Dependencies:** Tasks 5.7.1c–5.7.1e  
+**Files likely touched:** `frontend/web/src/lib/shop-catalog.ts`, `lib/product-details.ts`, `stores/cart-store.ts`, `frontend/web/test/no-dummy-catalog.spec.ts`
+
+**Estimated scope:** Small (4 files)
+
+---
+
+## Checkpoint: Live Catalog (5.7.1)
+
+- [ ] Every product the storefront shows comes from the backend; no static product data remains.
+- [ ] Create → publish → visible, unpublish → hidden verified manually; web build, typecheck and tests pass.
+
+---
+
+#### Sub-Phase 5.7.2: Complete Customer Order Flow (storefront → backend → admin)
+
+### Task 5.7.2a: Audit the current flow and write the gap list
+
+**Description:** Trace cart → checkout → `POST /checkout/cod` → order → success page → admin list. Check against `checkout.service.ts`, `anti-fraud.service.ts`, delivery zones, coupons, Turnstile. Record gaps in this file (no code).
+
+**Acceptance criteria:**
+
+- [ ] Gap list covers: server-side price/stock revalidation, zone charge source, coupon, duplicate/blocklist handling, stock lock, status history, inventory log.
+
+**Verification:**
+
+- [ ] Gap list reviewed and tasks 5.7.2b–f adjusted.
+
+**Dependencies:** Checkpoint 5.7.1  
+**Files likely touched:** `tasks/todo.md`
+
+**Estimated scope:** XS (1 file)
+
+---
+
+### Task 5.7.2b: API — hardened order placement transaction
+
+**Description:** Make `POST /checkout/cod` authoritative: recompute prices and totals from DB variants (ignore client prices), validate each variant is active and in stock, apply zone charge from `delivery_zones` and coupon server-side, upsert the customer by phone, then in one transaction `SELECT … FOR UPDATE` the variants, decrement stock, insert order, items, `order_status_history` (`pending`), and `inventory_logs`. Rejections return field-level Zod errors (e.g. "only 2 left").
+
+**Acceptance criteria:**
+
+- [ ] Tampered client price has no effect on stored totals.
+- [ ] Two concurrent orders for the last unit: one succeeds, one gets a 409 with a clear message.
+- [ ] Idempotency key prevents double-submit duplicates.
+- [ ] Anti-fraud (Turnstile, blocklist, duplicate suspicion) still runs and flags the order.
+
+**Verification:**
+
+- [ ] Tests pass: Jest specs for tamper, oversell race, blocklist, coupon, idempotency.
+
+**Dependencies:** Task 5.7.2a  
+**Files likely touched:** `backend/api/src/modules/orders/checkout.service.ts`, `orders.repository.ts`, `packages/shared/src/schemas/order.ts`, `backend/api/test/checkout.spec.ts`
+
+**Estimated scope:** Medium (4 files)
+
+---
+
+### Task 5.7.2c: Web — cart & checkout wired to the real API
+
+**Description:** Cart revalidates items against the API on load (price/stock changes surface as messages). Checkout loads delivery zones and charges from the API, shows server field errors inline, handles out-of-stock/price-changed responses by updating the cart, and submits with Turnstile and an idempotency key. Cart clears only on success.
+
+**Acceptance criteria:**
+
+- [ ] Changed price or exhausted stock is shown before the customer can place the order.
+- [ ] Submit button blocks double clicks; failed submit keeps the cart and form data.
+- [ ] BDT / COD only; Bangladesh phone validation matches the API.
+
+**Verification:**
+
+- [ ] Tests pass: Vitest for cart revalidation and checkout error mapping.
+- [ ] Manual check at 360px.
+
+**Dependencies:** Task 5.7.2b  
+**Files likely touched:** `frontend/web/src/lib/checkout-client.ts`, `components/checkout/checkout-form-client.tsx`, `components/cart/cart-page-client.tsx`, `stores/cart-store.ts`
+
+**Estimated scope:** Medium (4 files)
+
+---
+
+### Task 5.7.2d: Order success page & order tracking
+
+**Description:** `/order-success/[orderNumber]` reads the real order (signed access, not guessable by number alone). Add `/track-order` (order number + phone) showing status timeline from `order_status_history`. Show COD amount to prepare and delivery estimate.
+
+**Acceptance criteria:**
+
+- [ ] Unrelated visitors cannot read other people's orders; lookups are rate-limited.
+- [ ] Status timeline reflects admin status changes.
+
+**Verification:**
+
+- [ ] Tests pass: API spec for tracking auth and rate limit.
+- [ ] Manual check: place an order, move it to Confirmed in admin, see it on `/track-order`.
+
+**Dependencies:** Task 5.7.2b  
+**Files likely touched:** `backend/api/src/modules/orders/orders.controller.ts` (public tracking), `frontend/web/src/app/order-success/[orderNumber]/page.tsx`, `frontend/web/src/app/track-order/page.tsx`
+
+**Estimated scope:** Medium (4 files)
+
+---
+
+### Task 5.7.2e: Customer account — My Orders
+
+**Description:** For logged-in customers, `/account/orders` lists orders (phone/email matched to the customer record) with detail and a "Cancel order" action while still `pending`. Cancelling restores stock in a transaction and logs history.
+
+**Acceptance criteria:**
+
+- [ ] Customers see only their own orders.
+- [ ] Cancel allowed only in `pending`; stock restored with `inventory_logs` entry.
+- [ ] Any change to the order state machine is confirmed with the owner first.
+
+**Verification:**
+
+- [ ] Tests pass: API spec for ownership and cancel-restores-stock.
+
+**Dependencies:** Task 5.7.2d  
+**Files likely touched:** `backend/api/src/modules/orders/orders.controller.ts`, `orders.service.ts`, `frontend/web/src/app/account/orders/page.tsx`, `backend/api/test/customer-orders.spec.ts`
+
+**Estimated scope:** Medium (4 files)
+
+---
+
+### Task 5.7.2f: Admin handling closes the loop (stock restore & history)
+
+**Description:** Verify and fix admin status transitions for orders from the storefront: `cancelled`/`returned` restore stock transactionally with `inventory_logs`; every change writes `order_status_history` with actor and reason. Realtime notice and the `5.3a–c` list/detail show the new order.
+
+**Acceptance criteria:**
+
+- [ ] Cancel and return put stock back exactly once; repeat requests are rejected.
+- [ ] Invalid transitions return 409.
+
+**Verification:**
+
+- [ ] Tests pass: transition and stock-restore Jest specs.
+
+**Dependencies:** Task 5.7.2b (admin UI part pairs with `5.3c`)  
+**Files likely touched:** `backend/api/src/modules/orders/orders-admin.service.ts`, `orders.repository.ts`, `backend/api/test/order-transitions.spec.ts`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 5.7.2g: E2E — full customer journey
+
+**Description:** Playwright test (feeds `6.1a`/`6.1b`): browse live catalog → add variant → cart → checkout (Inside Dhaka) → success → tracking → admin confirms → ships → delivers. Also an out-of-stock and a tampered-price case.
+
+**Acceptance criteria:**
+
+- [ ] Journey passes against a seeded dev DB; stock decrements and history rows exist.
+
+**Verification:**
+
+- [ ] `pnpm --filter web exec playwright test cod-fulfillment-flow`.
+
+**Dependencies:** Tasks 5.7.2c–5.7.2f, `5.3c`  
+**Files likely touched:** `frontend/web/e2e/order-journey.spec.ts`, `frontend/web/playwright.config.ts`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+## Checkpoint: Order Flow (5.7.2)
+
+- [ ] A real customer can order a live product from the storefront, track it, and admin can fulfil it; stock and history are correct at every step.
+
+---
+
+#### Sub-Phase 5.7.3: Admin Sidebar — Sales Submenus
+
+**Target Sales menu:** All Orders · Add Manual Order · Carts · Wishlist (+ approved suggestions below). **Call Queue is removed** from the nav (see call-tracking decision).
+
+**Suggested additions for a production-grade admin (owner to pick; none built until approved):**
+
+| Suggestion                           | Why it matters in BD COD                                                                   | Cost                                  | Recommendation                 |
+| ------------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------- | ------------------------------ |
+| **Pending Confirmation** (filter)    | One-click view of orders awaiting a phone call; replaces the call queue                    | Tiny (saved filter on All Orders)     | **Yes, include**               |
+| **Returns & Cancellations** (filter) | RTO is the main COD loss; track reasons and stock restored                                 | Small (saved filter + reason summary) | **Yes, include**               |
+| **Customers**                        | Order history, repeat buyers, phone lookup (already planned in `5.5`)                      | Planned                               | Move under Sales               |
+| **Blocklist**                        | Fake-order phones/IPs (already planned in `5.5c`)                                          | Planned                               | Move under Sales               |
+| **Coupons**                          | Promotions; schema exists, UI is v1.1 backlog                                              | Medium                                | Later                          |
+| **Reviews moderation**               | Trust signal; v1.1 backlog                                                                 | Medium                                | Later                          |
+| **Shipments / courier**              | Tracking number and courier per order (`courier_notes` exists); Steadfast/Pathao API later | Medium                                | Later                          |
+| **Sales reports**                    | Revenue by day, product, brand, zone, RTO rate; export                                     | Medium                                | Later (after `5.4d` dashboard) |
+
+### Task 5.7.3a: Sidebar restructure & route shells
+
+**Description:** Update `nav-config.ts` Sales children to: All Orders (`/orders`), Add Manual Order (`/orders/new`), Carts (`/orders/carts`), Wishlist (`/orders/wishlists`); remove Call Queue and the mobile "Queue" tab (bottom bar becomes Dashboard · Orders · More). Create the three route shells with empty states so the links never 404. Roles: staff can view all four and add manual orders; only owner/manager can delete or convert.
+
+**Acceptance criteria:**
+
+- [ ] Sidebar shows the four items, active state correct, role filtering unchanged.
+- [ ] Each new route renders a titled shell; `/orders/queue` removed.
+- [ ] Spec `SPEC-admin-pages.md` updated (IA, sidebar table, mobile bar).
+
+**Verification:**
+
+- [ ] Tests pass: nav-config role-filter spec updated.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`.
+
+**Dependencies:** Checkpoint 5.7.1 (no hard dependency; can ship early)  
+**Files likely touched:** `frontend/admin/src/components/layout/nav-config.ts`, `app/(dashboard)/orders/new/page.tsx`, `orders/carts/page.tsx`, `orders/wishlists/page.tsx`, `frontend/admin/test/nav-config.spec.ts`
+
+**Estimated scope:** Medium (5 files)
+
+---
+
+### Task 5.7.3b: Add Manual Order (phone/WhatsApp/Facebook orders)
+
+**Description:** `/orders/new` form: search or create customer by phone, add variants (live search, stock shown), delivery zone and address, optional discount, source (`phone` / `whatsapp` / `facebook` / `walk-in`), note. `POST /admin/orders/manual` reuses the `5.7.2b` placement transaction (stock lock, history, inventory log) but skips Turnstile and records the creating admin. **Schema change (ask first):** `orders.source varchar(20) not null default 'web'`.
+
+**Acceptance criteria:**
+
+- [ ] Manual order decrements stock and appears in All Orders with a source badge and creator.
+- [ ] Prices come from the server, with an optional owner/manager-only discount.
+- [ ] Usable on a 360px phone.
+
+**Verification:**
+
+- [ ] Tests pass: Jest spec for manual order (stock, source, role).
+- [ ] `pnpm --filter @ruvlora/api db:check`.
+
+**Dependencies:** Tasks 5.7.2b, 5.7.3a  
+**Files likely touched:** `backend/api/src/database/schema/orders.ts`, migration, `orders-admin.controller.ts`, `packages/shared/src/schemas/order.ts`, `frontend/admin/src/app/(dashboard)/orders/new/page.tsx`
+
+**Estimated scope:** Medium–Large (split UI into `5.7.3b-ui` if > 5 files)
+
+---
+
+### Task 5.7.3c: Carts — capture API & admin Carts page
+
+**Description:** Capture storefront carts server-side so staff can follow up on abandoned ones. **Schema change (ask first):** `carts` (id, session/customer id, phone/email if known, status `active|abandoned|converted`, subtotal, timestamps) and `cart_items`. Storefront syncs the cart (debounced, only after contact info is entered at checkout or the user is logged in). Admin `/orders/carts`: list with value, items, contact, age, status; "Convert to manual order"; abandoned = no activity for 24h; owner/manager can delete.
+
+**Acceptance criteria:**
+
+- [ ] Carts with a phone number show a tap-to-call/WhatsApp action; anonymous carts show value only.
+- [ ] Placing an order marks the cart `converted`.
+- [ ] Privacy: no cart data stored for visitors who have not reached checkout contact fields; retention 30 days.
+
+**Verification:**
+
+- [ ] Tests pass: Jest spec for cart upsert, abandon job, convert.
+- [ ] Manual check: abandon a checkout, see it in admin.
+
+**Dependencies:** Tasks 5.7.2c, 5.7.3a  
+**Files likely touched:** `backend/api/src/database/schema/carts.ts`, migration, `backend/api/src/modules/orders/carts.*`, `frontend/web/src/lib/cart-sync.ts`, `frontend/admin/src/app/(dashboard)/orders/carts/page.tsx` (split API / web / admin into 3 sub-slices)
+
+**Estimated scope:** Large (split `5.7.3c-api`, `5.7.3c-web`, `5.7.3c-admin`)
+
+---
+
+### Task 5.7.3d: Wishlist — storefront feature & admin Wishlist page
+
+**Description:** No wishlist exists today. Storefront: heart button on cards/detail, `/wishlist` page, guest list in localStorage merged into the account on login. **Schema change (ask first):** `wishlist_items` (customer_id, product_id, created_at; unique pair). Admin `/orders/wishlists`: products ranked by wishlist count (demand signal), drill down to customers (phone for follow-up), filter by in/out of stock.
+
+**Acceptance criteria:**
+
+- [ ] Guest and logged-in flows work; merge on login without duplicates.
+- [ ] Admin sees top wishlisted products and who wishlisted them.
+
+**Verification:**
+
+- [ ] Tests pass: Jest spec for add/remove/merge; Vitest for guest store.
+
+**Dependencies:** Tasks 5.7.1d, 5.7.3a  
+**Files likely touched:** `backend/api/src/database/schema/wishlist.ts`, migration, `backend/api/src/modules/catalog/wishlist.*`, `frontend/web/src/stores/wishlist-store.ts`, `frontend/admin/src/app/(dashboard)/orders/wishlists/page.tsx` (split API / web / admin)
+
+**Estimated scope:** Large (split into 3 sub-slices)
+
+---
+
+## Checkpoint: Sales Menu (5.7.3)
+
+- [ ] All four Sales submenus work, role-filtered, usable on phone; approved suggestions scheduled.
+
+---
+
 ### Phase 5.3: Order Operations
 
 ### Task 5.3a: API — order search/filters, notes endpoint & per-phone history
@@ -2027,61 +2436,44 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 5.3d: DB + API — call attempt tracking for COD verification
+### Task 5.3d: DB + API — simple call status & note (replaces call-attempt tracking)
 
-**Description:** Add `orders.call_attempts int not null default 0` and `orders.last_call_attempt_at timestamptz` (D3, schema change approved 2026-11-23) via a Drizzle migration. Add `POST /admin/orders/:id/call-attempts`, which increments the count and appends a note to the status history.
+**Decision 2026-11-28:** Ignore call history entirely. No attempt counter, no call log, no call queue. Each order only carries whether the customer was called and one short note. (Supersedes D3 and the former Tasks 5.3d/5.3e; `/orders/queue` is not built.)
+
+**Description:** **Ask first (schema change):** add `orders.call_status varchar(12) not null default 'not_called'` (`not_called` | `called`) and `orders.call_note varchar(200)` via a Drizzle migration. Add `PATCH /admin/orders/:id/call` (all roles) taking `{ callStatus, callNote? }`; it updates the two columns only, with no history rows and no timestamps. Replace the 5.3a list/detail fields accordingly. Orders list shows a "Called / Not called" chip with a one-tap toggle; "Pending confirmation" is a filter on All Orders (`status=pending`), optionally `callStatus=not_called`. Order detail has the status select and the note field.
 
 **Acceptance criteria:**
 
-- [ ] Migration generated and applies cleanly; shared order schema updated.
-- [ ] Endpoint increments attempts atomically for `pending` orders only (409 otherwise).
+- [ ] Migration applies cleanly; `call_attempts` / `last_call_attempt_at` are never added.
+- [ ] Endpoint is Zod-validated (note max 200 chars, trimmed); works for any order status.
+- [ ] List filter `callStatus` works and is URL-synced; toggle and note are usable on a 360px phone.
 
 **Verification:**
 
-- [ ] Tests pass: focused Jest spec for call attempts.
+- [ ] Tests pass: focused Jest spec for the call endpoint and list filter.
 - [ ] `pnpm --filter @ruvlora/api db:check` passes.
 
 **Dependencies:** Task 5.3c  
 **Files likely touched:**
 
-- `backend/api/src/database/schema/orders.ts`
-- `backend/api/drizzle/<migration>.sql`
+- `backend/api/src/database/schema/orders.ts` + migration
 - `backend/api/src/modules/orders/orders-admin.controller.ts`
-- `backend/api/test/order-call-attempts.spec.ts`
+- `packages/shared/src/schemas/order.ts`
+- `frontend/admin/src/components/orders/call-status-control.tsx`
 
-**Estimated scope:** Medium (4 files)
+**Estimated scope:** Medium (5 files)
 
 ---
 
-### Task 5.3e: Call queue page (`/orders/queue`)
+### Task 5.3e: (Removed) Call queue page
 
-**Description:** Focused, oldest-first view of pending orders: big tap-to-call button, address, items, total, flags, and phone history. Outcome actions: Confirmed, No answer, Cancel (reason), and Block & cancel (owner/manager). Keyboard shortcuts on desktop; overdue (>24h) highlight.
-
-**Acceptance criteria:**
-
-- [ ] Outcomes call the status / call-attempt endpoints and move to the next order.
-- [ ] A concurrent change by another admin shows a refresh notice instead of failing silently.
-- [ ] Fully usable on a 360px phone; shortcuts C / N / X / J / K on desktop.
-
-**Verification:**
-
-- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` covers the queue outcome reducer.
-- [ ] Manual check: work 3 pending orders end to end on a phone viewport.
-
-**Dependencies:** Task 5.3d  
-**Files likely touched:**
-
-- `frontend/admin/src/app/(dashboard)/orders/queue/page.tsx`
-- `frontend/admin/src/components/orders/call-queue.tsx`
-- `frontend/admin/test/call-queue.spec.ts`
-
-**Estimated scope:** Small (3 files)
+Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pending filter instead.
 
 ---
 
 ### Task 5.3f: Realtime new-order notice
 
-**Description:** Subscribe to Supabase Realtime order inserts. Show a non-blocking "N new orders" notice on Orders and the Queue, plus a badge on the Orders nav item.
+**Description:** Subscribe to Supabase Realtime order inserts. Show a non-blocking "N new orders" notice on Orders, plus a badge on the Orders nav item.
 
 **Acceptance criteria:**
 
@@ -2091,7 +2483,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - [ ] Manual check: place a test COD order and see the notice within seconds.
 
-**Dependencies:** Task 5.3e  
+**Dependencies:** Task 5.3d  
 **Files likely touched:**
 
 - `frontend/admin/src/lib/realtime-orders.ts`
@@ -2149,8 +2541,8 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Checkpoint: Order Operations (5.3)
 
-- [ ] Pending → confirmed → shipped flow works end to end from list, queue, and detail, including on a phone.
-- [ ] Call attempts persist; print layouts verified in browser print preview.
+- [ ] Pending → confirmed → shipped flow works end to end from list and detail, including on a phone.
+- [ ] Call status/note persist (no call history); print layouts verified in browser print preview.
 
 ---
 
@@ -2229,7 +2621,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Action strip links to Queue, Orders, and Inventory; first-run state explains the order flow.
+- [ ] Action strip links to Pending orders (Orders filter), Orders, and Inventory; first-run state explains the order flow.
 - [ ] Charts bundle is split and lazy-loaded.
 
 **Verification:**
@@ -2412,7 +2804,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - [ ] Redesigned Admin UI matches owner screenshots and authenticates with TOTP MFA.
 - [ ] Phased 6-page Product Management workspace (Product Information, Pricing & SEO, Add Variants, Media, FAQ, Related Products), Brands & Notes operational.
-- [ ] Orders list, call queue, detail, status transitions, and dual print verified (including on a phone).
+- [ ] Orders list, detail, status transitions, and dual print verified (including on a phone).
 - [ ] Inventory stock and logs, dashboard, customers, blocklist, banners, settings, and redirects manageable.
 
 ### Deferred: v1.1 Admin Backlog
