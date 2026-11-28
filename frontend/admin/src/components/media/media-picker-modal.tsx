@@ -209,7 +209,14 @@ export function MediaPickerModal({
     onClose();
   };
 
-  const roleTabLabel = preferredRole === 'thumbnail' ? 'Product Thumbnails' : 'Product Details';
+  const roleTabLabel =
+    preferredRole === 'thumbnail'
+      ? 'Product Thumbnails'
+      : preferredRole === 'general'
+        ? folder === 'brands'
+          ? 'Brand Logos'
+          : 'General Assets'
+        : 'Product Details';
 
   return (
     <div
@@ -266,7 +273,11 @@ export function MediaPickerModal({
             ref={uploadInputRef}
             type="file"
             multiple={mode === 'multiple'}
-            accept="image/jpeg,image/png,image/webp,image/avif"
+            accept={
+              folder === 'brands'
+                ? 'image/svg+xml,image/jpeg,image/png,image/webp,image/avif'
+                : 'image/jpeg,image/png,image/webp,image/avif'
+            }
             className="hidden"
             onChange={(e) => {
               void handleInlineUpload(e.target.files);

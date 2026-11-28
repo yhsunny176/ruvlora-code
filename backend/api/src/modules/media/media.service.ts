@@ -113,7 +113,7 @@ function mapMediaRow(row: typeof mediaAssets.$inferSelect, usageCount = 0): Proc
     width: row.width,
     height: row.height,
     sizeBytes: row.sizeBytes,
-    format: 'webp',
+    format: row.mimeType === 'image/svg+xml' ? 'svg' : 'webp',
     usageCount,
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt),
     updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : String(row.updatedAt),
@@ -132,14 +132,21 @@ export class MediaService {
     folder: MediaFolder = 'products',
     uploadMeta?: UploadMediaMetadata,
   ): Promise<ProcessedMediaResult> {
-    if (!ALLOWED_MIME_TYPES.includes(mimeType)) {
-      throw new BadRequestException(
-        `Unsupported image format: ${mimeType}. Allowed: JPG, PNG, WebP, AVIF`,
-      );
-    }
-
     if (buffer.length > MAX_FILE_SIZE) {
       throw new BadRequestException('Image file size exceeds the 10MB limit');
+    }
+
+    if (mimeType === 'image/svg+xml') {
+      if (folder !== 'brands') {
+        throw new BadRequestException('SVG uploads are only permitted for brand logos');
+      }
+      return this.processAndUploadBrandSvg(buffer, uploadMeta);
+    }
+
+    if (!ALLOWED_MIME_TYPES.includes(mimeType)) {
+      throw new BadRequestException(
+        `Unsupported image format: ${mimeType}. Allowed: JPG, PNG, WebP, AVIF (plus SVG for brand logos)`,
+      );
     }
 
     const image = sharp(buffer);
@@ -366,16 +373,96 @@ export class MediaService {
       throw new NotFoundException(`Media asset ${id} not found`);
     }
 
-    await Promise.all([
-      this.r2Client.delete(existing.thumbnailKey),
-      this.r2Client.delete(existing.cardKey),
-      this.r2Client.delete(existing.fullKey),
-    ]);
+    await Promise.all(
+      Array.from(new Set([existing.thumbnailKey, existing.cardKey, existing.fullKey])).map((key) =>
+        this.r2Client.delete(key),
+      ),
+    );
 
     await db.delete(mediaAssets).where(eq(mediaAssets.id, id));
     this.logger.log(`Deleted media asset ${id} from R2 and database`);
 
     return { deleted: true, id };
+  }
+
+  private async processAndUploadBrandSvg(
+    buffer: Buffer,
+    uploadMeta?: UploadMediaMetadata,
+  ): Promise<ProcessedMediaResult> {
+    const svgText = buffer.toString('utf8');
+    const lower = svgText.toLowerCase();
+    if (
+      !lower.includes('<svg') ||
+      lower.includes('<script') ||
+      lower.includes('javascript:') ||
+      /\son[a-z]+\s*=/.test(lower)
+    ) {
+      throw new BadRequestException('Invalid or unsafe SVG logo file');
+    }
+
+    const fileId = randomUUID();
+    const svgKey = `brands/${fileId}.svg`;
+    const svgUrl = await this.r2Client.upload(svgKey, buffer, 'image/svg+xml');
+
+    const originalFileName = (uploadMeta?.originalFileName?.trim() || `${fileId}.svg`).slice(
+      0,
+      255,
+    );
+    const displayName = (
+      uploadMeta?.displayName?.trim() || formatDisplayName(originalFileName)
+    ).slice(0, 255);
+    const altText = uploadMeta?.altText?.trim() ? uploadMeta.altText.trim().slice(0, 255) : null;
+    const tags = normalizeTags(uploadMeta?.tags);
+
+    const [inserted] = await db
+      .insert(mediaAssets)
+      .values({
+        id: fileId,
+        fileName: originalFileName,
+        displayName,
+        altText,
+        folder: 'brands',
+        assetRole: 'general',
+        tags,
+        thumbnailUrl: svgUrl,
+        cardUrl: svgUrl,
+        fullUrl: svgUrl,
+        thumbnailKey: svgKey,
+        cardKey: svgKey,
+        fullKey: svgKey,
+        mimeType: 'image/svg+xml',
+        width: 400,
+        height: 200,
+        sizeBytes: buffer.length,
+      })
+      .returning();
+
+    this.logger.log(`Successfully uploaded brand SVG logo for ID: ${fileId}`);
+
+    if (inserted) {
+      return mapMediaRow(inserted, 0);
+    }
+
+    const nowIso = new Date().toISOString();
+    return {
+      id: fileId,
+      fileName: originalFileName,
+      displayName,
+      altText,
+      folder: 'brands',
+      assetRole: 'general',
+      tags,
+      thumbnailUrl: svgUrl,
+      cardUrl: svgUrl,
+      fullUrl: svgUrl,
+      width: 400,
+      height: 200,
+      sizeBytes: buffer.length,
+      format: 'svg',
+      usageCount: 0,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
   }
 
   private async getUsageCounts(

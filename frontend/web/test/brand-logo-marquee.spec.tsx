@@ -101,4 +101,25 @@ describe('BrandLogoMarquee (marquee-section.jpg)', () => {
     expect(html).toContain('motion-reduce:px-3');
     expect(html).toContain('min-h-[44px] w-full min-w-[44px]');
   });
+
+  it('renders external Cloudflare R2 brand logos as <img> tags with shop links', () => {
+    const html = renderToStaticMarkup(
+      <BrandLogoMarquee
+        brands={[
+          {
+            id: 'brand-r2-1',
+            name: 'French Avenue',
+            slug: 'french-avenue',
+            logoSrc: 'https://pub-123.r2.dev/brands/french-avenue.svg',
+            href: '/shop?brand=french-avenue',
+          },
+        ]}
+      />,
+    );
+
+    expect(html).toContain('<img');
+    expect(html).toContain('src="https://pub-123.r2.dev/brands/french-avenue.svg"');
+    expect(html).toContain('href="/shop?brand=french-avenue"');
+    expect(html).toContain('aria-label="Shop French Avenue perfumes"');
+  });
 });

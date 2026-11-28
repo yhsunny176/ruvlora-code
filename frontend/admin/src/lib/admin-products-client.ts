@@ -19,8 +19,12 @@ export interface AdminBrandRecord {
   name: string;
   slug: string;
   logoUrl: string | null;
+  description?: string | null;
   countryOfOrigin: string | null;
   isActive: boolean;
+  productCount?: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface AdminFragranceNoteRecord {
@@ -264,11 +268,29 @@ export async function listBrands(): Promise<AdminBrandRecord[]> {
   return adminApiFetch<AdminBrandRecord[]>('/catalog/brands');
 }
 
+export async function listAdminBrands(): Promise<AdminBrandRecord[]> {
+  return adminApiFetch<AdminBrandRecord[]>('/catalog/brands/admin');
+}
+
 export async function createBrand(payload: Brand): Promise<AdminBrandRecord> {
   return adminApiFetch<AdminBrandRecord>('/catalog/brands', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+}
+
+export async function updateBrand(id: string, payload: Partial<Brand>): Promise<AdminBrandRecord> {
+  return adminApiFetch<AdminBrandRecord>(`/catalog/brands/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteBrand(id: string): Promise<{ deleted: boolean; id: string }> {
+  return adminApiFetch<{ deleted: boolean; id: string }>(
+    `/catalog/brands/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  );
 }
 
 export async function listFragranceNotes(): Promise<AdminFragranceNoteRecord[]> {

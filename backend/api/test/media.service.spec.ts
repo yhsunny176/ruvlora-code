@@ -228,4 +228,55 @@ describe('MediaService', () => {
 
     await expect(service.deleteMedia('missing-id')).rejects.toThrow(NotFoundException);
   });
+
+  it('accepts clean SVG brand logo uploads and rejects unsafe SVG containing scripts', async () => {
+    const unsafeSvg = Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+    );
+    await expect(
+      service.processAndUploadImage(unsafeSvg, 'image/svg+xml', 'brands'),
+    ).rejects.toThrow(BadRequestException);
+
+    const safeSvg = Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40"><rect width="100" height="40"/></svg>',
+    );
+    const now = new Date('2026-11-28T10:00:00Z');
+    mockDb.insert.mockReturnValueOnce({
+      values: jest.fn().mockReturnValue({
+        returning: jest.fn().mockResolvedValue([
+          {
+            id: '44444444-4444-4444-4444-444444444444',
+            fileName: 'lattafa.svg',
+            displayName: 'lattafa',
+            altText: 'Lattafa Logo',
+            folder: 'brands',
+            assetRole: 'general',
+            tags: ['Lattafa'],
+            thumbnailUrl: 'https://media.test.com/brands/lattafa.svg',
+            cardUrl: 'https://media.test.com/brands/lattafa.svg',
+            fullUrl: 'https://media.test.com/brands/lattafa.svg',
+            thumbnailKey: 'brands/lattafa.svg',
+            cardKey: 'brands/lattafa.svg',
+            fullKey: 'brands/lattafa.svg',
+            mimeType: 'image/svg+xml',
+            width: 400,
+            height: 200,
+            sizeBytes: safeSvg.length,
+            createdAt: now,
+            updatedAt: now,
+          },
+        ]),
+      }),
+    });
+
+    const result = await service.processAndUploadImage(safeSvg, 'image/svg+xml', 'brands', {
+      originalFileName: 'lattafa.svg',
+      altText: 'Lattafa Logo',
+      tags: ['Lattafa'],
+    });
+
+    expect(result.format).toBe('svg');
+    expect(result.fullUrl).toContain('brands/');
+    expect(mockR2Client.upload).toHaveBeenCalledTimes(1);
+  });
 });
