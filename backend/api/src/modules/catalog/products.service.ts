@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
-import { eq, and, sql, desc, asc, gte, lte, inArray } from 'drizzle-orm';
+import { eq, and, or, ilike, sql, desc, asc, gte, lte, inArray, type SQL } from 'drizzle-orm';
 import { db } from '../../database';
 import {
   products,
@@ -13,11 +13,15 @@ import {
   orderItems,
 } from '../../database/schema';
 import type {
+  AdminProductBulkStatus,
+  AdminProductListQuery,
+  AdminStockState,
   Product,
   ProductInformationCreate,
   ProductInformationUpdate,
   ProductWorkspaceSave,
 } from '@ruvlora/shared';
+import { getPublishBlockers, type PublishReadinessRecord } from './product-publish-readiness';
 
 const DEFAULT_NOTE_CATEGORY = 'Aromatic';
 
@@ -32,17 +36,6 @@ export interface ProductQueryFilters {
   page?: number;
   limit?: number;
   sort?: 'price_asc' | 'price_desc' | 'newest' | 'popular';
-}
-
-export interface AdminProductQueryFilters {
-  search?: string;
-  brandId?: string;
-  concentration?: string;
-  gender?: string;
-  status?: 'all' | 'active' | 'draft';
-  stockStatus?: string;
-  page?: number;
-  limit?: number;
 }
 
 @Injectable()
@@ -280,42 +273,59 @@ export class ProductsService {
   // ADMIN CATALOG QUERIES & MUTATIONS
   // ---------------------------------------------------------------------------
 
-  async listAdminProducts(filters: AdminProductQueryFilters) {
-    const page = Math.max(1, Number(filters.page) || 1);
-    const limit = Math.min(100, Math.max(1, Number(filters.limit) || 20));
+  /**
+   * Per-product aggregate over active variants. Stock state is derived from live variant stock
+   * rather than the manually set `products.stock_status` column, so the list never drifts.
+   */
+  private adminVariantAggregate() {
+    return db
+      .select({
+        productId: productVariants.productId,
+        variantCount: sql<number>`count(*)::int`.as('variant_count'),
+        totalStock: sql<number>`coalesce(sum(${productVariants.stockQuantity}), 0)::int`.as(
+          'total_stock',
+        ),
+        anyLow:
+          sql<boolean>`bool_or(${productVariants.stockQuantity} <= ${productVariants.lowStockThreshold})`.as(
+            'any_low',
+          ),
+      })
+      .from(productVariants)
+      .where(eq(productVariants.isActive, true))
+      .groupBy(productVariants.productId)
+      .as('variant_agg');
+  }
+
+  private stockStateSql(agg: ReturnType<ProductsService['adminVariantAggregate']>) {
+    return sql<AdminStockState>`CASE
+      WHEN coalesce(${agg.totalStock}, 0) = 0 THEN 'out_of_stock'
+      WHEN ${agg.anyLow} THEN 'low_stock'
+      ELSE 'in_stock' END`;
+  }
+
+  async listAdminProducts(filters: AdminProductListQuery) {
+    const { page, limit } = filters;
     const offset = (page - 1) * limit;
+    const agg = this.adminVariantAggregate();
+    const stockState = this.stockStateSql(agg);
 
-    const conditions = [];
-
-    if (filters.status === 'active') {
-      conditions.push(eq(products.isActive, true));
-    } else if (filters.status === 'draft') {
-      conditions.push(eq(products.isActive, false));
-    }
-
-    if (filters.brandId) {
-      conditions.push(eq(products.brandId, filters.brandId));
-    }
-
-    if (filters.concentration) {
-      conditions.push(eq(products.concentration, filters.concentration));
-    }
-
-    if (filters.gender) {
-      conditions.push(eq(products.gender, filters.gender));
-    }
-
-    if (filters.stockStatus) {
-      conditions.push(eq(products.stockStatus, filters.stockStatus));
-    }
-
-    if (filters.search && filters.search.trim().length > 0) {
-      const searchTerm = filters.search.trim();
-      conditions.push(
-        sql`(${products.name} ILIKE ${'%' + searchTerm + '%'} OR ${products.slug} ILIKE ${'%' + searchTerm + '%'} OR ${brands.name} ILIKE ${'%' + searchTerm + '%'})`,
+    const conditions: SQL[] = [];
+    if (filters.status === 'active') conditions.push(eq(products.isActive, true));
+    if (filters.status === 'draft') conditions.push(eq(products.isActive, false));
+    if (filters.brandId) conditions.push(eq(products.brandId, filters.brandId));
+    if (filters.concentration) conditions.push(eq(products.concentration, filters.concentration));
+    if (filters.gender) conditions.push(eq(products.gender, filters.gender));
+    if (filters.stockState) conditions.push(sql`${stockState} = ${filters.stockState}`);
+    if (filters.search) {
+      const term = `%${filters.search}%`;
+      const searchClause = or(
+        ilike(products.name, term),
+        ilike(products.slug, term),
+        ilike(brands.name, term),
+        ilike(products.skuPrefix, term),
       );
+      if (searchClause) conditions.push(searchClause);
     }
-
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
     const rows = await db
@@ -323,89 +333,169 @@ export class ProductsService {
         id: products.id,
         name: products.name,
         slug: products.slug,
-        shortDescription: products.shortDescription,
         concentration: products.concentration,
         gender: products.gender,
-        scentFamily: products.scentFamily,
         skuPrefix: products.skuPrefix,
-        stockStatus: products.stockStatus,
         isActive: products.isActive,
-        isFeatured: products.isFeatured,
-        isNewArrival: products.isNewArrival,
+        basePurchasePrice: products.basePurchasePrice,
         basePrice: products.basePrice,
+        discountType: products.discountType,
+        discountValue: products.discountValue,
         brandId: products.brandId,
         brandName: brands.name,
-        brandSlug: brands.slug,
+        variantCount: sql<number>`coalesce(${agg.variantCount}, 0)`,
+        totalStock: sql<number>`coalesce(${agg.totalStock}, 0)`,
+        stockState,
         createdAt: products.createdAt,
         updatedAt: products.updatedAt,
       })
       .from(products)
       .leftJoin(brands, eq(products.brandId, brands.id))
+      .leftJoin(agg, eq(agg.productId, products.id))
       .where(whereClause)
       .orderBy(desc(products.updatedAt))
       .limit(limit)
       .offset(offset);
 
     const [countResult] = await db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<number>`count(*)::int` })
       .from(products)
       .leftJoin(brands, eq(products.brandId, brands.id))
+      .leftJoin(agg, eq(agg.productId, products.id))
       .where(whereClause);
 
-    const total = Number(countResult?.count || 0);
+    const total = Number(countResult?.count ?? 0);
     const productIds = rows.map((row) => row.id);
-
-    const variantStatsMap: Record<string, { variantCount: number; totalStock: number }> = {};
+    const mainVariantMap: Record<
+      string,
+      {
+        sku: string;
+        purchasePrice: string | null;
+        price: string;
+        discountType: string | null;
+        discountValue: string | null;
+      }
+    > = {};
     const imagesMap: Record<string, string> = {};
 
     if (productIds.length > 0) {
-      const allVariants = await db
+      // Main variant first, then the smallest bottle: the first row per product is its headline SKU.
+      const variantRows = await db
         .select({
           productId: productVariants.productId,
-          stockQuantity: productVariants.stockQuantity,
+          sku: productVariants.sku,
+          purchasePrice: productVariants.purchasePrice,
+          price: productVariants.price,
+          discountType: productVariants.discountType,
+          discountValue: productVariants.discountValue,
         })
         .from(productVariants)
-        .where(inArray(productVariants.productId, productIds));
+        .where(inArray(productVariants.productId, productIds))
+        .orderBy(desc(productVariants.isMain), asc(productVariants.volumeMl));
 
-      for (const variant of allVariants) {
-        const entry = variantStatsMap[variant.productId] ?? { variantCount: 0, totalStock: 0 };
-        entry.variantCount += 1;
-        entry.totalStock += variant.stockQuantity;
-        variantStatsMap[variant.productId] = entry;
+      for (const variant of variantRows) {
+        mainVariantMap[variant.productId] ??= variant;
       }
 
-      const allImages = await db
+      const imageRows = await db
         .select({
           productId: productImages.productId,
           imageUrl: productImages.imageUrl,
           isPrimary: productImages.isPrimary,
         })
         .from(productImages)
-        .where(inArray(productImages.productId, productIds));
+        .where(inArray(productImages.productId, productIds))
+        .orderBy(asc(productImages.sortOrder));
 
-      for (const img of allImages) {
+      for (const img of imageRows) {
         if (img.isPrimary || !imagesMap[img.productId]) {
           imagesMap[img.productId] = img.imageUrl;
         }
       }
     }
 
-    const data = rows.map((row) => ({
-      ...row,
-      variantCount: variantStatsMap[row.id]?.variantCount ?? 0,
-      totalStock: variantStatsMap[row.id]?.totalStock ?? 0,
-      primaryImage: imagesMap[row.id] ?? null,
-    }));
+    const data = rows.map((row) => {
+      const main = mainVariantMap[row.id];
+      return {
+        ...row,
+        variantCount: Number(row.variantCount),
+        totalStock: Number(row.totalStock),
+        sku: main?.sku ?? null,
+        purchasePrice: main?.purchasePrice ?? row.basePurchasePrice,
+        price: main?.price ?? row.basePrice,
+        discountType: main?.discountType ?? row.discountType,
+        discountValue: main?.discountValue ?? row.discountValue,
+        primaryImage: imagesMap[row.id] ?? null,
+      };
+    });
 
     return {
       data,
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages: Math.max(1, Math.ceil(total / limit)),
-      },
+      meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
     };
+  }
+
+  async getAdminProductStats() {
+    const agg = this.adminVariantAggregate();
+    const stockState = this.stockStateSql(agg);
+    const [row] = await db
+      .select({
+        total: sql<number>`count(*)::int`,
+        inStock: sql<number>`(count(*) filter (where ${stockState} = 'in_stock'))::int`,
+        lowStock: sql<number>`(count(*) filter (where ${stockState} = 'low_stock'))::int`,
+        outOfStock: sql<number>`(count(*) filter (where ${stockState} = 'out_of_stock'))::int`,
+        // "This month" is the calendar month in Bangladesh time.
+        addedThisMonth: sql<number>`(count(*) filter (where ${products.createdAt} >= (date_trunc('month', now() at time zone 'Asia/Dhaka') at time zone 'Asia/Dhaka')))::int`,
+      })
+      .from(products)
+      .leftJoin(agg, eq(agg.productId, products.id));
+
+    return {
+      total: Number(row?.total ?? 0),
+      inStock: Number(row?.inStock ?? 0),
+      lowStock: Number(row?.lowStock ?? 0),
+      outOfStock: Number(row?.outOfStock ?? 0),
+      addedThisMonth: Number(row?.addedThisMonth ?? 0),
+    };
+  }
+
+  /**
+   * Publishes or unpublishes several products at once. Publishing re-checks each product
+   * against the editor's publish schema and skips (with reasons) any that are incomplete.
+   */
+  async bulkSetAdminProductStatus(dto: AdminProductBulkStatus) {
+    const skipped: Array<{ id: string; name: string | null; reasons: string[] }> = [];
+    let updated = dto.ids;
+
+    if (dto.isActive) {
+      updated = [];
+      for (const id of dto.ids) {
+        let record: Awaited<ReturnType<ProductsService['getAdminProductById']>>;
+        try {
+          record = await this.getAdminProductById(id);
+        } catch (error) {
+          if (!(error instanceof NotFoundException)) throw error;
+          skipped.push({ id, name: null, reasons: ['Product not found'] });
+          continue;
+        }
+        const reasons = getPublishBlockers(record as unknown as PublishReadinessRecord);
+        if (reasons.length > 0) {
+          skipped.push({ id, name: record.name, reasons });
+        } else {
+          updated.push(id);
+        }
+      }
+    }
+
+    if (updated.length > 0) {
+      await db
+        .update(products)
+        .set({ isActive: dto.isActive, updatedAt: new Date() })
+        .where(inArray(products.id, updated));
+      this.triggerRevalidation('products');
+    }
+
+    return { updated, skipped };
   }
 
   async getAdminProductById(id: string) {

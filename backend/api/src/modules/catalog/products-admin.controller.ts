@@ -10,12 +10,16 @@ import {
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ProductsService, type AdminProductQueryFilters } from './products.service';
+import { ProductsService } from './products.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
+  AdminProductBulkStatusSchema,
+  AdminProductListQuerySchema,
+  type AdminProductBulkStatus,
+  type AdminProductListQuery,
   ProductInformationCreateSchema,
   ProductInformationUpdateSchema,
   ProductWorkspaceSaveSchema,
@@ -31,8 +35,23 @@ export class ProductsAdminController {
   constructor(private readonly productsService: ProductsService) {}
 
   @Get()
-  async listProducts(@Query() query: AdminProductQueryFilters) {
+  async listProducts(
+    @Query(new ZodValidationPipe(AdminProductListQuerySchema)) query: AdminProductListQuery,
+  ) {
     return this.productsService.listAdminProducts(query);
+  }
+
+  @Get('stats')
+  async getProductStats() {
+    return this.productsService.getAdminProductStats();
+  }
+
+  @Patch('bulk-status')
+  @Roles('owner', 'manager')
+  async bulkSetStatus(
+    @Body(new ZodValidationPipe(AdminProductBulkStatusSchema)) dto: AdminProductBulkStatus,
+  ) {
+    return this.productsService.bulkSetAdminProductStatus(dto);
   }
 
   @Get(':id')

@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ProductsService } from '../src/modules/catalog/products.service';
 import { db } from '../src/database';
 import type { ProductInformationCreate } from '@ruvlora/shared';
+import * as readiness from '../src/modules/catalog/product-publish-readiness';
 
 jest.mock('../src/database', () => ({
   db: {
@@ -50,6 +51,7 @@ describe('ProductsService (Admin Product Information)', () => {
 
   beforeEach(() => {
     service = new ProductsService();
+    jest.restoreAllMocks();
     jest.clearAllMocks();
   });
 
@@ -276,6 +278,64 @@ describe('ProductsService (Admin Product Information)', () => {
       const executor: any = { select: jest.fn(), insert: jest.fn() };
       await expect(resolve(executor, [])).resolves.toEqual([]);
       expect(executor.select).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('bulkSetAdminProductStatus', () => {
+    const mockUpdate = () => {
+      const chain: any = {
+        set: jest.fn().mockReturnThis(),
+        where: jest.fn().mockResolvedValue(undefined),
+      };
+      (db.update as jest.Mock).mockReturnValue(chain);
+      return chain;
+    };
+
+    it('unpublishes every selected product without readiness checks', async () => {
+      const chain = mockUpdate();
+      const readiness = jest.spyOn(service, 'getAdminProductById');
+
+      const result = await service.bulkSetAdminProductStatus({ ids: ['a', 'b'], isActive: false });
+
+      expect(readiness).not.toHaveBeenCalled();
+      expect(chain.set).toHaveBeenCalledWith(expect.objectContaining({ isActive: false }));
+      expect(result).toEqual({ updated: ['a', 'b'], skipped: [] });
+    });
+
+    it('publishes only products that pass the publish schema and reports the rest', async () => {
+      const chain = mockUpdate();
+      jest.spyOn(service, 'getAdminProductById').mockImplementation(async (id: string) => {
+        if (id === 'missing') throw new NotFoundException();
+        return { id, name: id === 'ready' ? 'Ready' : 'Incomplete' } as never;
+      });
+      jest
+        .spyOn(readiness, 'getPublishBlockers')
+        .mockImplementation((record: any) =>
+          record.name === 'Ready' ? [] : ['Brand is required'],
+        );
+
+      const result = await service.bulkSetAdminProductStatus({
+        ids: ['ready', 'incomplete', 'missing'],
+        isActive: true,
+      });
+
+      expect(result.updated).toEqual(['ready']);
+      expect(result.skipped).toEqual([
+        { id: 'incomplete', name: 'Incomplete', reasons: ['Brand is required'] },
+        { id: 'missing', name: null, reasons: ['Product not found'] },
+      ]);
+      expect(chain.set).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not touch the database when nothing is publishable', async () => {
+      mockUpdate();
+      jest.spyOn(service, 'getAdminProductById').mockResolvedValue({ name: 'X' } as never);
+      jest.spyOn(readiness, 'getPublishBlockers').mockReturnValue(['Brand is required']);
+
+      const result = await service.bulkSetAdminProductStatus({ ids: ['x'], isActive: true });
+
+      expect(result.updated).toEqual([]);
+      expect(db.update).not.toHaveBeenCalled();
     });
   });
 });
