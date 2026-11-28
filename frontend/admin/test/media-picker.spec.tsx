@@ -118,9 +118,9 @@ describe('Media matching & TabMedia UI', () => {
 
     expect(html).toContain('Select Variant');
     expect(html).toContain('Thumbnail Image');
-    expect(html).toContain('Shown on storefront product cards');
+    expect(html).not.toContain('Shown on storefront product cards');
     expect(html).toContain('Gallery Image');
-    expect(html).toContain('Shown in the product details page');
+    expect(html).not.toContain('Shown in the product details page');
     expect(html).toContain('Select From Gallery');
     expect(html).toContain('Upload');
     expect(html).toContain('Image Alt Text');

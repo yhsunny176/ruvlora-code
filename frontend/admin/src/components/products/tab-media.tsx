@@ -299,7 +299,7 @@ export function TabMedia(): React.JSX.Element {
             value={selectedVariantKey}
             onChange={(e) => setSelectedVariantKey(e.target.value)}
           >
-            <option value="">All Variants (Default)</option>
+            <option value="">All variants</option>
             {allVariants.map((variant) => (
               <option key={variant.localId} value={variant.id || variant.localId}>
                 {variant.variantName} ({variant.sku})
@@ -310,12 +310,7 @@ export function TabMedia(): React.JSX.Element {
 
         {/* Thumbnail Image* (matching screen04.jpg) */}
         <div className="space-y-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <Label required>Thumbnail Image</Label>
-            <span className="text-walnut text-xs">
-              Shown on storefront product cards &amp; catalog listings
-            </span>
-          </div>
+          <Label required>Thumbnail Image</Label>
           <div
             onDragOver={(e) => {
               if (isReadOnly) return;
@@ -361,7 +356,7 @@ export function TabMedia(): React.JSX.Element {
                     >
                       {extractFilenameFromUrl(primaryImage.imageUrl)}
                     </p>
-                    <p className="text-walnut max-w-md truncate font-mono text-[11px]">
+                    <p className="text-walnut max-w-md truncate font-mono text-xs">
                       {primaryImage.imageUrl}
                     </p>
                   </div>
@@ -430,7 +425,7 @@ export function TabMedia(): React.JSX.Element {
                     <div className="flex w-full max-w-md items-center gap-2">
                       <Input
                         aria-label="Thumbnail image URL"
-                        placeholder="Paste CDN / image URL (https://...)"
+                        placeholder="Image URL"
                         value={thumbnailUrlDraft}
                         onChange={(e) => setThumbnailUrlDraft(e.target.value)}
                         className="h-9 text-xs"
@@ -473,12 +468,7 @@ export function TabMedia(): React.JSX.Element {
 
         {/* Gallery Image* (matching screen04.jpg) */}
         <div className="space-y-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <Label>Gallery Image</Label>
-            <span className="text-walnut text-xs">
-              Shown in the product details page image carousel
-            </span>
-          </div>
+          <Label>Gallery Images</Label>
           <div
             onDragOver={(e) => {
               if (isReadOnly) return;
@@ -526,7 +516,7 @@ export function TabMedia(): React.JSX.Element {
                   <div className="flex w-full max-w-md items-center gap-2">
                     <Input
                       aria-label="Gallery image URL"
-                      placeholder="Paste additional gallery image URL"
+                      placeholder="Image URL"
                       value={galleryUrlDraft}
                       onChange={(e) => setGalleryUrlDraft(e.target.value)}
                       className="h-9 text-xs"
@@ -568,7 +558,7 @@ export function TabMedia(): React.JSX.Element {
                       />
                       <div className="flex items-center justify-between gap-1">
                         <p
-                          className="text-espresso truncate font-mono text-[11px]"
+                          className="text-espresso truncate font-mono text-xs"
                           title={img.imageUrl}
                         >
                           {extractFilenameFromUrl(img.imageUrl)}
@@ -607,7 +597,7 @@ export function TabMedia(): React.JSX.Element {
                         <button
                           type="button"
                           onClick={() => setAsPrimary(img.localId)}
-                          className="text-btn-blue inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium hover:underline"
+                          className="text-btn-blue inline-flex cursor-pointer items-center gap-1 text-xs font-medium hover:underline"
                         >
                           <Star className="h-3 w-3" aria-hidden="true" />
                           <span>Primary</span>
@@ -652,7 +642,7 @@ export function TabMedia(): React.JSX.Element {
             disabled={isReadOnly}
             value={sharedAltText}
             onChange={(e) => updateAltText(e.target.value)}
-            placeholder="Alt Text (e.g. French Avenue Liquid Brun 100ml Eau de Parfum bottle)"
+            placeholder="Liquid Brun 100 ml Eau de Parfum bottle"
           />
         </div>
       </div>

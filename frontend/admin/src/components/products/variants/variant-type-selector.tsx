@@ -40,12 +40,7 @@ export function VariantTypeSelector({
 }: VariantTypeSelectorProps): React.JSX.Element {
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-espresso text-sm font-medium">1. Choose Variant Format</span>
-        <span className="text-walnut text-xs">
-          Select one of the 3 formats below to configure its bottle sizes, pricing &amp; stock.
-        </span>
-      </div>
+      <span className="text-espresso text-sm font-medium">Add variant</span>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {VARIANT_TYPES_ORDER.map((type) => {
@@ -72,11 +67,11 @@ export function VariantTypeSelector({
                   <VariantTypeIcon type={type} active={isSelected} />
                   <span className="text-espresso text-sm font-semibold">{meta.label}</span>
                 </div>
-                <Badge variant={count > 0 ? 'confirmed' : 'neutral'}>
-                  {count > 0 ? `${count} added` : 'None'}
-                </Badge>
+                {count > 0 ? <Badge variant="confirmed">{count} added</Badge> : null}
               </div>
-              <p className="text-walnut text-xs leading-relaxed">{meta.description}</p>
+              <p className="text-walnut font-mono text-xs">
+                {Math.min(...meta.sizes)}–{Math.max(...meta.sizes)} ml
+              </p>
             </button>
           );
         })}

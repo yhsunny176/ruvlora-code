@@ -184,7 +184,7 @@ export function TabProductInformation(): React.JSX.Element {
                   />
                 </div>
               ) : (
-                <p className="text-muted truncate font-mono text-[11px]">
+                <p className="text-muted truncate font-mono text-xs">
                   /product/{state.slug || 'auto-generated-slug'}
                 </p>
               )}
@@ -396,13 +396,7 @@ export function TabProductInformation(): React.JSX.Element {
             </div>
 
             <div className="space-y-2">
-              <div>
-                <div className="text-espresso text-sm font-medium">Main Variant</div>
-                <p className="text-walnut text-xs">
-                  Saved as the main Full Presentation variant using the prices from Pricing &amp;
-                  SEO. Add more sizes or formats in the Variants tab.
-                </p>
-              </div>
+              <div className="text-espresso text-sm font-medium">Main Variant</div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="main-variant-ml" required>
@@ -488,7 +482,7 @@ export function TabProductInformation(): React.JSX.Element {
                 <Label htmlFor="product-short-description" required>
                   Short Description
                 </Label>
-                <span className="text-muted font-mono text-[11px]">
+                <span className="text-muted font-mono text-xs">
                   {state.shortDescription.length}/400
                 </span>
               </div>
@@ -501,7 +495,7 @@ export function TabProductInformation(): React.JSX.Element {
                 onChange={(e) =>
                   updateState((prev) => ({ ...prev, shortDescription: e.target.value }))
                 }
-                placeholder="Description"
+                placeholder="Two or three sentences for product cards"
               />
             </div>
 
@@ -520,12 +514,9 @@ export function TabProductInformation(): React.JSX.Element {
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="product-features" required>
-                  Features
-                </Label>
-                <span className="text-muted text-[11px]">One highlight per line</span>
-              </div>
+              <Label htmlFor="product-features" required>
+                Features
+              </Label>
               <HighlightsEditor
                 id="product-features"
                 features={state.features}

@@ -96,8 +96,7 @@ export function TabFaq(): React.JSX.Element {
               {state.faqs.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="text-muted px-4 py-8 text-center text-xs">
-                    No FAQs added yet. Add common questions about authenticity, longevity, or COD
-                    delivery below.
+                    No FAQs yet
                   </td>
                 </tr>
               ) : (

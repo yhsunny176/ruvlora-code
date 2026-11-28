@@ -78,12 +78,9 @@ export function VariantBuilderForm({
 
   return (
     <div className="border-ledger bg-linen/30 space-y-4 rounded-lg border p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-espresso text-sm font-semibold">
-          {isEditing ? `Editing ${typeMeta.label}` : `2. Configure ${typeMeta.label}`}
-        </h3>
-        <span className="text-muted font-mono text-[11px]">Format: {typeMeta.skuCode}</span>
-      </div>
+      <h3 className="text-espresso text-sm font-medium">
+        {isEditing ? `Edit ${typeMeta.label}` : typeMeta.label}
+      </h3>
 
       {formError ? (
         <div
@@ -132,7 +129,7 @@ export function VariantBuilderForm({
             type="number"
             min={1}
             aria-label="Custom ml size"
-            placeholder="Custom ml"
+            placeholder="Other ml"
             disabled={isReadOnly}
             value={draft.customMl}
             onChange={(e) => onChange((prev) => ({ ...prev, customMl: e.target.value }))}

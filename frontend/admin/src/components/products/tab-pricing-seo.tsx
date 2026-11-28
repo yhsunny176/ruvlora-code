@@ -54,7 +54,7 @@ export function TabPricingSeo(): React.JSX.Element {
                 onChange={(e) =>
                   updateState((prev) => ({ ...prev, basePurchasePrice: e.target.value }))
                 }
-                placeholder="Purchase Price"
+                placeholder="0"
               />
             </div>
 
@@ -70,7 +70,7 @@ export function TabPricingSeo(): React.JSX.Element {
                 disabled={isReadOnly}
                 value={state.basePrice}
                 onChange={(e) => updateState((prev) => ({ ...prev, basePrice: e.target.value }))}
-                placeholder="Selling Price"
+                placeholder="0"
               />
             </div>
 
@@ -175,9 +175,7 @@ export function TabPricingSeo(): React.JSX.Element {
                 <Label htmlFor="seo-meta-title" required>
                   Meta Title
                 </Label>
-                <span className="text-muted font-mono text-[11px]">
-                  {state.metaTitle.length}/60
-                </span>
+                <span className="text-muted font-mono text-xs">{state.metaTitle.length}/60</span>
               </div>
               <Input
                 id="seo-meta-title"
@@ -193,7 +191,7 @@ export function TabPricingSeo(): React.JSX.Element {
                 <Label htmlFor="seo-meta-description" required>
                   Meta Description
                 </Label>
-                <span className="text-muted font-mono text-[11px]">
+                <span className="text-muted font-mono text-xs">
                   {state.metaDescription.length}/160
                 </span>
               </div>
@@ -205,7 +203,7 @@ export function TabPricingSeo(): React.JSX.Element {
                 onChange={(e) =>
                   updateState((prev) => ({ ...prev, metaDescription: e.target.value }))
                 }
-                placeholder="Write a concise Google search snippet for this fragrance..."
+                placeholder="Search result snippet"
               />
             </div>
 

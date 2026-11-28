@@ -100,7 +100,7 @@ export function TabRelatedProducts(): React.JSX.Element {
               {state.relatedProducts.length === 0 ? (
                 <tr>
                   <td colSpan={3} className="text-muted px-4 py-8 text-center text-xs">
-                    No related fragrances selected. Select a fragrance above to cross-sell.
+                    No related products
                   </td>
                 </tr>
               ) : (
@@ -119,7 +119,7 @@ export function TabRelatedProducts(): React.JSX.Element {
                     </td>
                     <td className="px-4 py-3">
                       <div className="text-espresso font-medium">{item.name}</div>
-                      <div className="text-muted font-mono text-[11px]">/{item.slug}</div>
+                      <div className="text-muted font-mono text-xs">/{item.slug}</div>
                     </td>
                     <td className="px-4 py-3 text-right">
                       {!isReadOnly ? (

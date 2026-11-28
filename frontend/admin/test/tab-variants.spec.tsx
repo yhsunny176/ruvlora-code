@@ -72,8 +72,9 @@ describe('Product Variants (Full Presentation, Tester Unit, Decant)', () => {
     expect(html).toContain('Full Presentation');
     expect(html).toContain('Tester Unit');
     expect(html).toContain('Decant');
-    expect(html).toContain('At least 1 variant required to publish');
-    expect(html).toContain('Configured Variants (0)');
+    expect(html).not.toContain('At least 1 variant required to publish');
+    expect(html).toContain('Set a bottle size to create the main variant');
+    expect(html).toContain('Variants (0)');
   });
 
   it('requires at least one variant before allowing publish', () => {

@@ -16,6 +16,8 @@ export interface VariantsLedgerTableProps {
   variants: WorkspaceVariantItem[];
   editingLocalId: string | null;
   isReadOnly: boolean;
+  mainMissing?: boolean;
+  onSetupMain?: () => void;
   onEdit: (item: WorkspaceVariantItem) => void;
   onDelete: (localId: string) => void;
 }
@@ -25,6 +27,8 @@ type FilterOption = 'all' | ProductVariantType;
 export function VariantsLedgerTable({
   variants,
   editingLocalId,
+  mainMissing = false,
+  onSetupMain,
   isReadOnly,
   onEdit,
   onDelete,
@@ -39,18 +43,16 @@ export function VariantsLedgerTable({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-espresso text-sm font-semibold">
-          Configured Variants ({variants.length})
-        </h3>
+        <h3 className="text-espresso text-sm font-semibold">Variants ({variants.length})</h3>
 
         <div className="bg-linen inline-flex flex-wrap rounded-md p-0.5">
           <button
             type="button"
             onClick={() => setFilter('all')}
             className={cn(
-              'cursor-pointer rounded-sm px-2.5 py-1 text-[11px] transition-colors duration-150',
+              'cursor-pointer rounded-sm px-2.5 py-1 text-xs transition-colors duration-150',
               filter === 'all'
-                ? 'bg-elevated text-espresso shadow-sheet font-semibold'
+                ? 'bg-elevated text-espresso shadow-sheet font-medium'
                 : 'text-walnut hover:text-espresso font-medium',
             )}
           >
@@ -64,9 +66,9 @@ export function VariantsLedgerTable({
                 type="button"
                 onClick={() => setFilter(type)}
                 className={cn(
-                  'cursor-pointer rounded-sm px-2.5 py-1 text-[11px] transition-colors duration-150',
+                  'cursor-pointer rounded-sm px-2.5 py-1 text-xs transition-colors duration-150',
                   filter === type
-                    ? 'bg-elevated text-espresso shadow-sheet font-semibold'
+                    ? 'bg-elevated text-espresso shadow-sheet font-medium'
                     : 'text-walnut hover:text-espresso font-medium',
                 )}
               >
@@ -89,12 +91,27 @@ export function VariantsLedgerTable({
             </tr>
           </thead>
           <tbody className="divide-ledger divide-y">
+            {mainMissing ? (
+              <tr className="bg-linen/40">
+                <td colSpan={4} className="text-walnut px-3.5 py-3 text-xs">
+                  <Badge variant="pending">Main</Badge>
+                  <span className="ml-2">Set a bottle size to create the main variant</span>
+                </td>
+                <td className="px-3.5 py-3 text-right">
+                  <button
+                    type="button"
+                    onClick={onSetupMain}
+                    className="text-btn-blue cursor-pointer text-xs font-medium hover:underline"
+                  >
+                    Set up
+                  </button>
+                </td>
+              </tr>
+            ) : null}
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={5} className="text-walnut px-4 py-10 text-center text-xs">
-                  {variants.length === 0
-                    ? 'No variants added yet. Choose Full Presentation, Tester Unit, or Decant on the left — at least 1 variant is required to publish.'
-                    : 'No variants in this format yet.'}
+                  {variants.length === 0 ? 'No variants yet' : 'None in this format'}
                 </td>
               </tr>
             ) : (
@@ -115,13 +132,13 @@ export function VariantsLedgerTable({
                     <td className="px-3.5 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge variant="code">{getVariantTypeShortLabel(item.variantType)}</Badge>
-                        <span className="text-espresso text-xs font-semibold">
+                        <span className="text-espresso text-xs font-medium">
                           {item.volumeMl} ml
                         </span>
                         {item.isMain ? <Badge variant="confirmed">Main</Badge> : null}
                       </div>
                       <div className="text-walnut mt-0.5 text-xs">{item.variantName}</div>
-                      <div className="text-muted font-mono text-[11px]">{item.sku}</div>
+                      <div className="text-muted font-mono text-xs">{item.sku}</div>
                     </td>
                     <td className="text-walnut px-3 py-3 font-mono text-xs">
                       {item.purchasePrice ? `৳${item.purchasePrice}` : '—'}
@@ -129,7 +146,7 @@ export function VariantsLedgerTable({
                     <td className="px-3 py-3 font-mono text-xs">
                       <div className="text-espresso font-semibold">৳{net}</div>
                       {discount > 0 && net < selling ? (
-                        <div className="text-muted text-[10px] line-through">৳{selling}</div>
+                        <div className="text-muted text-xs line-through">৳{selling}</div>
                       ) : null}
                     </td>
                     <td className="px-3 py-3 font-mono text-xs">
@@ -146,9 +163,7 @@ export function VariantsLedgerTable({
                     </td>
                     <td className="px-3.5 py-3 text-right">
                       {item.isMain ? (
-                        <span className="text-muted text-[11px]">
-                          Edit in Information / Pricing
-                        </span>
+                        <span className="text-muted text-xs">Locked</span>
                       ) : !isReadOnly ? (
                         <div className="inline-flex items-center gap-1.5">
                           <button

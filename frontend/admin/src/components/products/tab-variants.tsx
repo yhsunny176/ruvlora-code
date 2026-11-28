@@ -2,10 +2,10 @@
 
 import * as React from 'react';
 import type { ProductVariantType } from '@ruvlora/shared';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   getAllVariants,
+  getMainVariant,
   useProductWorkspace,
   type WorkspaceVariantItem,
 } from '@/components/products/product-workspace-provider';
@@ -231,20 +231,7 @@ export function TabVariants(): React.JSX.Element {
   return (
     <div className="space-y-6">
       <div className="border-ledger bg-paper space-y-6 rounded-xl border p-6 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-espresso text-lg font-semibold">Product Variants</h2>
-            <p className="text-walnut mt-0.5 text-xs">
-              Offer this fragrance as a Full Presentation, Tester Unit, and/or Decant. At least one
-              variant is required before publishing.
-            </p>
-          </div>
-          <Badge variant={allVariants.length > 0 ? 'confirmed' : 'pending'}>
-            {allVariants.length > 0
-              ? `${allVariants.length} variant${allVariants.length > 1 ? 's' : ''} ready`
-              : 'At least 1 variant required to publish'}
-          </Badge>
-        </div>
+        <h2 className="text-espresso text-lg font-semibold">Variants</h2>
 
         <VariantTypeSelector
           selectedType={draft.variantType}
@@ -272,6 +259,8 @@ export function TabVariants(): React.JSX.Element {
             isReadOnly={isReadOnly}
             onEdit={handleEditRow}
             onDelete={handleDeleteRow}
+            mainMissing={!state.mainVariantId && !getMainVariant(state)}
+            onSetupMain={() => goToTab('information')}
           />
         </div>
       </div>
