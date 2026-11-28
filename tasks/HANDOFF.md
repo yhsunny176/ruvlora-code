@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed:** Simplified fragrance notes: removed the `/catalog/notes` page and `NotesController`; product form now takes comma-separated Top/Heart/Base notes (`NoteTierInputs`), and `ProductsService.resolveProductNotes` find-or-creates `fragrance_notes` rows by slug (default category `Aromatic`). Brands management done before that.
+- **Last Completed:** Main variant: Product Information tab now has Bottle Size/Stock/SKU; saving creates a locked "Main" Full Presentation variant (price from Pricing tab) via new `product_variants.is_main` column (migration `0007`, run `pnpm db:migrate` in `backend/api`). Variants tab lists it first, read-only; extra variants sit beside it. Before that: comma-separated fragrance notes, brands management.
 - **Active Workstreams:**
   - **Admin Panel (`frontend/admin` — ACTIVE):** Next up is **Phase 5.3 (Order Operations & COD Call Queue)** (`tasks/todo.md` lines 1950–2156).
   - **Storefront UI (`frontend/web`):** Major pages complete; `Task 4.7a`–`4.7b` (SEO/Sitemap) deferred until after Admin Product Management.

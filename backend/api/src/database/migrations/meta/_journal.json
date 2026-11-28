@@ -50,6 +50,13 @@
       "when": 1795856740008,
       "tag": "0006_illegal_metal_master",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795878718700,
+      "tag": "0007_white_lenny_balinger",
+      "breakpoints": true
     }
   ]
 }

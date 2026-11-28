@@ -49,6 +49,7 @@ export interface AdminProductVariantRecord {
   stockQuantity: number;
   lowStockThreshold: number;
   isActive: boolean;
+  isMain?: boolean;
 }
 
 export interface AdminProductImageRecord {

@@ -4,7 +4,9 @@ import * as React from 'react';
 import { AdminQueryProvider } from '@/lib/query-client';
 import { ProductEditorShell } from '@/components/products/product-editor-shell';
 import {
+  buildWorkspacePayload,
   createInitialWorkspaceState,
+  getMainVariant,
   ProductWorkspaceProvider,
   validateWorkspaceForPublish,
 } from '@/components/products/product-workspace-provider';
@@ -138,22 +140,9 @@ describe('Full 6-Tab Product Workspace (Draft Anywhere & Strict Publish)', () =>
       basePrice: '4200',
       metaTitle: 'Liquid Brun EDP — Ruvlora',
       metaDescription: 'Shop 100% authentic French Avenue Liquid Brun EDP in Bangladesh.',
-      variants: [
-        {
-          localId: 'v-1',
-          variantType: 'full_presentation' as const,
-          variantName: 'Full Presentation — 100 ml',
-          sku: 'FA-LIQ-FP-100',
-          volumeMl: 100,
-          purchasePrice: '2800',
-          price: '4200',
-          discountType: 'flat' as const,
-          discountValue: '',
-          stockQuantity: '15',
-          lowStockThreshold: '5',
-          isActive: true,
-        },
-      ],
+      mainVolumeMl: '100',
+      mainStockQuantity: '15',
+      variants: [],
       images: [
         {
           localId: 'img-1',
@@ -167,6 +156,53 @@ describe('Full 6-Tab Product Workspace (Draft Anywhere & Strict Publish)', () =>
     };
 
     expect(validateWorkspaceForPublish(completeState)).toEqual([]);
+  });
+
+  it('derives the main variant from the information and pricing fields', () => {
+    const base = createInitialWorkspaceState();
+    expect(getMainVariant(base)).toBeNull();
+
+    const state = {
+      ...base,
+      name: 'Liquid Brun',
+      skuPrefix: 'FA-LIQ',
+      mainVolumeMl: '100',
+      mainStockQuantity: '12',
+      basePurchasePrice: '2800',
+      basePrice: '4200',
+      variants: [
+        {
+          localId: 'v-2',
+          variantType: 'decant' as const,
+          variantName: 'Decant — 10 ml',
+          sku: 'FA-LIQ-EDP-DC-10',
+          volumeMl: 10,
+          purchasePrice: '300',
+          price: '500',
+          discountType: 'flat' as const,
+          discountValue: '',
+          stockQuantity: '5',
+          lowStockThreshold: '5',
+          isActive: true,
+        },
+      ],
+    };
+
+    const main = getMainVariant(state);
+    expect(main).toMatchObject({
+      isMain: true,
+      variantType: 'full_presentation',
+      volumeMl: 100,
+      price: '4200',
+      purchasePrice: '2800',
+      stockQuantity: '12',
+      sku: 'FA-LIQ-EDP-FP-100',
+    });
+
+    const payload = buildWorkspacePayload(state, 'draft');
+    expect(payload.variants).toHaveLength(2);
+    expect(payload.variants?.[0]).toMatchObject({ isMain: true, volumeMl: 100, price: 4200 });
+    expect(payload.variants?.[1]).toMatchObject({ isMain: false, volumeMl: 10 });
   });
 
   it('submits draft and publish payloads to /admin/products/workspace endpoints', async () => {

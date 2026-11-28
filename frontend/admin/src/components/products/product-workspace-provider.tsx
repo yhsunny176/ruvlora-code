@@ -33,6 +33,10 @@ import {
 } from '@/lib/admin-products-client';
 import { ApiError } from '@/lib/query-client';
 import { useAdminSession } from '@/lib/use-admin-session';
+import {
+  buildSuggestedVariantSku,
+  formatDefaultVariantName,
+} from '@/components/products/variants/variant-types';
 
 export interface WorkspaceVariantItem {
   id?: string | undefined;
@@ -48,6 +52,7 @@ export interface WorkspaceVariantItem {
   stockQuantity: string;
   lowStockThreshold: string;
   isActive: boolean;
+  isMain?: boolean;
 }
 
 export interface WorkspaceImageItem {
@@ -98,6 +103,12 @@ export interface ProductWorkspaceState {
   features: string[];
   notes: SelectedNoteItem[];
 
+  // Main variant (saved from Product Information + Pricing tabs)
+  mainVolumeMl: string;
+  mainStockQuantity: string;
+  mainSku: string;
+  mainVariantId?: string | undefined;
+
   // Tab 2: Pricing & SEO
   basePurchasePrice: string;
   basePrice: string;
@@ -106,7 +117,7 @@ export interface ProductWorkspaceState {
   metaTitle: string;
   metaDescription: string;
 
-  // Tab 3: Add Variants
+  // Tab 3: Add Variants (additional variants only; the main variant is derived, see getAllVariants)
   variants: WorkspaceVariantItem[];
 
   // Tab 4: Media
@@ -145,6 +156,9 @@ export function createInitialWorkspaceState(product?: AdminProductRecord): Produ
       descriptionJson: EMPTY_PROSEMIRROR_DOC,
       features: [],
       notes: [],
+      mainVolumeMl: '',
+      mainStockQuantity: '',
+      mainSku: '',
       basePurchasePrice: '',
       basePrice: '',
       discountType: 'percentage',
@@ -157,6 +171,10 @@ export function createInitialWorkspaceState(product?: AdminProductRecord): Produ
       relatedProducts: [],
     };
   }
+
+  const mainRecord = Array.isArray(product.variants)
+    ? product.variants.find((v) => v.isMain)
+    : undefined;
 
   return {
     name: product.name,
@@ -181,6 +199,10 @@ export function createInitialWorkspaceState(product?: AdminProductRecord): Produ
     notes: Array.isArray(product.notes)
       ? product.notes.map((n) => ({ name: n.name, noteType: n.noteType }))
       : [],
+    mainVolumeMl: mainRecord ? String(mainRecord.volumeMl) : '',
+    mainStockQuantity: mainRecord ? String(mainRecord.stockQuantity) : '',
+    mainSku: mainRecord?.sku ?? '',
+    mainVariantId: mainRecord?.id,
     basePurchasePrice:
       product.basePurchasePrice && Number(product.basePurchasePrice) > 0
         ? String(Number(product.basePurchasePrice))
@@ -196,23 +218,25 @@ export function createInitialWorkspaceState(product?: AdminProductRecord): Produ
     metaTitle: product.metaTitle ?? '',
     metaDescription: product.metaDescription ?? '',
     variants: Array.isArray(product.variants)
-      ? product.variants.map((v) => ({
-          id: v.id,
-          localId: v.id,
-          variantType: (ProductVariantTypeEnum.safeParse(v.variantType).data ??
-            'full_presentation') as ProductVariantType,
-          variantName: v.variantName ?? `${v.volumeMl} ml`,
-          sku: v.sku,
-          volumeMl: v.volumeMl,
-          purchasePrice: v.purchasePrice ? String(Number(v.purchasePrice)) : '',
-          price: String(Number(v.price)),
-          discountType: (ProductDiscountTypeEnum.safeParse(v.discountType).data ??
-            'flat') as ProductDiscountType,
-          discountValue: v.discountValue ? String(Number(v.discountValue)) : '',
-          stockQuantity: String(v.stockQuantity),
-          lowStockThreshold: String(v.lowStockThreshold),
-          isActive: v.isActive,
-        }))
+      ? product.variants
+          .filter((v) => !v.isMain)
+          .map((v) => ({
+            id: v.id,
+            localId: v.id,
+            variantType: (ProductVariantTypeEnum.safeParse(v.variantType).data ??
+              'full_presentation') as ProductVariantType,
+            variantName: v.variantName ?? `${v.volumeMl} ml`,
+            sku: v.sku,
+            volumeMl: v.volumeMl,
+            purchasePrice: v.purchasePrice ? String(Number(v.purchasePrice)) : '',
+            price: String(Number(v.price)),
+            discountType: (ProductDiscountTypeEnum.safeParse(v.discountType).data ??
+              'flat') as ProductDiscountType,
+            discountValue: v.discountValue ? String(Number(v.discountValue)) : '',
+            stockQuantity: String(v.stockQuantity),
+            lowStockThreshold: String(v.lowStockThreshold),
+            isActive: v.isActive,
+          }))
       : [],
     images: Array.isArray(product.images)
       ? product.images.map((img) => {
@@ -259,6 +283,41 @@ function parseOptionalNumber(raw: string): number | null {
   return Number.isFinite(num) ? num : null;
 }
 
+/**
+ * The main variant is derived from the Product Information + Pricing fields.
+ * Returns null until a valid bottle size has been entered.
+ */
+export function getMainVariant(state: ProductWorkspaceState): WorkspaceVariantItem | null {
+  const ml = Number.parseInt(state.mainVolumeMl.trim(), 10);
+  if (!Number.isFinite(ml) || ml <= 0) return null;
+
+  const type: ProductVariantType = 'full_presentation';
+  return {
+    id: state.mainVariantId,
+    localId: state.mainVariantId ?? 'main-variant',
+    variantType: type,
+    variantName: formatDefaultVariantName(type, ml),
+    sku:
+      state.mainSku.trim() ||
+      buildSuggestedVariantSku(state.name, state.skuPrefix, state.concentration, type, ml),
+    volumeMl: ml,
+    purchasePrice: state.basePurchasePrice,
+    price: state.basePrice,
+    discountType: state.discountType,
+    discountValue: state.discountValue,
+    stockQuantity: String(Math.max(0, Number.parseInt(state.mainStockQuantity || '0', 10) || 0)),
+    lowStockThreshold: '5',
+    isActive: true,
+    isMain: true,
+  };
+}
+
+/** Main variant first, followed by additional variants. */
+export function getAllVariants(state: ProductWorkspaceState): WorkspaceVariantItem[] {
+  const main = getMainVariant(state);
+  return main ? [main, ...state.variants] : state.variants;
+}
+
 export function buildWorkspacePayload(
   state: ProductWorkspaceState,
   saveMode: 'draft' | 'publish',
@@ -269,6 +328,7 @@ export function buildWorkspacePayload(
     .filter(Boolean)
     .slice(0, 10);
   const resolvedSlug = state.slug.trim() || slugifyText(state.name);
+  const allVariants = getAllVariants(state);
 
   return {
     saveMode,
@@ -295,7 +355,7 @@ export function buildWorkspacePayload(
     discountValue: parseOptionalNumber(state.discountValue),
     metaTitle: state.metaTitle.trim() || null,
     metaDescription: state.metaDescription.trim() || null,
-    variants: state.variants.map((v) => ({
+    variants: allVariants.map((v) => ({
       ...(v.id ? { id: v.id } : {}),
       variantType: v.variantType,
       variantName: v.variantName.trim() || `${v.volumeMl} ml`,
@@ -308,10 +368,11 @@ export function buildWorkspacePayload(
       stockQuantity: Math.max(0, Number.parseInt(v.stockQuantity || '0', 10) || 0),
       lowStockThreshold: Math.max(1, Number.parseInt(v.lowStockThreshold || '5', 10) || 5),
       isActive: v.isActive,
+      isMain: v.isMain ?? false,
     })),
     images: state.images.map((img, idx) => {
       const matchedPersistedVariant = img.variantId
-        ? state.variants.find((v) => v.id === img.variantId)
+        ? allVariants.find((v) => v.id === img.variantId)
         : undefined;
       return {
         ...(img.id ? { id: img.id } : {}),
@@ -380,12 +441,17 @@ export function validateWorkspaceForPublish(state: ProductWorkspaceState): Publi
     pricingSeoErrors.push('Meta Description must be at least 10 characters.');
   }
 
-  if (state.variants.length === 0) {
+  if (!getMainVariant(state)) {
+    infoErrors.push('Enter the Bottle Size (ml) for the main variant.');
+  }
+
+  const allVariants = getAllVariants(state);
+  if (allVariants.length === 0) {
     variantErrors.push(
       'Add at least one variant (Full Presentation, Tester Unit, or Decant) before publishing.',
     );
   } else {
-    const invalidVariant = state.variants.find(
+    const invalidVariant = allVariants.find(
       (v) => !v.sku.trim() || v.volumeMl <= 0 || Number(v.price) <= 0,
     );
     if (invalidVariant) {

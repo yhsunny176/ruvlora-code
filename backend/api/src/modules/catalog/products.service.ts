@@ -661,6 +661,7 @@ export class ProductsService {
             stockQuantity: variant.stockQuantity,
             lowStockThreshold: variant.lowStockThreshold ?? 5,
             isActive: variant.isActive ?? true,
+            isMain: variant.isMain ?? false,
           };
 
           if (variant.id && existingIds.has(variant.id)) {

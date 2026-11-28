@@ -114,6 +114,9 @@ export function TabProductInformation(): React.JSX.Element {
       longevity: '',
       seasons: [],
       skuPrefix: '',
+      mainVolumeMl: '',
+      mainStockQuantity: '',
+      mainSku: '',
       tags: [],
       stockStatus: 'in_stock',
       isFeatured: false,
@@ -389,6 +392,63 @@ export function TabProductInformation(): React.JSX.Element {
                   placeholder="e.g. FA-LIQBRUN"
                   className="font-mono text-xs"
                 />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div>
+                <div className="text-espresso text-sm font-medium">Main Variant</div>
+                <p className="text-walnut text-xs">
+                  Saved as the main Full Presentation variant using the prices from Pricing &amp;
+                  SEO. Add more sizes or formats in the Variants tab.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="main-variant-ml" required>
+                    Bottle Size (ml)
+                  </Label>
+                  <Input
+                    id="main-variant-ml"
+                    type="number"
+                    min={1}
+                    step="1"
+                    value={state.mainVolumeMl}
+                    disabled={isReadOnly}
+                    onChange={(e) =>
+                      updateState((prev) => ({ ...prev, mainVolumeMl: e.target.value }))
+                    }
+                    placeholder="e.g. 100"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="main-variant-stock">Stock Quantity</Label>
+                  <Input
+                    id="main-variant-stock"
+                    type="number"
+                    min={0}
+                    step="1"
+                    value={state.mainStockQuantity}
+                    disabled={isReadOnly}
+                    onChange={(e) =>
+                      updateState((prev) => ({ ...prev, mainStockQuantity: e.target.value }))
+                    }
+                    placeholder="0"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="main-variant-sku">SKU (Optional)</Label>
+                  <Input
+                    id="main-variant-sku"
+                    value={state.mainSku}
+                    disabled={isReadOnly}
+                    onChange={(e) =>
+                      updateState((prev) => ({ ...prev, mainSku: e.target.value.toUpperCase() }))
+                    }
+                    placeholder="Auto-generated"
+                    className="font-mono text-xs"
+                  />
+                </div>
               </div>
             </div>
 

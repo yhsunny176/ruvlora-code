@@ -194,6 +194,7 @@ export const AdminVariantInputSchema = z.object({
   stockQuantity: z.number().int().min(0, 'Stock cannot be negative').default(0),
   lowStockThreshold: z.number().int().min(1).default(5),
   isActive: z.boolean().default(true),
+  isMain: z.boolean().default(false),
 });
 
 export const AdminImageInputSchema = z.object({

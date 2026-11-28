@@ -5,6 +5,7 @@ import type { ProductVariantType } from '@ruvlora/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
+  getAllVariants,
   useProductWorkspace,
   type WorkspaceVariantItem,
 } from '@/components/products/product-workspace-provider';
@@ -43,13 +44,15 @@ export function TabVariants(): React.JSX.Element {
   );
   const [formError, setFormError] = React.useState<string | null>(null);
 
+  const allVariants = React.useMemo(() => getAllVariants(state), [state]);
+
   const countsByType = React.useMemo<Record<ProductVariantType, number>>(
     () => ({
-      full_presentation: state.variants.filter((v) => v.variantType === 'full_presentation').length,
-      tester_unit: state.variants.filter((v) => v.variantType === 'tester_unit').length,
-      decant: state.variants.filter((v) => v.variantType === 'decant').length,
+      full_presentation: allVariants.filter((v) => v.variantType === 'full_presentation').length,
+      tester_unit: allVariants.filter((v) => v.variantType === 'tester_unit').length,
+      decant: allVariants.filter((v) => v.variantType === 'decant').length,
     }),
-    [state.variants],
+    [allVariants],
   );
 
   const handleSelectVariantType = (nextType: ProductVariantType): void => {
@@ -99,7 +102,7 @@ export function TabVariants(): React.JSX.Element {
 
     if (editingLocalId) {
       const ml = parsedSizes[0]!;
-      const duplicate = state.variants.find(
+      const duplicate = allVariants.find(
         (v) =>
           v.localId !== editingLocalId && v.variantType === draft.variantType && v.volumeMl === ml,
       );
@@ -145,7 +148,7 @@ export function TabVariants(): React.JSX.Element {
     }
 
     const duplicateSize = parsedSizes.find((ml) =>
-      state.variants.some((v) => v.variantType === draft.variantType && v.volumeMl === ml),
+      allVariants.some((v) => v.variantType === draft.variantType && v.volumeMl === ml),
     );
     if (duplicateSize !== undefined) {
       setFormError(
@@ -197,6 +200,7 @@ export function TabVariants(): React.JSX.Element {
   };
 
   const handleEditRow = (item: WorkspaceVariantItem): void => {
+    if (item.isMain) return;
     setEditingLocalId(item.localId);
     setFormError(null);
     const presetSizes = VARIANT_TYPE_CONFIG[item.variantType].sizes;
@@ -235,9 +239,9 @@ export function TabVariants(): React.JSX.Element {
               variant is required before publishing.
             </p>
           </div>
-          <Badge variant={state.variants.length > 0 ? 'confirmed' : 'pending'}>
-            {state.variants.length > 0
-              ? `${state.variants.length} variant${state.variants.length > 1 ? 's' : ''} ready`
+          <Badge variant={allVariants.length > 0 ? 'confirmed' : 'pending'}>
+            {allVariants.length > 0
+              ? `${allVariants.length} variant${allVariants.length > 1 ? 's' : ''} ready`
               : 'At least 1 variant required to publish'}
           </Badge>
         </div>
@@ -263,7 +267,7 @@ export function TabVariants(): React.JSX.Element {
           />
 
           <VariantsLedgerTable
-            variants={state.variants}
+            variants={allVariants}
             editingLocalId={editingLocalId}
             isReadOnly={isReadOnly}
             onEdit={handleEditRow}

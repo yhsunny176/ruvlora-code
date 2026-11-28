@@ -118,6 +118,7 @@ export function VariantsLedgerTable({
                         <span className="text-espresso text-xs font-semibold">
                           {item.volumeMl} ml
                         </span>
+                        {item.isMain ? <Badge variant="confirmed">Main</Badge> : null}
                       </div>
                       <div className="text-walnut mt-0.5 text-xs">{item.variantName}</div>
                       <div className="text-muted font-mono text-[11px]">{item.sku}</div>
@@ -144,7 +145,11 @@ export function VariantsLedgerTable({
                       </span>
                     </td>
                     <td className="px-3.5 py-3 text-right">
-                      {!isReadOnly ? (
+                      {item.isMain ? (
+                        <span className="text-muted text-[11px]">
+                          Edit in Information / Pricing
+                        </span>
+                      ) : !isReadOnly ? (
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"

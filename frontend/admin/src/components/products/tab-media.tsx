@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { MediaPickerModal } from '@/components/media/media-picker-modal';
 import {
+  getAllVariants,
   useProductWorkspace,
   type WorkspaceImageItem,
 } from '@/components/products/product-workspace-provider';
@@ -68,18 +69,20 @@ export function TabMedia(): React.JSX.Element {
     [state.name, state.slug, currentBrandName, state.skuPrefix],
   );
 
+  const allVariants = React.useMemo(() => getAllVariants(state), [state]);
+
   const primaryImage = state.images.find((img) => img.isPrimary) ?? state.images[0];
   const galleryImages = state.images.filter((img) => img.localId !== primaryImage?.localId);
   const sharedAltText = primaryImage?.altText ?? '';
 
   const selectedVariantObj = React.useMemo(() => {
     if (!selectedVariantKey) return undefined;
-    return state.variants.find((v) => (v.id || v.localId) === selectedVariantKey);
-  }, [selectedVariantKey, state.variants]);
+    return allVariants.find((v) => (v.id || v.localId) === selectedVariantKey);
+  }, [selectedVariantKey, allVariants]);
 
   const variantLabelMap = React.useMemo(() => {
     const map = new Map<string, string>();
-    for (const variant of state.variants) {
+    for (const variant of allVariants) {
       const label = `${getVariantTypeShortLabel(variant.variantType)} · ${variant.volumeMl} ml`;
       if (variant.id) {
         map.set(variant.id, label);
@@ -89,7 +92,7 @@ export function TabMedia(): React.JSX.Element {
       }
     }
     return map;
-  }, [state.variants]);
+  }, [allVariants]);
 
   const handleUploadFiles = async (
     files: FileList | null,
@@ -297,7 +300,7 @@ export function TabMedia(): React.JSX.Element {
             onChange={(e) => setSelectedVariantKey(e.target.value)}
           >
             <option value="">All Variants (Default)</option>
-            {state.variants.map((variant) => (
+            {allVariants.map((variant) => (
               <option key={variant.localId} value={variant.id || variant.localId}>
                 {variant.variantName} ({variant.sku})
               </option>
