@@ -5,6 +5,7 @@ import { AdminQueryProvider } from '@/lib/query-client';
 import {
   ProductWorkspaceProvider,
   createInitialWorkspaceState,
+  getMainVariantSaveIssue,
   validateWorkspaceForPublish,
 } from '@/components/products/product-workspace-provider';
 import { TabVariants } from '@/components/products/tab-variants';
@@ -102,5 +103,22 @@ describe('Product Variants (Full Presentation, Tester Unit, Decant)', () => {
     };
     const errorsWithVariant = validateWorkspaceForPublish(withDecantVariant);
     expect(errorsWithVariant.find((g) => g.tabId === 'variants')).toBeUndefined();
+  });
+});
+
+describe('main variant save guard', () => {
+  it('warns when a new product has no bottle size', () => {
+    const state = createInitialWorkspaceState();
+    expect(getMainVariantSaveIssue(state)).toBe('missing');
+  });
+
+  it('blocks clearing the bottle size once a main variant is persisted', () => {
+    const state = { ...createInitialWorkspaceState(), mainVariantId: 'v-1', mainVolumeMl: '' };
+    expect(getMainVariantSaveIssue(state)).toBe('would-delete');
+  });
+
+  it('reports no issue when a valid bottle size is set', () => {
+    const state = { ...createInitialWorkspaceState(), mainVolumeMl: '100' };
+    expect(getMainVariantSaveIssue(state)).toBeNull();
   });
 });

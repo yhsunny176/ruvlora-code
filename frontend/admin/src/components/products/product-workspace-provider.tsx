@@ -312,6 +312,20 @@ export function getMainVariant(state: ProductWorkspaceState): WorkspaceVariantIt
   };
 }
 
+const MISSING_MAIN_VARIANT_NOTICE =
+  'No main variant yet. Enter a Bottle Size (ml) in Product Information and save to create it.';
+
+export type MainVariantSaveIssue = 'missing' | 'would-delete' | null;
+
+/**
+ * 'missing': no main variant yet (bottle size blank) - saving works but creates none.
+ * 'would-delete': a main variant is already persisted and clearing the size would remove it.
+ */
+export function getMainVariantSaveIssue(state: ProductWorkspaceState): MainVariantSaveIssue {
+  if (getMainVariant(state)) return null;
+  return state.mainVariantId ? 'would-delete' : 'missing';
+}
+
 /** Main variant first, followed by additional variants. */
 export function getAllVariants(state: ProductWorkspaceState): WorkspaceVariantItem[] {
   const main = getMainVariant(state);
@@ -552,7 +566,11 @@ export function ProductWorkspaceProvider({
   );
   const isDirty = React.useMemo(() => JSON.stringify(state) !== baseline, [state, baseline]);
   const [savingIntent, setSavingIntent] = React.useState<'draft' | 'publish' | null>(null);
-  const [toastMessage, setToastMessage] = React.useState<string | null>(null);
+  const [toastMessage, setToastMessage] = React.useState<string | null>(() =>
+    initialProduct && !getMainVariant(createInitialWorkspaceState(initialProduct))
+      ? MISSING_MAIN_VARIANT_NOTICE
+      : null,
+  );
   const [errorBanner, setErrorBanner] = React.useState<string | null>(null);
   const [publishErrors, setPublishErrors] = React.useState<PublishTabErrorGroup[]>([]);
 
@@ -601,6 +619,14 @@ export function ProductWorkspaceProvider({
         return;
       }
 
+      const mainIssue = getMainVariantSaveIssue(state);
+      if (mainIssue === 'would-delete') {
+        setErrorBanner(
+          'Bottle Size cannot be empty: saving would delete the main variant. Enter a size in Product Information.',
+        );
+        return;
+      }
+
       setSavingIntent('draft');
       try {
         const payload = buildWorkspacePayload(state, 'draft');
@@ -619,7 +645,9 @@ export function ProductWorkspaceProvider({
         } else if (nextTab) {
           goToTab(nextTab);
         } else {
-          setToastMessage('Draft saved to database.');
+          setToastMessage(
+            mainIssue === 'missing' ? MISSING_MAIN_VARIANT_NOTICE : 'Draft saved to database.',
+          );
         }
       } catch (err) {
         setErrorBanner(
