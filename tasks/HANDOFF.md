@@ -1,20 +1,20 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task 4.4a` + `Task 4.4b`):** Built persistent Zustand 5 cart store (`frontend/web/src/stores/cart-store.ts`) with stock-cap enforcement and BDT selectors, plus fragrance-adapted `vaul` sliding `CartDrawer` (`cart-drawer.tsx`, `cart-item.tsx`) wired globally across `StorefrontHeader`, `/`, `/shop`, and `/product/[slug]`.
+- **Last Completed:** Admin Sidebar Shell (`Task 5.1a–5.1b`) + Product Information Screen-1 (`Task 5.2.1a–5.2.1b`) with full PostgreSQL schema migration (`0002_special_sway.sql`), `packages/shared` contracts, NestJS `/admin/products` CRUD API, `/products` listing, `/products/new`, `/products/[id]/information`, and 6-tab `ProductEditorShell`.
 - **Active Workstreams:**
-  - **Storefront UI:** Landing Sections 1–13, `/shop`, `/product/[slug]`, Cart Store (`4.4a`), and Cart Sidebar (`4.4b`) complete; **`Task 4.5a`** (`/cart` View Cart Page) is next in `tasks/todo.md`.
+  - **Admin Panel (`frontend/admin` — ACTIVE):** Next up is **Phase 5.2.2 (`Task 5.2.2a`: Pricing & SEO Screen-2 `/products/[id]/pricing-seo`)**, followed by Add Variants (`5.2.3`), Media (`5.2.4`), FAQ (`5.2.5`), and Related Products (`5.2.6`).
+  - **Storefront UI (`frontend/web`):** Major pages complete; `Task 4.7a`–`4.7b` (SEO/Sitemap) deferred until after Admin Product Management.
   - **Auth (`tasks/plan-auth.md`):** Phases 1–5b complete; Phase 6 (`Task A6`: Bangladesh SMS OTP) deferred.
-  - **Vercel CI/CD:** `V1`–`V9` complete; `V10`–`V11` pending owner deployment actions.
 
 ## Next Task
 
-1. **[ ] Next (`Task 4.5a` in `tasks/todo.md` lines 1248–1274):** Build the dedicated View Cart page (`/cart` — `cart-page-client.tsx`, `cart-summary.tsx`, `src/app/cart/page.tsx`) with line items, stock-capped steppers, empty state, BDT order summary, and restrained GSAP entrance, followed immediately by responsive `Task 4.5b`.
+1. **[ ] Next (`Task 5.2.2a` in `tasks/todo.md`, lines 1692–1720):** Implement **Page 2 — Pricing & SEO** (`/products/[id]/pricing-seo`) matching `ruvlora-design/admin-panel/product-information/screen-2.jpg` with BDT base pricing/discount rules, On-Page SEO fields, character counters, SERP preview, and full DB persistence.
 
 - **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `test-driven-development`
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 
-- Local Node is `26.13.1` with `pnpm@12.21.0` (`pnpm ci:check` runs lint/typecheck/test/build).
-- Windows note: PowerShell 5.1 chains with `; if ($?) { ... }`, not `&&`.
-- Pre-Next-Task GitHub Sync Check: run `git status -sb` & `git status --short` before starting any next task.
+- Local Node `26.13.1`, `pnpm@12.21.0`. PowerShell 5.1 chains with `; if ($?) { ... }`, not `&&`.
+- Tailwind CSS v4 rule (`GEMINI.md`): never use `[var(--...)]` bracket syntax for design tokens; use `@theme` / `@theme inline` utilities.
+- Tiptap `useEditor` must pass `immediatelyRender: false` for Next.js 16 SSR compatibility.

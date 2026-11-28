@@ -71,9 +71,9 @@ The work is sequentially decomposed into 6 phases with strict quality checkpoint
 - **Task 3.3:** Implement Order Lifecycle transitions and stock restoration engine
 - **Task 3.4:** Implement Delivery Zones (3 tiers), 301 Redirects & Site Settings
 
-### Phase 4: Customer Storefront Application (`frontend/web`) — **IN PROGRESS (Page-by-Page Plan, see [ADR-001](../docs/decisions/ADR-001-page-by-page-section-driven-storefront-plan.md))**
+### Phase 4: Customer Storefront Application (`frontend/web`) — **MAJOR PAGES COMPLETED (4.7 SEO Deferred to Pre-Launch)**
 
-Storefront development proceeds **page by page, section by section**, matching owner-provided design screenshots in `ruvlora-design/`:
+Storefront development proceeded **page by page, section by section**, matching owner-provided design screenshots in `ruvlora-design/`:
 
 - **Task 4.1 — Page 1: Landing Page (`/`) — Landing Page Sections (Paired Desktop → Responsive Cadence):**
   - **Task 4.1a _(Completed)_:** Scaffold `frontend/web` (Next.js 16 App Router, Tailwind CSS 4, `Plus Jakarta Sans`, `lenis` + restrained `gsap`/`@gsap/react` motion foundation via `SmoothScrollProvider`) and establish `DESIGN.md`
@@ -102,33 +102,42 @@ Storefront development proceeds **page by page, section by section**, matching o
   - **Task 4.1m-r _(Completed)_:** **Responsive Conversion — Section 12 Promotion Banner** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
   - **Task 4.1n _(Completed)_:** **Section 13 — Women Collection (`Her Signature Scent`, Desktop + GSAP)** (`WomenCollectionSection` matching `ruvlora-design/her-signature-scent.jpg` with `৳` BDT pricing, shared `ProductCard` quick-action animations, and GSAP `ScrollTrigger.batch` reveal)
   - **Task 4.1n-r _(Completed)_:** **Responsive Conversion — Section 13 Women Collection** (Tailwind CSS breakpoints across `320px`, `sm`, `md`, `lg`, `xl`, `1440px`)
-  - _(Subsequent Landing Page sections follow the same Desktop → Responsive `-r` paired workflow before advancing to Page 2)_
 - **Task 4.2 _(Completed)_ — Page 2: Shop & Catalog Page (`/shop`):** Multi-attribute filters (`nuqs` + desktop filter sidebar + mobile `vaul` drawer) and responsive product grid
-- **Task 4.3 _(Next)_ — Page 3: Product Detail Page (`/product/[slug]`):** RSC Fragrance Note Pyramid, Image Gallery & interactive Bottle Variant Picker (matching `ruvlora-design/product-page.jpg` & `ruvlora-design/product-details.jpg`)
-- **Task 4.4 — Add-to-Cart Sidebar & Cart State:** Persistent Zustand Cart store + auto-opening sliding Add-to-Cart sidebar (`vaul`, right-side drawer on desktop / bottom sheet on mobile) showing added items summary, quantity controls, BDT subtotal, and CTAs to View Cart (`/cart`) & Checkout (`/checkout`)
-- **Task 4.5 — Page 4: View Cart Page (`/cart`):** Dedicated full-page cart review (`/cart`) with line items, bottle variant details, stock-capped quantity steppers, item removal, empty state, and BDT order summary with `Proceed to Checkout` CTA
-- **Task 4.6 — Page 5: Guest COD Checkout (`/checkout` & `/order-success/[orderNumber]`):** Cloudflare Turnstile widget, BD phone validation & dynamic delivery zone fee calculation
-- **Task 4.7 — Storefront SEO & Discovery:** Dynamic SEO metadata, JSON-LD schemas, `sitemap.ts` & `robots.ts`
+- **Task 4.3 _(Completed)_ — Page 3: Product Detail Page (`/product/[slug]`):** RSC Fragrance Note Pyramid, Image Gallery & interactive Bottle Variant Picker (matching `ruvlora-design/product-page.jpg` & `ruvlora-design/product-details.jpg`)
+- **Task 4.4 _(Completed)_ — Add-to-Cart Sidebar & Cart State:** Persistent Zustand Cart store + auto-opening sliding Add-to-Cart sidebar (`vaul`, right-side drawer on desktop / bottom sheet on mobile) showing added items summary, quantity controls, BDT subtotal, and CTAs to View Cart (`/cart`) & Checkout (`/checkout`)
+- **Task 4.5 _(Completed)_ — Page 4: View Cart Page (`/cart`):** Dedicated full-page cart review (`/cart`) with line items, bottle variant details, stock-capped quantity steppers, item removal, empty state, and BDT order summary with `Proceed to Checkout` CTA
+- **Task 4.6 _(Completed)_ — Page 5: Guest COD Checkout (`/checkout` & `/order-success/[orderNumber]`):** Cloudflare Turnstile widget, BD phone validation & dynamic delivery zone fee calculation
+- **Task 4.7 _(Deferred — run after Admin Product Management / pre-Phase 6)_ — Storefront SEO & Discovery:** Dynamic SEO metadata, JSON-LD schemas, `sitemap.ts` & `robots.ts`
 
 #### Checkpoint 4: Storefront Verified
 
-- [ ] Storefront UI matches owner-provided screenshots; 100% RSC product page; auto-opening Add-to-Cart sidebar and `/cart` View Cart page work seamlessly; Turnstile validates COD checkout; order lands in database in `PENDING` status.
+- [x] Storefront major pages (`/`, `/shop`, `/product/[slug]`, Cart Sidebar, `/cart`, `/checkout`, `/order-success/[orderNumber]`) implemented and matching owner-provided screenshots.
+- [ ] Storefront SEO (`Task 4.7`) and live DB/API integration verification completed before Phase 6 launch.
 
-### Phase 5: Admin Management Panel (`frontend/admin`)
+### Phase 5: Admin Management Panel (`frontend/admin`) — **ACTIVE — NEXT UP**
 
-Page spec: [spec/SPEC-admin-pages.md](../spec/SPEC-admin-pages.md) (UI design to be updated to match the new design system). Missing API endpoints are built as `api` sub-tasks right before the page that needs them.
+Page spec: [spec/SPEC-admin-pages.md](../spec/SPEC-admin-pages.md). Auth foundation (`GET /admin/auth/me`, TOTP MFA login/enrolment, recovery, middleware route guard) is already completed under [tasks/plan-auth.md](./plan-auth.md). Missing catalog/operations API endpoints are built as `api` sub-tasks right before the page that needs them.
 
-- **Task 5.1:** Foundation: align `frontend/admin` with new design system, `/admin/auth/me` + owner-only settings guards, MFA login/enrolment, role-based layout + Account
-- **Task 5.2:** Order operations: order filters/notes API, orders list, order detail page, call-attempt DB fields, call queue, realtime notice, A4/80mm print
-- **Task 5.3:** Catalog: product/variant/brand/note admin APIs, products table, brands & notes pages, Tiptap editor, variant/image editors, product editor
-- **Task 5.4:** Inventory & dashboard: stock + summary APIs, inventory stock/adjust, inventory logs, dashboard
-- **Task 5.5:** Customers & fraud: customers + blocklist APIs, customers pages, blocklist page
-- **Task 5.6:** Storefront & settings: banners API + drag-and-drop page, settings (general/SEO/zones), redirects
+- **Phase 5.1 — Admin Panel UI Redesign & Shell Foundation _(Next)_:** Capture the owner's new admin UI design in `DESIGN.md` and Tailwind CSS v4 `@theme` tokens (`frontend/admin/src/app/globals.css`), redesign shared UI primitives and the `(dashboard)` layout (sidebar, topbar, mobile bottom nav wired to `GET /admin/auth/me`), align `/`, `/account`, auth & system pages (403/404/error), and tighten owner-only guards on `settings.controller.ts` (D1).
+- **Phase 5.2 — Product Management Feature (Phased 6-Page Workspace):**
+  - **5.2.0 Foundation & Listing:** DB tables (`product_faqs`, `related_products`) + Drizzle migration + shared Zod contracts, admin catalog CRUD APIs (products, brands, notes), `/products` listing table + shared 6-page `ProductEditorShell`, and `/catalog/brands` & `/catalog/notes`.
+  - **5.2.1 Page 1 — Product Information** (`/products/new`, `/products/[id]/information`): basics, Tiptap ProseMirror JSON editor, fragrance notes pyramid (top/heart/base).
+  - **5.2.2 Page 2 — Pricing & SEO** (`/products/[id]/pricing-seo`): BDT base/compare-at pricing, meta title/description counters, OG image, canonical, `noindex`, SERP preview.
+  - **5.2.3 Page 3 — Add Variants** (`/products/[id]/variants`): variant CRUD API + UI (ml, auto-SKU, BDT price/compare-at, initial stock, threshold, active).
+  - **5.2.4 Page 4 — Media** (`/products/[id]/media`): product media attach/reorder/primary API + R2 gallery uploader UI with variant linking and alt text.
+  - **5.2.5 Page 5 — FAQ** (`/products/[id]/faq`): product FAQs CRUD/reorder API + Q&A manager UI.
+  - **5.2.6 Page 6 — Related Products** (`/products/[id]/related`): related products query/sync API + searchable related-products picker & ordering UI.
+- **Phase 5.3 — Order Operations:** order filters/notes API, `/orders`, `/orders/[id]`, call-attempt DB/API, `/orders/queue`, realtime notice, dual A4/80mm print CSS & pages.
+- **Phase 5.4 — Inventory & Dashboard:** stock + dashboard summary APIs, `/inventory`, `/inventory/logs`, `/` live dashboard with KPIs & lazy Recharts.
+- **Phase 5.5 — Customers & Fraud:** customers + blocklist APIs, `/customers`, `/customers/[id]`, `/customers/blocklist`.
+- **Phase 5.6 — Storefront Banners & Settings:** banners API + drag-and-drop `/banners`, `/settings` (General, SEO, Delivery Zones, 301 Redirects).
 - **Deferred (v1.1):** customer accounts, collections & gift sets, homepage sections, Tiptap CMS pages, coupons & promotions, reviews moderation, audit-log viewer, admin users
 
 #### Checkpoint 5: Admin Panel Ready
 
-- [ ] Admin panel authenticates with MFA; staff can verify COD orders by phone (queue) and update status on mobile; both A4 and 80mm thermal receipts print cleanly; catalog, inventory, customers, blocklist, banners and settings manageable.
+- [ ] Admin UI matches owner-provided design screenshots; role-filtered shell + MFA verified.
+- [ ] Phased 6-page Product Management workspace (Information, Pricing & SEO, Add Variants, Media, FAQ, Related Products), brands & notes operational.
+- [ ] Staff can verify COD orders by phone (queue) and update status on mobile; both A4 and 80mm thermal receipts print cleanly; inventory, dashboard, customers, blocklist, banners and settings manageable.
 
 ### Phase 6: System Verification, E2E Testing & Dokploy Production Packaging
 
@@ -147,9 +156,10 @@ Page spec: [spec/SPEC-admin-pages.md](../spec/SPEC-admin-pages.md) (UI design to
 1. **User Design Screenshots (Primary):**
    - For every frontend UI screen and component (in `frontend/web` and `frontend/admin`), the user will provide design screenshots.
    - The implementation must strictly match the user's provided visual design, layout, spacing, typography, and styling.
-2. **Design System & Restrained Motion Protocol:**
-   - `DESIGN.md` is authored from the user's storefront screenshots before building `frontend/web` sections.
-   - **GSAP + Lenis ([ADR-002](../docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md) & `DESIGN.md` §5):** Lenis provides global smooth scrolling (`SmoothScrollProvider` synced with `gsap.ticker`). GSAP animations (`gsap` + `@gsap/react`) must remain subtle and restrained ("not too much"): gentle `16px` fade-up reveals (`0.6s`, `power2.out`), smooth marquee loops, and note pyramid reveals — never scroll-jacking, never bounce/elastic easings, and never hiding LCP hero images at `opacity: 0`.
+2. **Design System, Tailwind v4 Tokens & Restrained Motion Protocol:**
+   - `DESIGN.md` is authored from the user's storefront and admin screenshots before building UI sections.
+   - Both `frontend/web` and `frontend/admin` use native Tailwind CSS v4 utilities backed by `@theme` / `@theme inline` in `globals.css` (never `[var(--...)]` arbitrary-value bracket syntax for design tokens).
+   - **GSAP + Lenis ([ADR-002](../docs/decisions/ADR-002-restrained-gsap-motion-and-lenis-smooth-scroll.md) & `DESIGN.md` §5):** Lenis provides global smooth scrolling on the storefront (`SmoothScrollProvider` synced with `gsap.ticker`). GSAP animations (`gsap` + `@gsap/react`) must remain subtle and restrained ("not too much"): gentle `16px` fade-up reveals (`0.6s`, `power2.out`), smooth marquee loops, and note pyramid reveals — never scroll-jacking, never bounce/elastic easings, and never hiding LCP hero images at `opacity: 0`.
    - Frontend tasks use `frontend-ui-engineering` + `impeccable` and `accessibility-engineering` at checkpoints.
 3. **Paired Desktop → Responsive Cadence (`frontend/web`):**
    - Each storefront section is built in a mandatory 2-task pair: first the desktop implementation (`1440px` screenshot fidelity + section-suitable GSAP animation), followed immediately by its responsive conversion task (`-r`) using Tailwind CSS breakpoints (`320px`, `sm`, `md`, `lg`, `xl`, `1440px`).

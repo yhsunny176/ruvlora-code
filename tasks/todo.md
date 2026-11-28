@@ -1253,13 +1253,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Dedicated `/cart` page renders full line-item table/list (product thumbnail, link to `/product/[slug]`, bottle size/ml, stock-capped `+`/`-` quantity controls, remove button, line subtotal in BDT) and empty state with link to `/shop`.
-- [ ] Order summary panel calculates live BDT subtotal, displays delivery fee estimate notice (calculated by delivery zone at checkout), and provides `Proceed to Checkout` (`/checkout`) and `Continue Shopping` (`/shop`) actions.
+- [x] Dedicated `/cart` page renders full line-item table/list (product thumbnail, link to `/product/[slug]`, bottle size/ml, stock-capped `+`/`-` quantity controls, remove button, line subtotal in BDT) and empty state with link to `/shop`.
+- [x] Order summary panel calculates live BDT subtotal, displays delivery fee estimate notice (calculated by delivery zone at checkout), and provides `Proceed to Checkout` (`/checkout`) and `Continue Shopping` (`/shop`) actions.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies `/cart` item list, quantity steppers, removal, empty state, and BDT subtotal calculations.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies `/cart` item list, quantity steppers, removal, empty state, and BDT subtotal calculations.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
 **Dependencies:** Task 4.4b  
 **Files likely touched:**
@@ -1279,13 +1279,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Cart line items and order summary stack cleanly on mobile/tablet (`< lg`) and align side-by-side on desktop (`lg+`) with unified storefront container gutters and zero horizontal overflow.
-- [ ] Quantity steppers, remove buttons, and checkout CTAs meet `≥ 44px` touch target dimensions on mobile (`320px+`).
+- [x] Cart line items and order summary stack cleanly on mobile/tablet (`< lg`) and align side-by-side on desktop (`lg+`) with unified storefront container gutters and zero horizontal overflow.
+- [x] Quantity steppers, remove buttons, and checkout CTAs meet `≥ 44px` touch target dimensions on mobile (`320px+`).
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive layout classes and accessible controls.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
+- [x] Tests pass: `pnpm --filter @ruvlora/web test` verifies responsive layout classes and accessible controls.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web lint`, `typecheck`, and `build` pass cleanly.
 
 **Dependencies:** Task 4.5a  
 **Files likely touched:**
@@ -1306,13 +1306,13 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Validates Bangladeshi phone format (`+8801XXXXXXXXX`).
-- [ ] Delivery zone selector dynamically recalculates total BDT amount (Inside Dhaka 80 BDT, Sub-Dhaka 120 BDT, Outside Dhaka 150 BDT).
-- [ ] Cloudflare Turnstile widget verifies user interaction.
+- [x] Validates Bangladeshi phone format (`+8801XXXXXXXXX`).
+- [x] Delivery zone selector dynamically recalculates total BDT amount (Inside Dhaka 80 BDT, Sub-Dhaka 120 BDT, Outside Dhaka 150 BDT).
+- [x] Cloudflare Turnstile widget verifies user interaction.
 
 **Verification:**
 
-- [ ] Tests pass: Component test verifies form validation on malformed phone number.
+- [x] Tests pass: Component test verifies form validation on malformed phone number.
 
 **Dependencies:** Task 4.5b  
 **Files likely touched:**
@@ -1330,12 +1330,12 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Single-page checkout with guest default calls `POST /checkout/cod` and redirects to `/order-success/[orderNumber]`.
+- [x] Single-page checkout with guest default calls `POST /checkout/cod` and redirects to `/order-success/[orderNumber]`.
 
 **Verification:**
 
-- [ ] Manual check: Place test COD order and verify redirect to success page.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
+- [x] Manual check: Place test COD order and verify redirect to success page.
+- [x] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
 
 **Dependencies:** Task 4.6a  
 **Files likely touched:**
@@ -1347,11 +1347,11 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Storefront SEO & Discovery
+### Storefront SEO & Discovery _(Deferred — run after Admin Product Management / pre-Phase 6)_
 
 ### Task 4.7a: Build JSON-LD schemas & SEO metadata helper
 
-**Description:** Build JSON-LD structured data components (`Product`, `Offer`, `BreadcrumbList`, `Organization`) with BDT currency and Open Graph / Twitter card metadata helper.
+**Description:** Build JSON-LD structured data components (`Product`, `Offer`, `BreadcrumbList`, `Organization`) with BDT currency and Open Graph / Twitter card metadata helper. _(Deferred while active development shifts to Phase 5 Admin Panel.)_
 
 **Acceptance criteria:**
 
@@ -1374,7 +1374,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ### Task 4.7b: Implement DB-driven `sitemap.ts` & `robots.ts`
 
-**Description:** Configure dynamic `sitemap.ts` querying active products, brands, and CMS pages, plus `robots.ts`.
+**Description:** Configure dynamic `sitemap.ts` querying active products, brands, and CMS pages, plus `robots.ts`. _(Deferred while active development shifts to Phase 5 Admin Panel.)_
 
 **Acceptance criteria:**
 
@@ -1396,132 +1396,560 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-## Checkpoint: Storefront Verified (Phase 4)
+## Checkpoint: Storefront Major Pages Complete (Phase 4)
 
-- [ ] Storefront home, shop, product, cart (`/cart`), and checkout (`/checkout`) pages render cleanly.
-- [ ] Fragrance note pyramid pre-renders on server via RSC.
-- [ ] Filtering, auto-opening Add-to-Cart sidebar, `/cart` view, and Turnstile COD checkout function smoothly.
-- [ ] Dynamic sitemap and JSON-LD schemas validate.
+- [x] Storefront home, shop, product, cart (`/cart`), checkout (`/checkout`), and order confirmation (`/order-success/[orderNumber]`) pages built.
+- [x] Fragrance note pyramid pre-renders on server via RSC.
+- [x] Filtering, auto-opening Add-to-Cart sidebar, `/cart` view, and Turnstile COD checkout UI operational.
+- [ ] Dynamic sitemap and JSON-LD schemas (`Task 4.7a`–`4.7b`) completed before Phase 6 launch.
 
 ---
 
-## Phase 5: Admin Management Panel (`frontend/admin`)
+## Phase 5: Admin Management Panel (`frontend/admin`) — ACTIVE
 
-> Page-level spec: [spec/SPEC-admin-pages.md](../spec/SPEC-admin-pages.md) (decisions D1–D4 resolved 2026-11-23).
+> Page-level spec: [spec/SPEC-admin-pages.md](../spec/SPEC-admin-pages.md) (updated 2026-11-28).
+> Auth foundation (`GET /admin/auth/me`, TOTP MFA login/enrolment, recovery, middleware route guard) is already completed under [tasks/plan-auth.md](./plan-auth.md).
 > Missing API endpoints get their own `api` sub-task, placed just before the page that uses them (D4).
 > Admin tests: `pnpm --filter @ruvlora/admin test` (Vitest). API tests: `pnpm --filter @ruvlora/api exec jest test/<spec>.spec.ts`.
 
-### Task 5.1a: Scaffold Admin shell, Tailwind CSS 4, shadcn/ui & TanStack Query provider
-
-**Description:** Bootstrap `frontend/admin` with Next.js 16, Tailwind CSS 4, shadcn/ui base setup, and TanStack Query client configured with automatic token refresh. Establish the admin visual direction (Impeccable new-work, Operate mode) and record it in `DESIGN.md`.
-
-**Acceptance criteria:**
-
-- [x] `frontend/admin` initialized with Next.js 16, Tailwind CSS 4, and shadcn/ui utilities.
-- [x] TanStack Query client configured with automatic token refresh (single retry after silent refresh on 401).
-- [x] Admin design tokens (colour, type, spacing, radius, states) defined and documented in `DESIGN.md`.
-
-**Verification:**
-
-- [x] Build succeeds: `pnpm --filter @ruvlora/admin build` completes cleanly.
-
-**Dependencies:** Task 3.4  
-**Files likely touched:**
-
-- `frontend/admin/package.json`
-- `frontend/admin/src/app/layout.tsx`
-- `frontend/admin/src/lib/query-client.tsx`
-- `frontend/admin/src/app/globals.css`, `DESIGN.md`
-
-**Estimated scope:** Medium (4-5 files)
-
 ---
 
-### Task 5.1b: API — `GET /admin/auth/me` & owner-only settings guards
+### Phase 5.1: Admin Panel UI Redesign & Shell Foundation
 
-**Description:** Add an endpoint returning the current admin's id, email, role, and MFA status. Restrict settings, delivery-zone, and redirect admin endpoints to `owner` only (D1).
+### Task 5.1a: Admin UI Design System & Theme Tokens (`DESIGN.md` & `globals.css`)
+
+**Description:** Capture the owner's provided Admin Panel UI design screenshots in `DESIGN.md`, define native Tailwind CSS v4 `@theme` / `@theme inline` tokens in `frontend/admin/src/app/globals.css` (without `[var(--...)]` bracket syntax per `GEMINI.md`), and configure typography and metadata in `frontend/admin/src/app/layout.tsx`.
 
 **Acceptance criteria:**
 
-- [ ] `GET /admin/auth/me` returns `{ id, email, role, mfaVerified }` for any authenticated admin.
-- [ ] `settings/admin*`, delivery-zone, and redirect admin routes return 403 for `manager` and `staff`.
+- [x] Admin visual tokens (surfaces, inks, accents, borders, status pills, radii, shadows, typography) documented in `DESIGN.md` matching owner screenshots.
+- [x] `frontend/admin/src/app/globals.css` exposes all admin design tokens via `@theme` / `@theme inline` with zero `[var(--...)]` arbitrary token classes.
+- [x] `frontend/admin/src/app/layout.tsx` loads configured Google Fonts and applies the redesigned canvas/ink classes cleanly.
 
 **Verification:**
 
-- [ ] Tests pass: auth-me and settings RBAC specs via focused Jest.
+- [x] Tests pass: `pnpm --filter @ruvlora/admin test` passes existing admin unit tests.
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin lint`, `typecheck`, and `build` compile cleanly.
+- [ ] Manual check: Compare rendered typography, surface colors, and spacing against owner's Admin UI design screenshots.
 
-**Dependencies:** Task 5.1a  
+**Dependencies:** Checkpoint 4  
 **Files likely touched:**
 
-- `backend/api/src/modules/auth/auth.controller.ts`
-- `backend/api/src/modules/settings/settings.controller.ts`
-- `backend/api/test/auth-me.spec.ts`
+- `DESIGN.md`
+- `frontend/admin/src/app/globals.css`
+- `frontend/admin/src/app/layout.tsx`
 
 **Estimated scope:** Small (3 files)
 
 ---
 
-### Task 5.1c: Supabase TOTP MFA login, enrolment & middleware auth guard
+### Task 5.1b: Redesign Shared UI Primitives & RBAC Dashboard Shell (Sidebar, Topbar, Mobile Bottom Nav)
 
-**Description:** Implement the Supabase client, Next.js middleware route protection, the email/password login page, the mandatory TOTP verify step, and first-login MFA enrolment (QR + manual secret).
+**Description:** Redesign `frontend/admin/src/components/ui/*` (`button.tsx`, `badge.tsx`, `input.tsx`, plus reusable card/table/tabs primitives) to match the owner's Admin UI design, and build the shared `(dashboard)` layout shell (`AdminSidebar`, `AdminTopbar`, `AdminMobileNav`) wired to live `GET /admin/auth/me` with role-filtered navigation (`owner`, `manager`, `staff`).
 
 **Acceptance criteria:**
 
-- [ ] Login → TOTP step → redirect to `next`. Admins without MFA enrolled are forced through enrolment.
-- [ ] Middleware sends unauthenticated sessions to `/login` and sessions that aren't MFA-verified to `/login/mfa`.
-- [ ] Generic error messages; wrong code, rate-limited, and network-error states shown.
+- [x] Shared UI primitives match the owner's Admin UI design tokens, focus rings, and WCAG 2.2 AA contrast.
+- [x] `(dashboard)/layout.tsx` renders desktop sidebar, topbar, and mobile bottom bar (`Dashboard · Orders · Queue · More`), filtering links strictly by role from `GET /admin/auth/me`.
+- [x] Unauthenticated or unverified MFA sessions continue routing cleanly through existing auth guards.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` covers auth and MFA state transitions.
+- [x] Tests pass: `pnpm --filter @ruvlora/admin test` verifies role-based nav visibility (`owner`, `manager`, `staff`) and redesigned UI primitives.
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin lint`, `typecheck`, and `build` compile cleanly.
+
+**Dependencies:** Task 5.1a  
+**Files likely touched:**
+
+- `frontend/admin/src/components/ui/button.tsx`
+- `frontend/admin/src/components/ui/badge.tsx`
+- `frontend/admin/src/components/ui/input.tsx`
+- `frontend/admin/src/components/layout/admin-nav.tsx`
+- `frontend/admin/src/app/(dashboard)/layout.tsx`
+- `frontend/admin/test/admin-nav.spec.tsx`
+
+**Estimated scope:** Medium (5–6 files)
+
+---
+
+### Task 5.1c: Redesign Overview (`/`), Account (`/account`), Auth Polish, System Pages & Owner-Only Settings Guard (D1)
+
+**Description:** Align `frontend/admin/src/app/(dashboard)/page.tsx`, `/account`, auth screens (`/login`, `/login/mfa`, `/forgot-password`, `/reset-password`), and system pages (`403`, `404`, `error.tsx`) with the redesigned Admin UI system, and tighten `backend/api/src/modules/settings/settings.controller.ts` so admin settings, delivery zones, and redirects routes require `@Roles('owner')` (Decision D1).
+
+**Acceptance criteria:**
+
+- [ ] Dashboard overview shell, `/account`, auth screens, and `403`/`404`/error pages match the redesigned Admin UI system.
+- [ ] Direct visit to a role-forbidden route renders the `403` page with a link back (no silent redirect).
+- [ ] `settings/admin*`, delivery-zone, and redirect admin endpoints return `403 Forbidden` for `manager` and `staff`.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/api exec jest test/settings.service.spec.ts` and `pnpm --filter @ruvlora/admin test` pass.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build` and `pnpm --filter @ruvlora/api build` compile cleanly.
 
 **Dependencies:** Task 5.1b  
 **Files likely touched:**
 
-- `frontend/admin/src/lib/supabase-client.ts`
-- `frontend/admin/src/middleware.ts`
-- `frontend/admin/src/app/(auth)/login/page.tsx`
-- `frontend/admin/src/app/(auth)/login/mfa/page.tsx`
+- `frontend/admin/src/app/(dashboard)/page.tsx`
+- `frontend/admin/src/app/(dashboard)/account/page.tsx`
+- `frontend/admin/src/app/forbidden/page.tsx`
+- `backend/api/src/modules/settings/settings.controller.ts`
+- `backend/api/test/settings.service.spec.ts`
+
+**Estimated scope:** Medium (5 files)
+
+---
+
+## Checkpoint: Admin UI Redesign & Shell (5.1)
+
+- [ ] Admin UI matches owner-provided design screenshots with zero `[var(--...)]` arbitrary token syntax.
+- [ ] Admin authenticates with TOTP MFA, resolves role via `GET /admin/auth/me`, and renders role-filtered navigation.
+- [ ] Owner-only settings/delivery-zone/redirect guards enforced (`403` for `manager`/`staff`).
+- [ ] Review redesigned Admin Shell with owner before starting Phase 5.2 Product Management.
+
+---
+
+### Phase 5.2: Product Management Feature (Phased Multi-Page Workspace)
+
+> **Phased Delivery:** Built incrementally across Listing & Workspace Shell (`5.2.0`), followed by the 6 dedicated Product Management pages: **1. Product Information** (`5.2.1`) → **2. Pricing & SEO** (`5.2.2`) → **3. Add Variants** (`5.2.3`) → **4. Media** (`5.2.4`) → **5. FAQ** (`5.2.5`) → **6. Related Products** (`5.2.6`).
+
+#### Sub-Phase 5.2.0: Catalog Foundation, Products Listing & Workspace Shell
+
+### Task 5.2.0a: DB + Shared Schemas — `product_faqs`, `related_products` & Admin Product Contracts
+
+**Description:** Add `product_faqs` (`id`, `product_id`, `question`, `answer`, `sort_order`, `is_active`, timestamps) and `related_products` (`product_id`, `related_product_id`, `sort_order`) Drizzle ORM tables and SQL migration in `backend/api/src/database`, and expand `packages/shared/src/schemas/catalog.ts` with admin product update, pricing/SEO patch, variant CRUD, product media, FAQ, and related-product Zod schemas.
+
+**Acceptance criteria:**
+
+- [ ] `product_faqs` and `related_products` tables defined with cascade deletes, self-relation constraint (`product_id <> related_product_id`), and indexes.
+- [ ] Migration generated cleanly and `packages/shared` exports validated TypeScript DTOs for all 6 Product Management pages.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/shared test` validates all new Zod schemas (including rejecting self-related products).
+- [ ] Build succeeds: `pnpm --filter @ruvlora/shared build` and `pnpm --filter @ruvlora/api build` compile cleanly.
+
+**Dependencies:** Checkpoint 5.1  
+**Files likely touched:**
+
+- `backend/api/src/database/schema/catalog.ts`
+- `backend/api/src/database/migrations/<next_migration>.sql`
+- `packages/shared/src/schemas/catalog.ts`
+- `packages/shared/tests/schemas.test.ts`
 
 **Estimated scope:** Medium (4 files)
 
 ---
 
-### Task 5.1d: RBAC dashboard layout, role-based navigation, system pages & Account
+### Task 5.2.0b: API — Admin Products List/CRUD + Brands & Notes Update/Delete
 
-**Description:** Create the `(dashboard)` shell: a sidebar on desktop and a bottom bar on mobile, with nav items hidden by role (`owner`, `manager`, `staff`), plus 403/404/error pages and the `/account` page (profile, role, MFA status, sign out).
+**Description:** Add admin catalog endpoints (`GET /admin/products` including inactive products, aggregate stock, and low/out flags; `GET /admin/products/:id`; `PATCH/DELETE /admin/products/:id` with order-reference protection) plus `PATCH/DELETE` endpoints for Brands and Fragrance Notes (returning `409 Conflict` when in use), triggering storefront cache revalidation on mutations.
 
 **Acceptance criteria:**
 
-- [ ] Navigation matches the role matrix in SPEC-admin-pages §2.
-- [ ] Forbidden routes render a 403 page (no silent redirect); 404 and error boundary with Retry exist.
-- [ ] `/account` shows name, email, role, and MFA status, and signs out.
+- [ ] `GET /admin/products` supports search (`q`), brand, concentration, gender, active/featured, stock status (`in`/`low`/`out`), and pagination.
+- [ ] `PATCH/DELETE` product endpoints restricted to `owner`/`manager` and block hard delete when referenced by orders.
+- [ ] Brand and note deletion returns `409 Conflict` when linked to any product.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` verifies role-based nav visibility.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`.
+- [ ] Tests pass: `pnpm --filter @ruvlora/api exec jest test/products-admin.spec.ts` and `test/brands-notes-admin.spec.ts`.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/api build` compiles cleanly.
 
-**Dependencies:** Task 5.1c  
+**Dependencies:** Task 5.2.0a  
 **Files likely touched:**
 
-- `frontend/admin/src/app/(dashboard)/layout.tsx`
-- `frontend/admin/src/components/layout/admin-nav.tsx`
-- `frontend/admin/src/app/(dashboard)/account/page.tsx`
-- `frontend/admin/src/app/forbidden/page.tsx`
+- `backend/api/src/modules/catalog/products.controller.ts`
+- `backend/api/src/modules/catalog/products.service.ts`
+- `backend/api/src/modules/catalog/brands.controller.ts`
+- `backend/api/src/modules/catalog/notes.controller.ts`
+- `backend/api/test/products-admin.spec.ts`
 
-**Estimated scope:** Medium (4-5 files)
-
----
-
-## Checkpoint: Admin Foundation (5.1)
-
-- [ ] An admin can sign in with MFA and sees only role-permitted navigation.
-- [ ] Build and tests green; `DESIGN.md` reviewed with the user.
+**Estimated scope:** Medium (5 files)
 
 ---
 
-### Task 5.2a: API — order search/filters, notes endpoint & per-phone history
+### Task 5.2.0c: UI — Products Listing Page (`/products`) & 6-Page Product Workspace Shell
+
+**Description:** Build `/products` with `@tanstack/react-table` (search by name/brand/SKU, filters for brand/concentration/gender/active/featured/stock, URL-synced state via query params, variant sizes summary, BDT price range, stock badges, active toggle, read-only mode for `staff`, and first-run empty state), plus the shared `ProductEditorShell` layout (`/products/[id]/layout.tsx`) with stepped/tabbed navigation across the 6 Product Management pages.
+
+**Acceptance criteria:**
+
+- [ ] `/products` supports URL-synced search, filters, sorting, pagination, stock badges, and row navigation to `/products/[id]/information`.
+- [ ] `ProductEditorShell` provides consistent header, product status/slug summary, unsaved-change awareness, and 6-page step/tab navigation (`Product Information`, `Pricing & SEO`, `Add Variants`, `Media`, `FAQ`, `Related Products`).
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` verifies products table filtering, staff read-only state, and 6-page workspace navigation.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
+
+**Dependencies:** Task 5.2.0b  
+**Files likely touched:**
+
+- `frontend/admin/src/app/(dashboard)/products/page.tsx`
+- `frontend/admin/src/components/products/products-table.tsx`
+- `frontend/admin/src/app/(dashboard)/products/[id]/layout.tsx`
+- `frontend/admin/src/components/products/product-editor-shell.tsx`
+
+**Estimated scope:** Medium (4 files)
+
+---
+
+### Task 5.2.0d: UI — Brands (`/catalog/brands`) & Fragrance Notes (`/catalog/notes`) Pages
+
+**Description:** Build `/catalog/brands` (list with logo, country, product count, active toggle, and side-sheet create/edit with logo upload & SEO fields) and `/catalog/notes` (grouped by note category, inline create/edit, usage count, delete blocked when in use). Staff get view-only access.
+
+**Acceptance criteria:**
+
+- [ ] Brands and fragrance notes can be created, edited, and (when unused) deleted by `owner`/`manager`.
+- [ ] `staff` sees read-only views with mutation actions hidden/disabled.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` covers brands and notes management UI.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
+
+**Dependencies:** Task 5.2.0b  
+**Files likely touched:**
+
+- `frontend/admin/src/app/(dashboard)/catalog/brands/page.tsx`
+- `frontend/admin/src/app/(dashboard)/catalog/notes/page.tsx`
+- `frontend/admin/src/components/catalog/brand-sheet.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+## Checkpoint: Product Listing & Workspace Shell (5.2.0)
+
+- [ ] `product_faqs` and `related_products` schema/migrations applied; admin catalog endpoints green.
+- [ ] `/products` listing, Brands/Notes pages, and 6-tab `ProductEditorShell` operational.
+
+---
+
+#### Sub-Phase 5.2.1: Page 1 — Product Information
+
+### Task 5.2.1a: Tiptap ProseMirror JSON Rich-Text Editor & Fragrance Notes Pyramid Selector
+
+**Description:** Configure a restricted Tiptap ProseMirror JSON schema (`headings`, `bold`, `italic`, `bullet/ordered lists`, `blockquote`; no raw HTML or script injection), build the toolbar and `TiptapEditor` component, and build the `NotesSelector` component (Top / Heart / Base tiers with search and inline note creation).
+
+**Acceptance criteria:**
+
+- [x] Tiptap editor reads and emits pure ProseMirror JSON (`descriptionJson`) and rejects script tags/arbitrary attributes.
+- [x] `NotesSelector` assigns fragrance notes across `top`, `heart`, and `base` tiers with search and inline create.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/admin test` (`tiptap-editor.spec.ts` and notes selector tests) pass.
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
+
+**Dependencies:** Task 5.2.0c  
+**Files likely touched:**
+
+- `frontend/admin/src/components/editor/schema-config.ts`
+- `frontend/admin/src/components/editor/editor-toolbar.tsx`
+- `frontend/admin/src/components/editor/tiptap-editor.tsx`
+- `frontend/admin/src/components/products/notes-selector.tsx`
+- `frontend/admin/test/tiptap-editor.spec.ts`
+
+**Estimated scope:** Medium (5 files)
+
+---
+
+### Task 5.2.1b: UI — Product Information Page (`/products/new` & `/products/[id]/information`)
+
+**Description:** Build Page 1 of the Product Management workspace matching the owner's UI design: `/products/new` (creates the product record and redirects to `/products/[id]/information` or continues to `Pricing & SEO`) and `/products/[id]/information` (Name, auto/editable kebab-case Slug, Brand selector + inline new brand, Concentration, Gender, Active/Featured flags, Tiptap Description, and Top/Heart/Base Notes Pyramid), with sticky save bar and unsaved-changes guard.
+
+**Acceptance criteria:**
+
+- [x] Creating a product on `/products/new` persists core info and transitions cleanly into `/products/[id]/*` sub-pages.
+- [x] Editing `/products/[id]/information` validates against `packages/shared`, maps server errors to fields, and warns on unsaved navigation.
+
+**Verification:**
+
+- [x] Tests pass: `pnpm --filter @ruvlora/admin test` verifies form validation, slug auto-generation, and save flow.
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
+
+**Dependencies:** Task 5.2.1a  
+**Files likely touched:**
+
+- `frontend/admin/src/app/(dashboard)/products/new/page.tsx`
+- `frontend/admin/src/app/(dashboard)/products/[id]/information/page.tsx`
+- `frontend/admin/src/components/products/product-information-form.tsx`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+## Checkpoint: Page 1 — Product Information (5.2.1)
+
+- [ ] Admins can create a new perfume and edit its core information, Tiptap description, and fragrance note pyramid.
+
+---
+
+#### Sub-Phase 5.2.2: Page 2 — Pricing & SEO
+
+### Task 5.2.2a: UI — Pricing & SEO Page (`/products/[id]/pricing-seo`)
+
+**Description:** Build Page 2 of the Product Management workspace (`/products/[id]/pricing-seo`) matching the owner's UI design: base display price in BDT (`৳`), sort order / featured merchandising controls, Meta Title and Meta Description inputs with live character counters, OG image upload/URL, Canonical URL, `noindex` toggle, and a live Google SERP snippet preview, saving via `PATCH /admin/products/:id`.
+
+**Acceptance criteria:**
+
+- [ ] Displays and updates BDT base pricing (`basePrice`), `sortOrder`, `metaTitle`, `metaDescription`, `ogImageUrl`, `canonicalUrl`, and `noindex`.
+- [ ] Live character counters (e.g. 60-char title / 160-char description guidance) and SERP preview update as the user types.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` verifies SERP preview, character counters, and Zod validation on BDT price/URLs.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
+
+**Dependencies:** Task 5.2.1b  
+**Files likely touched:**
+
+- `frontend/admin/src/app/(dashboard)/products/[id]/pricing-seo/page.tsx`
+- `frontend/admin/src/components/products/product-pricing-seo-form.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+## Checkpoint: Page 2 — Pricing & SEO (5.2.2)
+
+- [ ] BDT base pricing and full SEO metadata save cleanly and reflect in product detail/storefront responses.
+
+---
+
+#### Sub-Phase 5.2.3: Page 3 — Add Variants
+
+### Task 5.2.3a: API — Product Variants CRUD (`/admin/products/:id/variants`)
+
+**Description:** Add dedicated variant endpoints (`GET/POST /admin/products/:id/variants`, `PATCH/DELETE /admin/products/:id/variants/:variantId`) enforcing unique SKUs, positive BDT price/volume, initial stock on creation (post-create stock changes route through Inventory adjust), and soft deactivation when referenced by historical orders.
+
+**Acceptance criteria:**
+
+- [ ] Supports creating, updating, and deactivating/deleting bottle variants (`ml`, `sku`, `price`, `compareAtPrice`, `lowStockThreshold`, `isActive`).
+- [ ] Duplicate SKUs return `409 Conflict`; mutations revalidate storefront product cache.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/api exec jest test/product-variants-admin.spec.ts`.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/api build` compiles cleanly.
+
+**Dependencies:** Task 5.2.0b  
+**Files likely touched:**
+
+- `backend/api/src/modules/catalog/products.controller.ts`
+- `backend/api/src/modules/catalog/products.service.ts`
+- `backend/api/test/product-variants-admin.spec.ts`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 5.2.3b: UI — Add Variants Page (`/products/[id]/variants`)
+
+**Description:** Build Page 3 of the Product Management workspace (`/products/[id]/variants`) matching the owner's UI design: add/edit/deactivate bottle variants (`volumeMl`, auto-suggested `BRAND-NAME-CONC-ML` SKU, BDT `price`, `compareAtPrice`, initial `stockQuantity` on create with read-only link to Inventory adjust after creation, `lowStockThreshold`, `isActive`), with inline Zod validation.
+
+**Acceptance criteria:**
+
+- [ ] Admins can add multiple bottle sizes (e.g. 30 ml, 50 ml, 100 ml), auto-generate SKUs, and edit prices/thresholds.
+- [ ] Existing variant stock is read-only with a direct link to `/inventory` adjustment; staff see read-only view.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` verifies variant form rows, SKU suggestion, and validation.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
+
+**Dependencies:** Task 5.2.3a, Task 5.2.2a  
+**Files likely touched:**
+
+- `frontend/admin/src/app/(dashboard)/products/[id]/variants/page.tsx`
+- `frontend/admin/src/components/products/variant-form.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+## Checkpoint: Page 3 — Add Variants (5.2.3)
+
+- [ ] Perfume bottle variants (ml, SKU, BDT price, threshold) can be added, updated, and deactivated cleanly.
+
+---
+
+#### Sub-Phase 5.2.4: Page 4 — Media
+
+### Task 5.2.4a: API — Product Media Attach, Reorder, Primary & Delete (`/admin/products/:id/media`)
+
+**Description:** Add product image management endpoints (`GET/POST /admin/products/:id/media`, `PATCH /admin/products/:id/media/reorder`, `PATCH /admin/products/:id/media/:imageId`, `DELETE /admin/products/:id/media/:imageId`) linking Sharp/R2 uploaded URLs to `product_images` with atomic `isPrimary`, `sortOrder`, `altText`, and optional `variantId` binding.
+
+**Acceptance criteria:**
+
+- [ ] Setting `isPrimary = true` atomically clears `isPrimary` on sibling images for that product.
+- [ ] Reorder persists `sort_order` cleanly and triggers storefront cache revalidation.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/api exec jest test/product-media-admin.spec.ts`.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/api build` compiles cleanly.
+
+**Dependencies:** Task 5.2.0b  
+**Files likely touched:**
+
+- `backend/api/src/modules/catalog/products.controller.ts`
+- `backend/api/src/modules/catalog/products.service.ts`
+- `backend/api/test/product-media-admin.spec.ts`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 5.2.4b: UI — Media Gallery Manager Page (`/products/[id]/media`)
+
+**Description:** Build Page 4 of the Product Management workspace (`/products/[id]/media`) matching the owner's UI design: multi-image upload via `/admin/media/upload` (WebP/AVIF R2 pipeline), live thumbnails, keyboard-accessible drag/button reorder, `Set Primary` badge toggle, `altText` input, optional bottle `variantId` assignment, and delete confirmation.
+
+**Acceptance criteria:**
+
+- [ ] Images upload to R2, attach to the product, reorder, set primary image, edit alt text, and link optionally to a specific variant.
+- [ ] Validation rejects unsupported types or files > 10MB with clear inline feedback.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` verifies media list ordering, primary selection, and alt text editing.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
+
+**Dependencies:** Task 5.2.4a, Task 5.2.3b  
+**Files likely touched:**
+
+- `frontend/admin/src/app/(dashboard)/products/[id]/media/page.tsx`
+- `frontend/admin/src/components/products/image-upload.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+## Checkpoint: Page 4 — Media (5.2.4)
+
+- [ ] R2 product images upload, reorder, set primary, and link to variants cleanly.
+
+---
+
+#### Sub-Phase 5.2.5: Page 5 — FAQ
+
+### Task 5.2.5a: API — Product FAQs CRUD & Reorder (`/admin/products/:id/faqs`)
+
+**Description:** Implement product FAQ endpoints (`GET/POST /admin/products/:id/faqs`, `PATCH /admin/products/:id/faqs/reorder`, `PATCH/DELETE /admin/products/:id/faqs/:faqId`) and include active FAQs ordered by `sort_order` in `ProductsService.getProductBySlug` for storefront consumption.
+
+**Acceptance criteria:**
+
+- [ ] Admins (`owner`/`manager`) can create, edit, reorder, toggle active, and delete product FAQs.
+- [ ] Public `GET /catalog/products/:slug` returns active FAQs ordered by `sortOrder`.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/api exec jest test/product-faqs-admin.spec.ts`.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/api build` compiles cleanly.
+
+**Dependencies:** Task 5.2.0a  
+**Files likely touched:**
+
+- `backend/api/src/modules/catalog/products.controller.ts`
+- `backend/api/src/modules/catalog/products.service.ts`
+- `backend/api/test/product-faqs-admin.spec.ts`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 5.2.5b: UI — Product FAQ Page (`/products/[id]/faq`)
+
+**Description:** Build Page 5 of the Product Management workspace (`/products/[id]/faq`) matching the owner's UI design: add/edit FAQ items (question, answer, active toggle), keyboard-accessible reorder up/down or drag, empty state, and delete confirmation.
+
+**Acceptance criteria:**
+
+- [ ] Admins can add, edit, reorder, toggle active state, and delete FAQs for a product.
+- [ ] Staff sees read-only FAQ list; all form inputs validate against shared `ProductFaqSchema`.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` covers FAQ add/edit/reorder/delete states.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
+
+**Dependencies:** Task 5.2.5a, Task 5.2.4b  
+**Files likely touched:**
+
+- `frontend/admin/src/app/(dashboard)/products/[id]/faq/page.tsx`
+- `frontend/admin/src/components/products/product-faq-manager.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+## Checkpoint: Page 5 — FAQ (5.2.5)
+
+- [ ] Product FAQs persist, reorder, and surface cleanly in product responses.
+
+---
+
+#### Sub-Phase 5.2.6: Page 6 — Related Products
+
+### Task 5.2.6a: API — Related Products Query & Sync (`/admin/products/:id/related`)
+
+**Description:** Implement related-products endpoints (`GET /admin/products/:id/related`, `PUT /admin/products/:id/related` accepting ordered `relatedProductIds`) preventing self-linking and duplicates, and include active related products in `ProductsService.getProductBySlug`.
+
+**Acceptance criteria:**
+
+- [ ] `PUT /admin/products/:id/related` atomically replaces and orders linked product IDs while rejecting self-references (`400 Bad Request`).
+- [ ] Public `GET /catalog/products/:slug` returns active related products in `sortOrder`.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/api exec jest test/related-products-admin.spec.ts`.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/api build` compiles cleanly.
+
+**Dependencies:** Task 5.2.0a  
+**Files likely touched:**
+
+- `backend/api/src/modules/catalog/products.controller.ts`
+- `backend/api/src/modules/catalog/products.service.ts`
+- `backend/api/test/related-products-admin.spec.ts`
+
+**Estimated scope:** Small (3 files)
+
+---
+
+### Task 5.2.6b: UI — Related Products Page (`/products/[id]/related`)
+
+**Description:** Build Page 6 of the Product Management workspace (`/products/[id]/related`) matching the owner's UI design: searchable catalog picker (excluding the current product), selected related-products list with thumbnail/brand/BDT price, reorder controls, remove button, and save action.
+
+**Acceptance criteria:**
+
+- [ ] Admins can search active/inactive catalog perfumes, add/remove related items, reorder display priority, and save changes.
+- [ ] Current product is excluded from picker results; staff sees read-only list.
+
+**Verification:**
+
+- [ ] Tests pass: `pnpm --filter @ruvlora/admin test` verifies search filtering, self-exclusion, reorder, and save payload.
+- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build` compiles cleanly.
+
+**Dependencies:** Task 5.2.6a, Task 5.2.5b  
+**Files likely touched:**
+
+- `frontend/admin/src/app/(dashboard)/products/[id]/related/page.tsx`
+- `frontend/admin/src/components/products/related-products-manager.tsx`
+
+**Estimated scope:** Small (2 files)
+
+---
+
+## Checkpoint: Product Management Feature Complete (5.2.6)
+
+- [ ] Full 6-page Product Management workspace (**Product Information**, **Pricing & SEO**, **Add Variants**, **Media**, **FAQ**, **Related Products**) plus Brands & Notes operational end-to-end and matching owner UI screenshots.
+
+---
+
+### Phase 5.3: Order Operations
+
+### Task 5.3a: API — order search/filters, notes endpoint & per-phone history
 
 **Description:** Extend `GET /admin/orders` with search (order no., phone, name), status/date/zone/duplicate filters and status counts. Add `POST /admin/orders/:id/notes` (admin/courier notes) and a per-phone order history summary.
 
@@ -1535,7 +1963,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - [ ] Tests pass: focused Jest spec for orders admin filters and notes.
 
-**Dependencies:** Checkpoint 5.1  
+**Dependencies:** Checkpoint 5.2.6  
 **Files likely touched:**
 
 - `backend/api/src/modules/orders/orders-admin.controller.ts`
@@ -1547,7 +1975,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 5.2b: Orders list page with status tabs, search & tap-to-call
+### Task 5.3b: Orders list page with status tabs, search & tap-to-call
 
 **Description:** Build `/orders`: status tabs with counts, search, filters (date, zone, duplicate flag), status badges (text + icon), `tel:` action, URL-synced state. Uses a table on desktop and a card list on mobile.
 
@@ -1562,7 +1990,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`.
 - [ ] Manual check: filter by Pending on a 360px viewport and call a customer via `tel:`.
 
-**Dependencies:** Task 5.2a  
+**Dependencies:** Task 5.3a  
 **Files likely touched:**
 
 - `frontend/admin/src/app/(dashboard)/orders/page.tsx`
@@ -1573,7 +2001,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 5.2c: Order detail page & status transition dialog
+### Task 5.3c: Order detail page & status transition dialog
 
 **Description:** Build the full page `/orders/[id]` (D2): customer block, items, BDT totals, zone, status timeline, notes, fraud panel (Turnstile, IP, duplicate flag, phone history), and a transition dialog offering only valid next states, with a required note/reason.
 
@@ -1588,7 +2016,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [ ] Manual check: advance an order PENDING → CONFIRMED and verify the history entry.
 - [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`.
 
-**Dependencies:** Task 5.2b  
+**Dependencies:** Task 5.3b  
 **Files likely touched:**
 
 - `frontend/admin/src/app/(dashboard)/orders/[id]/page.tsx`
@@ -1599,7 +2027,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 5.2d: DB + API — call attempt tracking for COD verification
+### Task 5.3d: DB + API — call attempt tracking for COD verification
 
 **Description:** Add `orders.call_attempts int not null default 0` and `orders.last_call_attempt_at timestamptz` (D3, schema change approved 2026-11-23) via a Drizzle migration. Add `POST /admin/orders/:id/call-attempts`, which increments the count and appends a note to the status history.
 
@@ -1613,7 +2041,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [ ] Tests pass: focused Jest spec for call attempts.
 - [ ] `pnpm --filter @ruvlora/api db:check` passes.
 
-**Dependencies:** Task 5.2c  
+**Dependencies:** Task 5.3c  
 **Files likely touched:**
 
 - `backend/api/src/database/schema/orders.ts`
@@ -1625,7 +2053,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 5.2e: Call queue page (`/orders/queue`)
+### Task 5.3e: Call queue page (`/orders/queue`)
 
 **Description:** Focused, oldest-first view of pending orders: big tap-to-call button, address, items, total, flags, and phone history. Outcome actions: Confirmed, No answer, Cancel (reason), and Block & cancel (owner/manager). Keyboard shortcuts on desktop; overdue (>24h) highlight.
 
@@ -1640,7 +2068,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [ ] Tests pass: `pnpm --filter @ruvlora/admin test` covers the queue outcome reducer.
 - [ ] Manual check: work 3 pending orders end to end on a phone viewport.
 
-**Dependencies:** Task 5.2d  
+**Dependencies:** Task 5.3d  
 **Files likely touched:**
 
 - `frontend/admin/src/app/(dashboard)/orders/queue/page.tsx`
@@ -1651,7 +2079,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 5.2f: Realtime new-order notice
+### Task 5.3f: Realtime new-order notice
 
 **Description:** Subscribe to Supabase Realtime order inserts. Show a non-blocking "N new orders" notice on Orders and the Queue, plus a badge on the Orders nav item.
 
@@ -1663,7 +2091,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - [ ] Manual check: place a test COD order and see the notice within seconds.
 
-**Dependencies:** Task 5.2e  
+**Dependencies:** Task 5.3e  
 **Files likely touched:**
 
 - `frontend/admin/src/lib/realtime-orders.ts`
@@ -1673,7 +2101,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 5.2g: Dual-layout print CSS (A4 & 80mm thermal) & layout toggle
+### Task 5.3g: Dual-layout print CSS (A4 & 80mm thermal) & layout toggle
 
 **Description:** Create `@media print` CSS for Standard A4 and 80mm POS thermal receipts, plus a layout toggle remembered per device.
 
@@ -1686,7 +2114,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - [ ] Tests pass: print CSS validates without syntax errors.
 
-**Dependencies:** Task 5.2c  
+**Dependencies:** Task 5.3c  
 **Files likely touched:**
 
 - `frontend/admin/src/styles/print-invoice.css`
@@ -1696,7 +2124,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 5.2h: Print invoice & packing slip page (single + bulk)
+### Task 5.3h: Print invoice & packing slip page (single + bulk)
 
 **Description:** Build `/orders/[id]/print` and bulk `/orders/print?ids=` showing the store header (from settings), order number, customer phone/address, items, BDT total, and "Cash on Delivery: collect ৳X".
 
@@ -1709,7 +2137,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [ ] Manual check: A4 fits on one page; 80mm fits the receipt width.
 - [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`.
 
-**Dependencies:** Task 5.2g  
+**Dependencies:** Task 5.3g  
 **Files likely touched:**
 
 - `frontend/admin/src/app/(dashboard)/orders/[id]/print/page.tsx`
@@ -1719,206 +2147,14 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-## Checkpoint: Order Operations (5.2)
+## Checkpoint: Order Operations (5.3)
 
 - [ ] Pending → confirmed → shipped flow works end to end from list, queue, and detail, including on a phone.
 - [ ] Call attempts persist; print layouts verified in browser print preview.
 
 ---
 
-### Task 5.3a: API — admin product list, product update/delete & variant CRUD
-
-**Description:** Add an admin product list (includes inactive, stock totals, filters), `PATCH/DELETE` for products, and variant create/update/deactivate. Mutations trigger storefront cache revalidation.
-
-**Acceptance criteria:**
-
-- [ ] Admin list returns inactive products with aggregate stock and low/out flags.
-- [ ] Product and variant updates are validated by shared Zod schemas; delete is blocked or soft when orders reference the product.
-
-**Verification:**
-
-- [ ] Tests pass: focused Jest spec for product admin endpoints.
-
-**Dependencies:** Checkpoint 5.2  
-**Files likely touched:**
-
-- `backend/api/src/modules/catalog/products.controller.ts`
-- `backend/api/src/modules/catalog/products.service.ts`
-- `packages/shared/src/schemas/product.ts`
-- `backend/api/test/products-admin.spec.ts`
-
-**Estimated scope:** Medium (4 files)
-
----
-
-### Task 5.3b: API — brands & notes update/delete
-
-**Description:** Add `PATCH/DELETE` for brands and fragrance notes, with delete blocked while they are in use.
-
-**Acceptance criteria:**
-
-- [ ] Update works for owner/manager; deleting an in-use brand or note returns 409 with a clear message.
-
-**Verification:**
-
-- [ ] Tests pass: focused Jest spec.
-
-**Dependencies:** Task 5.3a  
-**Files likely touched:**
-
-- `backend/api/src/modules/catalog/brands.controller.ts`
-- `backend/api/src/modules/catalog/notes.controller.ts`
-- `backend/api/test/brands-notes-admin.spec.ts`
-
-**Estimated scope:** Small (3 files)
-
----
-
-### Task 5.3c: Products listing page
-
-**Description:** Build `/products` with `@tanstack/react-table`: search (name/brand/SKU), filters (brand, concentration, gender, active, featured, stock), variant sizes, price range ৳, stock badges, and active toggle. Staff get a read-only view.
-
-**Acceptance criteria:**
-
-- [ ] Pagination, sorting, search, filters, and stock badges work; state is kept in the URL.
-- [ ] First-run empty state guides "add a brand, then a product".
-
-**Verification:**
-
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`.
-
-**Dependencies:** Task 5.3b  
-**Files likely touched:**
-
-- `frontend/admin/src/app/(dashboard)/products/page.tsx`
-- `frontend/admin/src/components/products/products-table.tsx`
-
-**Estimated scope:** Small (2 files)
-
----
-
-### Task 5.3d: Brands & Notes management pages
-
-**Description:** Build `/catalog/brands` (list + side-sheet editor with logo upload and SEO fields) and `/catalog/notes` (grouped by category, inline create/edit, usage count).
-
-**Acceptance criteria:**
-
-- [ ] Brands and notes can be created, edited, and (when unused) deleted; staff view only.
-
-**Verification:**
-
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`.
-
-**Dependencies:** Task 5.3c  
-**Files likely touched:**
-
-- `frontend/admin/src/app/(dashboard)/catalog/brands/page.tsx`
-- `frontend/admin/src/app/(dashboard)/catalog/notes/page.tsx`
-- `frontend/admin/src/components/catalog/brand-sheet.tsx`
-
-**Estimated scope:** Small (3 files)
-
----
-
-### Task 5.3e: Tiptap ProseMirror JSON schema & toolbar
-
-**Description:** Configure a restricted Tiptap schema (headings, bold, italic, lists, blockquote; no scripts or arbitrary attributes) and build the formatting toolbar.
-
-**Acceptance criteria:**
-
-- [ ] Supports headings, bold, italic, bullet/ordered lists, and blockquotes.
-- [ ] Schema rejects script tags and arbitrary attributes.
-
-**Verification:**
-
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`.
-
-**Dependencies:** Task 5.3d  
-**Files likely touched:**
-
-- `frontend/admin/src/components/editor/schema-config.ts`
-- `frontend/admin/src/components/editor/editor-toolbar.tsx`
-
-**Estimated scope:** Small (2 files)
-
----
-
-### Task 5.3f: Tiptap JSON editor component & Vitest verification
-
-**Description:** Assemble the editor reading and emitting pure ProseMirror JSON, with unit tests.
-
-**Acceptance criteria:**
-
-- [ ] Reads and outputs pure ProseMirror JSON with no raw HTML path.
-
-**Verification:**
-
-- [ ] Tests pass: Vitest confirms the editor parses and outputs valid JSON.
-
-**Dependencies:** Task 5.3e  
-**Files likely touched:**
-
-- `frontend/admin/src/components/editor/tiptap-editor.tsx`
-- `frontend/admin/test/tiptap-editor.spec.ts`
-
-**Estimated scope:** Small (2 files)
-
----
-
-### Task 5.3g: Variant editor & image uploader
-
-**Description:** Variant rows (ml, auto-suggested SKU, price ৳, compare-at ৳, initial stock, low-stock threshold, active) and an image uploader (preview, reorder, primary, alt text, optional variant link) via `/admin/media/upload`.
-
-**Acceptance criteria:**
-
-- [ ] Variants can be added and edited with inline Zod validation; stock is editable only on create.
-- [ ] Images upload with preview, reorder, and set primary.
-
-**Verification:**
-
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`.
-
-**Dependencies:** Task 5.3f  
-**Files likely touched:**
-
-- `frontend/admin/src/components/products/variant-form.tsx`
-- `frontend/admin/src/components/products/image-upload.tsx`
-
-**Estimated scope:** Small (2 files)
-
----
-
-### Task 5.3h: Notes pyramid selector & product editor page
-
-**Description:** Build the top/heart/base note selector and the `/products/new` and `/products/[id]` editor (Basics, Description, Notes, Variants, Images, SEO with search preview), with a sticky save bar and an unsaved-changes guard.
-
-**Acceptance criteria:**
-
-- [ ] Notes grouped into top, heart, and base, with search and inline create.
-- [ ] Creating or editing a perfume with 3 bottle sizes saves and shows accurately in the products table.
-- [ ] Server validation errors map to fields; navigating away with unsaved changes warns.
-
-**Verification:**
-
-- [ ] Manual check: create a perfume with 3 sizes and verify stock in the table.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`.
-
-**Dependencies:** Task 5.3g  
-**Files likely touched:**
-
-- `frontend/admin/src/components/products/notes-selector.tsx`
-- `frontend/admin/src/app/(dashboard)/products/[id]/page.tsx`
-- `frontend/admin/src/components/products/product-form.tsx`
-
-**Estimated scope:** Small (3 files)
-
----
-
-## Checkpoint: Catalog Management (5.3)
-
-- [ ] Full perfume CRUD (brands, notes, variants, images, Tiptap description, SEO) works and is role-limited.
-
----
+### Phase 5.4: Inventory & Dashboard
 
 ### Task 5.4a: API — inventory stock list & dashboard summary
 
@@ -2011,6 +2247,8 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
+### Phase 5.5: Customers & Fraud
+
 ### Task 5.5a: API — customers directory & blocklist CRUD
 
 **Description:** Add customer list/detail (order outcomes, total spent) with block/unblock, plus blocklist CRUD (`phone` | `ip`) with normalized phones. Owner/manager only.
@@ -2078,6 +2316,8 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 **Estimated scope:** XS (1 file)
 
 ---
+
+### Phase 5.6: Storefront Banners & Settings
 
 ### Task 5.6a: API — banners CRUD & reorder
 
@@ -2170,9 +2410,9 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Checkpoint: Admin Panel Ready (Phase 5)
 
-- [ ] Admin authentication with TOTP MFA functional.
+- [ ] Redesigned Admin UI matches owner screenshots and authenticates with TOTP MFA.
+- [ ] Phased 6-page Product Management workspace (Product Information, Pricing & SEO, Add Variants, Media, FAQ, Related Products), Brands & Notes operational.
 - [ ] Orders list, call queue, detail, status transitions, and dual print verified (including on a phone).
-- [ ] Catalog CRUD, Tiptap JSON editor, and image uploads operational.
 - [ ] Inventory stock and logs, dashboard, customers, blocklist, banners, settings, and redirects manageable.
 
 ### Deferred: v1.1 Admin Backlog
@@ -2195,7 +2435,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 - [ ] `pnpm --filter @ruvlora/web exec playwright --version` executes cleanly.
 
-**Dependencies:** Task 4.7b, Task 5.6b  
+**Dependencies:** Task 4.7b, Task 5.6d  
 **Files likely touched:**
 
 - `frontend/web/playwright.config.ts`

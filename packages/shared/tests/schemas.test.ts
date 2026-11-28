@@ -4,6 +4,8 @@ import {
   BangladeshPhoneRegex,
   DEFAULT_DELIVERY_ZONES,
   FragranceConcentrationEnum,
+  ProductInformationCreateSchema,
+  ProductInformationUpdateSchema,
 } from '../src';
 
 describe('Shared Zod Contracts & Validation', () => {
@@ -27,9 +29,7 @@ describe('Shared Zod Contracts & Validation', () => {
     it('should provide the 3 required zones with proper charges', () => {
       expect(DEFAULT_DELIVERY_ZONES).toHaveLength(3);
       const insideDhaka = DEFAULT_DELIVERY_ZONES.find((z) => z.name === 'Inside Dhaka');
-      const subDhaka = DEFAULT_DELIVERY_ZONES.find(
-        (z) => z.name === 'Sub-Dhaka / Suburban Metro',
-      );
+      const subDhaka = DEFAULT_DELIVERY_ZONES.find((z) => z.name === 'Sub-Dhaka / Suburban Metro');
       const outsideDhaka = DEFAULT_DELIVERY_ZONES.find((z) => z.name === 'Outside Dhaka');
 
       expect(insideDhaka?.charge).toBe(80.0);
@@ -86,6 +86,60 @@ describe('Shared Zod Contracts & Validation', () => {
 
       const result = CreateOrderDtoSchema.safeParse(payload);
       expect(result.success).toBe(false);
+    });
+  });
+
+  describe('ProductInformationCreateSchema & ProductInformationUpdateSchema', () => {
+    const validCreatePayload = {
+      brandId: '123e4567-e89b-12d3-a456-426614174000',
+      name: 'Liquid Brun Eau de Parfum',
+      slug: 'liquid-brun-eau-de-parfum',
+      concentration: 'EDP',
+      gender: 'unisex',
+      scentFamily: 'Gourmand',
+      skuPrefix: 'FA-LIQBRUN',
+      shortDescription: 'Warm bourbon vanilla, cinnamon, and praline luxury gourmand fragrance.',
+      descriptionJson: {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Rich vanilla scent.' }] }],
+      },
+      features: ['100% Authentic Sealed Bottle', 'Long-lasting winter projection'],
+      tags: ['Winter', 'Gourmand', 'Evening'],
+      seasons: ['Winter', 'Fall'],
+      occasions: ['Evening / Formal', 'Date Night'],
+      longevity: 'long_lasting',
+      sillage: 'strong',
+      perfumer: 'Hamid Merati-Kashani',
+      releaseYear: 2024,
+      stockStatus: 'in_stock',
+      isActive: true,
+      isFeatured: true,
+      isNewArrival: false,
+      basePrice: 0,
+      notes: [{ noteId: '123e4567-e89b-12d3-a456-426614174010', noteType: 'top' }],
+    };
+
+    it('should accept valid fragrance product information payload', () => {
+      const result = ProductInformationCreateSchema.safeParse(validCreatePayload);
+      expect(result.success).toBe(true);
+    });
+
+    it('should reject empty features, tags, or non-kebab slug', () => {
+      const invalid = ProductInformationCreateSchema.safeParse({
+        ...validCreatePayload,
+        slug: 'Invalid Slug!',
+        features: [],
+        tags: [],
+      });
+      expect(invalid.success).toBe(false);
+    });
+
+    it('should allow partial updates via ProductInformationUpdateSchema', () => {
+      const partial = ProductInformationUpdateSchema.safeParse({
+        name: 'Liquid Brun Reserve',
+        isFeatured: false,
+      });
+      expect(partial.success).toBe(true);
     });
   });
 });

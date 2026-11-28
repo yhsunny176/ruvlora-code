@@ -21,6 +21,14 @@
   --color-border-ledger: #ded5c5;
   --color-border-strong: #c6b9a3;
 
+  /* Dark Obsidian-Espresso Sidebar & Gold Accent Tokens */
+  --color-sidebar-bg: #1c1505;
+  --color-sidebar-surface: #281f0d;
+  --color-sidebar-border: #382c16;
+  --color-sidebar-ink: #f8f5f0;
+  --color-sidebar-muted: #b7ad9c;
+  --color-accent-gold: #ce9933;
+
   /* Spacing & Motion */
   --spacing-xs: 4px;
   --spacing-sm: 8px;
@@ -75,6 +83,12 @@
   --color-amber-wash: var(--color-accent-amber-wash);
   --color-ledger: var(--color-border-ledger);
   --color-strong: var(--color-border-strong);
+  --color-sidebar: var(--color-sidebar-bg);
+  --color-sidebar-surface: var(--color-sidebar-surface);
+  --color-sidebar-border: var(--color-sidebar-border);
+  --color-sidebar-ink: var(--color-sidebar-ink);
+  --color-sidebar-muted: var(--color-sidebar-muted);
+  --color-gold: var(--color-accent-gold);
   --font-sans: var(--font-admin-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-admin-mono), ui-monospace, SFMono-Regular, monospace;
 }

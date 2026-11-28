@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
-import { eq, and, sql, desc, asc, gte, lte } from 'drizzle-orm';
+import { eq, and, sql, desc, asc, gte, lte, inArray } from 'drizzle-orm';
 import { db } from '../../database';
 import {
   products,
@@ -8,8 +8,9 @@ import {
   fragranceNotes,
   brands,
   productImages,
+  orderItems,
 } from '../../database/schema';
-import type { Product } from '@ruvlora/shared';
+import type { Product, ProductInformationCreate, ProductInformationUpdate } from '@ruvlora/shared';
 
 export interface ProductQueryFilters {
   search?: string;
@@ -22,6 +23,17 @@ export interface ProductQueryFilters {
   page?: number;
   limit?: number;
   sort?: 'price_asc' | 'price_desc' | 'newest' | 'popular';
+}
+
+export interface AdminProductQueryFilters {
+  search?: string;
+  brandId?: string;
+  concentration?: string;
+  gender?: string;
+  status?: 'all' | 'active' | 'draft';
+  stockStatus?: string;
+  page?: number;
+  limit?: number;
 }
 
 @Injectable()
@@ -176,9 +188,21 @@ export class ProductsService {
         brandSlug: brands.slug,
         name: products.name,
         slug: products.slug,
+        shortDescription: products.shortDescription,
         descriptionJson: products.descriptionJson,
+        features: products.features,
         concentration: products.concentration,
         gender: products.gender,
+        scentFamily: products.scentFamily,
+        tags: products.tags,
+        seasons: products.seasons,
+        occasions: products.occasions,
+        longevity: products.longevity,
+        sillage: products.sillage,
+        perfumer: products.perfumer,
+        releaseYear: products.releaseYear,
+        isNewArrival: products.isNewArrival,
+        stockStatus: products.stockStatus,
         basePrice: products.basePrice,
         isFeatured: products.isFeatured,
         metaTitle: products.metaTitle,
@@ -242,6 +266,420 @@ export class ProductsService {
   // ---------------------------------------------------------------------------
   // ADMIN MUTATIONS
   // ---------------------------------------------------------------------------
+
+  // ---------------------------------------------------------------------------
+  // ADMIN CATALOG QUERIES & MUTATIONS
+  // ---------------------------------------------------------------------------
+
+  async listAdminProducts(filters: AdminProductQueryFilters) {
+    const page = Math.max(1, Number(filters.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(filters.limit) || 20));
+    const offset = (page - 1) * limit;
+
+    const conditions = [];
+
+    if (filters.status === 'active') {
+      conditions.push(eq(products.isActive, true));
+    } else if (filters.status === 'draft') {
+      conditions.push(eq(products.isActive, false));
+    }
+
+    if (filters.brandId) {
+      conditions.push(eq(products.brandId, filters.brandId));
+    }
+
+    if (filters.concentration) {
+      conditions.push(eq(products.concentration, filters.concentration));
+    }
+
+    if (filters.gender) {
+      conditions.push(eq(products.gender, filters.gender));
+    }
+
+    if (filters.stockStatus) {
+      conditions.push(eq(products.stockStatus, filters.stockStatus));
+    }
+
+    if (filters.search && filters.search.trim().length > 0) {
+      const searchTerm = filters.search.trim();
+      conditions.push(
+        sql`(${products.name} ILIKE ${'%' + searchTerm + '%'} OR ${products.slug} ILIKE ${'%' + searchTerm + '%'} OR ${brands.name} ILIKE ${'%' + searchTerm + '%'})`,
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const rows = await db
+      .select({
+        id: products.id,
+        name: products.name,
+        slug: products.slug,
+        shortDescription: products.shortDescription,
+        concentration: products.concentration,
+        gender: products.gender,
+        scentFamily: products.scentFamily,
+        skuPrefix: products.skuPrefix,
+        stockStatus: products.stockStatus,
+        isActive: products.isActive,
+        isFeatured: products.isFeatured,
+        isNewArrival: products.isNewArrival,
+        basePrice: products.basePrice,
+        brandId: products.brandId,
+        brandName: brands.name,
+        brandSlug: brands.slug,
+        createdAt: products.createdAt,
+        updatedAt: products.updatedAt,
+      })
+      .from(products)
+      .leftJoin(brands, eq(products.brandId, brands.id))
+      .where(whereClause)
+      .orderBy(desc(products.updatedAt))
+      .limit(limit)
+      .offset(offset);
+
+    const [countResult] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(products)
+      .leftJoin(brands, eq(products.brandId, brands.id))
+      .where(whereClause);
+
+    const total = Number(countResult?.count || 0);
+    const productIds = rows.map((row) => row.id);
+
+    const variantStatsMap: Record<string, { variantCount: number; totalStock: number }> = {};
+    const imagesMap: Record<string, string> = {};
+
+    if (productIds.length > 0) {
+      const allVariants = await db
+        .select({
+          productId: productVariants.productId,
+          stockQuantity: productVariants.stockQuantity,
+        })
+        .from(productVariants)
+        .where(inArray(productVariants.productId, productIds));
+
+      for (const variant of allVariants) {
+        const entry = variantStatsMap[variant.productId] ?? { variantCount: 0, totalStock: 0 };
+        entry.variantCount += 1;
+        entry.totalStock += variant.stockQuantity;
+        variantStatsMap[variant.productId] = entry;
+      }
+
+      const allImages = await db
+        .select({
+          productId: productImages.productId,
+          imageUrl: productImages.imageUrl,
+          isPrimary: productImages.isPrimary,
+        })
+        .from(productImages)
+        .where(inArray(productImages.productId, productIds));
+
+      for (const img of allImages) {
+        if (img.isPrimary || !imagesMap[img.productId]) {
+          imagesMap[img.productId] = img.imageUrl;
+        }
+      }
+    }
+
+    const data = rows.map((row) => ({
+      ...row,
+      variantCount: variantStatsMap[row.id]?.variantCount ?? 0,
+      totalStock: variantStatsMap[row.id]?.totalStock ?? 0,
+      primaryImage: imagesMap[row.id] ?? null,
+    }));
+
+    return {
+      data,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
+  }
+
+  async getAdminProductById(id: string) {
+    const [product] = await db
+      .select({
+        id: products.id,
+        brandId: products.brandId,
+        brandName: brands.name,
+        brandSlug: brands.slug,
+        name: products.name,
+        slug: products.slug,
+        shortDescription: products.shortDescription,
+        descriptionJson: products.descriptionJson,
+        features: products.features,
+        concentration: products.concentration,
+        gender: products.gender,
+        scentFamily: products.scentFamily,
+        skuPrefix: products.skuPrefix,
+        tags: products.tags,
+        seasons: products.seasons,
+        occasions: products.occasions,
+        longevity: products.longevity,
+        sillage: products.sillage,
+        perfumer: products.perfumer,
+        releaseYear: products.releaseYear,
+        isActive: products.isActive,
+        isFeatured: products.isFeatured,
+        isNewArrival: products.isNewArrival,
+        stockStatus: products.stockStatus,
+        basePrice: products.basePrice,
+        sortOrder: products.sortOrder,
+        metaTitle: products.metaTitle,
+        metaDescription: products.metaDescription,
+        ogImageUrl: products.ogImageUrl,
+        canonicalUrl: products.canonicalUrl,
+        noindex: products.noindex,
+        createdAt: products.createdAt,
+        updatedAt: products.updatedAt,
+      })
+      .from(products)
+      .leftJoin(brands, eq(products.brandId, brands.id))
+      .where(eq(products.id, id))
+      .limit(1);
+
+    if (!product) {
+      throw new NotFoundException(`Product not found: ${id}`);
+    }
+
+    const variants = await db
+      .select()
+      .from(productVariants)
+      .where(eq(productVariants.productId, id))
+      .orderBy(asc(productVariants.volumeMl));
+
+    const notes = await db
+      .select({
+        noteId: fragranceNotes.id,
+        name: fragranceNotes.name,
+        slug: fragranceNotes.slug,
+        category: fragranceNotes.category,
+        noteType: productNotes.noteType,
+      })
+      .from(productNotes)
+      .innerJoin(fragranceNotes, eq(productNotes.noteId, fragranceNotes.id))
+      .where(eq(productNotes.productId, id));
+
+    const images = await db
+      .select()
+      .from(productImages)
+      .where(eq(productImages.productId, id))
+      .orderBy(asc(productImages.sortOrder));
+
+    return {
+      ...product,
+      variants,
+      notes,
+      images,
+    };
+  }
+
+  private deduplicateNotes(
+    notes: Array<{ noteId: string; noteType: string }> | undefined,
+  ): Array<{ noteId: string; noteType: string }> {
+    if (!notes || notes.length === 0) return [];
+    const seen = new Set<string>();
+    const result: Array<{ noteId: string; noteType: string }> = [];
+    for (const item of notes) {
+      const key = `${item.noteId}:${item.noteType}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        result.push(item);
+      }
+    }
+    return result;
+  }
+
+  async createAdminProductInformation(dto: ProductInformationCreate) {
+    const [existingSlug] = await db
+      .select({ id: products.id })
+      .from(products)
+      .where(eq(products.slug, dto.slug))
+      .limit(1);
+
+    if (existingSlug) {
+      throw new ConflictException(`Product slug already exists: ${dto.slug}`);
+    }
+
+    const [brand] = await db
+      .select({ id: brands.id })
+      .from(brands)
+      .where(eq(brands.id, dto.brandId))
+      .limit(1);
+
+    if (!brand) {
+      throw new NotFoundException(`Brand not found: ${dto.brandId}`);
+    }
+
+    const uniqueNotes = this.deduplicateNotes(dto.notes);
+
+    const createdId = await db.transaction(async (tx) => {
+      const [inserted] = await tx
+        .insert(products)
+        .values({
+          brandId: dto.brandId,
+          name: dto.name,
+          slug: dto.slug,
+          shortDescription: dto.shortDescription,
+          descriptionJson: dto.descriptionJson,
+          features: dto.features,
+          concentration: dto.concentration,
+          gender: dto.gender,
+          scentFamily: dto.scentFamily ?? null,
+          skuPrefix: dto.skuPrefix ?? null,
+          tags: dto.tags,
+          seasons: dto.seasons,
+          occasions: dto.occasions,
+          longevity: dto.longevity ?? null,
+          sillage: dto.sillage ?? null,
+          perfumer: dto.perfumer ?? null,
+          releaseYear: dto.releaseYear ?? null,
+          stockStatus: dto.stockStatus,
+          isActive: dto.isActive,
+          isFeatured: dto.isFeatured,
+          isNewArrival: dto.isNewArrival,
+          basePrice: (dto.basePrice ?? 0).toFixed(2),
+        })
+        .returning({ id: products.id });
+
+      if (!inserted) {
+        throw new Error('Failed to create product record');
+      }
+
+      if (uniqueNotes.length > 0) {
+        await tx.insert(productNotes).values(
+          uniqueNotes.map((n) => ({
+            productId: inserted.id,
+            noteId: n.noteId,
+            noteType: n.noteType,
+          })),
+        );
+      }
+
+      return inserted.id;
+    });
+
+    this.triggerRevalidation('products');
+    return this.getAdminProductById(createdId);
+  }
+
+  async updateAdminProductInformation(id: string, dto: ProductInformationUpdate) {
+    const [existing] = await db
+      .select({ id: products.id, slug: products.slug })
+      .from(products)
+      .where(eq(products.id, id))
+      .limit(1);
+
+    if (!existing) {
+      throw new NotFoundException(`Product not found: ${id}`);
+    }
+
+    if (dto.slug && dto.slug !== existing.slug) {
+      const [slugOwner] = await db
+        .select({ id: products.id })
+        .from(products)
+        .where(eq(products.slug, dto.slug))
+        .limit(1);
+
+      if (slugOwner && slugOwner.id !== id) {
+        throw new ConflictException(`Product slug already exists: ${dto.slug}`);
+      }
+    }
+
+    if (dto.brandId) {
+      const [brand] = await db
+        .select({ id: brands.id })
+        .from(brands)
+        .where(eq(brands.id, dto.brandId))
+        .limit(1);
+
+      if (!brand) {
+        throw new NotFoundException(`Brand not found: ${dto.brandId}`);
+      }
+    }
+
+    const updatePayload: Record<string, unknown> = {
+      updatedAt: new Date(),
+    };
+
+    if (dto.brandId !== undefined) updatePayload['brandId'] = dto.brandId;
+    if (dto.name !== undefined) updatePayload['name'] = dto.name;
+    if (dto.slug !== undefined) updatePayload['slug'] = dto.slug;
+    if (dto.shortDescription !== undefined)
+      updatePayload['shortDescription'] = dto.shortDescription;
+    if (dto.descriptionJson !== undefined) updatePayload['descriptionJson'] = dto.descriptionJson;
+    if (dto.features !== undefined) updatePayload['features'] = dto.features;
+    if (dto.concentration !== undefined) updatePayload['concentration'] = dto.concentration;
+    if (dto.gender !== undefined) updatePayload['gender'] = dto.gender;
+    if (dto.scentFamily !== undefined) updatePayload['scentFamily'] = dto.scentFamily;
+    if (dto.skuPrefix !== undefined) updatePayload['skuPrefix'] = dto.skuPrefix;
+    if (dto.tags !== undefined) updatePayload['tags'] = dto.tags;
+    if (dto.seasons !== undefined) updatePayload['seasons'] = dto.seasons;
+    if (dto.occasions !== undefined) updatePayload['occasions'] = dto.occasions;
+    if (dto.longevity !== undefined) updatePayload['longevity'] = dto.longevity;
+    if (dto.sillage !== undefined) updatePayload['sillage'] = dto.sillage;
+    if (dto.perfumer !== undefined) updatePayload['perfumer'] = dto.perfumer;
+    if (dto.releaseYear !== undefined) updatePayload['releaseYear'] = dto.releaseYear;
+    if (dto.stockStatus !== undefined) updatePayload['stockStatus'] = dto.stockStatus;
+    if (dto.isActive !== undefined) updatePayload['isActive'] = dto.isActive;
+    if (dto.isFeatured !== undefined) updatePayload['isFeatured'] = dto.isFeatured;
+    if (dto.isNewArrival !== undefined) updatePayload['isNewArrival'] = dto.isNewArrival;
+    if (dto.basePrice !== undefined) updatePayload['basePrice'] = dto.basePrice.toFixed(2);
+
+    const uniqueNotes = dto.notes !== undefined ? this.deduplicateNotes(dto.notes) : undefined;
+
+    await db.transaction(async (tx) => {
+      await tx.update(products).set(updatePayload).where(eq(products.id, id));
+
+      if (uniqueNotes !== undefined) {
+        await tx.delete(productNotes).where(eq(productNotes.productId, id));
+        if (uniqueNotes.length > 0) {
+          await tx.insert(productNotes).values(
+            uniqueNotes.map((n) => ({
+              productId: id,
+              noteId: n.noteId,
+              noteType: n.noteType,
+            })),
+          );
+        }
+      }
+    });
+
+    this.triggerRevalidation('products');
+    return this.getAdminProductById(id);
+  }
+
+  async deleteAdminProduct(id: string) {
+    const [existing] = await db
+      .select({ id: products.id })
+      .from(products)
+      .where(eq(products.id, id))
+      .limit(1);
+
+    if (!existing) {
+      throw new NotFoundException(`Product not found: ${id}`);
+    }
+
+    const [referencedOrderItem] = await db
+      .select({ id: orderItems.id })
+      .from(orderItems)
+      .innerJoin(productVariants, eq(orderItems.variantId, productVariants.id))
+      .where(eq(productVariants.productId, id))
+      .limit(1);
+
+    if (referencedOrderItem) {
+      throw new ConflictException(
+        'Cannot delete product referenced by existing orders. Set publication status to Draft instead.',
+      );
+    }
+
+    await db.delete(products).where(eq(products.id, id));
+    this.triggerRevalidation('products');
+    return { deleted: true, id };
+  }
 
   async createProduct(dto: Product) {
     const existing = await db

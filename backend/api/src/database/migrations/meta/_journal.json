@@ -15,6 +15,13 @@
       "when": 1795758525577,
       "tag": "0001_reflective_ink",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795847066010,
+      "tag": "0002_special_sway",
+      "breakpoints": true
     }
   ]
 }

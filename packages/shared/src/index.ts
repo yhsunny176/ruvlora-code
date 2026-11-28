@@ -19,9 +19,21 @@ import type {
 } from './schemas/auth';
 import type {
   BrandSchema,
+  FragranceConcentrationEnum,
   FragranceNoteSchema,
+  GenderEnum,
+  LongevityEnum,
+  NoteCategoryEnum,
+  NoteTierEnum,
+  OccasionEnum,
+  ProductInformationCreateSchema,
+  ProductInformationUpdateSchema,
   ProductSchema,
   ProductVariantSchema,
+  ScentFamilyEnum,
+  SeasonEnum,
+  SillageEnum,
+  StockStatusEnum,
 } from './schemas/catalog';
 import type { DeliveryZoneSchema } from './schemas/delivery';
 import type {
@@ -42,6 +54,18 @@ export type Brand = z.infer<typeof BrandSchema>;
 export type FragranceNote = z.infer<typeof FragranceNoteSchema>;
 export type ProductVariant = z.infer<typeof ProductVariantSchema>;
 export type Product = z.infer<typeof ProductSchema>;
+export type ProductInformationCreate = z.infer<typeof ProductInformationCreateSchema>;
+export type ProductInformationUpdate = z.infer<typeof ProductInformationUpdateSchema>;
+export type FragranceConcentration = z.infer<typeof FragranceConcentrationEnum>;
+export type Gender = z.infer<typeof GenderEnum>;
+export type ScentFamily = z.infer<typeof ScentFamilyEnum>;
+export type Longevity = z.infer<typeof LongevityEnum>;
+export type Sillage = z.infer<typeof SillageEnum>;
+export type StockStatus = z.infer<typeof StockStatusEnum>;
+export type Season = z.infer<typeof SeasonEnum>;
+export type Occasion = z.infer<typeof OccasionEnum>;
+export type NoteTier = z.infer<typeof NoteTierEnum>;
+export type NoteCategory = z.infer<typeof NoteCategoryEnum>;
 export type DeliveryZone = z.infer<typeof DeliveryZoneSchema>;
 export type CreateOrderDto = z.infer<typeof CreateOrderDtoSchema>;
 export type UpdateOrderStatusDto = z.infer<typeof UpdateOrderStatusDtoSchema>;
