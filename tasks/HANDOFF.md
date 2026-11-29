@@ -1,19 +1,19 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (2026-11-29):**
-  - **5.7.1a** public catalog API: `GET /catalog/products` (Zod query, filters, sorts), `/catalog/products/:slug` (drafts 404), `/catalog/brands/published`. No cost, SKU or raw stock exposed. Logic in `backend/api/src/modules/catalog/public-catalog.ts`.
-  - **5.7.1b** web data layer: `frontend/web/src/lib/catalog-api.ts` (server fetchers, typed `CatalogResult` errors, never dummy data, tag `products` on every fetch, revalidate 60s) and `catalog-mappers.ts` (`CatalogListItem`, `CatalogProductDetail`, Tiptap to plain-text paragraphs, `/products/placeholder.svg` fallback). Verified live against the dev API.
-- **Owner rule (2026-11-29):** every admin page that shows a table must match `ruvlora-design/admin-panel/all-products.jpg` (stat cards, search + Filter + segmented tabs + CSV/PDF/Excel, bordered table with status pills, floating bulk bar). Reuse the All Products components. First applies at 5.3a All Orders and the 5.7.3 Sales pages.
-- **Open decision (owner):** the shop `category` filter (middle-eastern / designer / niche) has no DB column. Options are a schema change or dropping the filter. Needed for 5.7.1c.
+- **Last Completed (2026-11-29):** 5.7.1a public catalog API, 5.7.1b web data layer (`frontend/web/src/lib/catalog-api.ts`, `catalog-mappers.ts`), and the pre-5.7.1c follow-ups:
+  - **Category on brands** (owner choice): `brands.category` (`middle-eastern` | `designer` | `niche`), migration `0008` applied to dev. Set in the admin brand form; the brands table shows it. API filter `category`. Existing brands are still **Not set**, so the owner must set them in admin.
+  - **Sorts:** API `best_selling` (units sold) and `discount` (cheapest variant % off), alongside popular/newest/price.
+  - **Notes:** API `notes=oud,woody` (or repeated) matches a note slug or family (any match).
+  - **Revalidation:** web `POST /api/revalidate?tag=…` with header `x-revalidate-secret` (allowed tags `products`, `brands`, `product:<slug>`; expires immediately). The API sends the header, and brand changes also refresh `products`. Local `backend/api/.env` now has `REVALIDATE_SECRET` (copied from web `.env`). **Restart the API dev server** to load it.
+- **Owner rule:** every admin page with a table must match `ruvlora-design/admin-panel/all-products.jpg` and reuse the All Products components. The existing Brands page predates this rule (candidate for a restyle).
+- **Known data issue:** product-editor notes all get category `Aromatic` (`DEFAULT_NOTE_CATEGORY`), and on `rayhaan-lion` the heart notes duplicate the base notes. Family filters (Woody, Spicy) match little until fixed. Needs its own task.
 - **Known issue (pre-existing):** hydration warning on admin `/products` (`useAdminSession`).
-- **Active Workstreams:** `5.7` ACTIVE, then 5.3a–5.3d, then 5.7.3. SEO `4.7a–b` and Auth Phase 6 deferred.
 
 ## Next Task
 
-1. **[ ] Next:** **Task 5.7.1c** — `/shop` on live data via `fetchCatalogProducts`. Map shop URL state to `PublicProductListQuery`: sort `price-asc` to `price_asc`; `best-selling` and `discount` have no API sort (decide whether to map or remove them); `notes` is multi-select in the UI but the API takes one `note`. Add the `/api/revalidate` route (POST, `tag` + `secret` = `REVALIDATE_SECRET`). Adapt `ShopProductCard` to `CatalogListItem`. Then a `-r` responsive pass.
-2. Dev DB has one product (`rayhaan-lion`), still a draft. Publish it in admin to see the live shop.
-3. Schema changes for `5.3d`, `5.7.3b/c/d` are APPROVED (2026-11-28).
+1. **[ ] Next:** **Task 5.7.1c** — `/shop` on live data via `fetchCatalogProducts`. URL sort to API: `price-asc` to `price_asc`, `price-desc` to `price_desc`, `best-selling` to `best_selling`, `discount`, `newest`, `popular`. `notes` maps to `notes` slugs (lowercase family names). Shop `brand` and `concentration` are multi-select but the API takes one value; `size`, price brackets, `sale` and `season` have no API filter. Decide whether to extend the API or simplify the UI. Adapt `ShopProductCard` to `CatalogListItem`, then a `-r` responsive pass.
+2. Dev DB has one product (`rayhaan-lion`, draft) and brand `rayhaan` (category not set).
 
 - **Skills to Use:** `ruvlora-workflow`, `test-driven-development`, `frontend-ui-engineering`
 
@@ -21,8 +21,9 @@
 
 - Node `26.13.1`, `pnpm@12.21.0`. PowerShell 5.1 chains with `; if ($?) { ... }`.
 - Web has no direct `zod` dependency; type parsers structurally or go through `@ruvlora/shared`.
-- `pnpm add` rewrites `pnpm-lock.yaml`; run `pnpm exec prettier --write pnpm-lock.yaml` afterwards.
+- Next 16 `revalidateTag(tag, profile)` needs a profile; we use `{ expire: 0 }`.
+- `pnpm add` rewrites `pnpm-lock.yaml`; run `pnpm exec prettier --write pnpm-lock.yaml` afterwards. Prettier on a whole folder can flip CRLF; fix with `git add --renormalize`.
 - Tailwind v4: never `[var(--...)]`; use `@theme` utilities. Tiptap needs `immediatelyRender: false`.
-- R2 `CLOUDFLARE_R2_PUBLIC_DOMAIN` hostname-only in api `.env`; `NEXT_PUBLIC_MEDIA_URL` with `https://` in frontends. Dev image URLs are already absolute.
-- API dev server on :4000 (watch). Rebuild `packages/shared` before it picks up schema changes.
+- R2: `CLOUDFLARE_R2_PUBLIC_DOMAIN` hostname-only in api `.env`; `NEXT_PUBLIC_MEDIA_URL` with `https://` in frontends.
+- API dev server on :4000 (watch); web on :3000. Rebuild `packages/shared` before the API picks up schema changes.
 - Playwright is not in the repo. For admin screenshots use `playwright-core` from a scratch dir (`channel: 'msedge'`, fake `ruvlora_admin_at` cookie, `page.route('**/api/v1/**')` mocks).

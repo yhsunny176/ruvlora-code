@@ -2009,6 +2009,16 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
+### Pre-5.7.1c follow-ups (done 2026-11-29, owner decisions)
+
+- [x] **Category:** stored on the brand (`brands.category`: `middle-eastern` | `designer` | `niche`, migration 0008, applied to dev). Set in the admin brand form; API filter `category`.
+- [x] **Sorts:** API adds `best_selling` (units sold) and `discount` (cheapest variant % off).
+- [x] **Notes:** API `notes` takes several values (comma or repeated), each matches a note slug or note family (any match).
+- [x] **Revalidation:** web `POST /api/revalidate` (header `x-revalidate-secret`, tags `products`, `brands`, `product:<slug>`, expires immediately). The API sends the header, and brand changes refresh `products` too.
+- **Known data issue:** notes saved by the product editor all get category `Aromatic` (`DEFAULT_NOTE_CATEGORY`), so family filters (Woody, Spicy…) match little until note categories are fixed. On `rayhaan-lion` the heart notes also duplicate the base notes. Needs its own task.
+
+---
+
 ### Task 5.7.1c: Shop page (`/shop`) on live data
 
 **Description:** Switch `/shop` (filters, sort, search, URL state) to the API. Server-side filtering and pagination replace `shop-catalog.ts` client filtering. Skeleton, empty ("no products yet"), no-results, and error states.

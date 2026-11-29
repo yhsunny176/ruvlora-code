@@ -1,4 +1,5 @@
 import type {
+  BrandCategory,
   PublicImage,
   PublicProductDetail,
   PublicProductSummary,
@@ -16,6 +17,7 @@ export const CATALOG_IMAGE_PLACEHOLDER = '/products/placeholder.svg';
 
 export interface CatalogListItem extends StorefrontProduct {
   readonly brandSlug: string;
+  readonly brandCategory: BrandCategory | null;
   readonly gender: string;
   readonly concentration: string;
   readonly scentFamily: string | null;
@@ -200,6 +202,7 @@ export function toCatalogListItem(
     slug: product.slug,
     brand: product.brand?.name ?? '',
     brandSlug: product.brand?.slug ?? '',
+    brandCategory: product.brand?.category ?? null,
     priceBdt: product.price,
     ...(compareAt !== undefined ? { compareAtPriceBdt: compareAt } : {}),
     imageSrc: imageOrPlaceholder(product.primaryImage, mediaBaseUrl),

@@ -21,7 +21,7 @@ const summary = (overrides: Partial<PublicProductSummary> = {}): PublicProductSu
   id: '22222222-2222-4222-8222-222222222222',
   name: 'Khamrah',
   slug: 'khamrah',
-  brand: { name: 'Lattafa', slug: 'lattafa' },
+  brand: { name: 'Lattafa', slug: 'lattafa', category: 'middle-eastern' },
   concentration: 'EDP',
   gender: 'unisex',
   scentFamily: 'Gourmand',
@@ -144,6 +144,7 @@ describe('toCatalogListItem', () => {
       slug: 'khamrah',
       brand: 'Lattafa',
       brandSlug: 'lattafa',
+      brandCategory: 'middle-eastern',
       priceBdt: 1800,
       compareAtPriceBdt: 2400,
       discountPercent: 25,
@@ -254,6 +255,13 @@ describe('buildCatalogQueryString', () => {
     ).toBe('brand=lattafa&newArrival=true&page=2&sort=price_asc');
     expect(buildCatalogQueryString({})).toBe('');
   });
+
+  it('joins note lists with commas and skips empty lists', () => {
+    expect(buildCatalogQueryString({ notes: ['oud', 'woody'], category: 'niche' })).toBe(
+      'notes=oud%2Cwoody&category=niche',
+    );
+    expect(buildCatalogQueryString({ notes: [] })).toBe('');
+  });
 });
 
 describe('catalog fetchers', () => {
@@ -342,6 +350,7 @@ describe('catalog fetchers', () => {
           logoUrl: 'brands/l.svg',
           description: null,
           countryOfOrigin: 'UAE',
+          category: 'middle-eastern',
           productCount: 3,
         },
       ]),
