@@ -3,7 +3,7 @@
   "version": 2,
   "framework": null,
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
-  "buildCommand": "cd ../.. && pnpm turbo run build --filter=@ruvlora/api... && mkdir -p backend/api/public",
+  "buildCommand": "cd ../.. && pnpm turbo run build --filter=@ruvlora/api...",
   "outputDirectory": "public",
   "rewrites": [
     {
