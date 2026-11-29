@@ -134,6 +134,8 @@ Full-stack staging on Vercel before the VPS move. The API runs as one serverless
 
 **B. Environment variables on `ruvlora-api`** (Production and Preview)
 
+Keep **separate entries per environment**; never tick Production and Preview on one entry. Production holds the real values. Preview uses the **dev** values from `backend/api/.env` (dev Supabase on the 6543 pooler, `ruvlora-media-dev` bucket, its own secrets), so a preview build never touches production data. Mark secrets **Sensitive**. Variables are attached when a deployment is created, so redeploy after changing them; re-running an old GitHub job also redeploys old code.
+
 | Variable                                                                                                                                                                                                              | Value                                                                                        |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `NODE_ENV`                                                                                                                                                                                                            | `production`                                                                                 |
