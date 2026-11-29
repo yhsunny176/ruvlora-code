@@ -2043,6 +2043,15 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
+### Task 5.7.1c-r: `/shop` responsive pass (live data)
+
+- [x] 320/640/768/1024/1280/1440: no horizontal overflow on grid, filter chips, no-results, and the mobile filter drawer.
+- [x] Interactive targets at least 24px (breadcrumb inline links excepted).
+
+**Done 2026-11-29:** grid is 3 columns from `md` (768) instead of 2 cards at ~340px; skeleton matches. Pagination is hidden on error/empty/no-results. State panels are tighter at 320 (`px-5 py-12`, 22px title). Mobile "Clear all" chip button and sidebar accordion/Clear All hit areas raised to 24px+ with negative margins (desktop layout unchanged). Error and empty-catalog panels share the no-results markup; checked by unit test, not live (the dev catalog has products).
+
+---
+
 ### Task 5.7.1d: Product detail page (`/product/[slug]`) on live data
 
 **Description:** Render detail from the API: variant picker with real variant IDs and stock state, gallery from media, note pyramid, accordion, FAQs, related products, SEO metadata. Unknown/draft slug → `notFound()`. Add-to-cart uses real `productId` / `variantId` (UUIDs).

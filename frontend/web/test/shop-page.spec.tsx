@@ -298,6 +298,21 @@ describe('Task 4.2a — /shop nuqs search params, filtering & desktop layout', (
     expect(noResults).toContain('Reset All Filters');
   });
 
+  it('hides the pagination bar when there are no products to page through', () => {
+    for (const html of [
+      renderShop('', { ok: false, error: 'unavailable' }),
+      renderShop('', livePage([])),
+      renderShop('?brand=afnan', livePage([])),
+    ]) {
+      expect(html).not.toContain('data-shop-pagination="true"');
+    }
+  });
+
+  it('uses a 3-column grid from tablet width (768px)', () => {
+    const html = renderShop('', livePage([item()]));
+    expect(html).toMatch(/data-shop-product-grid="true"[^>]*md:grid-cols-3/);
+  });
+
   it('disables cart actions on out-of-stock products', () => {
     const html = renderShop('', livePage([item({ inStock: false, stockState: 'out_of_stock' })]));
     expect(html).toContain('Out of Stock');
