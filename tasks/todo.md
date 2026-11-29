@@ -2052,9 +2052,9 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
-### Task 5.7.1d-b: Checkout deep link on live data
+### Task 5.7.1d-b: Checkout `?buyNow` deep link on live data
 
-**Done 2026-11-29:** loads the product with and (, tested) picks the requested size, else default, else any in-stock variant, with real variant UUID and net price; qty clamped 1..stock. Sold-out or unknown slug adds nothing and shows a toast. The client no longer imports dummy . Verified live (in stock, sold out, unknown slug). Nothing in the app links to today; PDP/shop Buy Now add to the cart and go to .
+**Done 2026-11-29:** `app/checkout/page.tsx` loads the product with `fetchCatalogProduct`, and `lib/buy-now.ts` (`resolveBuyNowCartItem`, tested) picks the requested size, else the default, else any in-stock variant, with the real variant UUID and net price; qty clamped to 1..stock. Sold-out or unknown slug adds nothing and shows a toast. The client no longer imports dummy `product-details`. Verified live (in stock, sold out, unknown slug). Nothing in the app links to `?buyNow` today; PDP/shop Buy Now add to the cart and go to `/checkout`.
 
 ---
 
