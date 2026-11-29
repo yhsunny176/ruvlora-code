@@ -162,4 +162,6 @@ node scripts/verify-deployment.mjs --app=api --url="https://ruvlora-api.vercel.a
 
 Then open `https://ruvlora-web.vercel.app/shop`, publish a product in admin, and confirm it appears.
 
+**Why `vercel.json` looks like this:** `framework: null` (Other) stops Vercel from auto-detecting NestJS and re-type-checking `src/` with its own settings. With no framework, Vercel expects a static output folder, so the build creates an empty `public/` (`outputDirectory: "public"`). Never point `outputDirectory` at `dist`: that would publish the compiled server code as downloadable files.
+
 **Known staging limits (not a problem on the VPS):** cold starts make the first request after idle slow. Function time limit is 10 s on Hobby. Request bodies are capped at about 4.5 MB, so image uploads larger than that fail on staging (the API allows 10 MB).
