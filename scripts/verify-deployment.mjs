@@ -42,7 +42,53 @@ function assertSecurityHeaders(headers, app, endpointLabel) {
   }
 }
 
+const VALID_APPS = ['web', 'admin', 'api'];
+
+/** API: NestJS `/health` (terminus) must be 200, uncached, secured, and report the DB up. */
+async function runApiCheck({ baseUrl, fetchImpl }) {
+  const healthUrl = `${baseUrl}/health`;
+  const healthResponse = await fetchImpl(healthUrl, { redirect: 'follow' });
+  if (healthResponse.status !== 200) {
+    throw new Error(`GET ${healthUrl} returned HTTP ${healthResponse.status} (expected 200)`);
+  }
+
+  const cacheControl = healthResponse.headers.get('cache-control')?.toLowerCase() ?? '';
+  if (!cacheControl.includes('no-store')) {
+    throw new Error(
+      `GET ${healthUrl} expected Cache-Control containing "no-store" (got "${cacheControl || '<missing>'}")`,
+    );
+  }
+  assertSecurityHeaders(healthResponse.headers, 'api', `GET ${healthUrl}`);
+
+  let payload;
+  try {
+    payload = await healthResponse.json();
+  } catch (error) {
+    throw new Error(
+      `GET ${healthUrl} did not return valid JSON: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+
+  if (payload?.status !== 'ok' || payload?.details?.database?.status !== 'up') {
+    throw new Error(
+      `GET ${healthUrl} reported an unhealthy database: ${JSON.stringify(payload)} (expected status "ok" and database "up")`,
+    );
+  }
+
+  return {
+    app: 'api',
+    url: baseUrl,
+    rootStatus: null,
+    healthStatus: healthResponse.status,
+    payload,
+  };
+}
+
 async function runSingleCheck({ app, baseUrl, fetchImpl }) {
+  if (app === 'api') {
+    return runApiCheck({ baseUrl, fetchImpl });
+  }
+
   const rootUrl = `${baseUrl}/`;
   const rootResponse = await fetchImpl(rootUrl, { redirect: 'follow' });
   if (rootResponse.status !== 200) {
@@ -101,8 +147,8 @@ export async function verifyDeployment({
   fetchImpl = fetch,
   sleepImpl = defaultSleep,
 }) {
-  if (app !== 'web' && app !== 'admin') {
-    throw new Error(`Invalid app "${app}". Expected "web" or "admin".`);
+  if (!VALID_APPS.includes(app)) {
+    throw new Error(`Invalid app "${app}". Expected one of: ${VALID_APPS.join(', ')}.`);
   }
   if (!Number.isInteger(retries) || retries < 1) {
     throw new Error(`Invalid retries "${retries}". Expected a positive integer.`);

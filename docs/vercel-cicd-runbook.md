@@ -1,16 +1,16 @@
 # Ruvlora Vercel CI/CD & Rollback Runbook
 
-Operational reference for deploying `@ruvlora/web` and `@ruvlora/admin` to Vercel via GitHub Actions, enforcing branch/environment protection, executing instant rollbacks, and completing post-demo production wiring.
+Operational reference for deploying `@ruvlora/web`, `@ruvlora/admin` and (staging) `@ruvlora/api` to Vercel via GitHub Actions, enforcing branch/environment protection, executing instant rollbacks, and completing post-demo production wiring.
 
 ---
 
 ## 1. Deployment Architecture
 
-| Component   | Package / Path                      | Target Host                      | Domain (Current)                   | Runtime                  |
-| ----------- | ----------------------------------- | -------------------------------- | ---------------------------------- | ------------------------ |
-| Storefront  | `@ruvlora/web` (`frontend/web`)     | Vercel (`ruvlora-web`)           | `https://ruvlora-web.vercel.app`   | Next.js 16 · Node `26.x` |
-| Admin Desk  | `@ruvlora/admin` (`frontend/admin`) | Vercel (`ruvlora-admin`)         | `https://ruvlora-admin.vercel.app` | Next.js 16 · Node `26.x` |
-| Backend API | `@ruvlora/api` (`backend/api`)      | VPS / Docker (Dokploy, deferred) | Deferred                           | NestJS 12 + Fastify      |
+| Component   | Package / Path                      | Target Host                                            | Domain (Current)                           | Runtime                  |
+| ----------- | ----------------------------------- | ------------------------------------------------------ | ------------------------------------------ | ------------------------ |
+| Storefront  | `@ruvlora/web` (`frontend/web`)     | Vercel (`ruvlora-web`)                                 | `https://ruvlora-web.vercel.app`           | Next.js 16 · Node `26.x` |
+| Admin Desk  | `@ruvlora/admin` (`frontend/admin`) | Vercel (`ruvlora-admin`)                               | `https://ruvlora-admin.vercel.app`         | Next.js 16 · Node `26.x` |
+| Backend API | `@ruvlora/api` (`backend/api`)      | Vercel (`ruvlora-api`) staging; VPS / Dokploy for live | `https://ruvlora-api.vercel.app` (staging) | NestJS 12 + Fastify      |
 
 - **Single Deployment Authority:** Native Vercel Git auto-deploys are disabled (`"git": { "deploymentEnabled": false }` in `frontend/web/vercel.json` and `frontend/admin/vercel.json`). All Preview and Production deployments run strictly through `.github/workflows/deploy.yml` using `vercel pull` → `vercel build` → `vercel deploy --prebuilt`.
 - **Package Manager:** `pnpm@12.21.0` with `pnpm install --frozen-lockfile`.
@@ -24,7 +24,7 @@ Operational reference for deploying `@ruvlora/web` and `@ruvlora/admin` to Verce
 | **VPS `backend/api` only**    | `DATABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CLOUDFLARE_TURNSTILE_SECRET_KEY`, `CLOUDFLARE_R2_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_R2_BUCKET_NAME`, `CLOUDFLARE_R2_PUBLIC_DOMAIN` | N/A                                    |
 | **Vercel `ruvlora-web`**      | Optional in demo mode: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MEDIA_URL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`; server-only: `REVALIDATE_SECRET`                                                                        | All backend-only secrets above         |
 | **Vercel `ruvlora-admin`**    | Optional in demo mode: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_MEDIA_URL`                                                                                                       | All backend-only secrets above         |
-| **GitHub Repository Secrets** | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_WEB_PROJECT_ID`, `VERCEL_ADMIN_PROJECT_ID`                                                                                                                                                      | Database, R2, or Turnstile secret keys |
+| **GitHub Repository Secrets** | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_WEB_PROJECT_ID`, `VERCEL_ADMIN_PROJECT_ID`, `VERCEL_API_PROJECT_ID`                                                                                                                             | Database, R2, or Turnstile secret keys |
 
 ---
 
@@ -115,3 +115,51 @@ When transitioning from the client demo (`*.vercel.app`) to full live production
    - `ruvlora-admin`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_MEDIA_URL`.
 4. **Harden `ruvlora-admin` Access:** Enable **Vercel Deployment Protection** and complete **Supabase TOTP MFA** authentication before any real customer/order data is stored.
 5. **Custom Domain DNS:** Bind `ruvlora.com` → `ruvlora-web` and `admin.ruvlora.com` → `ruvlora-admin` in Vercel Domains and update `NEXT_PUBLIC_SITE_URL` / `STOREFRONT_URL` / `ADMIN_URL` accordingly.
+
+---
+
+## 7. Staging: Backend API on Vercel (`ruvlora-api`)
+
+Full-stack staging on Vercel before the VPS move. The API runs as one serverless function: `backend/api/api/index.js` loads `dist/vercel-entry.js`. `src/main.ts` stays the entry for Docker / Dokploy. The deploy workflow builds and verifies `api` with `web` and `admin`; verification calls `GET /health`, which must report the database `up`.
+
+**A. Create the project (Vercel dashboard)**
+
+1. Add New → Project → import the GitHub repo → name `ruvlora-api`.
+2. Root Directory `backend/api`; Framework Preset **Other**; Node `26.x`. Install and build commands come from `backend/api/vercel.json`, so leave them empty.
+3. Settings → Git: leave auto-deploy off. `vercel.json` already sets `deploymentEnabled: false`, and GitHub Actions deploys.
+4. Copy the Project ID (Settings → General) for step D.
+
+**B. Environment variables on `ruvlora-api`** (Production and Preview)
+
+| Variable                                                                                                                                                                                                              | Value                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                                                                                                                                                                                                            | `production`                                                                                 |
+| `DATABASE_URL`                                                                                                                                                                                                        | Supabase **Transaction Pooler** URI, port **6543** (Supabase → Connect → Transaction pooler) |
+| `DB_POOL_MAX`                                                                                                                                                                                                         | `3` (optional; 3 is already the default on Vercel)                                           |
+| `STOREFRONT_URL`                                                                                                                                                                                                      | `https://ruvlora-web.vercel.app`                                                             |
+| `ADMIN_URL`                                                                                                                                                                                                           | `https://ruvlora-admin.vercel.app`                                                           |
+| `CORS_PREVIEW_ORIGINS`                                                                                                                                                                                                | `https://ruvlora-web-*.vercel.app,https://ruvlora-admin-*.vercel.app` (preview deployments)  |
+| `REVALIDATE_SECRET`                                                                                                                                                                                                   | same value as on `ruvlora-web`                                                               |
+| `AUTH_JWT_SECRET`, `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`, `BREVO_API_KEY` or `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, `CLOUDFLARE_TURNSTILE_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, all `CLOUDFLARE_R2_*` | same as `backend/api/.env` (`CLOUDFLARE_R2_PUBLIC_DOMAIN` is hostname-only)                  |
+
+**C. Point the frontends at the API** (then redeploy both; `NEXT_PUBLIC_*` values are baked in at build time)
+
+| Project         | Variable              | Value                            |
+| --------------- | --------------------- | -------------------------------- |
+| `ruvlora-web`   | `NEXT_PUBLIC_API_URL` | `https://ruvlora-api.vercel.app` |
+| `ruvlora-web`   | `REVALIDATE_SECRET`   | same as the API                  |
+| `ruvlora-admin` | `NEXT_PUBLIC_API_URL` | `https://ruvlora-api.vercel.app` |
+
+Browsers never call the API address directly. Both apps send browser requests to their own `/api/v1/*`, and Next.js forwards them to `NEXT_PUBLIC_API_URL` (or `API_PROXY_TARGET`). That keeps auth cookies first-party: every `*.vercel.app` subdomain is a separate site to browsers. Server-side fetches (for example `/shop`) go straight to the API.
+
+**D. GitHub repository secret:** add `VERCEL_API_PROJECT_ID` = the Project ID from A.4. `VERCEL_TOKEN` and `VERCEL_ORG_ID` are reused.
+
+**E. Verify**
+
+```bash
+node scripts/verify-deployment.mjs --app=api --url="https://ruvlora-api.vercel.app"
+```
+
+Then open `https://ruvlora-web.vercel.app/shop`, publish a product in admin, and confirm it appears.
+
+**Known staging limits (not a problem on the VPS):** cold starts make the first request after idle slow. Function time limit is 10 s on Hobby. Request bodies are capped at about 4.5 MB, so image uploads larger than that fail on staging (the API allows 10 MB).

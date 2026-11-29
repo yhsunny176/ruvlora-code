@@ -37,6 +37,27 @@ function createMockFetch({
   };
 }
 
+function createApiFetch({
+  healthStatus = 200,
+  healthPayload = {
+    status: 'ok',
+    info: { database: { status: 'up' } },
+    error: {},
+    details: { database: { status: 'up' } },
+  },
+  healthHeaders = { 'cache-control': 'no-cache, no-store, must-revalidate' },
+} = {}) {
+  const calls = [];
+  const fetchImpl = async (targetUrl) => {
+    calls.push(new URL(targetUrl).pathname);
+    return new Response(JSON.stringify(healthPayload), {
+      status: healthStatus,
+      headers: createSecurityHeaders(healthHeaders),
+    });
+  };
+  return { fetchImpl, calls };
+}
+
 describe('verifyDeployment', () => {
   it('passes for web when root, /api/health, and required security headers match', async () => {
     const result = await verifyDeployment({
@@ -176,5 +197,68 @@ describe('verifyDeployment', () => {
     });
 
     assert.equal(result.attempts, 2);
+  });
+  it('passes for api when /health reports the database up', async () => {
+    const { fetchImpl, calls } = createApiFetch();
+    const result = await verifyDeployment({
+      app: 'api',
+      url: 'https://ruvlora-api.vercel.app',
+      retries: 1,
+      delayMs: 0,
+      fetchImpl,
+    });
+
+    assert.equal(result.app, 'api');
+    assert.equal(result.healthStatus, 200);
+    assert.deepEqual(calls, ['/health']);
+  });
+
+  it('fails for api when the database is down', async () => {
+    const { fetchImpl } = createApiFetch({
+      healthStatus: 503,
+      healthPayload: { status: 'error', details: { database: { status: 'down' } } },
+    });
+    await assert.rejects(
+      verifyDeployment({
+        app: 'api',
+        url: 'https://ruvlora-api.vercel.app',
+        retries: 1,
+        delayMs: 0,
+        fetchImpl,
+      }),
+      /returned HTTP 503/,
+    );
+  });
+
+  it('fails for api when /health is 200 but the database is not up', async () => {
+    const { fetchImpl } = createApiFetch({
+      healthPayload: { status: 'ok', details: { database: { status: 'down' } } },
+    });
+    await assert.rejects(
+      verifyDeployment({
+        app: 'api',
+        url: 'https://ruvlora-api.vercel.app',
+        retries: 1,
+        delayMs: 0,
+        fetchImpl,
+      }),
+      /database/,
+    );
+  });
+
+  it('fails for api when security headers are missing', async () => {
+    const { fetchImpl } = createApiFetch({
+      healthHeaders: { 'cache-control': 'no-store', 'x-frame-options': '' },
+    });
+    await assert.rejects(
+      verifyDeployment({
+        app: 'api',
+        url: 'https://ruvlora-api.vercel.app',
+        retries: 1,
+        delayMs: 0,
+        fetchImpl,
+      }),
+      /x-frame-options/,
+    );
   });
 });

@@ -45,6 +45,8 @@ jobs:
             project_id_secret: VERCEL_WEB_PROJECT_ID
           - app: admin
             project_id_secret: VERCEL_ADMIN_PROJECT_ID
+          - app: api
+            project_id_secret: VERCEL_API_PROJECT_ID
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -127,6 +129,8 @@ jobs:
             project_id_secret: VERCEL_WEB_PROJECT_ID
           - app: admin
             project_id_secret: VERCEL_ADMIN_PROJECT_ID
+          - app: api
+            project_id_secret: VERCEL_API_PROJECT_ID
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
