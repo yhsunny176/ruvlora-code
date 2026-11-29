@@ -13,23 +13,26 @@ import { ProductDetailsAccordion } from '@/components/product/product-details-ac
 import { ProductReviews } from '@/components/product/product-reviews';
 import { SimilarProducts } from '@/components/product/similar-products';
 import { VariantPicker } from '@/components/product/variant-picker';
-import {
-  getAllProductDetailSlugs,
-  getProductDetailBySlug,
-  getSimilarProducts,
-} from '@/lib/product-details';
+import { fetchCatalogProduct } from '@/lib/catalog-api';
+import type { CatalogProductDetail } from '@/lib/catalog-mappers';
+import { toProductDetailView } from '@/lib/product-detail-view';
 
 export interface ProductDetailPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateStaticParams(): Promise<{ slug: string }[]> {
-  return getAllProductDetailSlugs().map((slug) => ({ slug }));
-}
+/** One API call per request, shared by `generateMetadata` and the page. */
+const loadProduct = React.cache(async (slug: string): Promise<CatalogProductDetail | null> => {
+  const result = await fetchCatalogProduct(slug);
+  if (result.ok) return result.data;
+  if (result.error === 'not_found') return null;
+  // Anything else is an outage: let `error.tsx` render rather than claiming "not found".
+  throw new Error(`Catalog product request failed: ${result.error}`);
+});
 
 export async function generateMetadata({ params }: ProductDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductDetailBySlug(slug);
+  const product = await loadProduct(slug);
 
   if (!product) {
     return {
@@ -38,13 +41,20 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
     };
   }
 
+  const description =
+    product.seo.metaDescription ??
+    `${product.shortDescription ?? product.name}. Shop 100% authentic ${product.brand} perfumes in Bangladesh with Cash on Delivery.`;
+  const image = product.seo.ogImageUrl ?? product.images[0]?.src;
+
   return {
-    title: `${product.name} (${product.concentrationLabel})`,
-    description: `${product.summaryTagline} Shop 100% authentic ${product.brand} perfumes in Bangladesh with Cash on Delivery.`,
+    title: product.seo.metaTitle ?? `${product.name} (${product.concentrationLabel})`,
+    description,
+    ...(product.seo.canonicalUrl ? { alternates: { canonical: product.seo.canonicalUrl } } : {}),
+    ...(product.seo.noindex ? { robots: { index: false } } : {}),
     openGraph: {
       title: `${product.name} — Ruvlora`,
-      description: product.summaryTagline,
-      images: product.images[0] ? [{ url: product.images[0].src, alt: product.images[0].alt }] : [],
+      description,
+      images: image ? [{ url: image, alt: product.name }] : [],
     },
   };
 }
@@ -53,13 +63,16 @@ export default async function ProductDetailPage({
   params,
 }: ProductDetailPageProps): Promise<React.JSX.Element> {
   const { slug } = await params;
-  const product = getProductDetailBySlug(slug);
+  const live = await loadProduct(slug);
 
-  if (!product) {
+  if (!live) {
     notFound();
   }
 
-  const similarProducts = getSimilarProducts(product, 4);
+  const product = toProductDetailView(live);
+  const similarProducts = live.related.slice(0, 4);
+  const categoryHref = product.category ? `/shop?category=${product.category}` : '/shop';
+  const hasReviews = product.reviews.length > 0;
 
   return (
     <div className="bg-surface flex min-h-screen flex-col overflow-x-clip">
@@ -87,13 +100,17 @@ export default async function ProductDetailPage({
               >
                 Shop
               </Link>
-              <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 opacity-70" />
-              <Link
-                href={`/shop?category=${product.category}`}
-                className="hover:text-brand focus-visible:outline-focus transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
-                {product.categoryLabel}
-              </Link>
+              {product.categoryLabel ? (
+                <>
+                  <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                  <Link
+                    href={categoryHref}
+                    className="hover:text-brand focus-visible:outline-focus transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    {product.categoryLabel}
+                  </Link>
+                </>
+              ) : null}
               <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 opacity-70" />
               <span aria-current="page" className="text-brand truncate font-medium">
                 {product.name}
@@ -125,22 +142,25 @@ export default async function ProductDetailPage({
             className="border-hairline mx-auto w-full max-w-[1440px] border-t px-3 py-14 sm:px-6 sm:py-16 md:px-8 lg:px-12 lg:py-20 xl:px-20"
           >
             <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start lg:gap-14 xl:gap-16">
-              <ProductDetailsAccordion product={product} className="lg:col-span-6" />
-
-              <ProductReviews
-                initialReviews={product.reviews}
-                productName={product.name}
-                defaultSizeMl={product.defaultSizeMl}
-                className="lg:col-span-6"
+              <ProductDetailsAccordion
+                product={product}
+                className={hasReviews ? 'lg:col-span-6' : 'lg:col-span-12'}
               />
+
+              {/* No public reviews API yet: the block is hidden instead of showing sample reviews. */}
+              {hasReviews ? (
+                <ProductReviews
+                  initialReviews={product.reviews}
+                  productName={product.name}
+                  defaultSizeMl={product.defaultSizeMl}
+                  className="lg:col-span-6"
+                />
+              ) : null}
             </div>
           </section>
 
           {/* Similar Perfumes Shelf */}
-          <SimilarProducts
-            products={similarProducts}
-            categoryHref={`/shop?category=${product.category}`}
-          />
+          <SimilarProducts products={similarProducts} categoryHref={categoryHref} />
         </ProductDetailAnimator>
       </main>
 

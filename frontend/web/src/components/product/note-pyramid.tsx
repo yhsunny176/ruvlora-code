@@ -39,9 +39,11 @@ export function NotePyramid({
         >
           Fragrance Notes
         </h2>
-        <p className="text-secondary font-sans text-[12px]">
-          {performance.longevityLabel} · {performance.bestSeason}
-        </p>
+        {performance.longevityLabel || performance.bestSeason ? (
+          <p className="text-secondary font-sans text-[12px]">
+            {[performance.longevityLabel, performance.bestSeason].filter(Boolean).join(' · ')}
+          </p>
+        ) : null}
       </div>
 
       <div className="divide-hairline/70 mt-4 divide-y">

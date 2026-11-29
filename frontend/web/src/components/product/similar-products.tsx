@@ -2,13 +2,12 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ShopProductCard } from '@/components/shop/shop-product-card';
-import type { ShopProduct } from '@/lib/shop-catalog';
+import { ShopProductCard, type ShopCardProduct } from '@/components/shop/shop-product-card';
 import { cn } from '@/lib/utils';
 import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 
 export interface SimilarProductsProps {
-  products: readonly ShopProduct[];
+  products: readonly ShopCardProduct[];
   categoryHref: string;
   className?: string;
 }
@@ -29,7 +28,7 @@ export function SimilarProducts({
     return null;
   }
 
-  const handleToggleFavorite = (product: ShopProduct): void => {
+  const handleToggleFavorite = (product: ShopCardProduct): void => {
     setFavoriteIds((prev) => {
       const next = new Set(prev);
       if (next.has(product.id)) {
@@ -41,7 +40,7 @@ export function SimilarProducts({
     });
   };
 
-  const handleAddToCart = (product: ShopProduct): void => {
+  const handleAddToCart = (product: ShopCardProduct): void => {
     addItem(buildCardCartItemInput(product));
   };
 
