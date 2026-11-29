@@ -12,6 +12,7 @@ import {
   deliveryZones,
   coupons,
 } from '../../database/schema';
+import { computeNetVariantPrice } from '@ruvlora/shared';
 import type { CreateOrderDto, UpdateOrderStatusDto } from '@ruvlora/shared';
 
 @Injectable()
@@ -30,6 +31,8 @@ export class OrdersRepository {
           sku: productVariants.sku,
           volumeMl: productVariants.volumeMl,
           price: productVariants.price,
+          discountType: productVariants.discountType,
+          discountValue: productVariants.discountValue,
           stockQuantity: productVariants.stockQuantity,
           isActive: productVariants.isActive,
           productName: products.name,
@@ -71,7 +74,12 @@ export class OrdersRepository {
           );
         }
 
-        const unitPriceNum = Number(variant.price);
+        // Same discounted price the storefront shows (shared rule with the public catalog).
+        const unitPriceNum = computeNetVariantPrice(
+          Number(variant.price),
+          variant.discountType,
+          variant.discountValue === null ? null : Number(variant.discountValue),
+        );
         const itemTotal = unitPriceNum * item.quantity;
         subtotalAmount += itemTotal;
 
@@ -80,7 +88,7 @@ export class OrdersRepository {
           productName: variant.productName,
           variantVolumeMl: variant.volumeMl,
           sku: variant.sku,
-          unitPrice: variant.price,
+          unitPrice: unitPriceNum.toFixed(2),
           quantity: item.quantity,
           totalPrice: itemTotal.toFixed(2),
         });

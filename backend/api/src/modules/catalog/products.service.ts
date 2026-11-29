@@ -79,6 +79,8 @@ export class ProductsService {
         volumeMl: productVariants.volumeMl,
         price: productVariants.price,
         compareAtPrice: productVariants.compareAtPrice,
+        discountType: productVariants.discountType,
+        discountValue: productVariants.discountValue,
         stockQuantity: productVariants.stockQuantity,
         lowStockThreshold: productVariants.lowStockThreshold,
         isMain: productVariants.isMain,

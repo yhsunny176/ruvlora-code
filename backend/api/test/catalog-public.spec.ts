@@ -31,6 +31,8 @@ const variant = (overrides: Partial<PublicVariantRow> = {}): PublicVariantRow =>
   purchasePrice: '900.00',
   price: '1500.00',
   compareAtPrice: '1800.00',
+  discountType: null,
+  discountValue: null,
   stockQuantity: 20,
   lowStockThreshold: 5,
   isMain: true,
@@ -169,7 +171,7 @@ describe('buildPublicListWhere', () => {
     );
     expect(sql).toMatch(/"product_variants"."volume_ml" in \(\$\d+, \$\d+\)/);
     expect(sql).toMatch(/between \$\d+ and \$\d+ or .* between \$\d+ and \$\d+/s);
-    expect(sql).toContain('"product_variants"."compare_at_price" >');
+    expect(sql).toContain('coalesce("product_variants"."compare_at_price", 0)');
     expect(sql).toMatch(
       /"products"."seasons" @> \$\d+::jsonb or "products"."seasons" @> \$\d+::jsonb/,
     );
@@ -184,11 +186,13 @@ describe('buildPublicListWhere', () => {
     expect(params).toContain('["All-Season"]');
   });
 
-  it('filters price on the lowest active variant price', () => {
+  it('filters price on the lowest active variant price after its discount', () => {
     const { sql, params } = render(
       buildPublicListWhere(parse({ minPrice: '1000', maxPrice: '5000' })),
     );
-    expect(sql).toContain('min("product_variants"."price")');
+    expect(sql).toContain('min(greatest(0, "product_variants"."price" - least(');
+    expect(sql).toContain(`"product_variants"."discount_type" = 'percentage'`);
+    expect(sql).toContain(`"product_variants"."discount_type" = 'flat'`);
     expect(params).toEqual(expect.arrayContaining([1000, 5000]));
   });
 
@@ -214,8 +218,10 @@ describe('buildPublicListOrderBy', () => {
 
   it('sorts newest by creation date and price by lowest variant price', () => {
     expect(orderSql('newest')).toMatch(/^"products"."created_at" desc/);
-    expect(orderSql('price_asc')).toMatch(/min\("product_variants"."price"\).*\) asc/s);
-    expect(orderSql('price_desc')).toMatch(/min\("product_variants"."price"\).*\) desc/s);
+    expect(orderSql('price_asc')).toMatch(/min\(greatest\(0, "product_variants"."price".*\) asc/s);
+    expect(orderSql('price_desc')).toMatch(
+      /min\(greatest\(0, "product_variants"."price".*\) desc/s,
+    );
   });
 
   it('sorts best selling by units sold only, then newest', () => {
@@ -227,8 +233,10 @@ describe('buildPublicListOrderBy', () => {
 
   it('sorts discount by the cheapest variant percentage off, biggest first', () => {
     const sql = orderSql('discount');
-    expect(sql).toContain('"product_variants"."compare_at_price" >');
-    expect(sql).toMatch(/order by "product_variants"."price" asc.*limit 1.*\) desc/s);
+    expect(sql).toContain('coalesce("product_variants"."compare_at_price", 0)');
+    expect(sql).toMatch(
+      /order by greatest\(0, "product_variants"."price".*asc\s+limit 1.*\) desc/s,
+    );
   });
 });
 
@@ -253,6 +261,63 @@ describe('stock state', () => {
       isMain: true,
       stockState: 'low_stock',
     });
+  });
+});
+
+describe('admin discounts on public prices', () => {
+  it('sells a variant at its discounted price and strikes through the selling price', () => {
+    expect(
+      toPublicVariant(
+        variant({
+          price: '4500.00',
+          compareAtPrice: null,
+          discountType: 'flat',
+          discountValue: '300.00',
+        }),
+      ),
+    ).toMatchObject({ price: 4200, compareAtPrice: 4500 });
+    expect(
+      toPublicVariant(
+        variant({
+          price: '2850.00',
+          compareAtPrice: null,
+          discountType: 'percentage',
+          discountValue: '5.00',
+        }),
+      ),
+    ).toMatchObject({ price: 2707, compareAtPrice: 2850 });
+  });
+
+  it('picks the cheapest variant by discounted price for the summary', () => {
+    const summary = toPublicSummary(
+      {
+        id: '22222222-2222-4222-8222-222222222222',
+        name: 'Khamrah',
+        slug: 'khamrah',
+        brandName: null,
+        brandSlug: null,
+        brandCategory: null,
+        concentration: 'EDP',
+        gender: 'unisex',
+        scentFamily: null,
+        basePrice: '3000.00',
+        isFeatured: false,
+        isNewArrival: false,
+        soldQuantity: 0,
+        createdAt: new Date('2026-11-01T00:00:00Z'),
+      },
+      [
+        variant({ price: '2000.00', compareAtPrice: null }),
+        variant({
+          price: '2500.00',
+          compareAtPrice: null,
+          discountType: 'percentage',
+          discountValue: '40',
+        }),
+      ],
+      null,
+    );
+    expect(summary).toMatchObject({ price: 1500, compareAtPrice: 2500 });
   });
 });
 

@@ -1,4 +1,4 @@
-import type { ProductDiscountType, ProductVariantType } from '@ruvlora/shared';
+import type { ProductVariantType } from '@ruvlora/shared';
 import { slugifyText } from '@/lib/admin-products-client';
 
 export interface VariantTypeMeta {
@@ -77,16 +77,5 @@ export function buildSuggestedVariantSku(
   return `${prefix}-${concCode}-${typeCode}-${volumeMl}`;
 }
 
-export function computeNetVariantPrice(
-  sellingPrice: number,
-  discountType: ProductDiscountType,
-  discountValue: number,
-): number {
-  if (!Number.isFinite(sellingPrice) || sellingPrice <= 0) return 0;
-  if (!Number.isFinite(discountValue) || discountValue <= 0) return sellingPrice;
-  const reduction =
-    discountType === 'percentage'
-      ? Math.round((sellingPrice * discountValue) / 100)
-      : discountValue;
-  return Math.max(0, sellingPrice - Math.min(sellingPrice, reduction));
-}
+/** Shared with the public catalog and order creation, so admin previews match checkout. */
+export { computeNetVariantPrice } from '@ruvlora/shared';

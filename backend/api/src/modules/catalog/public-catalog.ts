@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { resolveVariantPricing } from '@ruvlora/shared';
 import type {
   BrandCategory,
   PublicImage,
@@ -31,9 +32,27 @@ export const soldQuantitySql = sql<number>`(
     and ${orders.status} not in ('cancelled', 'returned')
 )`;
 
-/** Lowest active variant price for the outer `products` row, falling back to base price. */
+/**
+ * A variant's price after its admin discount: SQL twin of `computeNetVariantPrice` in
+ * `@ruvlora/shared` (percentage rounds to whole taka, flat is capped at the price).
+ */
+export const variantNetPriceSql = sql<string>`greatest(0, ${productVariants.price} - least(
+  ${productVariants.price},
+  case
+    when ${productVariants.discountType} = 'percentage' and ${productVariants.discountValue} > 0
+      then round(${productVariants.price} * ${productVariants.discountValue} / 100)
+    when ${productVariants.discountType} = 'flat' and ${productVariants.discountValue} > 0
+      then ${productVariants.discountValue}
+    else 0
+  end
+))`;
+
+/** The struck-through price: a manual compare-at price or the pre-discount selling price. */
+const variantWasPriceSql = sql<string>`greatest(coalesce(${productVariants.compareAtPrice}, 0), ${productVariants.price})`;
+
+/** Lowest active variant net price for the outer `products` row, falling back to base price. */
 export const effectivePriceSql = sql<string>`coalesce((
-  select min(${productVariants.price})
+  select min(${variantNetPriceSql})
   from ${productVariants}
   where ${productVariants.productId} = ${products.id} and ${productVariants.isActive} = true
 ), ${products.basePrice})`;
@@ -44,12 +63,12 @@ export const effectivePriceSql = sql<string>`coalesce((
  */
 export const discountRatioSql = sql<string>`coalesce((
   select case
-    when ${productVariants.compareAtPrice} > ${productVariants.price}
-      then (${productVariants.compareAtPrice} - ${productVariants.price}) / ${productVariants.compareAtPrice}
+    when ${variantWasPriceSql} > ${variantNetPriceSql}
+      then (${variantWasPriceSql} - ${variantNetPriceSql}) / ${variantWasPriceSql}
     else 0 end
   from ${productVariants}
   where ${productVariants.productId} = ${products.id} and ${productVariants.isActive} = true
-  order by ${productVariants.price} asc
+  order by ${variantNetPriceSql} asc
   limit 1
 ), 0)`;
 
@@ -177,6 +196,8 @@ export interface PublicVariantRow {
   purchasePrice?: string | null;
   price: string;
   compareAtPrice: string | null;
+  discountType: string | null;
+  discountValue: string | null;
   stockQuantity: number;
   lowStockThreshold: number;
   isMain: boolean;
@@ -204,6 +225,16 @@ type StockRow = Pick<PublicVariantRow, 'stockQuantity' | 'lowStockThreshold'>;
 const toNumber = (value: string | null): number | null =>
   value === null || value === undefined ? null : Number(value);
 
+/** Customer-facing price pair for a variant (discount applied). */
+export function variantPricing(variant: PublicVariantRow) {
+  return resolveVariantPricing({
+    price: Number(variant.price),
+    compareAtPrice: toNumber(variant.compareAtPrice),
+    discountType: variant.discountType,
+    discountValue: toNumber(variant.discountValue),
+  });
+}
+
 function variantStockState(variant: StockRow): PublicStockState {
   if (variant.stockQuantity <= 0) return 'out_of_stock';
   if (variant.stockQuantity <= variant.lowStockThreshold) return 'low_stock';
@@ -224,8 +255,7 @@ export function toPublicVariant(variant: PublicVariantRow): PublicVariant {
     variantType: variant.variantType as PublicVariant['variantType'],
     variantName: variant.variantName,
     volumeMl: variant.volumeMl,
-    price: Number(variant.price),
-    compareAtPrice: toNumber(variant.compareAtPrice),
+    ...variantPricing(variant),
     isMain: variant.isMain,
     stockState: variantStockState(variant),
   };
@@ -236,10 +266,12 @@ export function toPublicSummary(
   variants: readonly PublicVariantRow[],
   primaryImage: PublicImage | null,
 ): PublicProductSummary {
-  const cheapest = variants.reduce<PublicVariantRow | null>(
-    (best, v) => (best === null || Number(v.price) < Number(best.price) ? v : best),
-    null,
-  );
+  const cheapest = variants
+    .map(variantPricing)
+    .reduce<ReturnType<typeof variantPricing> | null>(
+      (best, v) => (best === null || v.price < best.price ? v : best),
+      null,
+    );
   const sizesMl = [...new Set(variants.map((v) => v.volumeMl))].sort((a, b) => a - b);
 
   return {
@@ -257,8 +289,8 @@ export function toPublicSummary(
     concentration: row.concentration,
     gender: row.gender,
     scentFamily: row.scentFamily,
-    price: cheapest ? Number(cheapest.price) : Number(row.basePrice),
-    compareAtPrice: cheapest ? toNumber(cheapest.compareAtPrice) : null,
+    price: cheapest ? cheapest.price : Number(row.basePrice),
+    compareAtPrice: cheapest ? cheapest.compareAtPrice : null,
     sizesMl,
     primaryImage,
     stockState: derivePublicStockState(variants),
