@@ -4,10 +4,11 @@ import * as React from 'react';
 import {
   RelatedProductsMultiSelect,
   filterProductOptions,
-  getMultiSelectTriggerLabel,
   toggleSelectedId,
   type ProductOption,
 } from '@/components/products/related-products-multi-select';
+import { createInitialWorkspaceState } from '@/components/products/product-workspace-provider';
+import type { AdminProductRecord } from '@/lib/admin-products-client';
 
 const options: ProductOption[] = [
   { id: 'a', name: 'Rayhaan Lion', brandName: 'Rayhaan' },
@@ -28,13 +29,7 @@ describe('Related products multi-select', () => {
     expect(filterProductOptions(options, '  KHAM ').map((o) => o.id)).toEqual(['c']);
   });
 
-  it('summarises the selection on the closed trigger', () => {
-    expect(getMultiSelectTriggerLabel(options, [])).toBe('Select Products');
-    expect(getMultiSelectTriggerLabel(options, ['b'])).toBe('Liquid Brun');
-    expect(getMultiSelectTriggerLabel(options, ['a', 'c'])).toBe('2 products selected');
-  });
-
-  it('renders a collapsed, labelled dropdown trigger', () => {
+  it('is a type-to-search box with the selection count', () => {
     const html = renderToStaticMarkup(
       <RelatedProductsMultiSelect
         id="related-product-select"
@@ -43,8 +38,28 @@ describe('Related products multi-select', () => {
         onChange={() => undefined}
       />,
     );
-    expect(html).toContain('id="related-product-select"');
+    expect(html).toMatch(/<input[^>]*id="related-product-select"[^>]*role="combobox"/);
     expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('2 products selected');
+    expect(html).toContain('Type to search products');
+    expect(html).toContain('2 selected');
+  });
+
+  it('keeps the related product image when a saved product loads', () => {
+    const state = createInitialWorkspaceState({
+      id: 'p1',
+      name: 'Test',
+      slug: 'test',
+      relatedProducts: [
+        {
+          relatedProductId: 'a',
+          sortOrder: 0,
+          name: 'Rayhaan Lion',
+          slug: 'rayhaan-lion',
+          basePrice: '2850.00',
+          primaryImage: 'https://cdn.example/lion.webp',
+        },
+      ],
+    } as unknown as AdminProductRecord);
+    expect(state.relatedProducts[0]?.primaryImage).toBe('https://cdn.example/lion.webp');
   });
 });

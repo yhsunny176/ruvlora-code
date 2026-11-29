@@ -80,6 +80,7 @@ export interface AdminRelatedProductRecord {
   name: string;
   slug: string;
   basePrice: string;
+  primaryImage?: string | null;
 }
 
 export interface AdminProductRecord {

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ChevronDown, Search } from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface ProductOption {
@@ -27,17 +27,6 @@ export function filterProductOptions(
   );
 }
 
-export function getMultiSelectTriggerLabel(
-  options: readonly ProductOption[],
-  selectedIds: readonly string[],
-): string {
-  if (selectedIds.length === 0) return 'Select Products';
-  if (selectedIds.length === 1) {
-    return options.find((option) => option.id === selectedIds[0])?.name ?? '1 product selected';
-  }
-  return `${selectedIds.length} products selected`;
-}
-
 export interface RelatedProductsMultiSelectProps {
   id?: string | undefined;
   options: readonly ProductOption[];
@@ -46,7 +35,10 @@ export interface RelatedProductsMultiSelectProps {
   disabled?: boolean | undefined;
 }
 
-/** Dropdown with a search box and a checkbox per product, so several can be picked at once. */
+/**
+ * Type-to-search dropdown: typing in the box filters the list, and each product has a
+ * checkbox so several can be picked at once.
+ */
 export function RelatedProductsMultiSelect({
   id,
   options,
@@ -57,16 +49,14 @@ export function RelatedProductsMultiSelect({
   const [isOpen, setIsOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
   const rootRef = React.useRef<HTMLDivElement>(null);
-  const triggerRef = React.useRef<HTMLButtonElement>(null);
-  const searchRef = React.useRef<HTMLInputElement>(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const listRef = React.useRef<HTMLFieldSetElement>(null);
   const panelId = React.useId();
 
   const visibleOptions = filterProductOptions(options, query);
-  const triggerLabel = getMultiSelectTriggerLabel(options, selectedIds);
 
   React.useEffect(() => {
     if (!isOpen) return;
-    searchRef.current?.focus();
     const handlePointerDown = (event: PointerEvent): void => {
       if (!rootRef.current?.contains(event.target as Node)) setIsOpen(false);
     };
@@ -77,7 +67,11 @@ export function RelatedProductsMultiSelect({
   const close = (): void => {
     setIsOpen(false);
     setQuery('');
-    triggerRef.current?.focus();
+    inputRef.current?.focus();
+  };
+
+  const focusFirstOption = (): void => {
+    listRef.current?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.focus();
   };
 
   return (
@@ -91,62 +85,96 @@ export function RelatedProductsMultiSelect({
         }
       }}
     >
-      <button
-        ref={triggerRef}
-        id={id}
-        type="button"
-        disabled={disabled}
-        aria-haspopup="true"
-        aria-expanded={isOpen}
-        aria-controls={isOpen ? panelId : undefined}
-        onClick={() => (isOpen ? close() : setIsOpen(true))}
+      <div
         className={cn(
-          'border-strong bg-paper focus-visible:border-btn-blue focus-visible:ring-focus-ring disabled:bg-linen flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm transition-colors duration-150 focus-visible:ring-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60',
-          selectedIds.length > 0 ? 'text-espresso' : 'text-muted',
+          'border-strong bg-paper focus-within:border-btn-blue focus-within:ring-focus-ring flex h-10 w-full items-center gap-2 rounded-md border px-3 text-sm transition-colors duration-150 focus-within:ring-1',
+          disabled && 'bg-linen cursor-not-allowed opacity-60',
         )}
       >
-        <span className="truncate">{triggerLabel}</span>
-        <ChevronDown
-          aria-hidden="true"
-          className={cn(
-            'text-walnut h-4 w-4 shrink-0 transition-transform duration-150',
-            isOpen && 'rotate-180',
-          )}
+        <Search aria-hidden="true" className="text-muted h-4 w-4 shrink-0" />
+        <input
+          ref={inputRef}
+          id={id}
+          type="text"
+          role="combobox"
+          autoComplete="off"
+          disabled={disabled}
+          aria-expanded={isOpen}
+          aria-controls={isOpen ? panelId : undefined}
+          value={query}
+          placeholder="Type to search products or brands"
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setIsOpen(true);
+          }}
+          onClick={() => setIsOpen(true)}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              setIsOpen(true);
+              requestAnimationFrame(focusFirstOption);
+            }
+          }}
+          className="text-espresso placeholder:text-muted h-full min-w-0 flex-1 bg-transparent focus-visible:outline-none!"
         />
-      </button>
+        {query ? (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => {
+              setQuery('');
+              inputRef.current?.focus();
+            }}
+            className="text-walnut hover:text-espresso inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center"
+          >
+            <X aria-hidden="true" className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
+        {selectedIds.length > 0 ? (
+          <span className="bg-linen text-espresso shrink-0 rounded-sm px-2 py-0.5 text-xs font-medium">
+            {selectedIds.length} selected
+          </span>
+        ) : null}
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={isOpen ? 'Close product list' : 'Open product list'}
+          disabled={disabled}
+          onClick={() => {
+            if (isOpen) {
+              close();
+              return;
+            }
+            setIsOpen(true);
+            inputRef.current?.focus();
+          }}
+          className="text-walnut inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center disabled:cursor-not-allowed"
+        >
+          <ChevronDown
+            aria-hidden="true"
+            className={cn('h-4 w-4 transition-transform duration-150', isOpen && 'rotate-180')}
+          />
+        </button>
+      </div>
 
       {isOpen ? (
         <div
           id={panelId}
           className="border-ledger bg-paper shadow-popover absolute inset-x-0 top-full z-30 mt-1 rounded-md border"
         >
-          <div className="border-ledger relative border-b p-2">
-            <Search
-              aria-hidden="true"
-              className="text-muted pointer-events-none absolute top-1/2 left-4.5 h-3.5 w-3.5 -translate-y-1/2"
-            />
-            <input
-              ref={searchRef}
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search products or brands"
-              aria-label="Search products"
-              className="border-strong focus-visible:border-btn-blue text-espresso h-8 w-full rounded-sm border bg-transparent pr-2 pl-7 text-sm focus-visible:outline-none"
-            />
-          </div>
-
-          <fieldset className="max-h-64 overflow-y-auto py-1">
+          <fieldset ref={listRef} className="max-h-64 overflow-y-auto py-1">
             <legend className="sr-only">Products</legend>
             {visibleOptions.length === 0 ? (
               <p className="text-muted px-3 py-4 text-center text-xs">
-                {options.length === 0 ? 'No other products available' : 'No products match'}
+                {options.length === 0
+                  ? 'No other products available'
+                  : `No products match “${query.trim()}”`}
               </p>
             ) : (
               visibleOptions.map((option) => (
                 <label
                   key={option.id}
-                  className="hover:bg-linen/60 text-espresso flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm"
+                  className="hover:bg-linen/60 focus-within:bg-linen/60 text-espresso flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm"
                 >
                   <input
                     type="checkbox"
@@ -164,7 +192,11 @@ export function RelatedProductsMultiSelect({
           </fieldset>
 
           <div className="border-ledger flex items-center justify-between border-t px-3 py-2 text-xs">
-            <span className="text-muted">{selectedIds.length} selected</span>
+            <span className="text-muted">
+              {query.trim()
+                ? `${visibleOptions.length} of ${options.length} products`
+                : `${selectedIds.length} selected`}
+            </span>
             <div className="flex items-center gap-3">
               {selectedIds.length > 0 ? (
                 <button

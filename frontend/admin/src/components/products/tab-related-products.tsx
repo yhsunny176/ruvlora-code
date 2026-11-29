@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Trash2 } from 'lucide-react';
+import { Package, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useProductWorkspace } from '@/components/products/product-workspace-provider';
@@ -113,15 +113,18 @@ export function TabRelatedProducts(): React.JSX.Element {
                 state.relatedProducts.map((item) => (
                   <tr key={item.id} className="hover:bg-linen/40">
                     <td className="px-4 py-3">
-                      {item.primaryImage ? (
-                        <img
-                          src={item.primaryImage}
-                          alt={item.name}
-                          className="bg-linen h-10 w-10 rounded-sm object-cover"
-                        />
-                      ) : (
-                        <div className="bg-linen h-10 w-10 rounded-sm" aria-hidden="true" />
-                      )}
+                      <div className="bg-linen border-ledger flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md border">
+                        {item.primaryImage ? (
+                          <img
+                            src={item.primaryImage}
+                            alt=""
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <Package className="text-muted h-4 w-4" aria-hidden="true" />
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <div className="text-espresso font-medium">{item.name}</div>
