@@ -243,9 +243,9 @@ function buildPreviewReceipt(submission: CheckoutOrderSubmission): CheckoutOrder
 }
 
 /**
- * Submits a Cash on Delivery order to `POST /api/v1/checkout/cod` when the API
- * is configured and items carry live UUID variant IDs. Falls back cleanly to a
- * preview receipt when running against local storefront catalog data or offline preview.
+ * Submits a Cash on Delivery order to `POST /api/v1/checkout/cod`. A preview receipt is
+ * only built when no API is configured (local UI work); with an API, an item without a
+ * live variant ID is an error, never a receipt for an order that was not created.
  */
 export async function submitCodCheckout(
   submission: CheckoutOrderSubmission,
@@ -253,13 +253,16 @@ export async function submitCodCheckout(
   const normalizedPhone = normalizeBangladeshPhone(submission.customerPhone);
   const combinedAddress = `${submission.deliveryAddress.trim()}, ${submission.deliveryCity.trim()}, ${submission.deliveryDistrict}`;
 
-  const canSendLiveOrder =
-    isAuthApiConfigured() &&
-    submission.items.every((item) => UUID_REGEX.test(item.variantId)) &&
-    UUID_REGEX.test(submission.deliveryZone.id);
-
-  if (!canSendLiveOrder) {
+  if (!isAuthApiConfigured()) {
     return buildPreviewReceipt(submission);
+  }
+
+  const staleItems = submission.items.filter((item) => !UUID_REGEX.test(item.variantId));
+  if (staleItems.length > 0) {
+    throw new CheckoutApiError({
+      statusCode: 409,
+      message: `${staleItems.map((item) => item.name).join(', ')} can't be ordered from your bag as saved. Please remove it and re-add it from the shop.`,
+    });
   }
 
   const dtoPayload = {

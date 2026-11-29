@@ -59,6 +59,8 @@ const item = (overrides: Partial<CatalogListItem> = {}): CatalogListItem => ({
   scentFamily: 'Gourmand',
   sizesMl: [100],
   defaultSizeMl: 100,
+  defaultVariantId: '10010010-0100-4100-8100-100100100100',
+  defaultFormatLabel: 'Full Bottle',
   stockState: 'in_stock',
   inStock: true,
   discountPercent: 25,

@@ -78,18 +78,22 @@ export function buildCardCartItemInput(
     readonly imageAlt: string;
     readonly concentration?: string | undefined;
     readonly defaultSizeMl?: number | undefined;
+    /** Live variant UUID; dummy cards without one get a placeholder checkout rejects. */
+    readonly defaultVariantId?: string | null | undefined;
+    readonly defaultFormatLabel?: string | undefined;
   },
   maxStock = 10,
 ): CartItemInput {
   const sizeMl = product.defaultSizeMl ?? 100;
   return {
     productId: product.id,
-    variantId: `${product.id}-${sizeMl}`,
+    variantId: product.defaultVariantId ?? `${product.id}-${sizeMl}`,
     slug: product.slug,
     name: product.name,
     brand: product.brand,
     concentration: product.concentration ?? 'Eau de Parfum',
     sizeMl,
+    ...(product.defaultFormatLabel ? { formatLabel: product.defaultFormatLabel } : {}),
     priceBdt: product.priceBdt,
     compareAtPriceBdt: product.compareAtPriceBdt,
     imageSrc: product.imageSrc,

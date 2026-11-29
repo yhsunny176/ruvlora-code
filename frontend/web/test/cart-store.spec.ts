@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  buildCardCartItemInput,
   buildCartItemId,
   selectCartItemCount,
   selectCartSavingsBdt,
@@ -154,5 +155,35 @@ describe('useCartStore', () => {
     const persisted = partialize!(useCartStore.getState());
     expect(persisted).toHaveProperty('items');
     expect(persisted).not.toHaveProperty('isOpen');
+  });
+});
+
+describe('buildCardCartItemInput', () => {
+  const card = {
+    id: '22222222-2222-4222-8222-222222222222',
+    name: 'Rayhaan Lion',
+    slug: 'rayhaan-lion',
+    brand: 'Rayhaan',
+    priceBdt: 2707,
+    compareAtPriceBdt: 2850,
+    imageSrc: '/lion.webp',
+    imageAlt: 'Lion',
+    defaultSizeMl: 100,
+  };
+
+  it('uses the live default variant ID and format when the card has one', () => {
+    const input = buildCardCartItemInput({
+      ...card,
+      defaultVariantId: 'b62a83a4-d06d-4c33-88a1-ad3bffd01065',
+      defaultFormatLabel: 'Tester',
+    });
+    expect(input.variantId).toBe('b62a83a4-d06d-4c33-88a1-ad3bffd01065');
+    expect(input.formatLabel).toBe('Tester');
+    expect(input.priceBdt).toBe(2707);
+    expect(input.sizeMl).toBe(100);
+  });
+
+  it('keeps a non-UUID placeholder for dummy cards without a variant ID', () => {
+    expect(buildCardCartItemInput(card).variantId).toBe(`${card.id}-100`);
   });
 });

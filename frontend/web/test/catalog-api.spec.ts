@@ -28,6 +28,7 @@ const summary = (overrides: Partial<PublicProductSummary> = {}): PublicProductSu
   price: 1800,
   compareAtPrice: 2400,
   sizesMl: [30, 100],
+  defaultVariant: null,
   primaryImage: { url: 'products/khamrah.webp', alt: 'Khamrah bottle' },
   stockState: 'in_stock',
   isFeatured: false,
@@ -172,6 +173,36 @@ describe('toCatalogListItem', () => {
     expect(item.imageAlt).toBe('Khamrah');
     expect(item.brand).toBe('');
     expect(item.inStock).toBe(false);
+  });
+});
+
+describe('toCatalogListItem default variant', () => {
+  const V100 = '10010010-0100-4100-8100-100100100100';
+  const defaultVariant = {
+    id: V100,
+    variantType: 'full_presentation' as const,
+    variantName: null,
+    volumeMl: 100,
+    price: 4200,
+    compareAtPrice: 4500,
+    isMain: true,
+    stockState: 'in_stock' as const,
+  };
+
+  it('sells and prices the API default variant, with its real variant ID', () => {
+    const item = toCatalogListItem(summary({ defaultVariant }), MEDIA);
+    expect(item).toMatchObject({
+      defaultVariantId: V100,
+      defaultSizeMl: 100,
+      defaultFormatLabel: 'Full Bottle',
+      priceBdt: 4200,
+      compareAtPriceBdt: 4500,
+      discountPercent: 7,
+    });
+  });
+
+  it('has no variant ID when the API sends no default variant', () => {
+    expect(toCatalogListItem(summary(), MEDIA).defaultVariantId).toBeNull();
   });
 });
 

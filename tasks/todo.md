@@ -2058,6 +2058,12 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
+### Task 5.7.1d-c (bug): card add-to-cart creates real orders
+
+**Done 2026-11-29:** cards built fake variant IDs (`<productId>-<size>`) because the public list had none, and `submitCodCheckout` then returned a preview receipt without creating an order. The API now sends `defaultVariant` per list item (cheapest in-stock, else cheapest; shared schema defaults to `null`), cards add that UUID and show its price, and checkout only builds a preview receipt when no API is configured; a non-UUID item throws a "remove and re-add" error. Tests in shared, api and web; verified live from `/shop`.
+
+---
+
 ### Task 5.7.1d: Product detail page (`/product/[slug]`) on live data
 
 **Description:** Render detail from the API: variant picker with real variant IDs and stock state, gallery from media, note pyramid, accordion, FAQs, related products, SEO metadata. Unknown/draft slug → `notFound()`. Add-to-cart uses real `productId` / `variantId` (UUIDs).
