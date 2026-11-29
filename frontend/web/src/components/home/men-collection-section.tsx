@@ -27,8 +27,9 @@ export const MEN_SCENT_FAMILY_TABS: readonly MenScentFamilyTab[] = [
 ] as const;
 
 export interface MenCollectionProduct extends StorefrontProduct {
-  readonly family: Exclude<MenScentFamily, 'all'>;
-  readonly noteSummary: string;
+  /** Omitted when the product's scent family has no tab; it then shows under "All" only. */
+  readonly family?: Exclude<MenScentFamily, 'all'>;
+  readonly noteSummary?: string;
 }
 
 export const MEN_COLLECTION_PRODUCTS: readonly MenCollectionProduct[] = [
@@ -177,6 +178,15 @@ export function MenCollectionSection({
         ? products
         : products.filter((product) => product.family === activeFamily),
     [products, activeFamily],
+  );
+
+  // Tabs with no products are hidden so a small live catalog never shows an empty grid.
+  const visibleTabs = React.useMemo(
+    () =>
+      MEN_SCENT_FAMILY_TABS.filter(
+        (tab) => tab.id === 'all' || products.some((product) => product.family === tab.id),
+      ),
+    [products],
   );
 
   const resolveMenProduct = React.useCallback(
@@ -383,34 +393,36 @@ export function MenCollectionSection({
           </div>
         </div>
 
-        {/* Centered Architectural Scent-Family Filter Bar */}
-        <div
-          role="tablist"
-          aria-label="Filter men's collection by scent family"
-          data-men-family-tabs="true"
-          className="border-hairline mt-6 mb-8 flex w-full max-w-full scrollbar-none items-center justify-start gap-5 overflow-x-auto border-b sm:mt-8 sm:mb-10 sm:justify-center sm:gap-8"
-        >
-          {MEN_SCENT_FAMILY_TABS.map((tab) => {
-            const isSelected = activeFamily === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => handleSelectFamily(tab)}
-                className={cn(
-                  'ease-editorial focus-visible:outline-focus -mb-px inline-flex min-h-[44px] shrink-0 cursor-pointer items-center border-b-2 px-1.5 pb-2.5 font-sans text-[13px] leading-none tracking-[0.02em] whitespace-nowrap transition-[color,border-color] duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-4 motion-reduce:transition-none sm:px-1 sm:text-[14px]',
-                  isSelected
-                    ? 'border-accent-gold text-brand font-medium'
-                    : 'text-secondary hover:text-brand border-transparent font-normal',
-                )}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+        {/* Centered Architectural Scent-Family Filter Bar (hidden when it could not narrow anything) */}
+        {visibleTabs.length > 2 ? (
+          <div
+            role="tablist"
+            aria-label="Filter men's collection by scent family"
+            data-men-family-tabs="true"
+            className="border-hairline mt-6 mb-8 flex w-full max-w-full scrollbar-none items-center justify-start gap-5 overflow-x-auto border-b sm:mt-8 sm:mb-10 sm:justify-center sm:gap-8"
+          >
+            {visibleTabs.map((tab) => {
+              const isSelected = activeFamily === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => handleSelectFamily(tab)}
+                  className={cn(
+                    'ease-editorial focus-visible:outline-focus -mb-px inline-flex min-h-[44px] shrink-0 cursor-pointer items-center border-b-2 px-1.5 pb-2.5 font-sans text-[13px] leading-none tracking-[0.02em] whitespace-nowrap transition-[color,border-color] duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-4 motion-reduce:transition-none sm:px-1 sm:text-[14px]',
+                    isSelected
+                      ? 'border-accent-gold text-brand font-medium'
+                      : 'text-secondary hover:text-brand border-transparent font-normal',
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
 
         {/* Hairline-Ruled 8-Card Boutique Gallery Grid */}
         <div

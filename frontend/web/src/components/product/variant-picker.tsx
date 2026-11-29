@@ -165,7 +165,13 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
 
       {/* 4. Quiet 1-Line Meta & 2 Minimal Trust Chips */}
       <p className="text-secondary mt-5 font-sans text-[13px] tabular-nums">
-        Category: {product.categoryLabel} · SKU: {selectedVariant.sku} · {product.concentration}
+        {[
+          product.categoryLabel ? `Category: ${product.categoryLabel}` : '',
+          selectedVariant.sku ? `SKU: ${selectedVariant.sku}` : '',
+          product.concentration,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
       </p>
 
       <div className="mt-3.5 flex flex-wrap items-center gap-2.5">

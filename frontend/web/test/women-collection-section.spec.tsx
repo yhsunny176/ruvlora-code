@@ -15,7 +15,7 @@ describe('WomenCollectionSection (Section 13 — Hairline-Ruled 8-Card Boutique 
       expect(product.imageSrc).toMatch(/^\/products\/.*\.webp$/);
       expect(product.priceBdt).toBeGreaterThan(0);
       expect(product.family).toMatch(/^(floral-musk|sweet-gourmand|warm-amber)$/);
-      expect(product.noteSummary.length).toBeGreaterThan(0);
+      expect(product.noteSummary?.length).toBeGreaterThan(0);
     }
   });
 

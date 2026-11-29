@@ -32,31 +32,39 @@ export function ProductDetailsAccordion({
           <li>Brand: {product.brand}</li>
           <li>Concentration: {product.concentrationLabel}</li>
           <li>Gender: {product.genderLabel}</li>
-          <li>Category: {product.categoryLabel}</li>
-          <li>
-            Longevity &amp; Season: {product.performance.longevityLabel} ·{' '}
-            {product.performance.bestSeason}
-          </li>
+          {product.categoryLabel ? <li>Category: {product.categoryLabel}</li> : null}
+          {product.performance.longevityLabel || product.performance.bestSeason ? (
+            <li>
+              Longevity &amp; Season:{' '}
+              {[product.performance.longevityLabel, product.performance.bestSeason]
+                .filter(Boolean)
+                .join(' · ')}
+            </li>
+          ) : null}
           <li>Authenticity: 100% Genuine Sealed Bottle &amp; Verifiable Batch</li>
         </ul>
       </details>
 
       {/* 2. Description (collapsed by default for clean progressive disclosure) */}
-      <details className="group border-hairline border-t">
-        <summary className="text-brand focus-visible:outline-focus flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 py-4 font-sans text-[16px] font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden">
-          <span>Description</span>
-          <Plus
-            aria-hidden="true"
-            className="text-brand ease-editorial h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none"
-          />
-        </summary>
-        <div className="text-secondary space-y-3 pb-6 font-sans text-[14px] leading-[1.65]">
-          <p className="text-primary font-medium">{product.summaryTagline}</p>
-          {product.storyParagraphs.map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
-          ))}
-        </div>
-      </details>
+      {product.summaryTagline || product.storyParagraphs.length > 0 ? (
+        <details className="group border-hairline border-t">
+          <summary className="text-brand focus-visible:outline-focus flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 py-4 font-sans text-[16px] font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] [&::-webkit-details-marker]:hidden">
+            <span>Description</span>
+            <Plus
+              aria-hidden="true"
+              className="text-brand ease-editorial h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none"
+            />
+          </summary>
+          <div className="text-secondary space-y-3 pb-6 font-sans text-[14px] leading-[1.65]">
+            {product.summaryTagline ? (
+              <p className="text-primary font-medium">{product.summaryTagline}</p>
+            ) : null}
+            {product.storyParagraphs.map((paragraph, index) => (
+              <p key={index}>{paragraph}</p>
+            ))}
+          </div>
+        </details>
+      ) : null}
 
       {/* 3. FAQ */}
       <details className="group border-hairline border-t">

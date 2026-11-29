@@ -17,7 +17,8 @@ export type FragranceNoteCategory =
 
 export interface FragranceNoteItem {
   readonly name: string;
-  readonly category: FragranceNoteCategory;
+  /** Live notes carry free-text categories from the admin; dummy data uses the union. */
+  readonly category: FragranceNoteCategory | (string & {});
 }
 
 export interface FragranceNotePyramid {
@@ -27,10 +28,11 @@ export interface FragranceNotePyramid {
 }
 
 export interface FragrancePerformance {
+  /** Empty string when the product has no value; display sites skip empty labels. */
   readonly longevityLabel: string;
-  readonly longevityScore: 1 | 2 | 3 | 4 | 5;
+  readonly longevityScore: 1 | 2 | 3 | 4 | 5 | null;
   readonly sillageLabel: string;
-  readonly sillageScore: 1 | 2 | 3 | 4 | 5;
+  readonly sillageScore: 1 | 2 | 3 | 4 | 5 | null;
   readonly bestSeason: string;
   readonly bestTime: string;
 }
@@ -38,7 +40,8 @@ export interface FragrancePerformance {
 export interface ProductVariant {
   readonly id: string;
   readonly sizeMl: number;
-  readonly formatLabel: 'Travel Decant' | 'Full Bottle';
+  readonly formatLabel: 'Travel Decant' | 'Full Bottle' | 'Tester';
+  /** Empty when unknown (the public API does not expose SKUs); the picker then hides it. */
   readonly sku: string;
   readonly priceBdt: number;
   readonly compareAtPriceBdt?: number;
@@ -69,11 +72,12 @@ export interface ProductDetail {
   readonly slug: string;
   readonly brand: string;
   readonly brandSlug: string;
-  readonly category: Exclude<ShopCategory, 'all'>;
+  /** `null` when the brand has no category set yet. */
+  readonly category: Exclude<ShopCategory, 'all'> | null;
   readonly categoryLabel: string;
   readonly gender: 'male' | 'female' | 'unisex';
   readonly genderLabel: string;
-  readonly concentration: ShopConcentration;
+  readonly concentration: ShopConcentration | (string & {});
   readonly concentrationLabel: string;
   readonly notes: readonly string[];
   readonly notePyramid: FragranceNotePyramid;
