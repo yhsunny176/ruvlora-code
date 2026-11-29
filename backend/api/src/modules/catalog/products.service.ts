@@ -41,6 +41,37 @@ const DEFAULT_NOTE_CATEGORY = 'Aromatic';
 
 const PUBLIC_RELATED_LIMIT = 8;
 
+interface ProductImageUrlRow {
+  productId: string;
+  imageUrl: string;
+  isPrimary: boolean;
+}
+
+/** One thumbnail per product: its primary image, else the first by sort order. */
+export function pickPrimaryImageUrls(rows: readonly ProductImageUrlRow[]): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const img of rows) {
+    if (img.isPrimary || !map[img.productId]) {
+      map[img.productId] = img.imageUrl;
+    }
+  }
+  return map;
+}
+
+async function loadPrimaryImageUrls(productIds: string[]): Promise<Record<string, string>> {
+  if (productIds.length === 0) return {};
+  const imageRows = await db
+    .select({
+      productId: productImages.productId,
+      imageUrl: productImages.imageUrl,
+      isPrimary: productImages.isPrimary,
+    })
+    .from(productImages)
+    .where(inArray(productImages.productId, productIds))
+    .orderBy(asc(productImages.sortOrder));
+  return pickPrimaryImageUrls(imageRows);
+}
+
 @Injectable()
 export class ProductsService {
   private readonly logger = new Logger(ProductsService.name);
@@ -364,7 +395,7 @@ export class ProductsService {
         discountValue: string | null;
       }
     > = {};
-    const imagesMap: Record<string, string> = {};
+    let imagesMap: Record<string, string> = {};
 
     if (productIds.length > 0) {
       // Main variant first, then the smallest bottle: the first row per product is its headline SKU.
@@ -395,11 +426,7 @@ export class ProductsService {
         .where(inArray(productImages.productId, productIds))
         .orderBy(asc(productImages.sortOrder));
 
-      for (const img of imageRows) {
-        if (img.isPrimary || !imagesMap[img.productId]) {
-          imagesMap[img.productId] = img.imageUrl;
-        }
-      }
+      imagesMap = pickPrimaryImageUrls(imageRows);
     }
 
     const data = rows.map((row) => {
@@ -577,6 +604,9 @@ export class ProductsService {
       .innerJoin(products, eq(relatedProducts.relatedProductId, products.id))
       .where(eq(relatedProducts.productId, id))
       .orderBy(asc(relatedProducts.sortOrder));
+    const relatedImages = await loadPrimaryImageUrls(
+      relatedRows.map((row) => row.relatedProductId),
+    );
 
     return {
       ...product,
@@ -584,7 +614,10 @@ export class ProductsService {
       notes,
       images,
       faqs,
-      relatedProducts: relatedRows,
+      relatedProducts: relatedRows.map((row) => ({
+        ...row,
+        primaryImage: relatedImages[row.relatedProductId] ?? null,
+      })),
     };
   }
 
