@@ -127,7 +127,9 @@ Full-stack staging on Vercel before the VPS move. The API runs as one serverless
 1. Add New → Project → import the GitHub repo → name `ruvlora-api`.
 2. Root Directory `backend/api`; Framework Preset **Other**; Node `26.x`. Install and build commands come from `backend/api/vercel.json`, so leave them empty.
 3. Settings → Git: leave auto-deploy off. `vercel.json` already sets `deploymentEnabled: false`, and GitHub Actions deploys.
-4. Settings → Deployment Protection: turn **Vercel Authentication off** (as on `ruvlora-web` / `ruvlora-admin`). New projects protect Preview deployments by default, which redirects the deploy check to the Vercel login page. The API enforces its own auth and CORS.
+4. Settings → Deployment Protection. Previews are protected by default, which sends the deploy check to the Vercel login page. Either:
+   - **Keep protection (current setup):** enable **Protection Bypass for Automation**, then add its secret to GitHub as `VERCEL_AUTOMATION_BYPASS_SECRET`. The verify step sends it in the `x-vercel-protection-bypass` header. Standard Protection leaves the production domain public, so the frontends can still reach `https://ruvlora-api.vercel.app`.
+   - **Or turn Vercel Authentication off.** The API enforces its own auth and CORS.
 5. Copy the Project ID (Settings → General) for step D.
 
 **B. Environment variables on `ruvlora-api`** (Production and Preview)
@@ -153,7 +155,7 @@ Full-stack staging on Vercel before the VPS move. The API runs as one serverless
 
 Browsers never call the API address directly. Both apps send browser requests to their own `/api/v1/*`, and Next.js forwards them to `NEXT_PUBLIC_API_URL` (or `API_PROXY_TARGET`). That keeps auth cookies first-party: every `*.vercel.app` subdomain is a separate site to browsers. Server-side fetches (for example `/shop`) go straight to the API.
 
-**D. GitHub repository secret:** add `VERCEL_API_PROJECT_ID` = the Project ID from A.5. `VERCEL_TOKEN` and `VERCEL_ORG_ID` are reused.
+**D. GitHub repository secret:** add `VERCEL_API_PROJECT_ID` = the Project ID from A.5. `VERCEL_TOKEN` and `VERCEL_ORG_ID` are reused. Add `VERCEL_AUTOMATION_BYPASS_SECRET` if previews stay protected (A.4).
 
 **E. Verify**
 

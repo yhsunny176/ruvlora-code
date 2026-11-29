@@ -300,4 +300,38 @@ describe('verifyDeployment', () => {
     });
     assert.equal(result.healthStatus, 200);
   });
+  it('sends the Vercel protection bypass header when a secret is given', async () => {
+    const seen = [];
+    const { fetchImpl } = createApiFetch();
+    const spy = async (url, init) => {
+      seen.push(init?.headers?.['x-vercel-protection-bypass']);
+      return fetchImpl(url, init);
+    };
+    await verifyDeployment({
+      app: 'api',
+      url: 'https://ruvlora-api-abc.vercel.app',
+      retries: 1,
+      delayMs: 0,
+      bypassSecret: 'bypass-123',
+      fetchImpl: spy,
+    });
+    assert.deepEqual(seen, ['bypass-123']);
+  });
+
+  it('sends no bypass header when no secret is configured', async () => {
+    const seen = [];
+    const spy = async (url, init) => {
+      seen.push(init?.headers ?? null);
+      return createMockFetch()(url, init);
+    };
+    await verifyDeployment({
+      app: 'web',
+      url: 'https://ruvlora-web.vercel.app',
+      retries: 1,
+      delayMs: 0,
+      bypassSecret: '   ',
+      fetchImpl: spy,
+    });
+    assert.deepEqual(seen, [null, null]);
+  });
 });

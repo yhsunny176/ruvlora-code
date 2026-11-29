@@ -48,6 +48,14 @@ const VALID_APPS = ['web', 'admin', 'api'];
  * A redirect to another site means we are not looking at the deployment at all, most often
  * Vercel Authentication (Deployment Protection) sending us to the Vercel login page.
  */
+/** Fetch options for every check; adds Vercel's automation bypass header when configured. */
+function buildRequestInit(bypassSecret) {
+  const secret = typeof bypassSecret === 'string' ? bypassSecret.trim() : '';
+  return secret
+    ? { redirect: 'follow', headers: { 'x-vercel-protection-bypass': secret } }
+    : { redirect: 'follow' };
+}
+
 function assertSameOrigin(response, baseUrl, endpointLabel) {
   if (!response.redirected || !response.url) {
     return;
@@ -63,9 +71,9 @@ function assertSameOrigin(response, baseUrl, endpointLabel) {
 }
 
 /** API: NestJS `/health` (terminus) must be 200, uncached, secured, and report the DB up. */
-async function runApiCheck({ baseUrl, fetchImpl }) {
+async function runApiCheck({ baseUrl, fetchImpl, requestInit }) {
   const healthUrl = `${baseUrl}/health`;
-  const healthResponse = await fetchImpl(healthUrl, { redirect: 'follow' });
+  const healthResponse = await fetchImpl(healthUrl, requestInit);
   assertSameOrigin(healthResponse, baseUrl, `GET ${healthUrl}`);
   if (healthResponse.status !== 200) {
     throw new Error(`GET ${healthUrl} returned HTTP ${healthResponse.status} (expected 200)`);
@@ -103,13 +111,13 @@ async function runApiCheck({ baseUrl, fetchImpl }) {
   };
 }
 
-async function runSingleCheck({ app, baseUrl, fetchImpl }) {
+async function runSingleCheck({ app, baseUrl, fetchImpl, requestInit }) {
   if (app === 'api') {
-    return runApiCheck({ baseUrl, fetchImpl });
+    return runApiCheck({ baseUrl, fetchImpl, requestInit });
   }
 
   const rootUrl = `${baseUrl}/`;
-  const rootResponse = await fetchImpl(rootUrl, { redirect: 'follow' });
+  const rootResponse = await fetchImpl(rootUrl, requestInit);
   assertSameOrigin(rootResponse, baseUrl, `GET ${rootUrl}`);
   if (rootResponse.status !== 200) {
     throw new Error(`GET ${rootUrl} returned HTTP ${rootResponse.status} (expected 200)`);
@@ -122,7 +130,7 @@ async function runSingleCheck({ app, baseUrl, fetchImpl }) {
   assertSecurityHeaders(rootResponse.headers, app, `GET ${rootUrl}`);
 
   const healthUrl = `${baseUrl}/api/health`;
-  const healthResponse = await fetchImpl(healthUrl, { redirect: 'follow' });
+  const healthResponse = await fetchImpl(healthUrl, requestInit);
   assertSameOrigin(healthResponse, baseUrl, `GET ${healthUrl}`);
   if (healthResponse.status !== 200) {
     throw new Error(`GET ${healthUrl} returned HTTP ${healthResponse.status} (expected 200)`);
@@ -167,6 +175,7 @@ export async function verifyDeployment({
   delayMs = 5000,
   fetchImpl = fetch,
   sleepImpl = defaultSleep,
+  bypassSecret,
 }) {
   if (!VALID_APPS.includes(app)) {
     throw new Error(`Invalid app "${app}". Expected one of: ${VALID_APPS.join(', ')}.`);
@@ -189,11 +198,12 @@ export async function verifyDeployment({
   }
 
   const baseUrl = parsedUrl.origin + parsedUrl.pathname.replace(/\/+$/, '');
+  const requestInit = buildRequestInit(bypassSecret);
   let lastError;
 
   for (let attempt = 1; attempt <= retries; attempt += 1) {
     try {
-      const result = await runSingleCheck({ app, baseUrl, fetchImpl });
+      const result = await runSingleCheck({ app, baseUrl, fetchImpl, requestInit });
       return {
         ...result,
         attempts: attempt,
@@ -244,6 +254,8 @@ function parseCliArgs(argv) {
     url,
     retries: retriesRaw !== undefined ? Number(retriesRaw) : 6,
     delayMs: delayRaw !== undefined ? Number(delayRaw) : 5000,
+    // Vercel "Protection Bypass for Automation" secret; never passed on the command line in CI.
+    bypassSecret: process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
   };
 }
 
