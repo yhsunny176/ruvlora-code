@@ -23,6 +23,7 @@ export const brands = pgTable(
     logoUrl: text('logo_url'),
     description: text('description'),
     countryOfOrigin: varchar('country_of_origin', { length: 100 }),
+    category: varchar('category', { length: 30 }),
     isActive: boolean('is_active').default(true).notNull(),
     metaTitle: varchar('meta_title', { length: 255 }),
     metaDescription: text('meta_description'),

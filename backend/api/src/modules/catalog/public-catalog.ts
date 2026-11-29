@@ -1,5 +1,6 @@
-import { and, asc, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type {
+  BrandCategory,
   PublicImage,
   PublicProductListQuery,
   PublicProductSort,
@@ -37,6 +38,21 @@ export const effectivePriceSql = sql<string>`coalesce((
   where ${productVariants.productId} = ${products.id} and ${productVariants.isActive} = true
 ), ${products.basePrice})`;
 
+/**
+ * Fractional discount (0..1) of the cheapest active variant of the outer `products` row,
+ * the same variant whose price the storefront card shows.
+ */
+export const discountRatioSql = sql<string>`coalesce((
+  select case
+    when ${productVariants.compareAtPrice} > ${productVariants.price}
+      then (${productVariants.compareAtPrice} - ${productVariants.price}) / ${productVariants.compareAtPrice}
+    else 0 end
+  from ${productVariants}
+  where ${productVariants.productId} = ${products.id} and ${productVariants.isActive} = true
+  order by ${productVariants.price} asc
+  limit 1
+), 0)`;
+
 export function buildPublicListWhere(query: PublicProductListQuery): SQL | undefined {
   const conditions: SQL[] = [eq(products.isActive, true)];
 
@@ -59,11 +75,23 @@ export function buildPublicListWhere(query: PublicProductListQuery): SQL | undef
     );
   }
 
-  if (query.note) {
+  if (query.category) {
+    conditions.push(
+      sql`${products.brandId} in (select ${brands.id} from ${brands} where ${brands.category} = ${query.category})`,
+    );
+  }
+
+  // Any selected value may match a note slug ("oud") or a note family ("woody").
+  if (query.notes && query.notes.length > 0) {
     conditions.push(sql`exists (
       select 1 from ${productNotes}
       inner join ${fragranceNotes} on ${fragranceNotes.id} = ${productNotes.noteId}
-      where ${productNotes.productId} = ${products.id} and ${fragranceNotes.slug} = ${query.note}
+      where ${productNotes.productId} = ${products.id}
+        and (${inArray(fragranceNotes.slug, query.notes)}
+          or lower(${fragranceNotes.category}) in (${sql.join(
+            query.notes.map((n) => sql`${n}`),
+            sql`, `,
+          )}))
     )`);
   }
 
@@ -87,6 +115,10 @@ export function buildPublicListOrderBy(sort: PublicProductSort): SQL[] {
       return [sql`${effectivePriceSql} asc`, desc(products.createdAt), asc(products.id)];
     case 'price_desc':
       return [sql`${effectivePriceSql} desc`, desc(products.createdAt), asc(products.id)];
+    case 'best_selling':
+      return [sql`${soldQuantitySql} desc`, desc(products.createdAt), asc(products.id)];
+    case 'discount':
+      return [sql`${discountRatioSql} desc`, sql`${effectivePriceSql} asc`, asc(products.id)];
     case 'popular':
     default:
       return [
@@ -124,6 +156,7 @@ export interface PublicSummaryRow {
   slug: string;
   brandName: string | null;
   brandSlug: string | null;
+  brandCategory: string | null;
   concentration: string;
   gender: string;
   scentFamily: string | null;
@@ -181,7 +214,14 @@ export function toPublicSummary(
     id: row.id,
     name: row.name,
     slug: row.slug,
-    brand: row.brandName && row.brandSlug ? { name: row.brandName, slug: row.brandSlug } : null,
+    brand:
+      row.brandName && row.brandSlug
+        ? {
+            name: row.brandName,
+            slug: row.brandSlug,
+            category: (row.brandCategory as BrandCategory | null) ?? null,
+          }
+        : null,
     concentration: row.concentration,
     gender: row.gender,
     scentFamily: row.scentFamily,

@@ -54,6 +54,9 @@ export const NoteCategoryEnum = z.enum([
   'Aquatic',
 ]);
 
+/** Storefront shop category, set per brand (owner decision 2026-11-29). */
+export const BrandCategoryEnum = z.enum(['middle-eastern', 'designer', 'niche']);
+
 export const BrandSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().min(2, 'Brand name must be at least 2 characters').max(150),
@@ -65,6 +68,7 @@ export const BrandSchema = z.object({
   logoUrl: z.string().url().optional().nullable(),
   description: z.string().optional().nullable(),
   countryOfOrigin: z.string().max(100).optional().nullable(),
+  category: BrandCategoryEnum.optional().nullable(),
   isActive: z.boolean().default(true),
   metaTitle: z.string().max(255).optional().nullable(),
   metaDescription: z.string().optional().nullable(),
@@ -372,13 +376,44 @@ const QuerySlug = z
   .optional()
   .or(z.literal('').transform(() => undefined));
 
-export const PublicProductSortEnum = z.enum(['popular', 'newest', 'price_asc', 'price_desc']);
+export const PublicProductSortEnum = z.enum([
+  'popular',
+  'newest',
+  'best_selling',
+  'price_asc',
+  'price_desc',
+  'discount',
+]);
+
+export const MAX_PUBLIC_NOTE_FILTERS = 10;
+
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** `notes=oud,woody` or repeated `notes=oud&notes=woody` -> unique lowercase slugs. */
+const QuerySlugList = z
+  .union([z.string(), z.array(z.string())])
+  .optional()
+  .transform((value) => {
+    const raw = value === undefined ? [] : Array.isArray(value) ? value : [value];
+    const slugs = raw
+      .flatMap((entry) => entry.split(','))
+      .map((entry) => entry.trim().toLowerCase())
+      .filter(Boolean);
+    return slugs.length > 0 ? [...new Set(slugs)] : undefined;
+  })
+  .pipe(
+    z
+      .array(z.string().max(100).regex(SLUG_PATTERN, 'Invalid slug'))
+      .max(MAX_PUBLIC_NOTE_FILTERS)
+      .optional(),
+  );
 
 export const PublicProductListQuerySchema = z
   .object({
     search: QueryText(120),
     brand: QuerySlug,
-    note: QuerySlug,
+    notes: QuerySlugList,
+    category: BrandCategoryEnum.optional(),
     gender: GenderEnum.optional(),
     concentration: FragranceConcentrationEnum.optional(),
     scentFamily: ScentFamilyEnum.optional(),
@@ -418,6 +453,7 @@ export const PublicImageSchema = z.object({
 export const PublicBrandRefSchema = z.object({
   name: z.string(),
   slug: z.string(),
+  category: BrandCategoryEnum.nullable(),
 });
 
 export const PublicProductSummarySchema = z.object({
@@ -494,9 +530,11 @@ export const PublicBrandSchema = z.object({
   logoUrl: z.string().nullable(),
   description: z.string().nullable(),
   countryOfOrigin: z.string().nullable(),
+  category: BrandCategoryEnum.nullable(),
   productCount: z.number().int(),
 });
 
+export type BrandCategory = z.infer<typeof BrandCategoryEnum>;
 export type PublicProductSort = z.infer<typeof PublicProductSortEnum>;
 export type PublicProductListQuery = z.infer<typeof PublicProductListQuerySchema>;
 export type PublicStockState = z.infer<typeof PublicStockStateEnum>;

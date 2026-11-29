@@ -56,6 +56,7 @@ export class ProductsService {
       slug: products.slug,
       brandName: brands.name,
       brandSlug: brands.slug,
+      brandCategory: brands.category,
       concentration: products.concentration,
       gender: products.gender,
       scentFamily: products.scentFamily,
@@ -1162,8 +1163,9 @@ export class ProductsService {
     if (!secret) return;
 
     try {
-      await fetch(`${storefrontUrl}/api/revalidate?tag=${tag}&secret=${secret}`, {
+      await fetch(`${storefrontUrl}/api/revalidate?tag=${encodeURIComponent(tag)}`, {
         method: 'POST',
+        headers: { 'x-revalidate-secret': secret },
       });
       this.logger.log(`Dispatched cache revalidation for tag: ${tag}`);
     } catch {

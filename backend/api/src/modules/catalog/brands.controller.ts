@@ -19,7 +19,7 @@ import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthScope, Roles, Public } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { BrandSchema, type Brand, type PublicBrand } from '@ruvlora/shared';
+import { BrandSchema, type Brand, type BrandCategory, type PublicBrand } from '@ruvlora/shared';
 
 const BrandUpdateSchema = BrandSchema.partial();
 type BrandUpdateDto = Partial<Brand>;
@@ -38,7 +38,7 @@ export class BrandsController {
   @Get('published')
   @Public()
   async getPublishedBrands(): Promise<PublicBrand[]> {
-    return db
+    const rows = await db
       .select({
         id: brands.id,
         name: brands.name,
@@ -46,6 +46,7 @@ export class BrandsController {
         logoUrl: brands.logoUrl,
         description: brands.description,
         countryOfOrigin: brands.countryOfOrigin,
+        category: brands.category,
         productCount: sql<number>`count(${products.id})::int`,
       })
       .from(brands)
@@ -53,6 +54,10 @@ export class BrandsController {
       .where(eq(brands.isActive, true))
       .groupBy(brands.id)
       .orderBy(asc(brands.name));
+    return rows.map((row) => ({
+      ...row,
+      category: (row.category as BrandCategory | null) ?? null,
+    }));
   }
 
   @Get('admin')
@@ -119,6 +124,7 @@ export class BrandsController {
         logoUrl: dto.logoUrl ?? null,
         description: dto.description ?? null,
         countryOfOrigin: dto.countryOfOrigin ?? null,
+        category: dto.category ?? null,
         isActive: dto.isActive !== undefined ? dto.isActive : true,
         metaTitle: dto.metaTitle ?? null,
         metaDescription: dto.metaDescription ?? null,
@@ -162,6 +168,7 @@ export class BrandsController {
     if (dto.logoUrl !== undefined) updatePayload['logoUrl'] = dto.logoUrl;
     if (dto.description !== undefined) updatePayload['description'] = dto.description;
     if (dto.countryOfOrigin !== undefined) updatePayload['countryOfOrigin'] = dto.countryOfOrigin;
+    if (dto.category !== undefined) updatePayload['category'] = dto.category;
     if (dto.isActive !== undefined) updatePayload['isActive'] = dto.isActive;
     if (dto.metaTitle !== undefined) updatePayload['metaTitle'] = dto.metaTitle;
     if (dto.metaDescription !== undefined) updatePayload['metaDescription'] = dto.metaDescription;
@@ -202,15 +209,19 @@ export class BrandsController {
     return { deleted: true, id };
   }
 
+  /** Brand name and category appear on product cards, so both tags are refreshed. */
   private triggerBrandsRevalidation(): void {
     const storefrontUrl = process.env.STOREFRONT_URL || 'http://localhost:3000';
     const secret = process.env.REVALIDATE_SECRET || '';
     if (!secret) return;
 
-    void fetch(`${storefrontUrl}/api/revalidate?tag=brands&secret=${secret}`, {
-      method: 'POST',
-    }).catch(() => {
-      this.logger.warn('Failed to dispatch storefront revalidation for tag: brands');
-    });
+    for (const tag of ['brands', 'products']) {
+      void fetch(`${storefrontUrl}/api/revalidate?tag=${tag}`, {
+        method: 'POST',
+        headers: { 'x-revalidate-secret': secret },
+      }).catch(() => {
+        this.logger.warn(`Failed to dispatch storefront revalidation for tag: ${tag}`);
+      });
+    }
   }
 }

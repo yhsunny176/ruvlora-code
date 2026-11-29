@@ -60,6 +60,23 @@ describe('PublicProductListQuerySchema', () => {
   it('treats an empty brand slug as no filter', () => {
     expect(parse({ brand: '' }).brand).toBeUndefined();
   });
+
+  it('accepts several notes as a comma list or repeated params, deduplicated', () => {
+    expect(parse({ notes: 'Oud, woody,oud' }).notes).toEqual(['oud', 'woody']);
+    expect(parse({ notes: ['vanilla', 'amber'] }).notes).toEqual(['vanilla', 'amber']);
+    expect(parse({ notes: ' , ' }).notes).toBeUndefined();
+    expect(() => parse({ notes: 'oud;drop' })).toThrow();
+    expect(() =>
+      parse({ notes: Array.from({ length: 11 }, (_, i) => `n${i}`).join(',') }),
+    ).toThrow();
+  });
+
+  it('accepts the brand category and the best-selling and discount sorts', () => {
+    expect(parse({ category: 'middle-eastern' }).category).toBe('middle-eastern');
+    expect(() => parse({ category: 'arabic' })).toThrow();
+    expect(parse({ sort: 'best_selling' }).sort).toBe('best_selling');
+    expect(parse({ sort: 'discount' }).sort).toBe('discount');
+  });
 });
 
 describe('buildPublicListWhere', () => {
@@ -74,7 +91,8 @@ describe('buildPublicListWhere', () => {
       buildPublicListWhere(
         parse({
           brand: 'lattafa',
-          note: 'oud',
+          category: 'niche',
+          notes: 'oud,woody',
           gender: 'male',
           concentration: 'EDP',
           scentFamily: 'Woody',
@@ -85,14 +103,18 @@ describe('buildPublicListWhere', () => {
       ),
     );
     expect(sql).toContain('"brands"."slug" =');
-    expect(sql).toContain('"fragrance_notes"."slug" =');
+    expect(sql).toContain('"brands"."category" =');
+    expect(sql).toMatch(/"fragrance_notes"."slug" in \(\$\d+, \$\d+\)/);
+    expect(sql).toMatch(/lower\("fragrance_notes"."category"\) in \(\$\d+, \$\d+\)/);
     expect(sql).toContain('"products"."gender" =');
     expect(sql).toContain('"products"."concentration" =');
     expect(sql).toContain('"products"."scent_family" =');
     expect(sql).toContain('"products"."is_new_arrival" =');
     expect(sql).toContain('"products"."is_featured" =');
     expect(sql).toMatch(/not in \('cancelled', 'returned'\)/);
-    expect(params).toEqual(expect.arrayContaining(['lattafa', 'oud', 'male', 'EDP', 'Woody']));
+    expect(params).toEqual(
+      expect.arrayContaining(['lattafa', 'niche', 'oud', 'woody', 'male', 'EDP', 'Woody']),
+    );
   });
 
   it('filters price on the lowest active variant price', () => {
@@ -128,6 +150,19 @@ describe('buildPublicListOrderBy', () => {
     expect(orderSql('price_asc')).toMatch(/min\("product_variants"."price"\).*\) asc/s);
     expect(orderSql('price_desc')).toMatch(/min\("product_variants"."price"\).*\) desc/s);
   });
+
+  it('sorts best selling by units sold only, then newest', () => {
+    const sql = orderSql('best_selling');
+    expect(sql).toMatch(/^\(\s*select coalesce\(sum\(/);
+    expect(sql).not.toContain('"is_featured"');
+    expect(sql).toContain('"products"."created_at" desc');
+  });
+
+  it('sorts discount by the cheapest variant percentage off, biggest first', () => {
+    const sql = orderSql('discount');
+    expect(sql).toContain('"product_variants"."compare_at_price" >');
+    expect(sql).toMatch(/order by "product_variants"."price" asc.*limit 1.*\) desc/s);
+  });
 });
 
 describe('stock state', () => {
@@ -161,6 +196,7 @@ describe('toPublicSummary', () => {
     slug: 'khamrah',
     brandName: 'Lattafa',
     brandSlug: 'lattafa',
+    brandCategory: 'middle-eastern',
     concentration: 'EDP',
     gender: 'unisex',
     scentFamily: 'Gourmand',
@@ -184,7 +220,7 @@ describe('toPublicSummary', () => {
       price: 1800,
       compareAtPrice: 2000,
       sizesMl: [30, 100],
-      brand: { name: 'Lattafa', slug: 'lattafa' },
+      brand: { name: 'Lattafa', slug: 'lattafa', category: 'middle-eastern' },
       stockState: 'low_stock',
       isBestSeller: true,
       createdAt: '2026-11-01T00:00:00.000Z',

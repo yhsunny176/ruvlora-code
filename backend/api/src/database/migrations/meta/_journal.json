@@ -57,6 +57,13 @@
       "when": 1795878718700,
       "tag": "0007_white_lenny_balinger",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795922961354,
+      "tag": "0008_eager_warbound",
+      "breakpoints": true
     }
   ]
 }
