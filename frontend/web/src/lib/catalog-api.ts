@@ -1,0 +1,162 @@
+import {
+  PublicBrandSchema,
+  PublicProductDetailSchema,
+  PublicProductListResponseSchema,
+  type PublicBrand,
+  type PublicProductListQuery,
+} from '@ruvlora/shared';
+import {
+  resolveMediaUrl,
+  toCatalogListItem,
+  toCatalogProductDetail,
+  type CatalogListItem,
+  type CatalogProductDetail,
+} from '@/lib/catalog-mappers';
+
+/**
+ * Server-side catalog fetchers. The single owner of storefront catalog data: on failure
+ * callers get a typed error and must render an error state, never fallback dummy products.
+ */
+
+export const CATALOG_REVALIDATE_SECONDS = 60;
+const CATALOG_TIMEOUT_MS = 5000;
+
+export type CatalogError = 'not_configured' | 'unavailable' | 'invalid_response' | 'not_found';
+export type CatalogResult<T> = { ok: true; data: T } | { ok: false; error: CatalogError };
+
+export type CatalogListQuery = Partial<PublicProductListQuery>;
+
+export interface CatalogPage {
+  readonly items: readonly CatalogListItem[];
+  readonly page: number;
+  readonly totalPages: number;
+  readonly total: number;
+}
+
+export interface CatalogFetchOptions {
+  /** Defaults to `API_PROXY_TARGET` / `NEXT_PUBLIC_API_URL`; `null` means not configured. */
+  readonly apiBaseUrl?: string | null;
+  /** Defaults to `NEXT_PUBLIC_MEDIA_URL`. */
+  readonly mediaBaseUrl?: string;
+  readonly fetchImpl?: typeof fetch;
+}
+
+export function resolveServerApiBaseUrl(): string | null {
+  const raw = (process.env.API_PROXY_TARGET || process.env.NEXT_PUBLIC_API_URL || '').trim();
+  if (!/^https?:\/\//i.test(raw)) return null;
+  return raw.replace(/\/+$/, '');
+}
+
+export function buildCatalogQueryString(query: CatalogListQuery): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === null || value === '') continue;
+    params.set(key, String(value));
+  }
+  return params.toString();
+}
+
+/** Structural view of a Zod schema, so the web app needs no direct `zod` dependency. */
+interface ResponseParser<T> {
+  safeParse(input: unknown): { success: true; data: T } | { success: false };
+}
+
+async function getJson<T>(
+  path: string,
+  schema: ResponseParser<T>,
+  tags: string[],
+  options: CatalogFetchOptions,
+): Promise<CatalogResult<T>> {
+  const apiBaseUrl =
+    options.apiBaseUrl === undefined ? resolveServerApiBaseUrl() : options.apiBaseUrl;
+  if (!apiBaseUrl) return { ok: false, error: 'not_configured' };
+
+  const fetchImpl = options.fetchImpl ?? fetch;
+  let response: Response;
+  try {
+    response = await fetchImpl(`${apiBaseUrl.replace(/\/+$/, '')}${path}`, {
+      next: { revalidate: CATALOG_REVALIDATE_SECONDS, tags },
+      signal: AbortSignal.timeout(CATALOG_TIMEOUT_MS),
+    });
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+
+  if (response.status === 404) return { ok: false, error: 'not_found' };
+  if (!response.ok) return { ok: false, error: 'unavailable' };
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    return { ok: false, error: 'invalid_response' };
+  }
+
+  const parsed = schema.safeParse(body);
+  return parsed.success
+    ? { ok: true, data: parsed.data }
+    : { ok: false, error: 'invalid_response' };
+}
+
+const mediaBase = (options: CatalogFetchOptions) =>
+  options.mediaBaseUrl ?? process.env.NEXT_PUBLIC_MEDIA_URL;
+
+export async function fetchCatalogProducts(
+  query: CatalogListQuery = {},
+  options: CatalogFetchOptions = {},
+): Promise<CatalogResult<CatalogPage>> {
+  const qs = buildCatalogQueryString(query);
+  const result = await getJson(
+    `/catalog/products${qs ? `?${qs}` : ''}`,
+    PublicProductListResponseSchema,
+    ['products'],
+    options,
+  );
+  if (!result.ok) return result;
+
+  const media = mediaBase(options);
+  return {
+    ok: true,
+    data: {
+      items: result.data.data.map((item) => toCatalogListItem(item, media)),
+      page: result.data.meta.page,
+      totalPages: result.data.meta.totalPages,
+      total: result.data.meta.total,
+    },
+  };
+}
+
+export async function fetchCatalogProduct(
+  slug: string,
+  options: CatalogFetchOptions = {},
+): Promise<CatalogResult<CatalogProductDetail>> {
+  const result = await getJson(
+    `/catalog/products/${encodeURIComponent(slug)}`,
+    PublicProductDetailSchema,
+    ['products', `product:${slug}`],
+    options,
+  );
+  if (!result.ok) return result;
+  return { ok: true, data: toCatalogProductDetail(result.data, mediaBase(options)) };
+}
+
+export async function fetchPublishedBrands(
+  options: CatalogFetchOptions = {},
+): Promise<CatalogResult<PublicBrand[]>> {
+  const result = await getJson(
+    '/catalog/brands/published',
+    PublicBrandSchema.array(),
+    ['brands', 'products'],
+    options,
+  );
+  if (!result.ok) return result;
+
+  const media = mediaBase(options);
+  return {
+    ok: true,
+    data: result.data.map((brand) => ({
+      ...brand,
+      logoUrl: resolveMediaUrl(brand.logoUrl, media),
+    })),
+  };
+}

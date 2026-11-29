@@ -1992,18 +1992,20 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] One module owns all catalog fetching; no component imports static product arrays.
-- [ ] API failure renders an error state, never stale dummy data.
-- [ ] Media URLs built from `NEXT_PUBLIC_MEDIA_URL`.
+- [x] One module owns all catalog fetching; no component imports static product arrays.
+- [x] API failure renders an error state, never stale dummy data.
+- [x] Media URLs built from `NEXT_PUBLIC_MEDIA_URL`.
 
 **Verification:**
 
-- [ ] Tests pass: Vitest for mappers and fetch error paths.
+- [x] Tests pass: Vitest for mappers and fetch error paths.
 
 **Dependencies:** Task 5.7.1a  
 **Files likely touched:** `frontend/web/src/lib/catalog-api.ts`, `frontend/web/src/lib/catalog-mappers.ts`, `frontend/web/test/catalog-api.spec.ts`
 
 **Estimated scope:** Small (3 files)
+
+**Done 2026-11-29:** `catalog-api.ts` (`fetchCatalogProducts`, `fetchCatalogProduct`, `fetchPublishedBrands`, typed `CatalogResult` errors, tag `products` on every fetch) and `catalog-mappers.ts` (`CatalogListItem` / `CatalogProductDetail` view models, Tiptap to plain-text paragraphs, `/products/placeholder.svg` image fallback). New view models carry only real API data: no `category`, reviews, SKU or stock counts, so 5.7.1c/d adapt components to them instead of the old `ShopProduct` / `ProductDetail`. The web app has no `/api/revalidate` route yet (the API posts tag `products` to it); add it in 5.7.1c.
 
 ---
 
