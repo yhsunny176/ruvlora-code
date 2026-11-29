@@ -27,6 +27,19 @@ describe('Brands Management UI', () => {
     expect(html).toContain('Active on Storefront');
   });
 
+  it('offers the shop category (Middle Eastern / Designer / Niche) for the brand', () => {
+    const html = renderToStaticMarkup(
+      <AdminQueryProvider>
+        <BrandFormModal isOpen onClose={vi.fn()} onSaved={vi.fn()} />
+      </AdminQueryProvider>,
+    );
+
+    expect(html).toContain('Shop Category');
+    expect(html).toContain('<option value="middle-eastern">Middle Eastern</option>');
+    expect(html).toContain('<option value="designer">Designer</option>');
+    expect(html).toContain('<option value="niche">Niche</option>');
+  });
+
   it('renders live marquee preview when editing a brand with a logoUrl', () => {
     const html = renderToStaticMarkup(
       <AdminQueryProvider>
@@ -38,6 +51,7 @@ describe('Brands Management UI', () => {
             slug: 'french-avenue',
             logoUrl: 'https://pub-123.r2.dev/brands/french-avenue.svg',
             countryOfOrigin: 'UAE',
+            category: 'middle-eastern',
             isActive: true,
           }}
           onClose={vi.fn()}
@@ -49,5 +63,6 @@ describe('Brands Management UI', () => {
     expect(html).toContain('Edit Brand — French Avenue');
     expect(html).toContain('https://pub-123.r2.dev/brands/french-avenue.svg');
     expect(html).toContain('Save Changes');
+    expect(html).toMatch(/<option value="middle-eastern" selected="">Middle Eastern<\/option>/);
   });
 });

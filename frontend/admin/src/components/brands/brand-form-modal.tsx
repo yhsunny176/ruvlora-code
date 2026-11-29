@@ -7,6 +7,7 @@ import { Image as ImageIcon, Link as LinkIcon, Trash2, Upload, X } from 'lucide-
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { MediaPickerModal } from '@/components/media/media-picker-modal';
@@ -18,6 +19,8 @@ import {
   type AdminBrandRecord,
 } from '@/lib/admin-products-client';
 import { ApiError } from '@/lib/query-client';
+import { BRAND_CATEGORY_LABELS } from '@/lib/brand-category';
+import { BrandCategoryEnum, type BrandCategory } from '@ruvlora/shared';
 
 export interface BrandFormModalProps {
   isOpen: boolean;
@@ -42,6 +45,9 @@ export function BrandFormModal({
   const [countryOfOrigin, setCountryOfOrigin] = React.useState(
     () => initialBrand?.countryOfOrigin ?? '',
   );
+  const [category, setCategory] = React.useState<BrandCategory | ''>(
+    () => initialBrand?.category ?? '',
+  );
   const [description, setDescription] = React.useState(() => initialBrand?.description ?? '');
   const [isActive, setIsActive] = React.useState(() => initialBrand?.isActive ?? true);
 
@@ -62,6 +68,7 @@ export function BrandFormModal({
       setSlugLocked(Boolean(initialBrand));
       setLogoUrl(initialBrand?.logoUrl ?? '');
       setCountryOfOrigin(initialBrand?.countryOfOrigin ?? '');
+      setCategory(initialBrand?.category ?? '');
       setDescription(initialBrand?.description ?? '');
       setIsActive(initialBrand?.isActive ?? true);
       setShowUrlInput(false);
@@ -151,6 +158,7 @@ export function BrandFormModal({
         slug: trimmedSlug,
         logoUrl: trimmedLogo || null,
         countryOfOrigin: countryOfOrigin.trim() || null,
+        category: category || null,
         description: description.trim() || null,
         isActive,
       };
@@ -370,14 +378,36 @@ export function BrandFormModal({
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="brand-country-input">Country of Origin (Optional)</Label>
-            <Input
-              id="brand-country-input"
-              placeholder="e.g. United Arab Emirates / France"
-              value={countryOfOrigin}
-              onChange={(e) => setCountryOfOrigin(e.target.value)}
-            />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="brand-category-select">Shop Category</Label>
+              <Select
+                id="brand-category-select"
+                value={category}
+                aria-describedby="brand-category-help"
+                onChange={(e) => setCategory(e.target.value as BrandCategory | '')}
+              >
+                <option value="">Not set</option>
+                {BrandCategoryEnum.options.map((value) => (
+                  <option key={value} value={value}>
+                    {BRAND_CATEGORY_LABELS[value]}
+                  </option>
+                ))}
+              </Select>
+              <p id="brand-category-help" className="text-walnut text-xs">
+                Drives the Category filter on the storefront shop.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="brand-country-input">Country of Origin (Optional)</Label>
+              <Input
+                id="brand-country-input"
+                placeholder="e.g. United Arab Emirates / France"
+                value={countryOfOrigin}
+                onChange={(e) => setCountryOfOrigin(e.target.value)}
+              />
+            </div>
           </div>
 
           <div className="space-y-1.5">

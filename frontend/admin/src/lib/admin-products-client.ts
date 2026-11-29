@@ -12,6 +12,7 @@ import type {
   ProductInformationUpdate,
   ProductVariantType,
   ProductWorkspaceSave,
+  BrandCategory,
 } from '@ruvlora/shared';
 
 export interface AdminBrandRecord {
@@ -21,6 +22,7 @@ export interface AdminBrandRecord {
   logoUrl: string | null;
   description?: string | null;
   countryOfOrigin: string | null;
+  category?: BrandCategory | null;
   isActive: boolean;
   productCount?: number;
   createdAt?: string;

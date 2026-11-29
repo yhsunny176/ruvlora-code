@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { BrandFormModal } from '@/components/brands/brand-form-modal';
 import { deleteBrand, listAdminBrands, type AdminBrandRecord } from '@/lib/admin-products-client';
 import { ApiError } from '@/lib/query-client';
+import { BRAND_CATEGORY_LABELS } from '@/lib/brand-category';
 import { useAdminSession } from '@/lib/use-admin-session';
 
 type BrandFilterTab = 'all' | 'marquee' | 'needs-logo' | 'inactive';
@@ -196,6 +197,7 @@ export default function BrandsManagementPage(): React.JSX.Element {
                 <tr className="border-ledger bg-linen text-walnut border-b text-xs font-semibold">
                   <th className="px-4 py-3">Marquee Logo</th>
                   <th className="px-4 py-3">Brand</th>
+                  <th className="px-4 py-3">Category</th>
                   <th className="px-4 py-3">Origin</th>
                   <th className="px-4 py-3">Products</th>
                   <th className="px-4 py-3">Marquee</th>
@@ -227,6 +229,9 @@ export default function BrandsManagementPage(): React.JSX.Element {
                       <td className="px-4 py-3">
                         <div className="text-espresso font-semibold">{brand.name}</div>
                         <div className="text-muted font-mono text-xs">/{brand.slug}</div>
+                      </td>
+                      <td className="text-walnut px-4 py-3 text-xs">
+                        {brand.category ? BRAND_CATEGORY_LABELS[brand.category] : 'Not set'}
                       </td>
                       <td className="text-walnut px-4 py-3 text-xs">
                         {brand.countryOfOrigin || '—'}
