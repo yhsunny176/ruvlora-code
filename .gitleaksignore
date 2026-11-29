@@ -1,0 +1,5 @@
+# Gitleaks false positives. Each line is a finding fingerprint: commit:file:rule:line.
+# b74b490 added backend/api/.env.vercel.example with placeholder values only
+# (replace_with_64_char_hex_...); the file was deleted in 2eedf58.
+b74b490b9a683682e780759aac7ca5d59f13f2b9:backend/api/.env.vercel.example:generic-api-key:35
+b74b490b9a683682e780759aac7ca5d59f13f2b9:backend/api/.env.vercel.example:generic-api-key:37
