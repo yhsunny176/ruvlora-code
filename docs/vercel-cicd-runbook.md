@@ -120,7 +120,7 @@ When transitioning from the client demo (`*.vercel.app`) to full live production
 
 ## 7. Staging: Backend API on Vercel (`ruvlora-api`)
 
-Full-stack staging on Vercel before the VPS move. The API runs as one serverless function: `backend/api/api/index.js` loads `dist/vercel-entry.js`. `src/main.ts` stays the entry for Docker / Dokploy. The deploy workflow builds and verifies `api` with `web` and `admin`; verification calls `GET /health`, which must report the database `up`.
+Full-stack staging on Vercel before the VPS move. The API runs as one serverless function: `backend/api/api/index.js` loads `dist-vercel/vercel-entry.js`, a single CommonJS bundle of `dist/vercel-entry.js`. `src/main.ts` stays the entry for Docker / Dokploy. The deploy workflow builds and verifies `api` with `web` and `admin`; verification calls `GET /health`, which must report the database `up`.
 
 **A. Create the project (Vercel dashboard)**
 
@@ -167,6 +167,6 @@ Then open `https://ruvlora-web.vercel.app/shop`, publish a product in admin, and
 
 **Why `vercel.json` looks like this:** `framework: null` (Other) stops Vercel from auto-detecting NestJS and re-type-checking `src/` with its own settings. With no framework, Vercel expects a non-empty static output folder, so `backend/api/public/` holds only a `robots.txt` that blocks indexing (`outputDirectory: "public"`); every other path goes to `api/index.js`. Never point `outputDirectory` at `dist`: that would publish the compiled server code as downloadable files.
 
-**Node version:** `backend/api/package.json` pins `engines.node` to `26.x`, which overrides the dashboard setting. NestJS 12 ships as ES modules, and the compiled CommonJS API loads them with `require()`. That only works on Node 22.12+, so an older runtime crashes at startup with `ERR_REQUIRE_ESM`.
+**Why the API is bundled:** NestJS 12 ships only as ES modules, and `nest build` emits CommonJS that loads them with `require()`. Node 26 supports that locally, but Vercel's function launcher does not, so the unbundled output crashed at startup with `ERR_REQUIRE_ESM` (HTTP 500 `FUNCTION_INVOCATION_FAILED`) even on the `nodejs26.x` runtime. `pnpm --filter @ruvlora/api build:vercel` (run by the `vercel.json` build command) bundles everything with tsup (`tsup.vercel.config.ts`) except native and optional packages such as `sharp`, then loads the bundle with `--no-experimental-require-module` and fails the build if anything still needs require(esm). If you add a dependency NestJS only loads optionally, add it to `RUNTIME_PACKAGES` in that config. `engines.node` stays pinned to `26.x`.
 
 **Known staging limits (not a problem on the VPS):** cold starts make the first request after idle slow. Function time limit is 10 s on Hobby. Request bodies are capped at about 4.5 MB, so image uploads larger than that fail on staging (the API allows 10 MB). `sharp` (image processing) loads only on upload. Vercel's bundler can miss its platform binary, in which case uploads return 503 _Image processing is not available on this server_ while the rest of the API works. The VPS is unaffected.
