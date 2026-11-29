@@ -2086,6 +2086,12 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
+### Task 5.7.1d-r: Product page responsive pass (live data)
+
+**Done 2026-11-29:** swept `/product/rayhaan-lion` (in stock) and the sold-out Liquid Brun at 320/640/768/1024/1280/1440 with every accordion open: no horizontal overflow; purchase area, note pyramid, FAQ and similar shelf hold up. Brand link and "View All" hit areas raised to 24px+ (negative margins, layout unchanged); breadcrumb inline links excepted. Content issues for the owner (admin data, not code): Rayhaan Lion's short description is Lattafa Khamrah text, and descriptions contain a literal `[Store Name]`.
+
+---
+
 ### Task 5.7.1e: Home page, header search & brand pages on live data
 
 **Description:** Replace home sections (best sellers, new arrivals, brands) and header search/brand links with API data. Hide a section entirely when it has no products rather than showing placeholders.

@@ -136,7 +136,7 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
 
         <Link
           href={`/shop?brand=${product.brandSlug}`}
-          className="text-secondary hover:text-brand focus-visible:outline-focus font-sans text-[13px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="text-secondary hover:text-brand focus-visible:outline-focus -my-1 inline-block py-1 font-sans text-[13px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           {product.brand}
         </Link>
