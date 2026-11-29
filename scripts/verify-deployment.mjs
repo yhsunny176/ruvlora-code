@@ -48,6 +48,21 @@ const VALID_APPS = ['web', 'admin', 'api'];
  * A redirect to another site means we are not looking at the deployment at all, most often
  * Vercel Authentication (Deployment Protection) sending us to the Vercel login page.
  */
+const BODY_SNIPPET_LENGTH = 300;
+
+/** First part of a failed response body, so CI logs show Vercel or API error text. */
+async function describeBody(response) {
+  try {
+    const body = (await response.text()).replace(/\s+/g, ' ').trim();
+    if (!body) return '';
+    const snippet =
+      body.length > BODY_SNIPPET_LENGTH ? `${body.slice(0, BODY_SNIPPET_LENGTH)}…` : body;
+    return ` Body: ${snippet}`;
+  } catch {
+    return '';
+  }
+}
+
 /** Fetch options for every check; adds Vercel's automation bypass header when configured. */
 function buildRequestInit(bypassSecret) {
   const secret = typeof bypassSecret === 'string' ? bypassSecret.trim() : '';
@@ -76,7 +91,9 @@ async function runApiCheck({ baseUrl, fetchImpl, requestInit }) {
   const healthResponse = await fetchImpl(healthUrl, requestInit);
   assertSameOrigin(healthResponse, baseUrl, `GET ${healthUrl}`);
   if (healthResponse.status !== 200) {
-    throw new Error(`GET ${healthUrl} returned HTTP ${healthResponse.status} (expected 200)`);
+    throw new Error(
+      `GET ${healthUrl} returned HTTP ${healthResponse.status} (expected 200).${await describeBody(healthResponse)}`,
+    );
   }
 
   const cacheControl = healthResponse.headers.get('cache-control')?.toLowerCase() ?? '';
@@ -120,7 +137,9 @@ async function runSingleCheck({ app, baseUrl, fetchImpl, requestInit }) {
   const rootResponse = await fetchImpl(rootUrl, requestInit);
   assertSameOrigin(rootResponse, baseUrl, `GET ${rootUrl}`);
   if (rootResponse.status !== 200) {
-    throw new Error(`GET ${rootUrl} returned HTTP ${rootResponse.status} (expected 200)`);
+    throw new Error(
+      `GET ${rootUrl} returned HTTP ${rootResponse.status} (expected 200).${await describeBody(rootResponse)}`,
+    );
   }
 
   const rootBody = await rootResponse.text();
@@ -133,7 +152,9 @@ async function runSingleCheck({ app, baseUrl, fetchImpl, requestInit }) {
   const healthResponse = await fetchImpl(healthUrl, requestInit);
   assertSameOrigin(healthResponse, baseUrl, `GET ${healthUrl}`);
   if (healthResponse.status !== 200) {
-    throw new Error(`GET ${healthUrl} returned HTTP ${healthResponse.status} (expected 200)`);
+    throw new Error(
+      `GET ${healthUrl} returned HTTP ${healthResponse.status} (expected 200).${await describeBody(healthResponse)}`,
+    );
   }
 
   const cacheControl = healthResponse.headers.get('cache-control')?.toLowerCase() ?? '';

@@ -334,4 +334,21 @@ describe('verifyDeployment', () => {
     });
     assert.deepEqual(seen, [null, null]);
   });
+  it('includes the start of the response body when /health is not 200', async () => {
+    const fetchImpl = async () =>
+      new Response('A server error has occurred\n\nFUNCTION_INVOCATION_FAILED\n', {
+        status: 500,
+        headers: createSecurityHeaders({ 'cache-control': 'no-store' }),
+      });
+    await assert.rejects(
+      verifyDeployment({
+        app: 'api',
+        url: 'https://ruvlora-api.vercel.app',
+        retries: 1,
+        delayMs: 0,
+        fetchImpl,
+      }),
+      /HTTP 500 \(expected 200\).*FUNCTION_INVOCATION_FAILED/s,
+    );
+  });
 });
