@@ -3,6 +3,7 @@ import {
   CheckoutApiError,
   FALLBACK_CHECKOUT_ZONES,
   submitCodCheckout,
+  zoneSlugForDistrict,
   type CheckoutOrderSubmission,
 } from '@/lib/checkout-client';
 import type { CartItem } from '@/stores/cart-store';
@@ -54,5 +55,18 @@ describe('submitCodCheckout', () => {
     vi.stubEnv('NEXT_PUBLIC_API_URL', '');
     const receipt = await submitCodCheckout(submission);
     expect(receipt.items).toHaveLength(1);
+  });
+});
+
+describe('zoneSlugForDistrict', () => {
+  it('maps Dhaka district to Inside Dhaka and every other district to Outside Dhaka', () => {
+    expect(zoneSlugForDistrict('Dhaka')).toBe('inside-dhaka');
+    expect(zoneSlugForDistrict('Gazipur')).toBe('outside-dhaka');
+    expect(zoneSlugForDistrict('Chattogram')).toBe('outside-dhaka');
+  });
+
+  it('selects no zone until a district is chosen', () => {
+    expect(zoneSlugForDistrict('')).toBeNull();
+    expect(zoneSlugForDistrict('   ')).toBeNull();
   });
 });

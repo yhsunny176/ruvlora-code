@@ -33,7 +33,7 @@ import {
   saveOrderReceipt,
   submitCodCheckout,
   type CheckoutDeliveryZone,
-  type DeliveryZoneSlug,
+  zoneSlugForDistrict,
 } from '@/lib/checkout-client';
 import {
   selectCartItemCount,
@@ -105,13 +105,11 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
 
   const [zones, setZones] =
     React.useState<readonly CheckoutDeliveryZone[]>(FALLBACK_CHECKOUT_ZONES);
-  const [selectedZoneSlug, setSelectedZoneSlug] = React.useState<DeliveryZoneSlug>('inside-dhaka');
-  const [hasManuallySelectedZone, setHasManuallySelectedZone] = React.useState(false);
 
   const [customerName, setCustomerName] = React.useState('');
   const [customerPhone, setCustomerPhone] = React.useState('');
   const [customerEmail, setCustomerEmail] = React.useState('');
-  const [deliveryDistrict, setDeliveryDistrict] = React.useState('Dhaka');
+  const [deliveryDistrict, setDeliveryDistrict] = React.useState('');
   const [deliveryThana, setDeliveryThana] = React.useState('');
   const [deliveryAddress, setDeliveryAddress] = React.useState('');
   const [showOrderNotes, setShowOrderNotes] = React.useState(false);
@@ -193,10 +191,15 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
 
   const itemCount = selectCartItemCount(items);
   const subtotalBdt = selectCartSubtotalBdt(items);
-  const selectedZone =
-    zones.find((zone) => zone.slug === selectedZoneSlug) ?? zones[0] ?? FALLBACK_CHECKOUT_ZONES[0]!;
+  // The zone is set by the district, never picked by hand: no district, no zone yet.
+  const selectedZoneSlug = zoneSlugForDistrict(deliveryDistrict);
+  const selectedZone: CheckoutDeliveryZone | null = selectedZoneSlug
+    ? (zones.find((zone) => zone.slug === selectedZoneSlug) ??
+      FALLBACK_CHECKOUT_ZONES.find((zone) => zone.slug === selectedZoneSlug) ??
+      null)
+    : null;
   const discountBdt = 0;
-  const deliveryCharge = selectedZone.charge;
+  const deliveryCharge = selectedZone?.charge ?? 0;
   const grandTotal = subtotalBdt - discountBdt + deliveryCharge;
 
   const clearFieldError = React.useCallback((key: FieldErrorKey) => {
@@ -215,19 +218,11 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
     setDeliveryThana('');
     clearFieldError('deliveryDistrict');
     clearFieldError('deliveryCity');
-    if (!hasManuallySelectedZone) {
-      setSelectedZoneSlug(nextDistrict === 'Dhaka' ? 'inside-dhaka' : 'outside-dhaka');
-    }
   };
 
   const handleThanaChange = (nextThana: string): void => {
     setDeliveryThana(nextThana);
     clearFieldError('deliveryCity');
-  };
-
-  const handleZoneSelect = (slug: DeliveryZoneSlug): void => {
-    setSelectedZoneSlug(slug);
-    setHasManuallySelectedZone(true);
   };
 
   const handleRemoveItem = (item: CartItem): void => {
@@ -374,7 +369,7 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
   }, [isSubmitting]);
 
   const handleConfirmOrderSubmit = async (): Promise<void> => {
-    if (isSubmitting || items.length === 0) {
+    if (isSubmitting || items.length === 0 || !selectedZone) {
       return;
     }
 
@@ -547,10 +542,16 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-secondary">Delivery ({selectedZone.name})</span>
-                <span className="text-brand tabular-nums">
-                  ৳ {deliveryCharge.toLocaleString('en-US')}
+                <span className="text-secondary">
+                  {selectedZone ? `Delivery (${selectedZone.name})` : 'Delivery'}
                 </span>
+                {selectedZone ? (
+                  <span className="text-brand tabular-nums">
+                    ৳ {deliveryCharge.toLocaleString('en-US')}
+                  </span>
+                ) : (
+                  <span className="text-secondary">Select a district</span>
+                )}
               </div>
               <div className="flex items-center justify-between pt-1 font-semibold">
                 <span className="text-brand">Grand Total</span>
@@ -760,7 +761,10 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
                       label="Thana / Upazila"
                       value={deliveryThana}
                       options={upazilaOptions}
-                      placeholder="Select Thana / Upazila"
+                      placeholder={
+                        deliveryDistrict ? 'Select Thana / Upazila' : 'Select a district first'
+                      }
+                      disabled={!deliveryDistrict}
                       searchPlaceholder={`Search in ${deliveryDistrict}...`}
                       error={fieldErrors.deliveryCity}
                       onChange={handleThanaChange}
@@ -880,25 +884,37 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
             >
               Delivery Area
             </h2>
+            <p
+              id="delivery-area-hint"
+              aria-live="polite"
+              data-checkout-zone-hint="true"
+              className="text-secondary -mt-2 mb-3.5 font-sans text-[12.5px]"
+            >
+              {selectedZone
+                ? `Set to ${selectedZone.name} from your district (${deliveryDistrict}).`
+                : 'Choose your district above and the delivery area is selected automatically.'}
+            </p>
 
             <div
               role="radiogroup"
               aria-labelledby="delivery-area-heading"
+              aria-describedby="delivery-area-hint"
+              aria-disabled="true"
               className="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
             >
               {zones.map((zone) => {
-                const isSelected = selectedZone.slug === zone.slug;
+                const isSelected = selectedZone?.slug === zone.slug;
                 return (
-                  <button
+                  <div
                     key={zone.id}
-                    type="button"
                     role="radio"
                     aria-checked={isSelected}
-                    onClick={() => handleZoneSelect(zone.slug)}
-                    className={`bg-surface-elevated ease-editorial focus-visible:outline-focus flex w-full cursor-pointer items-stretch rounded-[6px] border p-2 text-left transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none ${
+                    aria-disabled={!isSelected}
+                    data-checkout-zone={zone.slug}
+                    className={`bg-surface-elevated ease-editorial flex w-full items-stretch rounded-[6px] border p-2 text-left transition-[border-color,opacity] duration-[250ms] motion-reduce:transition-none ${
                       isSelected
                         ? 'border-accent-gold ring-accent-gold ring-1'
-                        : 'border-input-border hover:border-brand'
+                        : 'border-input-border opacity-50'
                     }`}
                   >
                     <div className="bg-surface-subtle flex w-full items-center justify-between gap-3 rounded-[4px] px-3.5 py-3">
@@ -932,7 +948,7 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
                         ) : null}
                       </span>
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -1046,10 +1062,18 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-secondary">Delivery Charge ({selectedZone.name})</dt>
-                <dd className="text-brand font-medium tabular-nums">
-                  ৳ {deliveryCharge.toLocaleString('en-US')}
-                </dd>
+                <dt className="text-secondary">
+                  {selectedZone ? `Delivery Charge (${selectedZone.name})` : 'Delivery Charge'}
+                </dt>
+                {selectedZone ? (
+                  <dd className="text-brand font-medium tabular-nums">
+                    ৳ {deliveryCharge.toLocaleString('en-US')}
+                  </dd>
+                ) : (
+                  <dd data-checkout-delivery-pending="true" className="text-secondary">
+                    Select a district
+                  </dd>
+                )}
               </div>
             </dl>
 
@@ -1164,8 +1188,8 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
         deliveryAddress={deliveryAddress.trim()}
         deliveryCity={deliveryThana.trim()}
         deliveryDistrict={deliveryDistrict}
-        deliveryZoneName={selectedZone.name}
-        estimatedDeliveryDays={selectedZone.estimatedDeliveryDays}
+        deliveryZoneName={selectedZone?.name ?? ''}
+        estimatedDeliveryDays={selectedZone?.estimatedDeliveryDays ?? ''}
         items={items}
         itemCount={itemCount}
         subtotalBdt={subtotalBdt}

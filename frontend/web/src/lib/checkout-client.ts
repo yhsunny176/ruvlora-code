@@ -5,6 +5,16 @@ import type { CartItem } from '@/stores/cart-store';
 
 export type DeliveryZoneSlug = 'inside-dhaka' | 'outside-dhaka';
 
+/**
+ * The delivery zone follows the address district: Dhaka is Inside Dhaka, every other
+ * district is Outside Dhaka. No district yet means no zone (and no delivery charge).
+ */
+export function zoneSlugForDistrict(district: string): DeliveryZoneSlug | null {
+  const trimmed = district.trim();
+  if (!trimmed) return null;
+  return trimmed === 'Dhaka' ? 'inside-dhaka' : 'outside-dhaka';
+}
+
 export interface CheckoutDeliveryZone {
   readonly id: string;
   readonly slug: DeliveryZoneSlug;
