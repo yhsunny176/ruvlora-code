@@ -18,6 +18,7 @@ export interface ShopFilterDrawerProps extends ShopFilterControlsProps {
  */
 export function ShopFilterDrawer({
   state,
+  brands,
   hasActiveFilters,
   activeFilterCount,
   totalCount,
@@ -111,6 +112,7 @@ export function ShopFilterDrawer({
               idPrefix="drawer"
               comfortTouch
               state={state}
+              brands={brands}
               onCategoryChange={onCategoryChange}
               onToggleBrand={onToggleBrand}
               onTogglePriceRange={onTogglePriceRange}

@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (2026-11-29):** 5.7.1a public catalog API, 5.7.1b web data layer (`frontend/web/src/lib/catalog-api.ts`, `catalog-mappers.ts`), and the pre-5.7.1c follow-ups:
+- **Last Completed (2026-11-29):** **5.7.1c** `/shop` on live data (server page + nuqs loader, `lib/shop-query.ts` mapping, loading/error/empty/no-results/out-of-stock states, API brand list). Earlier today: 5.7.1a public API, 5.7.1b web data layer, and these pre-5.7.1c follow-ups:
   - **Category on brands** (owner choice): `brands.category` (`middle-eastern` | `designer` | `niche`), migration `0008` applied to dev. Set in the admin brand form; the brands table shows it. API filter `category`. Existing brands are still **Not set**, so the owner must set them in admin.
   - **Sorts:** API `best_selling` (units sold) and `discount` (cheapest variant % off), alongside popular/newest/price.
   - **Notes:** API `notes=oud,woody` (or repeated) matches a note slug or family (any match).
@@ -13,7 +13,7 @@
 
 ## Next Task
 
-1. **[ ] Next:** **Task 5.7.1c** — `/shop` on live data via `fetchCatalogProducts`. Every shop filter now has an API equivalent: `brand[]`, `concentration[]`, `size[]`, `price` (bracket ids `min-max` to `{min,max}`), `sale`, `season` (`winter` is accepted), `notes[]` (lowercase family names), `category`, `gender`, `search` (from `q`). Map sorts: `price-asc` to `price_asc`, `price-desc` to `price_desc`, `best-selling` to `best_selling`, `discount`, `newest`, `popular`. Replace the hard-coded `SHOP_BRANDS` with `fetchPublishedBrands`. Adapt `ShopProductCard` to `CatalogListItem`, then a `-r` responsive pass.
+1. **[ ] Next:** **Task 5.7.1c-r** — responsive pass for live `/shop` at 320/640/768/1024/1280/1440 (error, empty, no-results and out-of-stock states too). Then **5.7.1d** product detail page on `fetchCatalogProduct` (`CatalogProductDetail`; no reviews or SKU in the API, so decide what replaces the dummy reviews block). Browser checks: `playwright-core` is installed in the session scratch `pw/` folder; reinstall if the scratch dir was cleared.
 2. Dev DB has one product (`rayhaan-lion`, draft) and brand `rayhaan` (category not set).
 
 - **Skills to Use:** `ruvlora-workflow`, `test-driven-development`, `frontend-ui-engineering`

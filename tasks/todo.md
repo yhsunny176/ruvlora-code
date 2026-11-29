@@ -2026,18 +2026,20 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Admin-created and published product appears in `/shop`; unpublishing removes it after revalidation.
-- [ ] Filter/sort state stays in the URL; works at 320–1440.
+- [x] Admin-created and published product appears in `/shop`; unpublishing removes it after revalidation.
+- [x] Filter/sort state stays in the URL (checked at 1440 and 390; full 320–1440 sweep in `5.7.1c-r`).
 
 **Verification:**
 
-- [ ] Manual check: create a product in admin, publish, see it in `/shop`; unpublish, it disappears.
-- [ ] `pnpm --filter web typecheck && pnpm --filter web test`.
+- [x] Manual check: create a product in admin, publish, see it in `/shop`; unpublish, it disappears.
+- [x] `pnpm --filter web typecheck && pnpm --filter web test`.
 
 **Dependencies:** Task 5.7.1b  
 **Files likely touched:** `frontend/web/src/app/shop/page.tsx`, `components/shop/shop-catalog-client.tsx`, `lib/search-params.ts`
 
 **Estimated scope:** Small (3 files)
+
+**Done 2026-11-29:** `app/shop/page.tsx` is a server component: nuqs `createLoader` reads the URL, `toCatalogListQuery` (`lib/shop-query.ts`) maps it to the API query (unsafe hand-edited values are dropped), and `fetchCatalogProducts` + `fetchPublishedBrands` load the data. The client uses `shallow: false` with a transition (grid dims while loading) and a 350 ms search debounce. States: error with Try Again, empty catalog, no results, out of stock (cart buttons disabled), `loading.tsx` skeleton. The Brands filter lists only brands with published products. `search-params.ts` now imports parsers from `nuqs/server`, because the client entry breaks server components. Verified live (draft, publish, filters, unpublish) and in headless Edge (brand click, sort, debounced search: one request). The cart page and product pages still use dummy data until 5.7.1d–f.
 
 ---
 
