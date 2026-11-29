@@ -2052,6 +2052,12 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
+### Task 5.7.1d-b: Checkout deep link on live data
+
+**Done 2026-11-29:** loads the product with and (, tested) picks the requested size, else default, else any in-stock variant, with real variant UUID and net price; qty clamped 1..stock. Sold-out or unknown slug adds nothing and shows a toast. The client no longer imports dummy . Verified live (in stock, sold out, unknown slug). Nothing in the app links to today; PDP/shop Buy Now add to the cart and go to .
+
+---
+
 ### Task 5.7.1d: Product detail page (`/product/[slug]`) on live data
 
 **Description:** Render detail from the API: variant picker with real variant IDs and stock state, gallery from media, note pyramid, accordion, FAQs, related products, SEO metadata. Unknown/draft slug → `notFound()`. Add-to-cart uses real `productId` / `variantId` (UUIDs).

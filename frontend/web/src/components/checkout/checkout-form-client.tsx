@@ -35,22 +35,21 @@ import {
   type CheckoutDeliveryZone,
   type DeliveryZoneSlug,
 } from '@/lib/checkout-client';
-import { getProductDetailBySlug } from '@/lib/product-details';
 import {
   selectCartItemCount,
   selectCartSubtotalBdt,
   useCartStore,
   type CartItem,
+  type CartItemInput,
 } from '@/stores/cart-store';
 
-export interface InitialBuyNowParam {
-  readonly slug: string;
-  readonly sizeMl?: number | undefined;
-  readonly qty?: number | undefined;
+/** Server-resolved `?buyNow=` deep link; `item` is null when the product can't be ordered. */
+export interface BuyNowHandoff {
+  readonly item: CartItemInput | null;
 }
 
 export interface CheckoutFormClientProps {
-  initialBuyNow?: InitialBuyNowParam | null | undefined;
+  buyNow?: BuyNowHandoff | null | undefined;
 }
 
 type FieldErrorKey =
@@ -89,9 +88,7 @@ function CheckoutSkeleton(): React.JSX.Element {
   );
 }
 
-export function CheckoutFormClient({
-  initialBuyNow = null,
-}: CheckoutFormClientProps): React.JSX.Element {
+export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): React.JSX.Element {
   const router = useRouter();
   const { user } = useStorefrontAuth();
 
@@ -150,49 +147,19 @@ export function CheckoutFormClient({
   }, [closeCart]);
 
   React.useEffect(() => {
-    if (!initialBuyNow || hasHandledBuyNowRef.current) {
+    if (!buyNow || hasHandledBuyNowRef.current) {
       return;
     }
     hasHandledBuyNowRef.current = true;
 
-    const product = getProductDetailBySlug(initialBuyNow.slug);
-    if (product) {
-      const requestedVariant = initialBuyNow.sizeMl
-        ? product.variants.find((v) => v.sizeMl === initialBuyNow.sizeMl && v.stockQuantity > 0)
-        : undefined;
-      const defaultVariant = product.variants.find(
-        (v) => v.sizeMl === product.defaultSizeMl && v.stockQuantity > 0,
-      );
-      const fallbackVariant =
-        product.variants.find((v) => v.stockQuantity > 0) ?? product.variants[0];
-      const chosenVariant = requestedVariant ?? defaultVariant ?? fallbackVariant;
-
-      if (chosenVariant && chosenVariant.stockQuantity > 0) {
-        const primaryImage = product.images[0];
-        addItem(
-          {
-            productId: product.id,
-            variantId: chosenVariant.id,
-            slug: product.slug,
-            name: product.name,
-            brand: product.brand,
-            concentration: product.concentrationLabel,
-            sizeMl: chosenVariant.sizeMl,
-            formatLabel: chosenVariant.formatLabel,
-            priceBdt: chosenVariant.priceBdt,
-            compareAtPriceBdt: chosenVariant.compareAtPriceBdt,
-            imageSrc: primaryImage?.src ?? '/products/product-luquid-brun-french-avenue.webp',
-            imageAlt: primaryImage?.alt ?? product.name,
-            quantity: initialBuyNow.qty ?? 1,
-            maxStock: chosenVariant.stockQuantity,
-          },
-          { openSidebar: false },
-        );
-      }
+    if (buyNow.item) {
+      addItem(buyNow.item, { openSidebar: false });
+    } else {
+      toast.error('That fragrance is not available to order right now.');
     }
 
     router.replace('/checkout', { scroll: false });
-  }, [addItem, initialBuyNow, router]);
+  }, [addItem, buyNow, router]);
 
   React.useEffect(() => {
     const controller = new AbortController();
