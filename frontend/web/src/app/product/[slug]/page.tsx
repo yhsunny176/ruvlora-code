@@ -144,6 +144,7 @@ export default async function ProductDetailPage({
             <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start lg:gap-14 xl:gap-16">
               <ProductDetailsAccordion
                 product={product}
+                faqs={live.faqs}
                 className={hasReviews ? 'lg:col-span-6' : 'lg:col-span-12'}
               />
 

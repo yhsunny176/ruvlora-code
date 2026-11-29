@@ -101,6 +101,36 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
     expect(html).toContain('Inside Dhaka ৳80');
   });
 
+  it('lists the product FAQs from the API before the store FAQs, as plain text', () => {
+    const product = getProductDetailBySlug('rayhaan-lion')!;
+    const html = renderToStaticMarkup(
+      <ProductDetailsAccordion
+        product={product}
+        faqs={[
+          {
+            id: '11111111-1111-4111-8111-111111111111',
+            question: 'How long does Rayhaan Lion last?',
+            answer: 'Around 8 hours on skin.\nLonger on clothes. <b>bold</b>',
+          },
+        ]}
+      />,
+    );
+    const productFaq = html.indexOf('How long does Rayhaan Lion last?');
+    const storeFaq = html.indexOf('Are all bottles and decants 100% genuine?');
+    expect(productFaq).toBeGreaterThan(-1);
+    expect(storeFaq).toBeGreaterThan(productFaq);
+    expect(html).toContain('whitespace-pre-line');
+    expect(html).toContain('&lt;b&gt;bold&lt;/b&gt;');
+    expect(html).not.toContain('<b>bold</b>');
+  });
+
+  it('keeps only the store FAQs when the product has none', () => {
+    const product = getProductDetailBySlug('rayhaan-lion')!;
+    const html = renderToStaticMarkup(<ProductDetailsAccordion product={product} faqs={[]} />);
+    expect(html).toContain('Are all bottles and decants 100% genuine?');
+    expect(html.match(/<dt/g)).toHaveLength(2);
+  });
+
   it('renders pure RSC Features/Description/FAQ accordions, prominent Reviews, and SimilarProducts', () => {
     const product = getProductDetailBySlug('rayhaan-lion')!;
     const similar = getSimilarProducts(product, 4);
