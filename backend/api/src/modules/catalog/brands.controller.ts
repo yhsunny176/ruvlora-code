@@ -12,14 +12,14 @@ import {
   ParseUUIDPipe,
   Logger,
 } from '@nestjs/common';
-import { eq, asc, sql } from 'drizzle-orm';
+import { and, eq, asc, sql } from 'drizzle-orm';
 import { db } from '../../database';
 import { brands, products } from '../../database/schema';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthScope, Roles, Public } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { BrandSchema, type Brand } from '@ruvlora/shared';
+import { BrandSchema, type Brand, type PublicBrand } from '@ruvlora/shared';
 
 const BrandUpdateSchema = BrandSchema.partial();
 type BrandUpdateDto = Partial<Brand>;
@@ -32,6 +32,27 @@ export class BrandsController {
   @Public()
   async getBrands() {
     return db.select().from(brands).where(eq(brands.isActive, true)).orderBy(asc(brands.name));
+  }
+
+  /** Storefront brand list: active brands that have at least one published product. */
+  @Get('published')
+  @Public()
+  async getPublishedBrands(): Promise<PublicBrand[]> {
+    return db
+      .select({
+        id: brands.id,
+        name: brands.name,
+        slug: brands.slug,
+        logoUrl: brands.logoUrl,
+        description: brands.description,
+        countryOfOrigin: brands.countryOfOrigin,
+        productCount: sql<number>`count(${products.id})::int`,
+      })
+      .from(brands)
+      .innerJoin(products, and(eq(products.brandId, brands.id), eq(products.isActive, true)))
+      .where(eq(brands.isActive, true))
+      .groupBy(brands.id)
+      .orderBy(asc(brands.name));
   }
 
   @Get('admin')

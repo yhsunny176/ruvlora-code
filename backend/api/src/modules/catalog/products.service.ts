@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
-import { eq, and, or, ilike, sql, desc, asc, gte, lte, inArray, type SQL } from 'drizzle-orm';
+import { eq, and, or, ilike, sql, desc, asc, inArray, type SQL } from 'drizzle-orm';
 import { db } from '../../database';
 import {
   products,
@@ -13,6 +13,11 @@ import {
   orderItems,
 } from '../../database/schema';
 import type {
+  PublicImage,
+  PublicProductDetail,
+  PublicProductListQuery,
+  PublicProductListResponse,
+  PublicProductSummary,
   AdminProductBulkStatus,
   AdminProductListQuery,
   AdminStockState,
@@ -22,180 +27,142 @@ import type {
   ProductWorkspaceSave,
 } from '@ruvlora/shared';
 import { getPublishBlockers, type PublishReadinessRecord } from './product-publish-readiness';
+import {
+  buildPublicListOrderBy,
+  buildPublicListWhere,
+  soldQuantitySql,
+  toPublicSummary,
+  toPublicVariant,
+  type PublicSummaryRow,
+  type PublicVariantRow,
+} from './public-catalog';
 
 const DEFAULT_NOTE_CATEGORY = 'Aromatic';
 
-export interface ProductQueryFilters {
-  search?: string;
-  brandSlug?: string;
-  concentration?: string;
-  gender?: string;
-  noteSlug?: string;
-  minPrice?: number;
-  maxPrice?: number;
-  page?: number;
-  limit?: number;
-  sort?: 'price_asc' | 'price_desc' | 'newest' | 'popular';
-}
+const PUBLIC_RELATED_LIMIT = 8;
 
 @Injectable()
 export class ProductsService {
   private readonly logger = new Logger(ProductsService.name);
 
   // ---------------------------------------------------------------------------
-  // PUBLIC CATALOG QUERIES
+  // PUBLIC CATALOG QUERIES (storefront). Only active products; no cost or raw stock.
   // ---------------------------------------------------------------------------
 
-  async listProducts(filters: ProductQueryFilters) {
-    const page = Math.max(1, filters.page || 1);
-    const limit = Math.min(50, Math.max(1, filters.limit || 20));
-    const offset = (page - 1) * limit;
-
-    const conditions = [eq(products.isActive, true)];
-
-    if (filters.concentration) {
-      conditions.push(eq(products.concentration, filters.concentration));
-    }
-
-    if (filters.gender) {
-      conditions.push(eq(products.gender, filters.gender));
-    }
-
-    if (filters.minPrice !== undefined) {
-      conditions.push(gte(products.basePrice, filters.minPrice.toString()));
-    }
-
-    if (filters.maxPrice !== undefined) {
-      conditions.push(lte(products.basePrice, filters.maxPrice.toString()));
-    }
-
-    if (filters.brandSlug) {
-      const [brand] = await db
-        .select({ id: brands.id })
-        .from(brands)
-        .where(eq(brands.slug, filters.brandSlug))
-        .limit(1);
-
-      if (brand) {
-        conditions.push(eq(products.brandId, brand.id));
-      }
-    }
-
-    // Trigram Fuzzy Search on product name
-    if (filters.search && filters.search.trim().length > 0) {
-      const searchTerm = filters.search.trim();
-      conditions.push(
-        sql`(${products.name} ILIKE ${'%' + searchTerm + '%'} OR ${products.name} % ${searchTerm})`,
-      );
-    }
-
-    // Sorting
-    let orderByClause = desc(products.createdAt);
-    if (filters.sort === 'price_asc') {
-      orderByClause = asc(products.basePrice);
-    } else if (filters.sort === 'price_desc') {
-      orderByClause = desc(products.basePrice);
-    } else if (filters.sort === 'popular') {
-      orderByClause = desc(products.sortOrder);
-    }
-
-    // Query Products with Brand join
-    const productList = await db
-      .select({
-        id: products.id,
-        name: products.name,
-        slug: products.slug,
-        concentration: products.concentration,
-        gender: products.gender,
-        basePrice: products.basePrice,
-        isFeatured: products.isFeatured,
-        brandId: products.brandId,
-        brandName: brands.name,
-        brandSlug: brands.slug,
-        createdAt: products.createdAt,
-      })
-      .from(products)
-      .leftJoin(brands, eq(products.brandId, brands.id))
-      .where(and(...conditions))
-      .orderBy(orderByClause)
-      .limit(limit)
-      .offset(offset);
-
-    // Total Count
-    const [countResult] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(products)
-      .where(and(...conditions));
-
-    const total = Number(countResult?.count || 0);
-
-    // Fetch primary images and variants for listed products
-    const productIds = productList.map((p) => p.id);
-    const variantsMap: Record<string, unknown[]> = {};
-    const imagesMap: Record<string, string> = {};
-
-    if (productIds.length > 0) {
-      const allVariants = await db
-        .select()
-        .from(productVariants)
-        .where(
-          and(
-            sql`${productVariants.productId} IN ${productIds}`,
-            eq(productVariants.isActive, true),
-          ),
-        );
-
-      for (const variant of allVariants) {
-        if (!variantsMap[variant.productId]) {
-          variantsMap[variant.productId] = [];
-        }
-        variantsMap[variant.productId]!.push(variant);
-      }
-
-      const allImages = await db
-        .select()
-        .from(productImages)
-        .where(sql`${productImages.productId} IN ${productIds}`);
-
-      for (const img of allImages) {
-        if (img.isPrimary || !imagesMap[img.productId]) {
-          imagesMap[img.productId] = img.imageUrl;
-        }
-      }
-    }
-
-    const items = productList.map((p) => ({
-      ...p,
-      primaryImage: imagesMap[p.id] || null,
-      variants: variantsMap[p.id] || [],
-    }));
-
+  private publicSummarySelect() {
     return {
-      data: items,
+      id: products.id,
+      name: products.name,
+      slug: products.slug,
+      brandName: brands.name,
+      brandSlug: brands.slug,
+      concentration: products.concentration,
+      gender: products.gender,
+      scentFamily: products.scentFamily,
+      basePrice: products.basePrice,
+      isFeatured: products.isFeatured,
+      isNewArrival: products.isNewArrival,
+      soldQuantity: soldQuantitySql.mapWith(Number),
+      createdAt: products.createdAt,
+    };
+  }
+
+  private async fetchPublicVariants(productIds: string[]): Promise<PublicVariantRow[]> {
+    if (productIds.length === 0) return [];
+    return db
+      .select({
+        id: productVariants.id,
+        productId: productVariants.productId,
+        variantType: productVariants.variantType,
+        variantName: productVariants.variantName,
+        volumeMl: productVariants.volumeMl,
+        price: productVariants.price,
+        compareAtPrice: productVariants.compareAtPrice,
+        stockQuantity: productVariants.stockQuantity,
+        lowStockThreshold: productVariants.lowStockThreshold,
+        isMain: productVariants.isMain,
+      })
+      .from(productVariants)
+      .where(
+        and(inArray(productVariants.productId, productIds), eq(productVariants.isActive, true)),
+      )
+      .orderBy(asc(productVariants.volumeMl), asc(productVariants.price));
+  }
+
+  /** Attach active variants and the primary image to summary rows, preserving row order. */
+  private async hydratePublicSummaries(rows: PublicSummaryRow[]): Promise<PublicProductSummary[]> {
+    const ids = rows.map((r) => r.id);
+    if (ids.length === 0) return [];
+
+    const [variants, images] = await Promise.all([
+      this.fetchPublicVariants(ids),
+      db
+        .select({
+          productId: productImages.productId,
+          imageUrl: productImages.imageUrl,
+          altText: productImages.altText,
+        })
+        .from(productImages)
+        .where(inArray(productImages.productId, ids))
+        .orderBy(desc(productImages.isPrimary), asc(productImages.sortOrder)),
+    ]);
+
+    const variantsByProduct = new Map<string, PublicVariantRow[]>();
+    for (const v of variants) {
+      const list = variantsByProduct.get(v.productId) ?? [];
+      list.push(v);
+      variantsByProduct.set(v.productId, list);
+    }
+    const imageByProduct = new Map<string, PublicImage>();
+    for (const img of images) {
+      if (!imageByProduct.has(img.productId)) {
+        imageByProduct.set(img.productId, { url: img.imageUrl, alt: img.altText });
+      }
+    }
+
+    return rows.map((row) =>
+      toPublicSummary(row, variantsByProduct.get(row.id) ?? [], imageByProduct.get(row.id) ?? null),
+    );
+  }
+
+  async listProducts(query: PublicProductListQuery): Promise<PublicProductListResponse> {
+    const where = buildPublicListWhere(query);
+    const offset = (query.page - 1) * query.limit;
+
+    const [rows, countRows] = await Promise.all([
+      db
+        .select(this.publicSummarySelect())
+        .from(products)
+        .leftJoin(brands, eq(products.brandId, brands.id))
+        .where(where)
+        .orderBy(...buildPublicListOrderBy(query.sort))
+        .limit(query.limit)
+        .offset(offset),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(products)
+        .where(where),
+    ]);
+
+    const total = Number(countRows[0]?.count ?? 0);
+    return {
+      data: await this.hydratePublicSummaries(rows),
       meta: {
-        page,
-        limit,
+        page: query.page,
+        limit: query.limit,
         total,
-        totalPages: Math.ceil(total / limit),
+        totalPages: Math.ceil(total / query.limit),
       },
     };
   }
 
-  async getProductBySlug(slug: string) {
+  async getProductBySlug(slug: string): Promise<PublicProductDetail> {
     const [product] = await db
       .select({
-        id: products.id,
-        brandId: products.brandId,
-        brandName: brands.name,
-        brandSlug: brands.slug,
-        name: products.name,
-        slug: products.slug,
+        ...this.publicSummarySelect(),
         shortDescription: products.shortDescription,
         descriptionJson: products.descriptionJson,
         features: products.features,
-        concentration: products.concentration,
-        gender: products.gender,
-        scentFamily: products.scentFamily,
         tags: products.tags,
         seasons: products.seasons,
         occasions: products.occasions,
@@ -203,16 +170,11 @@ export class ProductsService {
         sillage: products.sillage,
         perfumer: products.perfumer,
         releaseYear: products.releaseYear,
-        isNewArrival: products.isNewArrival,
-        stockStatus: products.stockStatus,
-        basePrice: products.basePrice,
-        isFeatured: products.isFeatured,
         metaTitle: products.metaTitle,
         metaDescription: products.metaDescription,
         ogImageUrl: products.ogImageUrl,
         canonicalUrl: products.canonicalUrl,
         noindex: products.noindex,
-        createdAt: products.createdAt,
       })
       .from(products)
       .leftJoin(brands, eq(products.brandId, brands.id))
@@ -223,45 +185,68 @@ export class ProductsService {
       throw new NotFoundException(`Perfume not found with slug: ${slug}`);
     }
 
-    // Fetch Variants
-    const variants = await db
-      .select()
-      .from(productVariants)
-      .where(and(eq(productVariants.productId, product.id), eq(productVariants.isActive, true)))
-      .orderBy(asc(productVariants.volumeMl));
+    const [variants, notes, images, faqs, relatedRows] = await Promise.all([
+      this.fetchPublicVariants([product.id]),
+      db
+        .select({
+          name: fragranceNotes.name,
+          slug: fragranceNotes.slug,
+          category: fragranceNotes.category,
+          iconUrl: fragranceNotes.iconUrl,
+          noteType: productNotes.noteType,
+        })
+        .from(productNotes)
+        .innerJoin(fragranceNotes, eq(productNotes.noteId, fragranceNotes.id))
+        .where(eq(productNotes.productId, product.id)),
+      db
+        .select({ url: productImages.imageUrl, alt: productImages.altText })
+        .from(productImages)
+        .where(eq(productImages.productId, product.id))
+        .orderBy(desc(productImages.isPrimary), asc(productImages.sortOrder)),
+      db
+        .select({ id: productFaqs.id, question: productFaqs.question, answer: productFaqs.answer })
+        .from(productFaqs)
+        .where(and(eq(productFaqs.productId, product.id), eq(productFaqs.isActive, true)))
+        .orderBy(asc(productFaqs.sortOrder)),
+      db
+        .select(this.publicSummarySelect())
+        .from(relatedProducts)
+        .innerJoin(products, eq(relatedProducts.relatedProductId, products.id))
+        .leftJoin(brands, eq(products.brandId, brands.id))
+        .where(and(eq(relatedProducts.productId, product.id), eq(products.isActive, true)))
+        .orderBy(asc(relatedProducts.sortOrder))
+        .limit(PUBLIC_RELATED_LIMIT),
+    ]);
 
-    // Fetch Fragrance Note Pyramid (Top, Heart, Base)
-    const notes = await db
-      .select({
-        noteId: fragranceNotes.id,
-        name: fragranceNotes.name,
-        slug: fragranceNotes.slug,
-        category: fragranceNotes.category,
-        iconUrl: fragranceNotes.iconUrl,
-        noteType: productNotes.noteType,
-      })
-      .from(productNotes)
-      .innerJoin(fragranceNotes, eq(productNotes.noteId, fragranceNotes.id))
-      .where(eq(productNotes.productId, product.id));
-
-    const notePyramid = {
-      top: notes.filter((n) => n.noteType === 'top'),
-      heart: notes.filter((n) => n.noteType === 'heart'),
-      base: notes.filter((n) => n.noteType === 'base'),
-    };
-
-    // Fetch Images
-    const images = await db
-      .select()
-      .from(productImages)
-      .where(eq(productImages.productId, product.id))
-      .orderBy(asc(productImages.sortOrder));
+    const notesFor = (tier: string) =>
+      notes
+        .filter((n) => n.noteType === tier)
+        .map((n) => ({ name: n.name, slug: n.slug, category: n.category, iconUrl: n.iconUrl }));
 
     return {
-      ...product,
-      variants,
-      notePyramid,
+      ...toPublicSummary(product, variants, images[0] ?? null),
+      shortDescription: product.shortDescription,
+      descriptionJson: product.descriptionJson,
+      features: product.features,
+      tags: product.tags,
+      seasons: product.seasons,
+      occasions: product.occasions,
+      longevity: product.longevity,
+      sillage: product.sillage,
+      perfumer: product.perfumer,
+      releaseYear: product.releaseYear,
+      seo: {
+        metaTitle: product.metaTitle,
+        metaDescription: product.metaDescription,
+        ogImageUrl: product.ogImageUrl,
+        canonicalUrl: product.canonicalUrl,
+        noindex: product.noindex,
+      },
+      variants: variants.map(toPublicVariant),
       images,
+      notePyramid: { top: notesFor('top'), heart: notesFor('heart'), base: notesFor('base') },
+      faqs,
+      related: await this.hydratePublicSummaries(relatedRows),
     };
   }
 

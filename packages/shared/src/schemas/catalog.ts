@@ -344,3 +344,166 @@ export const AdminProductBulkStatusSchema = z.object({
     .transform((ids) => [...new Set(ids)]),
   isActive: z.boolean(),
 });
+
+// ---------------------------------------------------------------------------
+// PUBLIC STOREFRONT CATALOG
+// ---------------------------------------------------------------------------
+
+/** Query-string boolean: only `true`/`1` enable a flag; anything else leaves it unset. */
+const QueryFlag = z
+  .union([z.boolean(), z.string()])
+  .optional()
+  .transform((value) => (value === true || value === 'true' || value === '1' ? true : undefined));
+
+const QueryText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((value) => (value ? value : undefined));
+
+const QuerySlug = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Invalid slug')
+  .max(150)
+  .optional()
+  .or(z.literal('').transform(() => undefined));
+
+export const PublicProductSortEnum = z.enum(['popular', 'newest', 'price_asc', 'price_desc']);
+
+export const PublicProductListQuerySchema = z
+  .object({
+    search: QueryText(120),
+    brand: QuerySlug,
+    note: QuerySlug,
+    gender: GenderEnum.optional(),
+    concentration: FragranceConcentrationEnum.optional(),
+    scentFamily: ScentFamilyEnum.optional(),
+    minPrice: z.coerce.number().min(0).optional(),
+    maxPrice: z.coerce.number().min(0).optional(),
+    bestSeller: QueryFlag,
+    newArrival: QueryFlag,
+    featured: QueryFlag,
+    sort: PublicProductSortEnum.default('popular'),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+  })
+  .refine((q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice, {
+    message: 'minPrice must not exceed maxPrice',
+    path: ['minPrice'],
+  });
+
+/** Public stock state; raw stock counts are never exposed to the storefront. */
+export const PublicStockStateEnum = AdminStockStateEnum;
+
+export const PublicVariantSchema = z.object({
+  id: z.string().uuid(),
+  variantType: ProductVariantTypeEnum,
+  variantName: z.string().nullable(),
+  volumeMl: z.number().int(),
+  price: z.number(),
+  compareAtPrice: z.number().nullable(),
+  isMain: z.boolean(),
+  stockState: PublicStockStateEnum,
+});
+
+export const PublicImageSchema = z.object({
+  url: z.string(),
+  alt: z.string().nullable(),
+});
+
+export const PublicBrandRefSchema = z.object({
+  name: z.string(),
+  slug: z.string(),
+});
+
+export const PublicProductSummarySchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  slug: z.string(),
+  brand: PublicBrandRefSchema.nullable(),
+  concentration: z.string(),
+  gender: z.string(),
+  scentFamily: z.string().nullable(),
+  /** Lowest active variant price (falls back to base price when no variants exist). */
+  price: z.number(),
+  compareAtPrice: z.number().nullable(),
+  sizesMl: z.array(z.number().int()),
+  primaryImage: PublicImageSchema.nullable(),
+  stockState: PublicStockStateEnum,
+  isFeatured: z.boolean(),
+  isNewArrival: z.boolean(),
+  isBestSeller: z.boolean(),
+  createdAt: z.string(),
+});
+
+export const PublicProductListResponseSchema = z.object({
+  data: z.array(PublicProductSummarySchema),
+  meta: z.object({
+    page: z.number().int(),
+    limit: z.number().int(),
+    total: z.number().int(),
+    totalPages: z.number().int(),
+  }),
+});
+
+export const PublicNoteSchema = z.object({
+  name: z.string(),
+  slug: z.string(),
+  category: z.string(),
+  iconUrl: z.string().nullable(),
+});
+
+export const PublicProductDetailSchema = PublicProductSummarySchema.extend({
+  shortDescription: z.string().nullable(),
+  /** Tiptap JSON document; render with a renderer, never as raw HTML. */
+  descriptionJson: z.unknown(),
+  features: z.array(z.string()),
+  tags: z.array(z.string()),
+  seasons: z.array(z.string()),
+  occasions: z.array(z.string()),
+  longevity: z.string().nullable(),
+  sillage: z.string().nullable(),
+  perfumer: z.string().nullable(),
+  releaseYear: z.number().int().nullable(),
+  seo: z.object({
+    metaTitle: z.string().nullable(),
+    metaDescription: z.string().nullable(),
+    ogImageUrl: z.string().nullable(),
+    canonicalUrl: z.string().nullable(),
+    noindex: z.boolean(),
+  }),
+  variants: z.array(PublicVariantSchema),
+  images: z.array(PublicImageSchema),
+  notePyramid: z.object({
+    top: z.array(PublicNoteSchema),
+    heart: z.array(PublicNoteSchema),
+    base: z.array(PublicNoteSchema),
+  }),
+  faqs: z.array(z.object({ id: z.string().uuid(), question: z.string(), answer: z.string() })),
+  related: z.array(PublicProductSummarySchema),
+});
+
+export const PublicBrandSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  slug: z.string(),
+  logoUrl: z.string().nullable(),
+  description: z.string().nullable(),
+  countryOfOrigin: z.string().nullable(),
+  productCount: z.number().int(),
+});
+
+export type PublicProductSort = z.infer<typeof PublicProductSortEnum>;
+export type PublicProductListQuery = z.infer<typeof PublicProductListQuerySchema>;
+export type PublicStockState = z.infer<typeof PublicStockStateEnum>;
+export type PublicVariant = z.infer<typeof PublicVariantSchema>;
+export type PublicImage = z.infer<typeof PublicImageSchema>;
+export type PublicProductSummary = z.infer<typeof PublicProductSummarySchema>;
+export type PublicProductListResponse = z.infer<typeof PublicProductListResponseSchema>;
+export type PublicNote = z.infer<typeof PublicNoteSchema>;
+export type PublicProductDetail = z.infer<typeof PublicProductDetailSchema>;
+export type PublicBrand = z.infer<typeof PublicBrandSchema>;

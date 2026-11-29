@@ -1967,20 +1967,22 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] Query is Zod-validated (`PublicProductListQuerySchema` in `packages/shared`); response schemas shared with the web app.
-- [ ] Draft/inactive products return 404 by slug and never appear in lists.
-- [ ] Stock state derived from active variants (same rule as admin); out-of-stock products still listed, flagged.
-- [ ] Brand list endpoint returns only brands that have published products.
+- [x] Query is Zod-validated (`PublicProductListQuerySchema` in `packages/shared`); response schemas shared with the web app.
+- [x] Draft/inactive products return 404 by slug and never appear in lists.
+- [x] Stock state derived from active variants (same rule as admin); out-of-stock products still listed, flagged.
+- [x] Brand list endpoint returns only brands that have published products.
 
 **Verification:**
 
-- [ ] Tests pass: focused Jest spec for public list filters, sort, pagination, draft exclusion.
-- [ ] `pnpm --filter @ruvlora/shared build` and `pnpm --filter @ruvlora/api typecheck`.
+- [x] Tests pass: focused Jest spec for public list filters, sort, pagination, draft exclusion.
+- [x] `pnpm --filter @ruvlora/shared build` and `pnpm --filter @ruvlora/api typecheck`.
 
 **Dependencies:** Checkpoint 5.2.6  
 **Files likely touched:** `backend/api/src/modules/catalog/products.controller.ts`, `products.service.ts`, `packages/shared/src/schemas/catalog.ts`, `backend/api/test/catalog-public.spec.ts`
 
 **Estimated scope:** Medium (4 files)
+
+**Done 2026-11-29:** query/response schemas in `packages/shared` (`PublicProductListQuerySchema`, `PublicProductDetailSchema` ...); filter/sort/mapping in `catalog/public-catalog.ts`; storefront brands at `GET /catalog/brands/published` (plain `/catalog/brands` stays for the admin picker). Best seller = at least 1 unit sold (cancelled/returned excluded). **Open:** the web `category` filter (middle-eastern/designer/niche) has no DB column; needs an owner decision before 5.7.1c.
 
 ---
 
