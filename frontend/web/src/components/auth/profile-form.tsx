@@ -2,15 +2,8 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import {
-  AlertCircle,
-  CheckCircle2,
-  KeyRound,
-  LogOut,
-  ShieldCheck,
-  Smartphone,
-  UserCheck,
-} from 'lucide-react';
+import { toast } from 'sonner';
+import { KeyRound, LogOut, ShieldCheck, Smartphone, UserCheck } from 'lucide-react';
 import { CustomerProfileUpdateSchema } from '@ruvlora/shared';
 import { AuthApiError, updateCustomerProfile } from '@/lib/auth-client';
 import { useStorefrontAuth } from '@/components/providers/auth-provider';
@@ -18,7 +11,6 @@ import { useStorefrontAuth } from '@/components/providers/auth-provider';
 interface ProfileFieldErrors {
   fullName?: string | undefined;
   phone?: string | undefined;
-  form?: string | undefined;
 }
 
 /**
@@ -31,7 +23,6 @@ export function ProfileForm(): React.JSX.Element {
   const [fullName, setFullName] = React.useState(user?.fullName ?? '');
   const [phone, setPhone] = React.useState(user?.phone ?? '');
   const [errors, setErrors] = React.useState<ProfileFieldErrors>({});
-  const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
   const [isSaving, setIsSaving] = React.useState(false);
   const [busySignOut, setBusySignOut] = React.useState<'single' | 'all' | null>(null);
 
@@ -52,7 +43,6 @@ export function ProfileForm(): React.JSX.Element {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     setErrors({});
-    setStatusMessage(null);
 
     const parsed = CustomerProfileUpdateSchema.safeParse({ fullName, phone });
     if (!parsed.success) {
@@ -70,7 +60,7 @@ export function ProfileForm(): React.JSX.Element {
     }
 
     if (!isApiConfigured) {
-      setStatusMessage(
+      toast.info(
         `Preview mode: ready to save "${parsed.data.fullName}" once backend auth API is connected.`,
       );
       return;
@@ -85,7 +75,7 @@ export function ProfileForm(): React.JSX.Element {
       setUser(result.user);
       setFullName(result.user.fullName);
       setPhone(result.user.phone ?? '');
-      setStatusMessage('Profile updated successfully.');
+      toast.success('Profile updated successfully.');
     } catch (err) {
       if (err instanceof AuthApiError) {
         if (err.code === 'PHONE_IN_USE') {
@@ -100,16 +90,14 @@ export function ProfileForm(): React.JSX.Element {
             }
           }
           if (!nextErrors.fullName && !nextErrors.phone) {
-            nextErrors.form = err.message;
+            toast.error(err.message);
           }
           setErrors(nextErrors);
         } else {
-          setErrors({ form: err.message });
+          toast.error(err.message);
         }
       } else {
-        setErrors({
-          form: 'Unable to update your profile right now. Please try again.',
-        });
+        toast.error('Unable to update your profile right now. Please try again.');
       }
     } finally {
       setIsSaving(false);
@@ -118,19 +106,20 @@ export function ProfileForm(): React.JSX.Element {
 
   const handleSignOut = async (mode: 'single' | 'all'): Promise<void> => {
     setBusySignOut(mode);
-    setStatusMessage(null);
     setErrors({});
     try {
       if (mode === 'all') {
         await signOutAllDevices();
-        setStatusMessage('Signed out across all devices.');
+        toast.success('Signed out across all devices.');
       } else {
         await signOut();
-        setStatusMessage('Signed out of this browser session.');
+        toast.success('Signed out of this browser session.');
       }
       if (typeof window !== 'undefined' && isApiConfigured) {
         window.location.assign('/login');
       }
+    } catch {
+      toast.error('Unable to sign out right now. Please try again.');
     } finally {
       setBusySignOut(null);
     }
@@ -182,27 +171,6 @@ export function ProfileForm(): React.JSX.Element {
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-5">
-            {errors.form ? (
-              <div
-                role="alert"
-                className="flex items-start gap-2.5 rounded-[4px] border border-[#e2b4b4] bg-[#fdf4f4] px-3.5 py-3 text-sm text-[#9b2c2c]"
-              >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{errors.form}</span>
-              </div>
-            ) : null}
-
-            {statusMessage ? (
-              <div
-                role="status"
-                aria-live="polite"
-                className="flex items-start gap-2.5 rounded-[4px] border border-[#b7d9c4] bg-[#f3faf5] px-3.5 py-3 text-sm text-[#1e5631]"
-              >
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{statusMessage}</span>
-              </div>
-            ) : null}
-
             {/* Verified Email (Read-Only) */}
             <div className="space-y-1.5">
               <span className="text-brand block text-sm font-medium">Email Address</span>

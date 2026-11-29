@@ -11,15 +11,18 @@ import { MenCollectionSection } from '@/components/home/men-collection-section';
 import { PromotionBannerSection } from '@/components/home/promotion-banner-section';
 import { WomenCollectionSection } from '@/components/home/women-collection-section';
 import { StorefrontFooter } from '@/components/layout/footer';
+import { fetchMarqueeBrands } from '@/lib/storefront-brands';
 
-export default function StorefrontHomePage(): React.JSX.Element {
+export default async function StorefrontHomePage(): Promise<React.JSX.Element> {
+  const marqueeBrands = await fetchMarqueeBrands();
+
   return (
     <div className="bg-surface flex min-h-screen flex-col overflow-x-clip">
       <StorefrontHeader />
       <MenuNavBar activeId="home" />
       <main className="w-full flex-1">
         <HeroBanner />
-        <BrandLogoMarquee />
+        <BrandLogoMarquee brands={marqueeBrands} />
         <BestSellingSection />
         <SeasonalFragrancesSection />
         <TextSection />

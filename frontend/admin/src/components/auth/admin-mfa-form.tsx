@@ -1,9 +1,10 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import { TotpCodeSchema, sanitizeRedirectPath } from '@ruvlora/shared';
-import { Check, CheckCircle2, Copy, KeyRound, ShieldCheck } from 'lucide-react';
+import { Check, Copy, KeyRound, ShieldCheck } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -43,7 +44,6 @@ export function AdminMfaForm({
   const [code, setCode] = React.useState('');
   const [error, setError] = React.useState<string | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
 
   React.useEffect(() => {
@@ -53,7 +53,6 @@ export function AdminMfaForm({
 
     let cancelled = false;
     setIsEnrolling(true);
-    setError(undefined);
 
     enrollAdminMfa()
       .then((payload) => {
@@ -69,10 +68,10 @@ export function AdminMfaForm({
             if (err.code === 'MFA_ALREADY_ENROLLED') {
               setMode('verify');
             } else {
-              setError(err.message);
+              toast.error(err.message);
             }
           } else {
-            setError('Unable to initialize authenticator setup. Please try again.');
+            toast.error('Unable to initialize authenticator setup. Please try again.');
           }
         }
       })
@@ -98,7 +97,6 @@ export function AdminMfaForm({
     setMode(nextMode);
     setCode('');
     setError(undefined);
-    setStatusMessage(null);
   };
 
   const handleCopyCode = async (): Promise<void> => {
@@ -114,7 +112,6 @@ export function AdminMfaForm({
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     setError(undefined);
-    setStatusMessage(null);
 
     const parsed = TotpCodeSchema.safeParse({ code });
     if (!parsed.success) {
@@ -123,15 +120,14 @@ export function AdminMfaForm({
     }
 
     if (!isAdminAuthApiConfigured()) {
-      if (mode === 'enroll') {
-        setStatusMessage(
-          `Authenticator enrollment confirmed (code ${parsed.data.code}). Ready to enter Operations Desk (${safeNext}) once backend MFA API is connected.`,
-        );
-        return;
-      }
-
-      setStatusMessage(
-        `TOTP code ${parsed.data.code} verified. Ready to enter Operations Desk (${safeNext}) once backend MFA API is connected.`,
+      toast.success(
+        mode === 'enroll'
+          ? `Authenticator enrollment confirmed (code ${parsed.data.code}).`
+          : `TOTP code ${parsed.data.code} verified.`,
+        {
+          description: `Ready to enter Operations Desk (${safeNext}) once backend MFA API is connected.`,
+          action: { label: 'Open', onClick: () => window.location.assign(safeNext) },
+        },
       );
       return;
     }
@@ -139,7 +135,7 @@ export function AdminMfaForm({
     setIsSubmitting(true);
     try {
       const result = await verifyAdminMfa({ code: parsed.data.code });
-      setStatusMessage(
+      toast.success(
         `MFA verified for ${result.admin.fullName} (${result.admin.role}). Entering Operations Desk...`,
       );
       if (typeof window !== 'undefined') {
@@ -147,7 +143,7 @@ export function AdminMfaForm({
       }
     } catch (err) {
       if (err instanceof AdminAuthApiError) {
-        setError(err.message);
+        toast.error(err.message);
         if (
           err.code === 'MFA_CHALLENGE_INVALIDATED' ||
           err.code === 'MFA_CHALLENGE_EXPIRED' ||
@@ -160,7 +156,7 @@ export function AdminMfaForm({
           }
         }
       } else {
-        setError('Unable to verify TOTP code right now. Please try again.');
+        toast.error('Unable to verify TOTP code right now. Please try again.');
       }
     } finally {
       setIsSubmitting(false);
@@ -169,24 +165,6 @@ export function AdminMfaForm({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
-      {statusMessage ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="border-status-success-border bg-status-success-bg text-status-success-ink space-y-2 rounded-md border px-3.5 py-3 text-xs"
-        >
-          <div className="flex items-start gap-2">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{statusMessage}</span>
-          </div>
-          <div>
-            <Link href={safeNext} className="font-semibold underline underline-offset-4">
-              Open Operations Desk
-            </Link>
-          </div>
-        </div>
-      ) : null}
-
       {mode === 'enroll' ? (
         <div className="border-ledger bg-canvas space-y-4 rounded-md border p-4">
           <div className="flex items-center justify-between gap-2">

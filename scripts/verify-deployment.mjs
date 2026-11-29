@@ -42,11 +42,104 @@ function assertSecurityHeaders(headers, app, endpointLabel) {
   }
 }
 
-async function runSingleCheck({ app, baseUrl, fetchImpl }) {
+const VALID_APPS = ['web', 'admin', 'api'];
+
+/**
+ * A redirect to another site means we are not looking at the deployment at all, most often
+ * Vercel Authentication (Deployment Protection) sending us to the Vercel login page.
+ */
+const BODY_SNIPPET_LENGTH = 300;
+
+/** First part of a failed response body, so CI logs show Vercel or API error text. */
+async function describeBody(response) {
+  try {
+    const body = (await response.text()).replace(/\s+/g, ' ').trim();
+    if (!body) return '';
+    const snippet =
+      body.length > BODY_SNIPPET_LENGTH ? `${body.slice(0, BODY_SNIPPET_LENGTH)}…` : body;
+    return ` Body: ${snippet}`;
+  } catch {
+    return '';
+  }
+}
+
+/** Fetch options for every check; adds Vercel's automation bypass header when configured. */
+function buildRequestInit(bypassSecret) {
+  const secret = typeof bypassSecret === 'string' ? bypassSecret.trim() : '';
+  return secret
+    ? { redirect: 'follow', headers: { 'x-vercel-protection-bypass': secret } }
+    : { redirect: 'follow' };
+}
+
+function assertSameOrigin(response, baseUrl, endpointLabel) {
+  if (!response.redirected || !response.url) {
+    return;
+  }
+  const finalOrigin = new URL(response.url).origin;
+  if (finalOrigin !== new URL(baseUrl).origin) {
+    throw new Error(
+      `${endpointLabel} redirected to ${response.url}. The deployment is not publicly reachable; ` +
+        'if this is a Vercel login page, disable Deployment Protection (Vercel Authentication) ' +
+        'for this project or use a protection bypass.',
+    );
+  }
+}
+
+/** API: NestJS `/health` (terminus) must be 200, uncached, secured, and report the DB up. */
+async function runApiCheck({ baseUrl, fetchImpl, requestInit }) {
+  const healthUrl = `${baseUrl}/health`;
+  const healthResponse = await fetchImpl(healthUrl, requestInit);
+  assertSameOrigin(healthResponse, baseUrl, `GET ${healthUrl}`);
+  if (healthResponse.status !== 200) {
+    throw new Error(
+      `GET ${healthUrl} returned HTTP ${healthResponse.status} (expected 200).${await describeBody(healthResponse)}`,
+    );
+  }
+
+  const cacheControl = healthResponse.headers.get('cache-control')?.toLowerCase() ?? '';
+  if (!cacheControl.includes('no-store')) {
+    throw new Error(
+      `GET ${healthUrl} expected Cache-Control containing "no-store" (got "${cacheControl || '<missing>'}")`,
+    );
+  }
+  assertSecurityHeaders(healthResponse.headers, 'api', `GET ${healthUrl}`);
+
+  let payload;
+  try {
+    payload = await healthResponse.json();
+  } catch (error) {
+    throw new Error(
+      `GET ${healthUrl} did not return valid JSON: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+
+  if (payload?.status !== 'ok' || payload?.details?.database?.status !== 'up') {
+    throw new Error(
+      `GET ${healthUrl} reported an unhealthy database: ${JSON.stringify(payload)} (expected status "ok" and database "up")`,
+    );
+  }
+
+  return {
+    app: 'api',
+    url: baseUrl,
+    rootStatus: null,
+    healthStatus: healthResponse.status,
+    payload,
+  };
+}
+
+async function runSingleCheck({ app, baseUrl, fetchImpl, requestInit }) {
+  if (app === 'api') {
+    return runApiCheck({ baseUrl, fetchImpl, requestInit });
+  }
+
   const rootUrl = `${baseUrl}/`;
-  const rootResponse = await fetchImpl(rootUrl, { redirect: 'follow' });
+  const rootResponse = await fetchImpl(rootUrl, requestInit);
+  assertSameOrigin(rootResponse, baseUrl, `GET ${rootUrl}`);
   if (rootResponse.status !== 200) {
-    throw new Error(`GET ${rootUrl} returned HTTP ${rootResponse.status} (expected 200)`);
+    throw new Error(
+      `GET ${rootUrl} returned HTTP ${rootResponse.status} (expected 200).${await describeBody(rootResponse)}`,
+    );
   }
 
   const rootBody = await rootResponse.text();
@@ -56,9 +149,12 @@ async function runSingleCheck({ app, baseUrl, fetchImpl }) {
   assertSecurityHeaders(rootResponse.headers, app, `GET ${rootUrl}`);
 
   const healthUrl = `${baseUrl}/api/health`;
-  const healthResponse = await fetchImpl(healthUrl, { redirect: 'follow' });
+  const healthResponse = await fetchImpl(healthUrl, requestInit);
+  assertSameOrigin(healthResponse, baseUrl, `GET ${healthUrl}`);
   if (healthResponse.status !== 200) {
-    throw new Error(`GET ${healthUrl} returned HTTP ${healthResponse.status} (expected 200)`);
+    throw new Error(
+      `GET ${healthUrl} returned HTTP ${healthResponse.status} (expected 200).${await describeBody(healthResponse)}`,
+    );
   }
 
   const cacheControl = healthResponse.headers.get('cache-control')?.toLowerCase() ?? '';
@@ -100,9 +196,10 @@ export async function verifyDeployment({
   delayMs = 5000,
   fetchImpl = fetch,
   sleepImpl = defaultSleep,
+  bypassSecret,
 }) {
-  if (app !== 'web' && app !== 'admin') {
-    throw new Error(`Invalid app "${app}". Expected "web" or "admin".`);
+  if (!VALID_APPS.includes(app)) {
+    throw new Error(`Invalid app "${app}". Expected one of: ${VALID_APPS.join(', ')}.`);
   }
   if (!Number.isInteger(retries) || retries < 1) {
     throw new Error(`Invalid retries "${retries}". Expected a positive integer.`);
@@ -122,11 +219,12 @@ export async function verifyDeployment({
   }
 
   const baseUrl = parsedUrl.origin + parsedUrl.pathname.replace(/\/+$/, '');
+  const requestInit = buildRequestInit(bypassSecret);
   let lastError;
 
   for (let attempt = 1; attempt <= retries; attempt += 1) {
     try {
-      const result = await runSingleCheck({ app, baseUrl, fetchImpl });
+      const result = await runSingleCheck({ app, baseUrl, fetchImpl, requestInit });
       return {
         ...result,
         attempts: attempt,
@@ -177,6 +275,8 @@ function parseCliArgs(argv) {
     url,
     retries: retriesRaw !== undefined ? Number(retriesRaw) : 6,
     delayMs: delayRaw !== undefined ? Number(delayRaw) : 5000,
+    // Vercel "Protection Bypass for Automation" secret; never passed on the command line in CI.
+    bypassSecret: process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
   };
 }
 

@@ -4,7 +4,6 @@ import * as React from 'react';
 import { Check, ChevronDown, ChevronLeft } from 'lucide-react';
 import {
   INITIAL_VISIBLE_BRANDS_COUNT,
-  SHOP_BRANDS,
   SHOP_CATEGORIES,
   SHOP_CONCENTRATIONS,
   SHOP_GENDERS,
@@ -15,10 +14,13 @@ import {
   type ShopGenderFilter,
   type ShopQueryState,
 } from '@/lib/search-params';
+import type { ShopBrandOption } from '@/lib/shop-query';
 import { cn } from '@/lib/utils';
 
 export interface ShopFilterControlsProps {
   state: ShopQueryState;
+  /** Brands that have published products (from the API). */
+  brands: readonly ShopBrandOption[];
   hasActiveFilters: boolean;
   onCategoryChange: (category: ShopCategory) => void;
   onToggleBrand: (slug: string) => void;
@@ -97,6 +99,7 @@ export function ShopFilterGroups({
   idPrefix,
   comfortTouch = false,
   state,
+  brands,
   onCategoryChange,
   onToggleBrand,
   onTogglePriceRange,
@@ -116,10 +119,8 @@ export function ShopFilterGroups({
     notes: state.notes.length > 0,
   });
 
-  const visibleBrands = showAllBrands
-    ? SHOP_BRANDS
-    : SHOP_BRANDS.slice(0, INITIAL_VISIBLE_BRANDS_COUNT);
-  const remainingBrandsCount = Math.max(0, SHOP_BRANDS.length - INITIAL_VISIBLE_BRANDS_COUNT);
+  const visibleBrands = showAllBrands ? brands : brands.slice(0, INITIAL_VISIBLE_BRANDS_COUNT);
+  const remainingBrandsCount = Math.max(0, brands.length - INITIAL_VISIBLE_BRANDS_COUNT);
 
   return (
     <>
@@ -161,6 +162,9 @@ export function ShopFilterGroups({
       {/* Section 2: Brands */}
       <div className="border-hairline border-b py-4">
         <h3 className="text-brand mb-2.5 font-sans text-[13.5px] font-semibold">Brands</h3>
+        {brands.length === 0 ? (
+          <p className="text-muted text-[12.5px]">No brands available yet.</p>
+        ) : null}
         <div className="space-y-0.5">
           {visibleBrands.map((brand) => (
             <FilterCheckboxRow
@@ -355,6 +359,7 @@ export function ShopFilterGroups({
  */
 export function ShopFilterSidebar({
   state,
+  brands,
   hasActiveFilters,
   onCategoryChange,
   onToggleBrand,
@@ -388,6 +393,7 @@ export function ShopFilterSidebar({
         <ShopFilterGroups
           idPrefix="sidebar"
           state={state}
+          brands={brands}
           onCategoryChange={onCategoryChange}
           onToggleBrand={onToggleBrand}
           onTogglePriceRange={onTogglePriceRange}

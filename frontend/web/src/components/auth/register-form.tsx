@@ -2,8 +2,9 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { toast } from 'sonner';
 import { CustomerRegisterSchema } from '@ruvlora/shared';
-import { AlertCircle, MailCheck } from 'lucide-react';
+import { MailCheck } from 'lucide-react';
 import { AuthApiError, isAuthApiConfigured, registerCustomer } from '@/lib/auth-client';
 import { PasswordInput } from './password-input';
 import { PasswordStrengthMeter } from './password-strength-meter';
@@ -16,7 +17,6 @@ interface RegisterErrors {
   password?: string;
   confirmPassword?: string;
   acceptTerms?: string;
-  form?: string;
 }
 
 export function RegisterForm(): React.JSX.Element {
@@ -77,11 +77,11 @@ export function RegisterForm(): React.JSX.Element {
       setSubmittedEmail(parsed.data.email);
     } catch (err) {
       setTurnstileResetKey((k) => k + 1);
-      if (err instanceof AuthApiError) {
-        setErrors({ form: err.message });
-      } else {
-        setErrors({ form: 'Unable to create your account right now. Please try again.' });
-      }
+      toast.error(
+        err instanceof AuthApiError
+          ? err.message
+          : 'Unable to create your account right now. Please try again.',
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -120,16 +120,6 @@ export function RegisterForm(): React.JSX.Element {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
-      {errors.form ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-[4px] border border-[#e2b4b4] bg-[#fdf4f4] px-3.5 py-2.5 text-sm text-[#9b2c2c]"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{errors.form}</span>
-        </div>
-      ) : null}
-
       {/* Row 1: Full Name + Optional BD Phone (2 columns on sm+) */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <div className="space-y-1">

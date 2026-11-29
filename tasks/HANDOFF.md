@@ -1,20 +1,32 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (`Task 4.4a` + `Task 4.4b`):** Built persistent Zustand 5 cart store (`frontend/web/src/stores/cart-store.ts`) with stock-cap enforcement and BDT selectors, plus fragrance-adapted `vaul` sliding `CartDrawer` (`cart-drawer.tsx`, `cart-item.tsx`) wired globally across `StorefrontHeader`, `/`, `/shop`, and `/product/[slug]`.
-- **Active Workstreams:**
-  - **Storefront UI:** Landing Sections 1–13, `/shop`, `/product/[slug]`, Cart Store (`4.4a`), and Cart Sidebar (`4.4b`) complete; **`Task 4.5a`** (`/cart` View Cart Page) is next in `tasks/todo.md`.
-  - **Auth (`tasks/plan-auth.md`):** Phases 1–5b complete; Phase 6 (`Task A6`: Bangladesh SMS OTP) deferred.
-  - **Vercel CI/CD:** `V1`–`V9` complete; `V10`–`V11` pending owner deployment actions.
+- **Last Completed (2026-11-29):** **5.7.1c** `/shop` on live data (server page + nuqs loader, `lib/shop-query.ts` mapping, loading/error/empty/no-results/out-of-stock states, API brand list). Earlier today: 5.7.1a public API, 5.7.1b web data layer, and these pre-5.7.1c follow-ups:
+  - **Category on brands** (owner choice): `brands.category` (`middle-eastern` | `designer` | `niche`), migration `0008` applied to dev. Set in the admin brand form; the brands table shows it. API filter `category`. Existing brands are still **Not set**, so the owner must set them in admin.
+  - **Sorts:** API `best_selling` (units sold) and `discount` (cheapest variant % off), alongside popular/newest/price.
+  - **Notes:** API `notes=oud,woody` (or repeated) matches a note slug or family (any match).
+  - **Shop filters in the API:** multi `brand` / `concentration`, plus `size`, `price` brackets, `sale` and `season`; Men / Women include unisex. Verified live, 18 cases.
+  - **Revalidation:** web `POST /api/revalidate?tag=…` with header `x-revalidate-secret` (allowed tags `products`, `brands`, `product:<slug>`; expires immediately). The API sends the header, and brand changes also refresh `products`. Local `backend/api/.env` now has `REVALIDATE_SECRET` (copied from web `.env`). **Restart the API dev server** to load it.
+- **Vercel staging for the API (2026-11-29):** the API deploys to Vercel as `ruvlora-api` (third matrix entry in `deploy.yml`, verified with `verify-deployment.mjs --app=api` via `/health`). DB pool from `DB_POOL_MAX` (default 20; 3 on Vercel); use the Supabase transaction pooler (port 6543) on Vercel. Owner setup steps are in `docs/vercel-cicd-runbook.md` section 7. The `api` deploy job fails until the `VERCEL_API_PROJECT_ID` secret exists.
+- **API Vercel crash fixed (2026-11-29):** Vercel's launcher can't `require()` ESM, so NestJS 12 crashed the function (`ERR_REQUIRE_ESM`, 500) even on nodejs26.x. `build:vercel` now bundles the entry to `dist-vercel/` with tsup and fails the build if require(esm) is still needed (`tsup.vercel.config.ts`, runbook section 7). **Env split (2026-11-29):** `ruvlora-api` has 18 Production-only and 18 Preview-only vars; Preview uses the dev values (dev DB via pooler 6543). Production values were not changed.
+- **Owner rule:** every admin page with a table must match `ruvlora-design/admin-panel/all-products.jpg` and reuse the All Products components. The existing Brands page predates this rule (candidate for a restyle).
+- **Known data issue:** product-editor notes all get category `Aromatic` (`DEFAULT_NOTE_CATEGORY`), and on `rayhaan-lion` the heart notes duplicate the base notes. Family filters (Woody, Spicy) match little until fixed. Needs its own task.
+- **Known issue (pre-existing):** hydration warning on admin `/products` (`useAdminSession`).
 
 ## Next Task
 
-1. **[ ] Next (`Task 4.5a` in `tasks/todo.md` lines 1248–1274):** Build the dedicated View Cart page (`/cart` — `cart-page-client.tsx`, `cart-summary.tsx`, `src/app/cart/page.tsx`) with line items, stock-capped steppers, empty state, BDT order summary, and restrained GSAP entrance, followed immediately by responsive `Task 4.5b`.
+1. **[ ] Next:** **Task 5.7.1c-r** — responsive pass for live `/shop` at 320/640/768/1024/1280/1440 (error, empty, no-results and out-of-stock states too). Then **5.7.1d** product detail page on `fetchCatalogProduct` (`CatalogProductDetail`; no reviews or SKU in the API, so decide what replaces the dummy reviews block). Browser checks: `playwright-core` is installed in the session scratch `pw/` folder; reinstall if the scratch dir was cleared.
+2. Dev DB has one product (`rayhaan-lion`, draft) and brand `rayhaan` (category not set).
 
-- **Skills to Use:** `ruvlora-workflow`, `frontend-ui-engineering`, `test-driven-development`
+- **Skills to Use:** `ruvlora-workflow`, `test-driven-development`, `frontend-ui-engineering`
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 
-- Local Node is `26.13.1` with `pnpm@12.21.0` (`pnpm ci:check` runs lint/typecheck/test/build).
-- Windows note: PowerShell 5.1 chains with `; if ($?) { ... }`, not `&&`.
-- Pre-Next-Task GitHub Sync Check: run `git status -sb` & `git status --short` before starting any next task.
+- Node `26.13.1`, `pnpm@12.21.0`. PowerShell 5.1 chains with `; if ($?) { ... }`.
+- Web has no direct `zod` dependency; type parsers structurally or go through `@ruvlora/shared`.
+- Next 16 `revalidateTag(tag, profile)` needs a profile; we use `{ expire: 0 }`.
+- `pnpm add` rewrites `pnpm-lock.yaml`; run `pnpm exec prettier --write pnpm-lock.yaml` afterwards. Prettier on a whole folder can flip CRLF; fix with `git add --renormalize`.
+- Tailwind v4: never `[var(--...)]`; use `@theme` utilities. Tiptap needs `immediatelyRender: false`.
+- R2: `CLOUDFLARE_R2_PUBLIC_DOMAIN` hostname-only in api `.env`; `NEXT_PUBLIC_MEDIA_URL` with `https://` in frontends.
+- API dev server on :4000 (watch); web on :3000. Rebuild `packages/shared` before the API picks up schema changes.
+- Playwright is not in the repo. For admin screenshots use `playwright-core` from a scratch dir (`channel: 'msedge'`, fake `ruvlora_admin_at` cookie, `page.route('**/api/v1/**')` mocks).

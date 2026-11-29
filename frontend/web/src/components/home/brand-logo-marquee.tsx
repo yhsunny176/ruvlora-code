@@ -117,6 +117,7 @@ function BrandLogoTrack({ brands, isClone }: BrandLogoTrackProps): React.JSX.Ele
       )}
     >
       {brands.map((brand) => {
+        const isExternalLogo = /^https?:\/\//i.test(brand.logoSrc);
         const maskUrl = `url(${brand.logoSrc})`;
         const maskStyle: React.CSSProperties = {
           maskImage: maskUrl,
@@ -141,11 +142,20 @@ function BrandLogoTrack({ brands, isClone }: BrandLogoTrackProps): React.JSX.Ele
               aria-label={isClone ? undefined : `Shop ${brand.name} perfumes`}
               className="group focus-visible:ring-accent-gold flex h-full min-h-[44px] w-full min-w-[44px] items-center justify-center focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
             >
-              <span
-                aria-hidden="true"
-                style={maskStyle}
-                className="bg-accent-gold block h-full w-full transition-colors duration-150 group-hover:bg-[#E0AF4F] group-focus-visible:bg-[#E0AF4F]"
-              />
+              {isExternalLogo ? (
+                <img
+                  src={brand.logoSrc}
+                  alt=""
+                  aria-hidden="true"
+                  className="max-h-[56%] max-w-[76%] object-contain transition-opacity duration-150 group-hover:opacity-85 group-focus-visible:opacity-85"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  style={maskStyle}
+                  className="bg-accent-gold block h-full w-full transition-colors duration-150 group-hover:bg-[#E0AF4F] group-focus-visible:bg-[#E0AF4F]"
+                />
+              )}
             </Link>
           </li>
         );

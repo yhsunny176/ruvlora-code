@@ -1,10 +1,15 @@
 import { Controller, Get, Post, Param, Query, Body, UseGuards } from '@nestjs/common';
-import { ProductsService, type ProductQueryFilters } from './products.service';
+import { ProductsService } from './products.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, Public } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { ProductSchema, type Product } from '@ruvlora/shared';
+import {
+  ProductSchema,
+  PublicProductListQuerySchema,
+  type Product,
+  type PublicProductListQuery,
+} from '@ruvlora/shared';
 
 @Controller('catalog/products')
 export class ProductsController {
@@ -12,7 +17,9 @@ export class ProductsController {
 
   @Get()
   @Public()
-  async getProducts(@Query() query: ProductQueryFilters) {
+  async getProducts(
+    @Query(new ZodValidationPipe(PublicProductListQuerySchema)) query: PublicProductListQuery,
+  ) {
     return this.productsService.listProducts(query);
   }
 

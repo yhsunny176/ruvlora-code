@@ -1,0 +1,286 @@
+'use client';
+
+import * as React from 'react';
+import type { ProductDiscountType, ProductVariantType } from '@ruvlora/shared';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
+import { VARIANT_TYPE_CONFIG, computeNetVariantPrice } from './variant-types';
+
+export interface VariantBuilderDraft {
+  variantType: ProductVariantType;
+  variantName: string;
+  sku: string;
+  purchasePrice: string;
+  sellingPrice: string;
+  stockQuantity: string;
+  discountType: ProductDiscountType;
+  discountValue: string;
+  selectedSizes: number[];
+  customMl: string;
+}
+
+export interface VariantBuilderFormProps {
+  draft: VariantBuilderDraft;
+  isEditing: boolean;
+  isReadOnly: boolean;
+  basePurchasePrice: string;
+  baseSellingPrice: string;
+  formError: string | null;
+  onChange: (updater: (prev: VariantBuilderDraft) => VariantBuilderDraft) => void;
+  onSubmit: () => void;
+  onCancelEdit: () => void;
+}
+
+export function VariantBuilderForm({
+  draft,
+  isEditing,
+  isReadOnly,
+  basePurchasePrice,
+  baseSellingPrice,
+  formError,
+  onChange,
+  onSubmit,
+  onCancelEdit,
+}: VariantBuilderFormProps): React.JSX.Element {
+  const typeMeta = VARIANT_TYPE_CONFIG[draft.variantType];
+  const presetSizes = typeMeta.sizes;
+
+  const toggleSize = (ml: number): void => {
+    if (isReadOnly) return;
+    if (isEditing) {
+      onChange((prev) => ({ ...prev, selectedSizes: [ml] }));
+      return;
+    }
+    onChange((prev) => ({
+      ...prev,
+      selectedSizes: prev.selectedSizes.includes(ml)
+        ? prev.selectedSizes.filter((s) => s !== ml)
+        : [...prev.selectedSizes, ml],
+    }));
+  };
+
+  const toggleAllSizes = (): void => {
+    if (isReadOnly || isEditing) return;
+    onChange((prev) => ({
+      ...prev,
+      selectedSizes: prev.selectedSizes.length === presetSizes.length ? [] : [...presetSizes],
+    }));
+  };
+
+  const rawSelling = Number(draft.sellingPrice || baseSellingPrice || 0);
+  const rawPurchase = Number(draft.purchasePrice || basePurchasePrice || 0);
+  const rawDiscount = Number(draft.discountValue || 0);
+  const netSelling = computeNetVariantPrice(rawSelling, draft.discountType, rawDiscount);
+  const estimatedMargin = rawPurchase > 0 && netSelling > 0 ? netSelling - rawPurchase : null;
+
+  return (
+    <div className="border-ledger bg-linen/30 space-y-4 rounded-lg border p-4 sm:p-5">
+      <h3 className="text-espresso text-sm font-medium">
+        {isEditing ? `Edit ${typeMeta.label}` : typeMeta.label}
+      </h3>
+
+      {formError ? (
+        <div
+          role="alert"
+          className="border-status-danger-border bg-status-danger-bg text-status-danger-ink rounded-md border px-3 py-2 text-xs font-medium"
+        >
+          {formError}
+        </div>
+      ) : null}
+
+      {/* Bottle Sizes tailored to selected format */}
+      <div className="space-y-2">
+        <Label required>Bottle / Vial Sizes (ml)</Label>
+        <div className="flex flex-wrap items-center gap-2">
+          {presetSizes.map((ml) => {
+            const selected = draft.selectedSizes.includes(ml);
+            return (
+              <button
+                key={ml}
+                type="button"
+                disabled={isReadOnly}
+                aria-pressed={selected}
+                onClick={() => toggleSize(ml)}
+                className={cn(
+                  'cursor-pointer rounded-sm border px-3 py-1.5 text-xs font-medium transition-colors duration-150',
+                  selected
+                    ? 'border-btn-blue bg-btn-blue text-white'
+                    : 'border-strong bg-paper text-walnut hover:text-espresso',
+                )}
+              >
+                {ml} ml
+              </button>
+            );
+          })}
+          {!isEditing ? (
+            <button
+              type="button"
+              disabled={isReadOnly}
+              onClick={toggleAllSizes}
+              className="border-strong bg-paper text-walnut hover:text-espresso cursor-pointer rounded-sm border px-3 py-1.5 text-xs font-medium"
+            >
+              Select All
+            </button>
+          ) : null}
+          <Input
+            type="number"
+            min={1}
+            aria-label="Custom ml size"
+            placeholder="Other ml"
+            disabled={isReadOnly}
+            value={draft.customMl}
+            onChange={(e) => onChange((prev) => ({ ...prev, customMl: e.target.value }))}
+            className="h-8 w-24 text-xs"
+          />
+        </div>
+      </div>
+
+      {/* Pricing & Stock */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="variant-selling-price" required>
+            Selling Price (৳)
+          </Label>
+          <Input
+            id="variant-selling-price"
+            type="number"
+            min={0}
+            disabled={isReadOnly}
+            value={draft.sellingPrice}
+            onChange={(e) => onChange((prev) => ({ ...prev, sellingPrice: e.target.value }))}
+            placeholder={baseSellingPrice || 'Selling Price'}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="variant-purchase-price">Purchase Price (৳, Optional)</Label>
+          <Input
+            id="variant-purchase-price"
+            type="number"
+            min={0}
+            disabled={isReadOnly}
+            value={draft.purchasePrice}
+            onChange={(e) => onChange((prev) => ({ ...prev, purchasePrice: e.target.value }))}
+            placeholder={basePurchasePrice || 'Purchase Price'}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="variant-stock" required>
+            Stock Quantity
+          </Label>
+          <Input
+            id="variant-stock"
+            type="number"
+            min={0}
+            disabled={isReadOnly}
+            value={draft.stockQuantity}
+            onChange={(e) => onChange((prev) => ({ ...prev, stockQuantity: e.target.value }))}
+            placeholder="e.g. 15"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="variant-discount">Discount (Optional)</Label>
+          <div className="grid grid-cols-[110px_1fr] gap-2">
+            <Select
+              aria-label="Variant discount type"
+              value={draft.discountType}
+              disabled={isReadOnly}
+              onChange={(e) =>
+                onChange((prev) => ({
+                  ...prev,
+                  discountType: e.target.value as ProductDiscountType,
+                }))
+              }
+            >
+              <option value="flat">Flat (৳)</option>
+              <option value="percentage">Percent %</option>
+            </Select>
+            <Input
+              id="variant-discount"
+              type="number"
+              min={0}
+              disabled={isReadOnly}
+              value={draft.discountValue}
+              onChange={(e) => onChange((prev) => ({ ...prev, discountValue: e.target.value }))}
+              placeholder={draft.discountType === 'flat' ? 'Tk.' : '%'}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Optional Custom Label & SKU */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="variant-name">Custom Display Label (Optional)</Label>
+          <Input
+            id="variant-name"
+            disabled={isReadOnly}
+            value={draft.variantName}
+            onChange={(e) => onChange((prev) => ({ ...prev, variantName: e.target.value }))}
+            placeholder={`Auto: ${typeMeta.label} — ${draft.selectedSizes[0] ?? typeMeta.defaultSize} ml`}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="variant-sku">SKU (Auto if blank)</Label>
+          <Input
+            id="variant-sku"
+            disabled={isReadOnly}
+            value={draft.sku}
+            onChange={(e) => onChange((prev) => ({ ...prev, sku: e.target.value.toUpperCase() }))}
+            placeholder={`Auto (${typeMeta.skuCode})`}
+            className="font-mono text-xs"
+          />
+        </div>
+      </div>
+
+      {/* Live Price Preview */}
+      {rawSelling > 0 ? (
+        <div className="border-ledger bg-paper flex flex-wrap items-center justify-between gap-2 rounded-md border px-3.5 py-2 text-xs">
+          <div className="flex items-center gap-3">
+            <span className="text-walnut">Customer Price:</span>
+            <span className="text-espresso font-mono font-semibold">
+              ৳{netSelling.toLocaleString('en-US')}
+            </span>
+            {rawDiscount > 0 && netSelling < rawSelling ? (
+              <span className="text-muted font-mono line-through">
+                ৳{rawSelling.toLocaleString('en-US')}
+              </span>
+            ) : null}
+          </div>
+          {estimatedMargin !== null ? (
+            <span
+              className={cn(
+                'font-mono font-medium',
+                estimatedMargin >= 0 ? 'text-status-success-ink' : 'text-status-danger-ink',
+              )}
+            >
+              Est. Margin: {estimatedMargin >= 0 ? '+' : ''}৳
+              {estimatedMargin.toLocaleString('en-US')}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      {!isReadOnly ? (
+        <div className="flex items-center justify-end gap-2 pt-1">
+          {isEditing ? (
+            <Button type="button" variant="outline" size="md" onClick={onCancelEdit}>
+              Cancel Edit
+            </Button>
+          ) : null}
+          <Button type="button" variant="primary" size="md" onClick={onSubmit}>
+            {isEditing ? 'Update Variant' : `Add ${typeMeta.shortLabel} Variant`}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

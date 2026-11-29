@@ -4,8 +4,10 @@ import * as React from 'react';
 import { AdminResetPasswordSchema } from '@ruvlora/shared';
 import { AdminForgotPasswordForm } from '@/components/auth/admin-forgot-password-form';
 import { AdminResetPasswordForm } from '@/components/auth/admin-reset-password-form';
-import AdminAccountPage from '@/app/account/page';
-import AdminShellOverviewPage from '@/app/page';
+import { AdminDashboardShell } from '@/components/layout/admin-sidebar';
+import { AdminQueryProvider } from '@/lib/query-client';
+import AdminAccountPage from '@/app/(dashboard)/account/page';
+import AdminShellOverviewPage from '@/app/(dashboard)/page';
 
 describe('Admin /forgot-password, /reset-password, /account & Logout UI (Task A3b)', () => {
   it('renders forgot-password form with Turnstile slot and enumeration-safe copy', () => {
@@ -66,10 +68,16 @@ describe('Admin /forgot-password, /reset-password, /account & Logout UI (Task A3
   });
 
   it('renders Sign out control on Admin Dashboard sidebar and mobile header', () => {
-    const html = renderToStaticMarkup(<AdminShellOverviewPage />);
+    const html = renderToStaticMarkup(
+      <AdminQueryProvider>
+        <AdminDashboardShell>
+          <AdminShellOverviewPage />
+        </AdminDashboardShell>
+      </AdminQueryProvider>,
+    );
 
-    expect(html).toContain('Owner Session');
+    expect(html).toContain('Ruvlora Owner');
     expect(html).toContain('href="/account"');
-    expect(html).toContain('Sign out');
+    expect(html).toContain('LOGOUT');
   });
 });

@@ -2,11 +2,12 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { ChevronDown, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
-import { useQueryStates } from 'nuqs';
+import { debounce, useQueryStates } from 'nuqs';
 import { ShopFilterDrawer } from '@/components/shop/filter-drawer';
 import { ShopFilterSidebar } from '@/components/shop/filter-sidebar';
 import { ShopProductCard } from '@/components/shop/shop-product-card';
@@ -24,11 +25,9 @@ import {
   type ShopGenderFilter,
   type ShopSortOption,
 } from '@/lib/search-params';
-import {
-  SHOP_CATALOG_PRODUCTS,
-  filterAndSortShopProducts,
-  type ShopProduct,
-} from '@/lib/shop-catalog';
+import type { CatalogPage, CatalogResult } from '@/lib/catalog-api';
+import type { CatalogListItem } from '@/lib/catalog-mappers';
+import type { ShopBrandOption } from '@/lib/shop-query';
 import { cn } from '@/lib/utils';
 import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 
@@ -58,15 +57,27 @@ function buildPaginationItems(currentPage: number, totalPages: number): (number 
   return items;
 }
 
+const SEARCH_DEBOUNCE_MS = 350;
+
+export interface ShopCatalogClientProps {
+  /** Server-fetched page for the current URL state; never dummy data. */
+  catalog: CatalogResult<CatalogPage>;
+  /** Brands with published products, for the Brands filter. */
+  brands: readonly ShopBrandOption[];
+}
+
 /**
- * Interactive `/shop` catalog client powered by `nuqs` URL search params,
- * desktop filter sidebar, toolbar, active filter chips, product grid, and pagination.
+ * Interactive `/shop` catalog client. Filters live in the URL (`nuqs`); every change
+ * re-renders the server page, which fetches the matching products from the API.
  */
-export function ShopCatalogClient(): React.JSX.Element {
+export function ShopCatalogClient({ catalog, brands }: ShopCatalogClientProps): React.JSX.Element {
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const [isPending, startTransition] = React.useTransition();
   const [queryState, setQueryState] = useQueryStates(shopSearchParamsParsers, {
-    shallow: true,
+    shallow: false,
     clearOnDefault: true,
+    startTransition,
   });
 
   const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
@@ -77,12 +88,19 @@ export function ShopCatalogClient(): React.JSX.Element {
     setSearchInput(queryState.q);
   }, [queryState.q]);
 
-  const { totalCount, totalPages, currentPage, pageItems } = React.useMemo(
-    () => filterAndSortShopProducts(SHOP_CATALOG_PRODUCTS, queryState),
-    [queryState],
-  );
+  const pageItems: readonly CatalogListItem[] = catalog.ok ? catalog.data.items : [];
+  const totalCount = catalog.ok ? catalog.data.total : 0;
+  const totalPages = catalog.ok ? Math.max(1, catalog.data.totalPages) : 1;
+  const currentPage = catalog.ok ? Math.min(catalog.data.page, totalPages) : 1;
 
-  const activeChips = React.useMemo(() => getActiveFilterChips(queryState), [queryState]);
+  const brandLabels = React.useMemo(
+    () => new Map(brands.map((brand) => [brand.slug, brand.label])),
+    [brands],
+  );
+  const activeChips = React.useMemo(
+    () => getActiveFilterChips(queryState, brandLabels),
+    [queryState, brandLabels],
+  );
   const hasFilters = hasActiveShopFilters(queryState);
   const pageTitle = getShopPageTitle(queryState);
   const breadcrumbLabel = getShopBreadcrumbLabel(queryState);
@@ -129,7 +147,7 @@ export function ShopCatalogClient(): React.JSX.Element {
     { scope: containerRef },
   );
 
-  const handleToggleFavorite = (product: ShopProduct): void => {
+  const handleToggleFavorite = (product: CatalogListItem): void => {
     setFavoriteIds((prev) => {
       const next = new Set(prev);
       if (next.has(product.id)) {
@@ -141,8 +159,17 @@ export function ShopCatalogClient(): React.JSX.Element {
     });
   };
 
-  const handleAddToCart = (product: ShopProduct): void => {
+  const handleAddToCart = (product: CatalogListItem): void => {
+    if (!product.inStock) return;
     addItem(buildCardCartItemInput(product));
+  };
+
+  const handleSearchTyping = (next: string): void => {
+    setSearchInput(next);
+    void setQueryState(
+      { q: next, page: 1 },
+      { limitUrlUpdates: debounce(next.trim() === '' ? 0 : SEARCH_DEBOUNCE_MS) },
+    );
   };
 
   const handleCategoryChange = (category: ShopCategory): void => {
@@ -296,6 +323,7 @@ export function ShopCatalogClient(): React.JSX.Element {
       <div className="flex items-start gap-8 xl:gap-10">
         <ShopFilterSidebar
           state={queryState}
+          brands={brands}
           hasActiveFilters={hasFilters}
           onCategoryChange={handleCategoryChange}
           onToggleBrand={handleToggleBrand}
@@ -325,11 +353,7 @@ export function ShopCatalogClient(): React.JSX.Element {
                 type="search"
                 name="mobileShopSearch"
                 value={searchInput}
-                onChange={(event) => {
-                  const next = event.target.value;
-                  setSearchInput(next);
-                  void setQueryState({ q: next, page: 1 });
-                }}
+                onChange={(event) => handleSearchTyping(event.target.value)}
                 placeholder="Try Searching “Liquid Brun”"
                 aria-label="Search within collection on mobile"
                 className="border-input-border bg-surface-elevated text-primary placeholder:text-placeholder focus:border-focus h-full w-full rounded-[4px] border pr-9 pl-10 font-sans text-[14px] transition-colors duration-150 focus:outline-none"
@@ -352,6 +376,7 @@ export function ShopCatalogClient(): React.JSX.Element {
             <div className="grid grid-cols-2 gap-2.5">
               <ShopFilterDrawer
                 state={queryState}
+                brands={brands}
                 hasActiveFilters={hasFilters}
                 activeFilterCount={activeChips.length}
                 totalCount={totalCount}
@@ -407,11 +432,7 @@ export function ShopCatalogClient(): React.JSX.Element {
                 type="search"
                 name="shopSearch"
                 value={searchInput}
-                onChange={(event) => {
-                  const next = event.target.value;
-                  setSearchInput(next);
-                  void setQueryState({ q: next, page: 1 });
-                }}
+                onChange={(event) => handleSearchTyping(event.target.value)}
                 placeholder="Try Searching “Liquid Brun”"
                 aria-label="Search within collection"
                 className="border-input-border bg-surface text-primary placeholder:text-placeholder focus:border-focus focus:bg-surface-elevated h-full w-full rounded-[4px] border pr-8 pl-9 font-sans text-[13.5px] transition-colors duration-150 focus:outline-none"
@@ -514,11 +535,35 @@ export function ShopCatalogClient(): React.JSX.Element {
             </p>
           </div>
 
-          {/* Catalog Product Grid or Empty State */}
-          {pageItems.length > 0 ? (
+          {/* Catalog Product Grid, Error, Empty Catalog or No-Results State */}
+          {!catalog.ok ? (
+            <div
+              role="alert"
+              data-shop-error-state="true"
+              className="border-hairline bg-surface-subtle mt-8 flex flex-col items-center justify-center rounded-[4px] border px-6 py-16 text-center"
+            >
+              <p className="text-brand font-serif text-[26px] font-normal">
+                We couldn’t load the collection
+              </p>
+              <p className="text-secondary mt-2 max-w-[420px] font-sans text-[14px]">
+                Something went wrong on our side. Please try again in a moment.
+              </p>
+              <button
+                type="button"
+                onClick={() => startTransition(() => router.refresh())}
+                className="bg-brand hover:bg-accent-gold ease-editorial focus-visible:outline-focus mt-6 inline-flex h-[44px] cursor-pointer items-center justify-center rounded-[4px] px-6 font-sans text-[14px] font-medium text-white transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
+              >
+                Try Again
+              </button>
+            </div>
+          ) : pageItems.length > 0 ? (
             <div
               data-shop-product-grid="true"
-              className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-5 sm:gap-x-5 sm:gap-y-8 lg:mt-6 lg:grid-cols-3 xl:grid-cols-4"
+              aria-busy={isPending}
+              className={cn(
+                'mt-4 grid grid-cols-2 gap-x-3 gap-y-6 transition-opacity duration-200 sm:mt-5 sm:gap-x-5 sm:gap-y-8 lg:mt-6 lg:grid-cols-3 xl:grid-cols-4',
+                isPending && 'opacity-60',
+              )}
             >
               {pageItems.map((product) => (
                 <div key={product.id} data-shop-grid-item="true" className="min-w-0">
@@ -530,6 +575,18 @@ export function ShopCatalogClient(): React.JSX.Element {
                   />
                 </div>
               ))}
+            </div>
+          ) : !hasFilters ? (
+            <div
+              data-shop-empty-catalog="true"
+              className="border-hairline bg-surface-subtle mt-8 flex flex-col items-center justify-center rounded-[4px] border px-6 py-16 text-center"
+            >
+              <p className="text-brand font-serif text-[26px] font-normal">
+                New fragrances are on their way
+              </p>
+              <p className="text-secondary mt-2 max-w-[420px] font-sans text-[14px]">
+                Our collection is being prepared. Please check back soon.
+              </p>
             </div>
           ) : (
             <div

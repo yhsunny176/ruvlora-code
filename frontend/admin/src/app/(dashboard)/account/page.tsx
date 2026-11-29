@@ -17,44 +17,28 @@ export const metadata: Metadata = {
 
 export default function AdminAccountPage(): React.JSX.Element {
   return (
-    <div className="bg-canvas text-espresso min-h-screen">
+    <div className="flex flex-1 flex-col">
       <header className="border-ledger bg-paper border-b px-4 py-3.5 sm:px-6">
         <div className="mx-auto flex w-full max-w-[880px] flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <Link href="/" className="inline-flex items-center gap-2">
-              <img
-                src="/logo/ruvlora-logo-primary.svg"
-                alt="Ruvlora"
-                width={136}
-                height={29}
-                className="h-7 w-auto"
-              />
-            </Link>
-            <Badge variant="code">OPS DESK</Badge>
+          <div>
+            <h1 className="text-espresso text-xl font-semibold tracking-tight">
+              Account &amp; Session Security
+            </h1>
+            <p className="text-walnut mt-0.5 text-xs">
+              Read-only staff identity, TOTP two-factor enrollment, and device session revocation.
+            </p>
           </div>
 
           <Link href="/">
             <Button variant="outline" size="sm">
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Back to Operations Desk</span>
+              <span>Back to Dashboard</span>
             </Button>
           </Link>
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-[880px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h1 className="text-espresso text-xl font-semibold tracking-tight">
-              Account &amp; Session Security
-            </h1>
-            <p className="text-walnut mt-1 text-sm">
-              Read-only staff identity, TOTP two-factor enrollment, and device session revocation.
-            </p>
-          </div>
-          <Badge variant="neutral">Synthetic preview data</Badge>
-        </div>
-
         {/* Profile & Role Summary */}
         <section
           aria-label="Admin profile details"

@@ -2,8 +2,8 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { toast } from 'sonner';
 import { CustomerLoginSchema, parseLoginIdentifier, sanitizeRedirectPath } from '@ruvlora/shared';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { AuthApiError, isAuthApiConfigured, loginCustomer } from '@/lib/auth-client';
 import { useStorefrontAuth } from '@/components/providers/auth-provider';
 import { PasswordInput } from './password-input';
@@ -23,7 +23,6 @@ export function resolvePostLoginRedirect(nextPath: string | null | undefined): s
 interface FieldErrors {
   identifier?: string;
   password?: string;
-  form?: string;
 }
 
 export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
@@ -35,15 +34,11 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
   const [turnstileToken, setTurnstileToken] = React.useState<string | undefined>(undefined);
   const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
   const [errors, setErrors] = React.useState<FieldErrors>({});
-  const [unverifiedEmailHint, setUnverifiedEmailHint] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     setErrors({});
-    setUnverifiedEmailHint(null);
-    setStatusMessage(null);
 
     const parsed = CustomerLoginSchema.safeParse({
       identifier,
@@ -76,7 +71,7 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
       const targetLabel =
         normalized?.type === 'phone' ? normalized.value : (normalized?.value ?? '');
 
-      setStatusMessage(
+      toast.info(
         `Ready to sign in as ${targetLabel} (${sessionSummary}, redirect: ${safeNext}) once backend auth API is connected.`,
       );
       setIsSubmitting(false);
@@ -91,7 +86,7 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
         turnstileToken: parsed.data.turnstileToken,
       });
       setUser(result.user);
-      setStatusMessage(`Signed in as ${result.user.fullName}. Redirecting...`);
+      toast.success(`Signed in as ${result.user.fullName}. Redirecting...`);
       if (typeof window !== 'undefined') {
         window.location.assign(safeNext);
       }
@@ -99,13 +94,19 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
       setTurnstileResetKey((k) => k + 1);
       if (err instanceof AuthApiError) {
         if (err.code === 'EMAIL_NOT_VERIFIED') {
-          setUnverifiedEmailHint(
-            normalized?.type === 'email' ? normalized.value : parsed.data.identifier,
-          );
+          const email = normalized?.type === 'email' ? normalized.value : parsed.data.identifier;
+          toast.error(err.message, {
+            action: {
+              label: 'Resend link',
+              onClick: () =>
+                window.location.assign(`/verify-email?email=${encodeURIComponent(email)}`),
+            },
+          });
+        } else {
+          toast.error(err.message);
         }
-        setErrors({ form: err.message });
       } else {
-        setErrors({ form: 'Unable to reach Ruvlora authentication service. Please try again.' });
+        toast.error('Unable to reach Ruvlora authentication service. Please try again.');
       }
     } finally {
       setIsSubmitting(false);
@@ -114,39 +115,6 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      {errors.form ? (
-        <div
-          role="alert"
-          className="space-y-2 rounded-[4px] border border-[#e2b4b4] bg-[#fdf4f4] px-3.5 py-3 text-sm text-[#9b2c2c]"
-        >
-          <div className="flex items-start gap-2.5">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{errors.form}</span>
-          </div>
-          {unverifiedEmailHint ? (
-            <div className="pl-6.5">
-              <Link
-                href={`/verify-email?email=${encodeURIComponent(unverifiedEmailHint)}`}
-                className="text-xs font-semibold underline underline-offset-4 hover:opacity-80"
-              >
-                Resend verification link →
-              </Link>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      {statusMessage ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex items-start gap-2.5 rounded-[4px] border border-[#b7d9c4] bg-[#f3faf5] px-3.5 py-3 text-sm text-[#1e5631]"
-        >
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{statusMessage}</span>
-        </div>
-      ) : null}
-
       <div className="space-y-1.5">
         <label htmlFor="login-identifier" className="text-brand block text-sm font-medium">
           Email or Phone Number

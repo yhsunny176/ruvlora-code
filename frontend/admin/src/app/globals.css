@@ -1,25 +1,33 @@
 @import 'tailwindcss';
 
 :root {
-  /* Apothecary Formulation Dossier — Surface & Ground Tokens */
-  --color-surface-canvas: #f8f5f0;
-  --color-surface-linen: #f1ece2;
-  --color-surface-paper: #fcfbf8;
+  /* Admin Panel Neutral Theme (Black, White, Grey + Semantic Action Colors) */
+  --color-surface-canvas: #ffffff;
+  --color-surface-linen: #f3f4f6;
+  --color-surface-paper: #ffffff;
   --color-surface-elevated: #ffffff;
 
-  /* Ink & Typography Tokens (anchored on Ruvlora logo #26150E) */
-  --color-ink-espresso: #26150e;
-  --color-ink-walnut: #5e4d44;
-  --color-ink-muted: #7c6a5e;
+  /* Neutral Ink Tokens */
+  --color-ink-espresso: #111827;
+  --color-ink-walnut: #4b5563;
+  --color-ink-muted: #9ca3af;
 
-  /* Primary Action & Focus Tokens */
-  --color-accent-amber: #9a5b13;
-  --color-accent-amber-deep: #7d470c;
-  --color-accent-amber-wash: #f6ead8;
+  /* Primary Action & Focus Tokens (Admin Blue) */
+  --color-accent-amber: #1677ff;
+  --color-accent-amber-deep: #0958d9;
+  --color-accent-amber-wash: #eff6ff;
 
-  /* Ruled Ledger Border Tokens */
-  --color-border-ledger: #ded5c5;
-  --color-border-strong: #c6b9a3;
+  /* Neutral Borders */
+  --color-border-ledger: #e5e7eb;
+  --color-border-strong: #d1d5db;
+
+  /* Pure Black Sidebar Tokens (matching screen-1.jpg) */
+  --color-sidebar-bg: #141414;
+  --color-sidebar-surface: #222222;
+  --color-sidebar-border: #262626;
+  --color-sidebar-ink: #ffffff;
+  --color-sidebar-muted: #a3a3a3;
+  --color-accent-gold: #ffffff;
 
   /* Spacing & Motion */
   --spacing-xs: 4px;
@@ -33,24 +41,36 @@
 }
 
 @theme {
-  --color-focus-ring: #9a5b13;
+  --color-focus-ring: #1677ff;
 
-  /* Semantic Operational State Tokens (WCAG AA compliant on warm ground) */
-  --color-status-warning-bg: #faeed7;
-  --color-status-warning-ink: #7c4306;
-  --color-status-warning-border: #dfb97c;
+  /* Semantic Button Action Tokens (Blue, Purple, Red, Yellow, Gray) */
+  --color-btn-blue: #1677ff;
+  --color-btn-blue-hover: #0958d9;
+  --color-btn-purple: #6d4aff;
+  --color-btn-purple-hover: #5b37eb;
+  --color-btn-red: #dc2626;
+  --color-btn-red-hover: #b91c1c;
+  --color-btn-yellow: #eab308;
+  --color-btn-yellow-hover: #ca8a04;
+  --color-btn-gray: #f3f4f6;
+  --color-btn-gray-hover: #e5e7eb;
 
-  --color-status-success-bg: #e3f3ea;
-  --color-status-success-ink: #135c37;
-  --color-status-success-border: #8fc8a9;
+  /* Semantic Operational State Tokens (WCAG AA compliant on white/grey) */
+  --color-status-warning-bg: #fef9c3;
+  --color-status-warning-ink: #854d0e;
+  --color-status-warning-border: #fde047;
 
-  --color-status-info-bg: #e6eef7;
-  --color-status-info-ink: #1c4a7e;
-  --color-status-info-border: #9dbbe0;
+  --color-status-success-bg: #dcfce7;
+  --color-status-success-ink: #166534;
+  --color-status-success-border: #86efac;
 
-  --color-status-danger-bg: #fae6e4;
-  --color-status-danger-ink: #8f1d18;
-  --color-status-danger-border: #e09c98;
+  --color-status-info-bg: #eff6ff;
+  --color-status-info-ink: #1d4ed8;
+  --color-status-info-border: #bfdbfe;
+
+  --color-status-danger-bg: #fee2e2;
+  --color-status-danger-ink: #b91c1c;
+  --color-status-danger-border: #fca5a5;
 
   /* Radius & Elevation */
   --radius-xs: 2px;
@@ -58,8 +78,8 @@
   --radius-md: 6px;
   --radius-lg: 8px;
 
-  --shadow-sheet: 0 2px 8px rgba(38, 21, 14, 0.06);
-  --shadow-popover: 0 8px 24px rgba(38, 21, 14, 0.12);
+  --shadow-sheet: 0 1px 2px rgba(17, 24, 39, 0.05);
+  --shadow-popover: 0 8px 24px rgba(17, 24, 39, 0.12);
 }
 
 @theme inline {
@@ -75,6 +95,12 @@
   --color-amber-wash: var(--color-accent-amber-wash);
   --color-ledger: var(--color-border-ledger);
   --color-strong: var(--color-border-strong);
+  --color-sidebar: var(--color-sidebar-bg);
+  --color-sidebar-surface: var(--color-sidebar-surface);
+  --color-sidebar-border: var(--color-sidebar-border);
+  --color-sidebar-ink: var(--color-sidebar-ink);
+  --color-sidebar-muted: var(--color-sidebar-muted);
+  --color-gold: var(--color-accent-gold);
   --font-sans: var(--font-admin-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-admin-mono), ui-monospace, SFMono-Regular, monospace;
 }
@@ -129,5 +155,5 @@ data {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-ink-muted);
+  background: var(--color-ink-walnut);
 }

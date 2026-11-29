@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import { ForgotPasswordSchema } from '@ruvlora/shared';
 import { MailCheck } from 'lucide-react';
@@ -43,7 +44,7 @@ export function ForgotPasswordForm(): React.JSX.Element {
       setSubmitted(true);
     } catch (err) {
       setTurnstileResetKey((k) => k + 1);
-      setError(
+      toast.error(
         err instanceof AuthApiError
           ? err.message
           : 'Unable to send password reset instructions right now.',

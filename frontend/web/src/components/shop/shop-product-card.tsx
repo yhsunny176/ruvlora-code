@@ -4,15 +4,24 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ShoppingCart } from 'lucide-react';
-import { getDiscountPercent, type ShopProduct } from '@/lib/shop-catalog';
+import type { StorefrontProduct } from '@/components/product/product-card';
+import { getDiscountPercent } from '@/lib/shop-catalog';
 import { cn } from '@/lib/utils';
 import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 
-export interface ShopProductCardProps {
-  product: ShopProduct;
+/** Fields the card needs; satisfied by live `CatalogListItem` and legacy `ShopProduct`. */
+export interface ShopCardProduct extends StorefrontProduct {
+  readonly concentration: string;
+  readonly defaultSizeMl: number;
+  /** `false` disables the cart actions; omitted means available. */
+  readonly inStock?: boolean;
+}
+
+export interface ShopProductCardProps<P extends ShopCardProduct = ShopCardProduct> {
+  product: P;
   isFavorite: boolean;
-  onToggleFavorite: (product: ShopProduct) => void;
-  onAddToCart: (product: ShopProduct) => void;
+  onToggleFavorite: (product: P) => void;
+  onAddToCart: (product: P) => void;
   className?: string;
 }
 
@@ -21,16 +30,17 @@ export interface ShopProductCardProps {
  * (top-left discount badge, top-right favourite micro-bloom, BDT pricing,
  * outlined cart icon button + solid gold `Buy Now` CTA).
  */
-export function ShopProductCard({
+export function ShopProductCard<P extends ShopCardProduct>({
   product,
   isFavorite,
   onToggleFavorite,
   onAddToCart,
   className,
-}: ShopProductCardProps): React.JSX.Element {
+}: ShopProductCardProps<P>): React.JSX.Element {
   const router = useRouter();
   const addItem = useCartStore((state) => state.addItem);
   const discountPercent = getDiscountPercent(product.priceBdt, product.compareAtPriceBdt);
+  const isSoldOut = product.inStock === false;
 
   const handleBuyNow = (): void => {
     addItem(buildCardCartItemInput(product), { openSidebar: false });
@@ -141,9 +151,10 @@ export function ShopProductCard({
         <button
           type="button"
           data-shop-add-to-cart="true"
-          aria-label={`Add ${product.name} to cart`}
+          aria-label={isSoldOut ? `${product.name} is out of stock` : `Add ${product.name} to cart`}
+          disabled={isSoldOut}
           onClick={() => onAddToCart(product)}
-          className="ease-editorial focus-visible:outline-focus border-accent-gold text-accent-gold hover:bg-accent-gold inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] border transition-[background-color,color,border-color,transform] duration-[250ms] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none sm:h-[40px] sm:w-[44px]"
+          className="disabled:border-hairline disabled:text-muted ease-editorial focus-visible:outline-focus border-accent-gold text-accent-gold hover:bg-accent-gold inline-flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] border transition-[background-color,color,border-color,transform] duration-[250ms] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:hover:bg-transparent motion-reduce:transition-none sm:h-[40px] sm:w-[44px]"
         >
           <ShoppingCart aria-hidden="true" className="h-4 w-4" />
         </button>
@@ -151,10 +162,11 @@ export function ShopProductCard({
         <button
           type="button"
           onClick={handleBuyNow}
+          disabled={isSoldOut}
           data-shop-buy-now="true"
-          className="bg-accent-gold hover:bg-brand ease-editorial focus-visible:outline-focus inline-flex h-[38px] flex-1 cursor-pointer items-center justify-center rounded-[4px] px-2 font-sans text-[12px] leading-none font-medium whitespace-nowrap text-white transition-[background-color,transform] duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] motion-reduce:transition-none sm:h-[40px] sm:px-4 sm:text-[13px]"
+          className="disabled:bg-surface-subtle disabled:text-muted disabled:hover:bg-surface-subtle bg-accent-gold hover:bg-brand ease-editorial focus-visible:outline-focus inline-flex h-[38px] flex-1 cursor-pointer items-center justify-center rounded-[4px] px-2 font-sans text-[12px] leading-none font-medium whitespace-nowrap text-white transition-[background-color,transform] duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] disabled:cursor-not-allowed motion-reduce:transition-none sm:h-[40px] sm:px-4 sm:text-[13px]"
         >
-          Buy Now
+          {isSoldOut ? 'Out of Stock' : 'Buy Now'}
         </button>
       </div>
     </article>

@@ -5,7 +5,7 @@ import {
   parseAsString,
   parseAsStringLiteral,
   type inferParserType,
-} from 'nuqs';
+} from 'nuqs/server';
 import {
   SHOP_BRANDS,
   SHOP_CATEGORIES,
@@ -124,7 +124,10 @@ export function getBrandLabel(slug: string): string {
   );
 }
 
-export function getActiveFilterChips(state: ShopQueryState): ActiveShopFilterChip[] {
+export function getActiveFilterChips(
+  state: ShopQueryState,
+  brandLabels?: ReadonlyMap<string, string>,
+): ActiveShopFilterChip[] {
   const chips: ActiveShopFilterChip[] = [];
 
   if (state.q.trim().length > 0) {
@@ -150,7 +153,7 @@ export function getActiveFilterChips(state: ShopQueryState): ActiveShopFilterChi
       id: `brand:${slug}`,
       key: 'brand',
       value: slug,
-      label: `Brand: ${getBrandLabel(slug)}`,
+      label: `Brand: ${brandLabels?.get(slug) ?? getBrandLabel(slug)}`,
     });
   }
 

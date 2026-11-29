@@ -2,30 +2,31 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { CheckCircle2, LogOut, ShieldCheck, Smartphone, UserCheck } from 'lucide-react';
+import { toast } from 'sonner';
+import { LogOut, ShieldCheck, Smartphone, UserCheck } from 'lucide-react';
 import { useStorefrontAuth } from '@/components/providers/auth-provider';
 
 export function AccountSessionCard(): React.JSX.Element {
   const { user, isApiConfigured, signOut, signOutAllDevices } = useStorefrontAuth();
   const [busyAction, setBusyAction] = React.useState<'single' | 'all' | null>(null);
-  const [notice, setNotice] = React.useState<string | null>(null);
 
   const canSignOut = Boolean(user) || isApiConfigured;
 
   const handleSignOut = async (mode: 'single' | 'all'): Promise<void> => {
     setBusyAction(mode);
-    setNotice(null);
     try {
       if (mode === 'all') {
         await signOutAllDevices();
-        setNotice('Signed out across all devices.');
+        toast.success('Signed out across all devices.');
       } else {
         await signOut();
-        setNotice('Signed out of this browser session.');
+        toast.success('Signed out of this browser session.');
       }
       if (typeof window !== 'undefined' && isApiConfigured) {
         window.location.assign('/login');
       }
+    } catch {
+      toast.error('Unable to sign out right now. Please try again.');
     } finally {
       setBusyAction(null);
     }
@@ -54,17 +55,6 @@ export function AccountSessionCard(): React.JSX.Element {
               Edit profile →
             </Link>
           </div>
-        </div>
-      ) : null}
-
-      {notice ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="flex items-center gap-2 rounded-[4px] border border-[#b7d9c4] bg-[#f3faf5] px-3.5 py-2.5 text-xs text-[#1e5631]"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{notice}</span>
         </div>
       ) : null}
 

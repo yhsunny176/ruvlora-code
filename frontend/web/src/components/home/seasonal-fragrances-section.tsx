@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -163,7 +164,6 @@ export function SeasonalFragrancesSection({
 }: SeasonalFragrancesSectionProps): React.JSX.Element {
   const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
   const [addedProductId, setAddedProductId] = React.useState<string | null>(null);
-  const [actionStatusMessage, setActionStatusMessage] = React.useState('');
 
   const sectionRef = React.useRef<HTMLElement>(null);
   const addedTimerRef = React.useRef<number | null>(null);
@@ -178,27 +178,31 @@ export function SeasonalFragrancesSection({
 
   const handleToggleFavorite = React.useCallback(
     (product: StorefrontProduct) => {
+      const wasFavorite = favoriteIds.has(product.id);
       setFavoriteIds((prev) => {
         const next = new Set(prev);
-        if (next.has(product.id)) {
+        if (wasFavorite) {
           next.delete(product.id);
-          setActionStatusMessage(`Removed ${product.name} from favourites`);
         } else {
           next.add(product.id);
-          setActionStatusMessage(`Added ${product.name} to favourites`);
         }
         return next;
       });
+      toast.success(
+        wasFavorite
+          ? `Removed ${product.name} from favourites`
+          : `Added ${product.name} to favourites`,
+      );
       onToggleFavorite?.(product);
     },
-    [onToggleFavorite],
+    [favoriteIds, onToggleFavorite],
   );
 
   const handleAddToCart = React.useCallback(
     (product: StorefrontProduct) => {
       useCartStore.getState().addItem(buildCardCartItemInput(product));
       setAddedProductId(product.id);
-      setActionStatusMessage(`Added ${product.name} to cart`);
+      toast.success(`Added ${product.name} to cart`);
       if (typeof window !== 'undefined') {
         if (addedTimerRef.current !== null) {
           window.clearTimeout(addedTimerRef.current);
@@ -339,10 +343,6 @@ export function SeasonalFragrancesSection({
           </Link>
         </div>
       </div>
-
-      <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {actionStatusMessage}
-      </p>
     </section>
   );
 }

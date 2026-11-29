@@ -5,6 +5,8 @@ packages:
 allowBuilds:
   '@parcel/watcher': true
   '@scarf/scarf': false
+  # core-js postinstall only prints a funding banner (via jspdf -> canvg); not needed.
+  core-js: false
   esbuild: true
 minimumReleaseAgeExclude:
   - '@tanstack/query-core@5.108.4'

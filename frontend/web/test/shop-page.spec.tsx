@@ -14,9 +14,10 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 import { ShopCatalogClient } from '@/components/shop/shop-catalog-client';
+import type { CatalogPage, CatalogResult } from '@/lib/catalog-api';
+import type { CatalogListItem } from '@/lib/catalog-mappers';
 import {
   DEFAULT_SHOP_QUERY_STATE,
-  SHOP_BRANDS,
   SHOP_CATEGORIES,
   SHOP_PRICE_RANGES,
   SHOP_SIZES_ML,
@@ -30,6 +31,64 @@ import {
   filterAndSortShopProducts,
   getDiscountPercent,
 } from '@/lib/shop-catalog';
+
+const LIVE_BRANDS = [
+  { slug: 'afnan', label: 'Afnan' },
+  { slug: 'al-haramain', label: 'Al Haramain' },
+  { slug: 'armaf', label: 'Armaf' },
+  { slug: 'french-avenue', label: 'French Avenue' },
+  { slug: 'khadlaj', label: 'Khadlaj' },
+  { slug: 'lattafa', label: 'Lattafa' },
+  { slug: 'rasasi', label: 'Rasasi' },
+  { slug: 'rayhaan', label: 'Rayhaan' },
+] as const;
+
+const item = (overrides: Partial<CatalogListItem> = {}): CatalogListItem => ({
+  id: '22222222-2222-4222-8222-222222222222',
+  name: 'Khamrah',
+  slug: 'khamrah',
+  brand: 'Lattafa',
+  brandSlug: 'lattafa',
+  brandCategory: 'middle-eastern',
+  priceBdt: 1800,
+  compareAtPriceBdt: 2400,
+  imageSrc: 'https://media.example.com/products/khamrah.webp',
+  imageAlt: 'Khamrah bottle',
+  gender: 'unisex',
+  concentration: 'EDP',
+  scentFamily: 'Gourmand',
+  sizesMl: [100],
+  defaultSizeMl: 100,
+  stockState: 'in_stock',
+  inStock: true,
+  discountPercent: 25,
+  isFeatured: false,
+  isNewArrival: false,
+  isBestSeller: false,
+  createdAt: '2026-11-01T00:00:00.000Z',
+  ...overrides,
+});
+
+const livePage = (
+  items: CatalogListItem[],
+  meta: Partial<Omit<CatalogPage, 'items'>> = {},
+): CatalogResult<CatalogPage> => ({
+  ok: true,
+  data: {
+    items,
+    page: meta.page ?? 1,
+    totalPages: meta.totalPages ?? (items.length > 0 ? 1 : 0),
+    total: meta.total ?? items.length,
+  },
+});
+
+function renderShop(searchParams: string, catalog: CatalogResult<CatalogPage>): string {
+  return renderToStaticMarkup(
+    <NuqsTestingAdapter searchParams={searchParams}>
+      <ShopCatalogClient catalog={catalog} brands={LIVE_BRANDS} />
+    </NuqsTestingAdapter>,
+  );
+}
 
 describe('Task 4.2a — /shop nuqs search params, filtering & desktop layout', () => {
   it('computes discount percentages accurately and safely', () => {
@@ -152,11 +211,7 @@ describe('Task 4.2a — /shop nuqs search params, filtering & desktop layout', (
   });
 
   it('renders desktop /shop catalog matching shop.jpg structure, filters, chips, cards, and pagination', () => {
-    const html = renderToStaticMarkup(
-      <NuqsTestingAdapter searchParams="?brand=afnan,french-avenue&size=100">
-        <ShopCatalogClient />
-      </NuqsTestingAdapter>,
-    );
+    const html = renderShop('?brand=afnan,french-avenue&size=100', livePage([item()]));
 
     // Breadcrumb & Page Heading
     expect(html).toContain('aria-label="Breadcrumb"');
@@ -165,17 +220,18 @@ describe('Task 4.2a — /shop nuqs search params, filtering & desktop layout', (
     expect(html).toContain('All Products');
     expect(html).toContain('Our Collection of Perfumes “For You”');
 
-    // Desktop Filter Sidebar
+    // Desktop Filter Sidebar (brands come from the API, not a hard-coded list)
     expect(html).toContain('data-shop-filter-sidebar="true"');
     expect(html).toContain('Filters');
     expect(html).toContain('Clear All');
     for (const category of SHOP_CATEGORIES) {
       expect(html).toContain(category.label);
     }
-    for (const brand of SHOP_BRANDS.slice(0, 7)) {
+    for (const brand of LIVE_BRANDS.slice(0, 7)) {
       expect(html).toContain(brand.label);
     }
-    expect(html).toContain('+7 More');
+    expect(html).toContain('+1 More');
+    expect(html).not.toContain('Xerjoff');
     for (const price of SHOP_PRICE_RANGES) {
       expect(html).toContain(price.label);
     }
@@ -186,7 +242,7 @@ describe('Task 4.2a — /shop nuqs search params, filtering & desktop layout', (
     expect(html).toContain('Concentration');
     expect(html).toContain('Fragrance Notes');
 
-    // Mobile Utility Bar (Live Search + vaul Filter Drawer Trigger + Mobile Sort Select) & Desktop Toolbar
+    // Mobile Utility Bar & Desktop Toolbar
     expect(html).toContain('data-shop-mobile-toolbar="true"');
     expect(html).toContain('data-shop-mobile-search="true"');
     expect(html).toContain('data-shop-filter-drawer-trigger="true"');
@@ -199,12 +255,13 @@ describe('Task 4.2a — /shop nuqs search params, filtering & desktop layout', (
     expect(html).toContain('Brand: French Avenue');
     expect(html).toContain('Size: 100 ml');
     expect(html).toContain('data-shop-results-count="true"');
-    expect(html).toContain('Products Found');
+    expect(html).toContain('1 Product Found');
 
-    // Product Cards & Pagination (2-col mobile grid -> 3-col lg -> 4-col xl)
+    // Product Cards & Pagination from the API page
     expect(html).toContain('data-shop-product-grid="true"');
     expect(html).toContain('grid-cols-2');
     expect(html).toContain('data-shop-product-card="true"');
+    expect(html).toContain('Khamrah');
     expect(html).toContain('aspect-[4/5]');
     expect(html).toContain('sm:aspect-[302/320]');
     expect(html).toContain('Buy Now');
@@ -212,5 +269,39 @@ describe('Task 4.2a — /shop nuqs search params, filtering & desktop layout', (
     expect(html).toContain('data-discount-badge="true"');
     expect(html).toContain('data-shop-pagination="true"');
     expect(html).toContain('Showing 1 of 1 page');
+  });
+
+  it('uses the API page and total for counts and pagination', () => {
+    const html = renderShop('?page=2', livePage([item()], { page: 2, totalPages: 3, total: 41 }));
+    expect(html).toContain('41 Products Found');
+    expect(html).toContain('Showing 2 of 3 pages');
+  });
+
+  it('shows an error state with retry, never dummy products, when the API fails', () => {
+    const html = renderShop('', { ok: false, error: 'unavailable' });
+    expect(html).toContain('data-shop-error-state="true"');
+    expect(html).toContain('We couldn’t load the collection');
+    expect(html).toContain('Try Again');
+    expect(html).not.toContain('data-shop-product-card="true"');
+    expect(html).not.toContain('Afnan Supremacy');
+  });
+
+  it('distinguishes an empty catalog from a search with no results', () => {
+    const empty = renderShop('', livePage([]));
+    expect(empty).toContain('data-shop-empty-catalog="true"');
+    expect(empty).toContain('New fragrances are on their way');
+    expect(empty).not.toContain('Reset All Filters');
+
+    const noResults = renderShop('?brand=afnan', livePage([]));
+    expect(noResults).toContain('data-shop-empty-state="true"');
+    expect(noResults).toContain('No fragrances match those filters');
+    expect(noResults).toContain('Reset All Filters');
+  });
+
+  it('disables cart actions on out-of-stock products', () => {
+    const html = renderShop('', livePage([item({ inStock: false, stockState: 'out_of_stock' })]));
+    expect(html).toContain('Out of Stock');
+    expect(html).toContain('Khamrah is out of stock');
+    expect(html).not.toContain('>Buy Now<');
   });
 });

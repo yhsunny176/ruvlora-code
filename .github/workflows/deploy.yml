@@ -45,6 +45,8 @@ jobs:
             project_id_secret: VERCEL_WEB_PROJECT_ID
           - app: admin
             project_id_secret: VERCEL_ADMIN_PROJECT_ID
+          - app: api
+            project_id_secret: VERCEL_API_PROJECT_ID
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -89,7 +91,7 @@ jobs:
         id: deploy
         shell: bash
         run: |
-          DEPLOY_OUT=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
+          DEPLOY_OUT=$(vercel deploy --prebuilt --archive=tgz --token="$VERCEL_TOKEN")
           echo "$DEPLOY_OUT"
           DEPLOY_URL=$(printf '%s\n' "$DEPLOY_OUT" | tr -d '\r' | grep -Eo 'https://[^[:space:]]+' | tail -n 1)
           if [ -z "$DEPLOY_URL" ]; then
@@ -99,6 +101,8 @@ jobs:
           echo "url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
 
       - name: Verify Preview Deployment (${{ matrix.app }})
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: node scripts/verify-deployment.mjs --app=${{ matrix.app }} --url="${{ steps.deploy.outputs.url }}"
 
       - name: Write Deployment Summary
@@ -127,6 +131,8 @@ jobs:
             project_id_secret: VERCEL_WEB_PROJECT_ID
           - app: admin
             project_id_secret: VERCEL_ADMIN_PROJECT_ID
+          - app: api
+            project_id_secret: VERCEL_API_PROJECT_ID
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -171,7 +177,7 @@ jobs:
         id: deploy
         shell: bash
         run: |
-          DEPLOY_OUT=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          DEPLOY_OUT=$(vercel deploy --prebuilt --prod --archive=tgz --token="$VERCEL_TOKEN")
           echo "$DEPLOY_OUT"
           DEPLOY_URL=$(printf '%s\n' "$DEPLOY_OUT" | tr -d '\r' | grep -Eo 'https://[^[:space:]]+' | tail -n 1)
           if [ -z "$DEPLOY_URL" ]; then
@@ -181,6 +187,8 @@ jobs:
           echo "url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
 
       - name: Verify Production Deployment (${{ matrix.app }})
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: node scripts/verify-deployment.mjs --app=${{ matrix.app }} --url="${{ steps.deploy.outputs.url }}"
 
       - name: Write Deployment Summary

@@ -5,6 +5,7 @@ import { CartDrawer } from '@/components/cart/cart-drawer';
 import { ScrollToTopButton } from '@/components/layout/scroll-to-top-button';
 import { AuthProvider } from '@/components/providers/auth-provider';
 import { SmoothScrollProvider } from '@/components/providers/smooth-scroll-provider';
+import { Toaster } from '@/components/providers/toaster';
 import './globals.css';
 
 const storefrontSans = Plus_Jakarta_Sans({
@@ -59,6 +60,7 @@ export default function RootLayout({
             <CartDrawer />
             <ScrollToTopButton />
           </SmoothScrollProvider>
+          <Toaster />
         </AuthProvider>
       </body>
     </html>

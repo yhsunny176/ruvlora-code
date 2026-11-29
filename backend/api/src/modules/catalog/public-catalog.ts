@@ -1,0 +1,270 @@
+import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import type {
+  BrandCategory,
+  PublicImage,
+  PublicProductListQuery,
+  PublicProductSort,
+  PublicProductSummary,
+  PublicStockState,
+  PublicVariant,
+} from '@ruvlora/shared';
+import {
+  brands,
+  fragranceNotes,
+  orderItems,
+  orders,
+  productNotes,
+  productVariants,
+  products,
+} from '../../database/schema';
+
+/** A product counts as a best seller once it has sold at least this many units. */
+export const BEST_SELLER_MIN_UNITS = 1;
+
+/** Units sold for the outer `products` row, excluding cancelled and returned orders. */
+export const soldQuantitySql = sql<number>`(
+  select coalesce(sum(${orderItems.quantity}), 0)::int
+  from ${orderItems}
+  inner join ${productVariants} on ${productVariants.id} = ${orderItems.variantId}
+  inner join ${orders} on ${orders.id} = ${orderItems.orderId}
+  where ${productVariants.productId} = ${products.id}
+    and ${orders.status} not in ('cancelled', 'returned')
+)`;
+
+/** Lowest active variant price for the outer `products` row, falling back to base price. */
+export const effectivePriceSql = sql<string>`coalesce((
+  select min(${productVariants.price})
+  from ${productVariants}
+  where ${productVariants.productId} = ${products.id} and ${productVariants.isActive} = true
+), ${products.basePrice})`;
+
+/**
+ * Fractional discount (0..1) of the cheapest active variant of the outer `products` row,
+ * the same variant whose price the storefront card shows.
+ */
+export const discountRatioSql = sql<string>`coalesce((
+  select case
+    when ${productVariants.compareAtPrice} > ${productVariants.price}
+      then (${productVariants.compareAtPrice} - ${productVariants.price}) / ${productVariants.compareAtPrice}
+    else 0 end
+  from ${productVariants}
+  where ${productVariants.productId} = ${products.id} and ${productVariants.isActive} = true
+  order by ${productVariants.price} asc
+  limit 1
+), 0)`;
+
+export function buildPublicListWhere(query: PublicProductListQuery): SQL | undefined {
+  const conditions: SQL[] = [eq(products.isActive, true)];
+
+  if (query.gender) {
+    // Shop behaviour: Men / Women also list unisex scents; Unisex lists only unisex.
+    const genders = query.gender === 'unisex' ? ['unisex'] : [query.gender, 'unisex'];
+    conditions.push(inArray(products.gender, genders));
+  }
+  if (query.concentration) conditions.push(inArray(products.concentration, query.concentration));
+  if (query.scentFamily) conditions.push(eq(products.scentFamily, query.scentFamily));
+  if (query.newArrival) conditions.push(eq(products.isNewArrival, true));
+  if (query.featured) conditions.push(eq(products.isFeatured, true));
+  if (query.bestSeller) conditions.push(sql`${soldQuantitySql} >= ${BEST_SELLER_MIN_UNITS}`);
+  if (query.minPrice !== undefined) {
+    conditions.push(sql`${effectivePriceSql} >= ${query.minPrice}`);
+  }
+  if (query.maxPrice !== undefined) {
+    conditions.push(sql`${effectivePriceSql} <= ${query.maxPrice}`);
+  }
+
+  // Any selected bracket may match the price shown on the card (cheapest active variant).
+  if (query.price) {
+    const brackets = query.price.map(
+      (range) => sql`${effectivePriceSql} between ${range.min} and ${range.max}`,
+    );
+    conditions.push(sql`(${sql.join(brackets, sql` or `)})`);
+  }
+
+  if (query.size) {
+    conditions.push(sql`exists (
+      select 1 from ${productVariants}
+      where ${productVariants.productId} = ${products.id}
+        and ${productVariants.isActive} = true
+        and ${inArray(productVariants.volumeMl, query.size)}
+    )`);
+  }
+
+  if (query.sale) conditions.push(sql`${discountRatioSql} > 0`);
+
+  // A specific season also lists products marked All-Season.
+  if (query.season) {
+    const seasons = query.season === 'All-Season' ? ['All-Season'] : [query.season, 'All-Season'];
+    const matches = seasons.map(
+      (season) => sql`${products.seasons} @> ${JSON.stringify([season])}::jsonb`,
+    );
+    conditions.push(sql`(${sql.join(matches, sql` or `)})`);
+  }
+
+  if (query.brand) {
+    conditions.push(
+      sql`${products.brandId} in (select ${brands.id} from ${brands} where ${inArray(brands.slug, query.brand)})`,
+    );
+  }
+
+  if (query.category) {
+    conditions.push(
+      sql`${products.brandId} in (select ${brands.id} from ${brands} where ${brands.category} = ${query.category})`,
+    );
+  }
+
+  // Any selected value may match a note slug ("oud") or a note family ("woody").
+  if (query.notes && query.notes.length > 0) {
+    conditions.push(sql`exists (
+      select 1 from ${productNotes}
+      inner join ${fragranceNotes} on ${fragranceNotes.id} = ${productNotes.noteId}
+      where ${productNotes.productId} = ${products.id}
+        and (${inArray(fragranceNotes.slug, query.notes)}
+          or lower(${fragranceNotes.category}) in (${sql.join(
+            query.notes.map((n) => sql`${n}`),
+            sql`, `,
+          )}))
+    )`);
+  }
+
+  if (query.search) {
+    const like = `%${query.search}%`;
+    conditions.push(sql`(
+      ${products.name} ILIKE ${like}
+      OR ${products.name} % ${query.search}
+      OR ${products.brandId} in (select ${brands.id} from ${brands} where ${brands.name} ILIKE ${like})
+    )`);
+  }
+
+  return and(...conditions);
+}
+
+export function buildPublicListOrderBy(sort: PublicProductSort): SQL[] {
+  switch (sort) {
+    case 'newest':
+      return [desc(products.createdAt), asc(products.id)];
+    case 'price_asc':
+      return [sql`${effectivePriceSql} asc`, desc(products.createdAt), asc(products.id)];
+    case 'price_desc':
+      return [sql`${effectivePriceSql} desc`, desc(products.createdAt), asc(products.id)];
+    case 'best_selling':
+      return [sql`${soldQuantitySql} desc`, desc(products.createdAt), asc(products.id)];
+    case 'discount':
+      return [sql`${discountRatioSql} desc`, sql`${effectivePriceSql} asc`, asc(products.id)];
+    case 'popular':
+    default:
+      return [
+        sql`${soldQuantitySql} desc`,
+        desc(products.isFeatured),
+        desc(products.sortOrder),
+        desc(products.createdAt),
+        asc(products.id),
+      ];
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Mapping (DB rows -> public payloads). Cost, SKU and raw stock never leave here.
+// ---------------------------------------------------------------------------
+
+export interface PublicVariantRow {
+  id: string;
+  productId: string;
+  variantType: string;
+  variantName: string | null;
+  sku?: string;
+  volumeMl: number;
+  purchasePrice?: string | null;
+  price: string;
+  compareAtPrice: string | null;
+  stockQuantity: number;
+  lowStockThreshold: number;
+  isMain: boolean;
+}
+
+export interface PublicSummaryRow {
+  id: string;
+  name: string;
+  slug: string;
+  brandName: string | null;
+  brandSlug: string | null;
+  brandCategory: string | null;
+  concentration: string;
+  gender: string;
+  scentFamily: string | null;
+  basePrice: string;
+  isFeatured: boolean;
+  isNewArrival: boolean;
+  soldQuantity: number;
+  createdAt: Date;
+}
+
+type StockRow = Pick<PublicVariantRow, 'stockQuantity' | 'lowStockThreshold'>;
+
+const toNumber = (value: string | null): number | null =>
+  value === null || value === undefined ? null : Number(value);
+
+function variantStockState(variant: StockRow): PublicStockState {
+  if (variant.stockQuantity <= 0) return 'out_of_stock';
+  if (variant.stockQuantity <= variant.lowStockThreshold) return 'low_stock';
+  return 'in_stock';
+}
+
+/** Same rule as the admin list: no stock at all -> out, any variant low -> low, else in. */
+export function derivePublicStockState(variants: readonly StockRow[]): PublicStockState {
+  const total = variants.reduce((sum, v) => sum + Math.max(0, v.stockQuantity), 0);
+  if (total === 0) return 'out_of_stock';
+  if (variants.some((v) => v.stockQuantity <= v.lowStockThreshold)) return 'low_stock';
+  return 'in_stock';
+}
+
+export function toPublicVariant(variant: PublicVariantRow): PublicVariant {
+  return {
+    id: variant.id,
+    variantType: variant.variantType as PublicVariant['variantType'],
+    variantName: variant.variantName,
+    volumeMl: variant.volumeMl,
+    price: Number(variant.price),
+    compareAtPrice: toNumber(variant.compareAtPrice),
+    isMain: variant.isMain,
+    stockState: variantStockState(variant),
+  };
+}
+
+export function toPublicSummary(
+  row: PublicSummaryRow,
+  variants: readonly PublicVariantRow[],
+  primaryImage: PublicImage | null,
+): PublicProductSummary {
+  const cheapest = variants.reduce<PublicVariantRow | null>(
+    (best, v) => (best === null || Number(v.price) < Number(best.price) ? v : best),
+    null,
+  );
+  const sizesMl = [...new Set(variants.map((v) => v.volumeMl))].sort((a, b) => a - b);
+
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    brand:
+      row.brandName && row.brandSlug
+        ? {
+            name: row.brandName,
+            slug: row.brandSlug,
+            category: (row.brandCategory as BrandCategory | null) ?? null,
+          }
+        : null,
+    concentration: row.concentration,
+    gender: row.gender,
+    scentFamily: row.scentFamily,
+    price: cheapest ? Number(cheapest.price) : Number(row.basePrice),
+    compareAtPrice: cheapest ? toNumber(cheapest.compareAtPrice) : null,
+    sizesMl,
+    primaryImage,
+    stockState: derivePublicStockState(variants),
+    isFeatured: row.isFeatured,
+    isNewArrival: row.isNewArrival,
+    isBestSeller: Number(row.soldQuantity) >= BEST_SELLER_MIN_UNITS,
+    createdAt: row.createdAt.toISOString(),
+  };
+}

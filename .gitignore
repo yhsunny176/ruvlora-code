@@ -33,6 +33,7 @@ node_modules/
 # ==============================================================================
 .turbo/
 dist/
+dist-vercel/
 .next/
 .vercel/
 out/
@@ -97,6 +98,7 @@ desktop.ini
 .agent/
 .agents/hooks.json
 .impeccable/
+unslop/
 
 # ==============================================================================
 # Folders

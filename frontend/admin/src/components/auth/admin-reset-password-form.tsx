@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import Link from 'next/link';
 import { AdminResetPasswordSchema, evaluatePasswordStrength } from '@ruvlora/shared';
 import { AlertTriangle, Check, CheckCircle2, ShieldAlert } from 'lucide-react';
@@ -20,7 +21,6 @@ export interface AdminResetPasswordFormProps {
 interface FieldErrors {
   password?: string;
   confirmPassword?: string;
-  form?: string;
 }
 
 /**
@@ -126,12 +126,11 @@ export function AdminResetPasswordForm({ token }: AdminResetPasswordFormProps): 
       });
       setCompleted(true);
     } catch (err) {
-      setErrors({
-        form:
-          err instanceof AdminAuthApiError
-            ? err.message
-            : 'Unable to reset admin password. Request a fresh link.',
-      });
+      toast.error(
+        err instanceof AdminAuthApiError
+          ? err.message
+          : 'Unable to reset admin password. Request a fresh link.',
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -150,15 +149,6 @@ export function AdminResetPasswordForm({ token }: AdminResetPasswordFormProps): 
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      {errors.form ? (
-        <div
-          role="alert"
-          className="border-status-danger-border bg-status-danger-bg text-status-danger-ink rounded-md border px-3.5 py-2.5 text-xs"
-        >
-          {errors.form}
-        </div>
-      ) : null}
-
       <AdminPasswordInput
         id="admin-reset-password"
         name="password"
