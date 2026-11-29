@@ -2015,6 +2015,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 - [x] **Sorts:** API adds `best_selling` (units sold) and `discount` (cheapest variant % off).
 - [x] **Notes:** API `notes` takes several values (comma or repeated), each matches a note slug or note family (any match).
 - [x] **Revalidation:** web `POST /api/revalidate` (header `x-revalidate-secret`, tags `products`, `brands`, `product:<slug>`, expires immediately). The API sends the header, and brand changes refresh `products` too.
+- [x] **Shop filters in the API (owner: keep the shop filters):** `brand` and `concentration` take several values; new `size` (active variant ml), `price` brackets (`min-max`, any match on the card price), `sale` (cheapest variant discounted) and `season` (case-insensitive; a season also lists All-Season products). `gender=male|female` also includes unisex; `unisex` is exact.
 - **Known data issue:** notes saved by the product editor all get category `Aromatic` (`DEFAULT_NOTE_CATEGORY`), so family filters (Woody, Spicy…) match little until note categories are fixed. On `rayhaan-lion` the heart notes also duplicate the base notes. Needs its own task.
 
 ---

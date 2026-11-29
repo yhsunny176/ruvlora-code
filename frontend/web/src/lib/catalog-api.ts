@@ -47,12 +47,20 @@ export function resolveServerApiBaseUrl(): string | null {
   return raw.replace(/\/+$/, '');
 }
 
+/** Price brackets travel as `min-max`; everything else as its string form. */
+function serialiseListEntry(entry: unknown): string {
+  if (entry && typeof entry === 'object' && 'min' in entry && 'max' in entry) {
+    return `${String(entry.min)}-${String(entry.max)}`;
+  }
+  return String(entry);
+}
+
 export function buildCatalogQueryString(query: CatalogListQuery): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     if (value === undefined || value === null || value === '') continue;
     if (Array.isArray(value)) {
-      if (value.length > 0) params.set(key, value.join(','));
+      if (value.length > 0) params.set(key, value.map(serialiseListEntry).join(','));
       continue;
     }
     params.set(key, String(value));

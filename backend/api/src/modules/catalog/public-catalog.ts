@@ -56,8 +56,12 @@ export const discountRatioSql = sql<string>`coalesce((
 export function buildPublicListWhere(query: PublicProductListQuery): SQL | undefined {
   const conditions: SQL[] = [eq(products.isActive, true)];
 
-  if (query.gender) conditions.push(eq(products.gender, query.gender));
-  if (query.concentration) conditions.push(eq(products.concentration, query.concentration));
+  if (query.gender) {
+    // Shop behaviour: Men / Women also list unisex scents; Unisex lists only unisex.
+    const genders = query.gender === 'unisex' ? ['unisex'] : [query.gender, 'unisex'];
+    conditions.push(inArray(products.gender, genders));
+  }
+  if (query.concentration) conditions.push(inArray(products.concentration, query.concentration));
   if (query.scentFamily) conditions.push(eq(products.scentFamily, query.scentFamily));
   if (query.newArrival) conditions.push(eq(products.isNewArrival, true));
   if (query.featured) conditions.push(eq(products.isFeatured, true));
@@ -69,9 +73,37 @@ export function buildPublicListWhere(query: PublicProductListQuery): SQL | undef
     conditions.push(sql`${effectivePriceSql} <= ${query.maxPrice}`);
   }
 
+  // Any selected bracket may match the price shown on the card (cheapest active variant).
+  if (query.price) {
+    const brackets = query.price.map(
+      (range) => sql`${effectivePriceSql} between ${range.min} and ${range.max}`,
+    );
+    conditions.push(sql`(${sql.join(brackets, sql` or `)})`);
+  }
+
+  if (query.size) {
+    conditions.push(sql`exists (
+      select 1 from ${productVariants}
+      where ${productVariants.productId} = ${products.id}
+        and ${productVariants.isActive} = true
+        and ${inArray(productVariants.volumeMl, query.size)}
+    )`);
+  }
+
+  if (query.sale) conditions.push(sql`${discountRatioSql} > 0`);
+
+  // A specific season also lists products marked All-Season.
+  if (query.season) {
+    const seasons = query.season === 'All-Season' ? ['All-Season'] : [query.season, 'All-Season'];
+    const matches = seasons.map(
+      (season) => sql`${products.seasons} @> ${JSON.stringify([season])}::jsonb`,
+    );
+    conditions.push(sql`(${sql.join(matches, sql` or `)})`);
+  }
+
   if (query.brand) {
     conditions.push(
-      sql`${products.brandId} in (select ${brands.id} from ${brands} where ${brands.slug} = ${query.brand})`,
+      sql`${products.brandId} in (select ${brands.id} from ${brands} where ${inArray(brands.slug, query.brand)})`,
     );
   }
 

@@ -61,6 +61,35 @@ describe('PublicProductListQuerySchema', () => {
     expect(parse({ brand: '' }).brand).toBeUndefined();
   });
 
+  it('parses the shop multi-select filters, sale and season', () => {
+    const q = parse({
+      brand: 'Lattafa,afnan',
+      concentration: ['EDP', 'Extrait de Parfum'],
+      size: '50,100',
+      price: '1500-1999,3000-4999',
+      sale: 'true',
+      season: 'all-season',
+    });
+    expect(q.brand).toEqual(['lattafa', 'afnan']);
+    expect(q.concentration).toEqual(['EDP', 'Extrait de Parfum']);
+    expect(q.size).toEqual([50, 100]);
+    expect(q.price).toEqual([
+      { min: 1500, max: 1999 },
+      { min: 3000, max: 4999 },
+    ]);
+    expect(q.sale).toBe(true);
+    expect(q.season).toBe('All-Season');
+    expect(parse({ season: 'WINTER' }).season).toBe('Winter');
+  });
+
+  it('rejects malformed multi-select values', () => {
+    expect(() => parse({ concentration: 'Cologne' })).toThrow();
+    expect(() => parse({ size: 'big' })).toThrow();
+    expect(() => parse({ price: '1999-1500' })).toThrow();
+    expect(() => parse({ price: 'cheap' })).toThrow();
+    expect(() => parse({ season: 'monsoon' })).toThrow();
+  });
+
   it('accepts several notes as a comma list or repeated params, deduplicated', () => {
     expect(parse({ notes: 'Oud, woody,oud' }).notes).toEqual(['oud', 'woody']);
     expect(parse({ notes: ['vanilla', 'amber'] }).notes).toEqual(['vanilla', 'amber']);
@@ -102,19 +131,57 @@ describe('buildPublicListWhere', () => {
         }),
       ),
     );
-    expect(sql).toContain('"brands"."slug" =');
+    expect(sql).toMatch(/"brands"."slug" in \(\$\d+\)/);
     expect(sql).toContain('"brands"."category" =');
     expect(sql).toMatch(/"fragrance_notes"."slug" in \(\$\d+, \$\d+\)/);
     expect(sql).toMatch(/lower\("fragrance_notes"."category"\) in \(\$\d+, \$\d+\)/);
-    expect(sql).toContain('"products"."gender" =');
-    expect(sql).toContain('"products"."concentration" =');
+    expect(sql).toMatch(/"products"."gender" in \(\$\d+, \$\d+\)/);
+    expect(sql).toMatch(/"products"."concentration" in \(\$\d+\)/);
     expect(sql).toContain('"products"."scent_family" =');
     expect(sql).toContain('"products"."is_new_arrival" =');
     expect(sql).toContain('"products"."is_featured" =');
     expect(sql).toMatch(/not in \('cancelled', 'returned'\)/);
     expect(params).toEqual(
-      expect.arrayContaining(['lattafa', 'niche', 'oud', 'woody', 'male', 'EDP', 'Woody']),
+      expect.arrayContaining([
+        'lattafa',
+        'niche',
+        'oud',
+        'woody',
+        'male',
+        'unisex',
+        'EDP',
+        'Woody',
+      ]),
     );
+  });
+
+  it('keeps unisex gender exact', () => {
+    const { sql, params } = render(buildPublicListWhere(parse({ gender: 'unisex' })));
+    expect(sql).toMatch(/"products"."gender" in \(\$\d+\)/);
+    expect(params).toEqual([true, 'unisex']);
+  });
+
+  it('filters sizes on active variants, price brackets, sale and season', () => {
+    const { sql, params } = render(
+      buildPublicListWhere(
+        parse({ size: '50,100', price: '500-1499,3000-4999', sale: 'true', season: 'winter' }),
+      ),
+    );
+    expect(sql).toMatch(/"product_variants"."volume_ml" in \(\$\d+, \$\d+\)/);
+    expect(sql).toMatch(/between \$\d+ and \$\d+ or .* between \$\d+ and \$\d+/s);
+    expect(sql).toContain('"product_variants"."compare_at_price" >');
+    expect(sql).toMatch(
+      /"products"."seasons" @> \$\d+::jsonb or "products"."seasons" @> \$\d+::jsonb/,
+    );
+    expect(params).toEqual(
+      expect.arrayContaining([50, 100, 500, 1499, 3000, 4999, '["Winter"]', '["All-Season"]']),
+    );
+  });
+
+  it('matches only all-season products when that season is chosen', () => {
+    const { sql, params } = render(buildPublicListWhere(parse({ season: 'all-season' })));
+    expect(sql.match(/"products"."seasons" @>/g)).toHaveLength(1);
+    expect(params).toContain('["All-Season"]');
   });
 
   it('filters price on the lowest active variant price', () => {

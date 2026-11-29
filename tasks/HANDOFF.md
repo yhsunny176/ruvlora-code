@@ -5,6 +5,7 @@
   - **Category on brands** (owner choice): `brands.category` (`middle-eastern` | `designer` | `niche`), migration `0008` applied to dev. Set in the admin brand form; the brands table shows it. API filter `category`. Existing brands are still **Not set**, so the owner must set them in admin.
   - **Sorts:** API `best_selling` (units sold) and `discount` (cheapest variant % off), alongside popular/newest/price.
   - **Notes:** API `notes=oud,woody` (or repeated) matches a note slug or family (any match).
+  - **Shop filters in the API:** multi `brand` / `concentration`, plus `size`, `price` brackets, `sale` and `season`; Men / Women include unisex. Verified live, 18 cases.
   - **Revalidation:** web `POST /api/revalidate?tag=…` with header `x-revalidate-secret` (allowed tags `products`, `brands`, `product:<slug>`; expires immediately). The API sends the header, and brand changes also refresh `products`. Local `backend/api/.env` now has `REVALIDATE_SECRET` (copied from web `.env`). **Restart the API dev server** to load it.
 - **Owner rule:** every admin page with a table must match `ruvlora-design/admin-panel/all-products.jpg` and reuse the All Products components. The existing Brands page predates this rule (candidate for a restyle).
 - **Known data issue:** product-editor notes all get category `Aromatic` (`DEFAULT_NOTE_CATEGORY`), and on `rayhaan-lion` the heart notes duplicate the base notes. Family filters (Woody, Spicy) match little until fixed. Needs its own task.
@@ -12,7 +13,7 @@
 
 ## Next Task
 
-1. **[ ] Next:** **Task 5.7.1c** — `/shop` on live data via `fetchCatalogProducts`. URL sort to API: `price-asc` to `price_asc`, `price-desc` to `price_desc`, `best-selling` to `best_selling`, `discount`, `newest`, `popular`. `notes` maps to `notes` slugs (lowercase family names). Shop `brand` and `concentration` are multi-select but the API takes one value; `size`, price brackets, `sale` and `season` have no API filter. Decide whether to extend the API or simplify the UI. Adapt `ShopProductCard` to `CatalogListItem`, then a `-r` responsive pass.
+1. **[ ] Next:** **Task 5.7.1c** — `/shop` on live data via `fetchCatalogProducts`. Every shop filter now has an API equivalent: `brand[]`, `concentration[]`, `size[]`, `price` (bracket ids `min-max` to `{min,max}`), `sale`, `season` (`winter` is accepted), `notes[]` (lowercase family names), `category`, `gender`, `search` (from `q`). Map sorts: `price-asc` to `price_asc`, `price-desc` to `price_desc`, `best-selling` to `best_selling`, `discount`, `newest`, `popular`. Replace the hard-coded `SHOP_BRANDS` with `fetchPublishedBrands`. Adapt `ShopProductCard` to `CatalogListItem`, then a `-r` responsive pass.
 2. Dev DB has one product (`rayhaan-lion`, draft) and brand `rayhaan` (category not set).
 
 - **Skills to Use:** `ruvlora-workflow`, `test-driven-development`, `frontend-ui-engineering`

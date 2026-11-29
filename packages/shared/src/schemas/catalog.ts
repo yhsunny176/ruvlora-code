@@ -367,15 +367,6 @@ const QueryText = (max: number) =>
     .optional()
     .transform((value) => (value ? value : undefined));
 
-const QuerySlug = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Invalid slug')
-  .max(150)
-  .optional()
-  .or(z.literal('').transform(() => undefined));
-
 export const PublicProductSortEnum = z.enum([
   'popular',
   'newest',
@@ -386,36 +377,72 @@ export const PublicProductSortEnum = z.enum([
 ]);
 
 export const MAX_PUBLIC_NOTE_FILTERS = 10;
+export const MAX_PUBLIC_LIST_FILTERS = 20;
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** `notes=oud,woody` or repeated `notes=oud&notes=woody` -> unique lowercase slugs. */
-const QuerySlugList = z
-  .union([z.string(), z.array(z.string())])
+/**
+ * Multi-value query param: accepts `a,b` or repeated `x=a&x=b`, trims, drops empties and
+ * duplicates, then validates each entry. An empty list becomes `undefined` (no filter).
+ */
+const splitQueryList =
+  (normalize: (entry: string) => string) =>
+  (value: unknown): unknown => {
+    if (value === undefined || value === null) return undefined;
+    const raw = Array.isArray(value) ? value : [value];
+    if (!raw.every((entry) => typeof entry === 'string')) return value;
+    const entries = (raw as string[])
+      .flatMap((entry) => entry.split(','))
+      .map((entry) => normalize(entry.trim()))
+      .filter(Boolean);
+    return entries.length > 0 ? [...new Set(entries)] : undefined;
+  };
+
+const queryList = <T extends z.ZodType>(
+  item: T,
+  max: number,
+  normalize: (entry: string) => string = (entry) => entry,
+) => z.preprocess(splitQueryList(normalize), z.array(item).max(max).optional());
+
+const slugItem = z.string().max(150).regex(SLUG_PATTERN, 'Invalid slug');
+const lower = (entry: string) => entry.toLowerCase();
+
+/** Price bracket `min-max` in whole BDT, e.g. `1500-1999`. */
+export const PublicPriceRangeSchema = z
+  .string()
+  .regex(/^\d{1,7}-\d{1,7}$/, 'Price range must look like 1500-1999')
+  .transform((value) => {
+    const [min, max] = value.split('-').map(Number) as [number, number];
+    return { min, max };
+  })
+  .refine((range) => range.min <= range.max, 'Price range min must not exceed max');
+
+/** Case-insensitive season (`winter`, `all-season`) normalised to the stored value. */
+const QuerySeason = z
+  .string()
+  .trim()
   .optional()
   .transform((value) => {
-    const raw = value === undefined ? [] : Array.isArray(value) ? value : [value];
-    const slugs = raw
-      .flatMap((entry) => entry.split(','))
-      .map((entry) => entry.trim().toLowerCase())
-      .filter(Boolean);
-    return slugs.length > 0 ? [...new Set(slugs)] : undefined;
+    if (!value) return undefined;
+    return (
+      SeasonEnum.options.find((season) => season.toLowerCase() === value.toLowerCase()) ?? value
+    );
   })
-  .pipe(
-    z
-      .array(z.string().max(100).regex(SLUG_PATTERN, 'Invalid slug'))
-      .max(MAX_PUBLIC_NOTE_FILTERS)
-      .optional(),
-  );
+  .pipe(SeasonEnum.optional());
 
 export const PublicProductListQuerySchema = z
   .object({
     search: QueryText(120),
-    brand: QuerySlug,
-    notes: QuerySlugList,
+    brand: queryList(slugItem, MAX_PUBLIC_LIST_FILTERS, lower),
+    notes: queryList(slugItem, MAX_PUBLIC_NOTE_FILTERS, lower),
     category: BrandCategoryEnum.optional(),
+    /** `male` / `female` also include unisex products (shop behaviour); `unisex` is exact. */
     gender: GenderEnum.optional(),
-    concentration: FragranceConcentrationEnum.optional(),
+    concentration: queryList(FragranceConcentrationEnum, FragranceConcentrationEnum.options.length),
+    size: queryList(z.coerce.number().int().min(1).max(1000), 10),
+    price: queryList(PublicPriceRangeSchema, 10),
+    sale: QueryFlag,
+    season: QuerySeason,
     scentFamily: ScentFamilyEnum.optional(),
     minPrice: z.coerce.number().min(0).optional(),
     maxPrice: z.coerce.number().min(0).optional(),

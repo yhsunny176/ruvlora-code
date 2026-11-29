@@ -246,7 +246,7 @@ describe('buildCatalogQueryString', () => {
   it('serialises only set values', () => {
     expect(
       buildCatalogQueryString({
-        brand: 'lattafa',
+        brand: ['lattafa'],
         newArrival: true,
         page: 2,
         sort: 'price_asc',
@@ -262,6 +262,24 @@ describe('buildCatalogQueryString', () => {
     );
     expect(buildCatalogQueryString({ notes: [] })).toBe('');
   });
+
+  it('serialises shop multi-selects, price brackets, sale and season', () => {
+    expect(
+      buildCatalogQueryString({
+        brand: ['lattafa', 'afnan'],
+        concentration: ['EDP', 'Extrait de Parfum'],
+        size: [50, 100],
+        price: [
+          { min: 1500, max: 1999 },
+          { min: 3000, max: 4999 },
+        ],
+        sale: true,
+        season: 'Winter',
+      }),
+    ).toBe(
+      'brand=lattafa%2Cafnan&concentration=EDP%2CExtrait+de+Parfum&size=50%2C100&price=1500-1999%2C3000-4999&sale=true&season=Winter',
+    );
+  });
 });
 
 describe('catalog fetchers', () => {
@@ -274,7 +292,7 @@ describe('catalog fetchers', () => {
         jsonResponse({ data: [summary()], meta: { page: 1, limit: 20, total: 1, totalPages: 1 } }),
       );
     const result = await fetchCatalogProducts(
-      { brand: 'lattafa' },
+      { brand: ['lattafa'] },
       { apiBaseUrl: API, mediaBaseUrl: MEDIA, fetchImpl },
     );
 
