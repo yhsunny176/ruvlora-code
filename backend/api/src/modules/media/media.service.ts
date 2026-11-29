@@ -1,10 +1,10 @@
 import { Injectable, BadRequestException, NotFoundException, Logger } from '@nestjs/common';
-import sharp from 'sharp';
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../database';
 import { mediaAssets, productImages } from '../../database/schema';
 import { R2StorageClient } from './r2-storage.client';
+import { loadSharp } from './sharp-loader';
 
 export type MediaFolder = 'products' | 'brands' | 'banners';
 export type MediaAssetRole = 'thumbnail' | 'gallery' | 'general';
@@ -149,6 +149,7 @@ export class MediaService {
       );
     }
 
+    const sharp = await loadSharp();
     const image = sharp(buffer);
     const metadata = await image.metadata();
 
