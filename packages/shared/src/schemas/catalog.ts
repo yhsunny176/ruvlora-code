@@ -495,6 +495,11 @@ export const PublicProductSummarySchema = z.object({
   price: z.number(),
   compareAtPrice: z.number().nullable(),
   sizesMl: z.array(z.number().int()),
+  /**
+   * The variant a product card adds to the cart: cheapest in-stock variant, else the
+   * cheapest overall. `null` when the product has no active variants (or an older API omits it).
+   */
+  defaultVariant: PublicVariantSchema.nullable().default(null),
   primaryImage: PublicImageSchema.nullable(),
   stockState: PublicStockStateEnum,
   isFeatured: z.boolean(),
