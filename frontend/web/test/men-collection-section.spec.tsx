@@ -15,7 +15,7 @@ describe('MenCollectionSection (Section 11 — Hairline-Ruled 8-Card Boutique Ga
       expect(product.imageSrc).toMatch(/^\/products\/.*\.webp$/);
       expect(product.priceBdt).toBeGreaterThan(0);
       expect(product.family).toMatch(/^(oud-wood|warm-spiced|fresh-citrus)$/);
-      expect(product.noteSummary.length).toBeGreaterThan(0);
+      expect(product.noteSummary?.length).toBeGreaterThan(0);
     }
   });
 

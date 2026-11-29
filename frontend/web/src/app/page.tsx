@@ -12,9 +12,11 @@ import { PromotionBannerSection } from '@/components/home/promotion-banner-secti
 import { WomenCollectionSection } from '@/components/home/women-collection-section';
 import { StorefrontFooter } from '@/components/layout/footer';
 import { fetchMarqueeBrands } from '@/lib/storefront-brands';
+import { fetchHomeCatalog } from '@/lib/home-catalog';
 
 export default async function StorefrontHomePage(): Promise<React.JSX.Element> {
-  const marqueeBrands = await fetchMarqueeBrands();
+  // Product sections show live catalog data only; a section with nothing to show is hidden.
+  const [marqueeBrands, home] = await Promise.all([fetchMarqueeBrands(), fetchHomeCatalog()]);
 
   return (
     <div className="bg-surface flex min-h-screen flex-col overflow-x-clip">
@@ -23,13 +25,13 @@ export default async function StorefrontHomePage(): Promise<React.JSX.Element> {
       <main className="w-full flex-1">
         <HeroBanner />
         <BrandLogoMarquee brands={marqueeBrands} />
-        <BestSellingSection />
-        <SeasonalFragrancesSection />
+        {home.bestSelling.length > 0 ? <BestSellingSection products={home.bestSelling} /> : null}
+        {home.winter.length > 0 ? <SeasonalFragrancesSection products={home.winter} /> : null}
         <TextSection />
         <OurServicesSection />
-        <MenCollectionSection />
+        {home.men.length > 0 ? <MenCollectionSection products={home.men} /> : null}
         <PromotionBannerSection />
-        <WomenCollectionSection />
+        {home.women.length > 0 ? <WomenCollectionSection products={home.women} /> : null}
       </main>
       <StorefrontFooter />
     </div>

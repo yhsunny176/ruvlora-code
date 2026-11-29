@@ -13,6 +13,8 @@ export interface StorefrontProduct {
   readonly compareAtPriceBdt?: number;
   readonly imageSrc: string;
   readonly imageAlt: string;
+  /** `false` disables Add to Cart (live catalog sold-out); omitted means available. */
+  readonly inStock?: boolean;
 }
 
 export interface ProductCardProps {
@@ -24,7 +26,7 @@ export interface ProductCardProps {
   onCardClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
   tabIndex?: number;
   mobileLayout?: 'vertical' | 'horizontal';
-  noteSummary?: string;
+  noteSummary?: string | undefined;
   className?: string;
 }
 
@@ -45,6 +47,7 @@ export function ProductCard({
   className,
 }: ProductCardProps): React.JSX.Element {
   const isHorizontalMobile = mobileLayout === 'horizontal';
+  const isSoldOut = product.inStock === false;
 
   return (
     <article
@@ -176,13 +179,16 @@ export function ProductCard({
           data-add-to-cart-btn="true"
           {...(tabIndex !== undefined ? { tabIndex } : {})}
           onPointerDown={(event) => event.stopPropagation()}
+          disabled={isSoldOut}
           onClick={() => onAddToCart(product)}
           className={cn(
             'bg-brand ease-editorial hover:bg-accent-gold focus-visible:outline-focus inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[4px] px-4 py-2.5 font-sans text-[14px] leading-none font-normal tracking-[0.02em] text-white transition-[opacity,transform,background-color,border-color,color] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] active:bg-[#B88527] motion-reduce:transition-none lg:pointer-events-none lg:translate-y-3 lg:scale-[0.98] lg:opacity-0 lg:group-focus-within:pointer-events-auto lg:group-focus-within:translate-y-0 lg:group-focus-within:scale-100 lg:group-focus-within:opacity-100 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:scale-100 lg:group-hover:opacity-100 lg:motion-reduce:translate-y-0 lg:motion-reduce:scale-100',
             isHorizontalMobile ? 'order-3 mt-2.5 sm:order-2 sm:mt-3.5' : 'mt-3.5',
+            isSoldOut &&
+              'bg-surface-subtle text-muted hover:bg-surface-subtle active:bg-surface-subtle cursor-not-allowed active:scale-100',
           )}
         >
-          {isAdded ? 'Added to Cart' : 'Add to Cart'}
+          {isSoldOut ? 'Out of Stock' : isAdded ? 'Added to Cart' : 'Add to Cart'}
         </button>
       </div>
     </article>

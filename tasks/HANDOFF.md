@@ -1,7 +1,8 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (2026-11-29):** **5.7.1c** `/shop` on live data (server page + nuqs loader, `lib/shop-query.ts` mapping, loading/error/empty/no-results/out-of-stock states, API brand list). Earlier today: 5.7.1a public API, 5.7.1b web data layer, and these pre-5.7.1c follow-ups:
+- **Last Completed (2026-11-29):** **Landing page on live data.** `lib/home-catalog.ts` fetches 8 live products each for Best Selling (`sort=best_selling`), Winter (`season=Winter`), Men (`gender=male`) and Women (`gender=female`); `page.tsx` hides a section with no products (no dummy fallback). Men/Women tabs come from `scentFamily` (mapping in `home-catalog.ts`); tabs with no products are hidden, and the tab bar too when only one family is present. `ProductCard` disables Add to Cart as **Out of Stock** when `inStock === false`. With 2 live products the Best Selling 3D carousel looks sparse/off-centre; it fills out as products are added.
+- **Before that:** **5.7.1c** `/shop` on live data (server page + nuqs loader, `lib/shop-query.ts` mapping, loading/error/empty/no-results/out-of-stock states, API brand list). Earlier today: 5.7.1a public API, 5.7.1b web data layer, and these pre-5.7.1c follow-ups:
   - **Category on brands** (owner choice): `brands.category` (`middle-eastern` | `designer` | `niche`), migration `0008` applied to dev. Set in the admin brand form; the brands table shows it. API filter `category`. Existing brands are still **Not set**, so the owner must set them in admin.
   - **Sorts:** API `best_selling` (units sold) and `discount` (cheapest variant % off), alongside popular/newest/price.
   - **Notes:** API `notes=oud,woody` (or repeated) matches a note slug or family (any match).
