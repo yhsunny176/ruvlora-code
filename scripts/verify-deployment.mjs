@@ -44,10 +44,29 @@ function assertSecurityHeaders(headers, app, endpointLabel) {
 
 const VALID_APPS = ['web', 'admin', 'api'];
 
+/**
+ * A redirect to another site means we are not looking at the deployment at all, most often
+ * Vercel Authentication (Deployment Protection) sending us to the Vercel login page.
+ */
+function assertSameOrigin(response, baseUrl, endpointLabel) {
+  if (!response.redirected || !response.url) {
+    return;
+  }
+  const finalOrigin = new URL(response.url).origin;
+  if (finalOrigin !== new URL(baseUrl).origin) {
+    throw new Error(
+      `${endpointLabel} redirected to ${response.url}. The deployment is not publicly reachable; ` +
+        'if this is a Vercel login page, disable Deployment Protection (Vercel Authentication) ' +
+        'for this project or use a protection bypass.',
+    );
+  }
+}
+
 /** API: NestJS `/health` (terminus) must be 200, uncached, secured, and report the DB up. */
 async function runApiCheck({ baseUrl, fetchImpl }) {
   const healthUrl = `${baseUrl}/health`;
   const healthResponse = await fetchImpl(healthUrl, { redirect: 'follow' });
+  assertSameOrigin(healthResponse, baseUrl, `GET ${healthUrl}`);
   if (healthResponse.status !== 200) {
     throw new Error(`GET ${healthUrl} returned HTTP ${healthResponse.status} (expected 200)`);
   }
@@ -91,6 +110,7 @@ async function runSingleCheck({ app, baseUrl, fetchImpl }) {
 
   const rootUrl = `${baseUrl}/`;
   const rootResponse = await fetchImpl(rootUrl, { redirect: 'follow' });
+  assertSameOrigin(rootResponse, baseUrl, `GET ${rootUrl}`);
   if (rootResponse.status !== 200) {
     throw new Error(`GET ${rootUrl} returned HTTP ${rootResponse.status} (expected 200)`);
   }
@@ -103,6 +123,7 @@ async function runSingleCheck({ app, baseUrl, fetchImpl }) {
 
   const healthUrl = `${baseUrl}/api/health`;
   const healthResponse = await fetchImpl(healthUrl, { redirect: 'follow' });
+  assertSameOrigin(healthResponse, baseUrl, `GET ${healthUrl}`);
   if (healthResponse.status !== 200) {
     throw new Error(`GET ${healthUrl} returned HTTP ${healthResponse.status} (expected 200)`);
   }

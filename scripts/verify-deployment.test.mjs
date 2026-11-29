@@ -261,4 +261,43 @@ describe('verifyDeployment', () => {
       /x-frame-options/,
     );
   });
+  it('explains a redirect to another site (e.g. Vercel Authentication on previews)', async () => {
+    const fetchImpl = async () => {
+      const response = new Response('<html>Log in to Vercel</html>', {
+        status: 200,
+        headers: createSecurityHeaders({ 'cache-control': 'public, max-age=0, must-revalidate' }),
+      });
+      Object.defineProperty(response, 'redirected', { value: true });
+      Object.defineProperty(response, 'url', { value: 'https://vercel.com/login?next=%2Fsso-api' });
+      return response;
+    };
+    await assert.rejects(
+      verifyDeployment({
+        app: 'api',
+        url: 'https://ruvlora-api-abc.vercel.app',
+        retries: 1,
+        delayMs: 0,
+        fetchImpl,
+      }),
+      /redirected to https:\/\/vercel\.com.*Deployment Protection/,
+    );
+  });
+
+  it('still allows redirects that stay on the deployment origin', async () => {
+    const { fetchImpl } = createApiFetch();
+    const wrapped = async (url) => {
+      const response = await fetchImpl(url);
+      Object.defineProperty(response, 'redirected', { value: true });
+      Object.defineProperty(response, 'url', { value: 'https://ruvlora-api.vercel.app/health/' });
+      return response;
+    };
+    const result = await verifyDeployment({
+      app: 'api',
+      url: 'https://ruvlora-api.vercel.app',
+      retries: 1,
+      delayMs: 0,
+      fetchImpl: wrapped,
+    });
+    assert.equal(result.healthStatus, 200);
+  });
 });
