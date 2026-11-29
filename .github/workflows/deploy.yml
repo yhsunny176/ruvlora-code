@@ -91,7 +91,7 @@ jobs:
         id: deploy
         shell: bash
         run: |
-          DEPLOY_OUT=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
+          DEPLOY_OUT=$(vercel deploy --prebuilt --archive=tgz --token="$VERCEL_TOKEN")
           echo "$DEPLOY_OUT"
           DEPLOY_URL=$(printf '%s\n' "$DEPLOY_OUT" | tr -d '\r' | grep -Eo 'https://[^[:space:]]+' | tail -n 1)
           if [ -z "$DEPLOY_URL" ]; then
@@ -175,7 +175,7 @@ jobs:
         id: deploy
         shell: bash
         run: |
-          DEPLOY_OUT=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          DEPLOY_OUT=$(vercel deploy --prebuilt --prod --archive=tgz --token="$VERCEL_TOKEN")
           echo "$DEPLOY_OUT"
           DEPLOY_URL=$(printf '%s\n' "$DEPLOY_OUT" | tr -d '\r' | grep -Eo 'https://[^[:space:]]+' | tail -n 1)
           if [ -z "$DEPLOY_URL" ]; then
