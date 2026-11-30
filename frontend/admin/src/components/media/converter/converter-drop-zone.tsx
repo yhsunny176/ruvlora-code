@@ -67,7 +67,7 @@ export function ConverterDropZone({
       <h2 id="converter-upload-heading" className="sr-only">
         Add images
       </h2>
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-end">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] xl:items-end">
         <div className="space-y-1.5">
           <Label htmlFor="converter-folder">Save to folder</Label>
           <Select
@@ -82,12 +82,12 @@ export function ConverterDropZone({
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="converter-tags">Tags (optional, comma separated)</Label>
+          <Label htmlFor="converter-tags">Tags (optional)</Label>
           <Input
             id="converter-tags"
             value={tagText}
             disabled={disabled}
-            placeholder="e.g. Liquid Brun, French Avenue, 100ml"
+            placeholder="Comma separated, e.g. Liquid Brun, 100ml"
             onChange={(event) => {
               setTagText(event.target.value);
               onSettingsChange({ ...settings, tags: parseTags(event.target.value) });
@@ -95,7 +95,7 @@ export function ConverterDropZone({
           />
         </div>
         <Switch
-          className="md:pb-1.5"
+          className="sm:col-span-2 xl:col-span-1 xl:pb-1.5"
           checked={autoConvert}
           onCheckedChange={onAutoConvertChange}
           label="Optimise as soon as they're added"

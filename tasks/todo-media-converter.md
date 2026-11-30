@@ -229,12 +229,12 @@ keyboard shortcuts, focus trap/restore.
 
 **Acceptance criteria:**
 
-- [ ] No horizontal overflow at 320/768/1024/1440; rows become cards below 768.
-- [ ] Status never conveyed by colour alone; live region announces progress; 24 px+ targets.
+- [x] No horizontal overflow at 320/640/768/1024/1280/1440 (page and dialog); rows are cards below 1280 (the table needs ~880 px next to the 240 px sidebar). Fixed an sr-only header escaping the scroll box, bar sizing (`w-max`), bar above the 64 px mobile tab bar, dialog full-screen on phones via a portal.
+- [x] Status never conveyed by colour alone; live region announces progress; no target under 24 px at any width.
 
 **Verification:**
 
-- [ ] Headless Edge sweep at 4 widths; keyboard-only pass
+- [x] Headless Edge sweep at 6 widths (`pw/conv-sweep.mjs`); keyboard pass (`pw/compare.mjs`). axe not installed (not added: no new deps).
 
 **Dependencies:** MC-9
 **Estimated scope:** S

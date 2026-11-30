@@ -90,7 +90,7 @@ export function BulkConverter(): React.JSX.Element {
     <div
       className={cn(
         'mx-auto w-full max-w-[1440px] flex-1 space-y-5 px-4 py-6 sm:px-8 sm:py-7',
-        hasItems && 'pb-28',
+        hasItems && 'pb-44 sm:pb-36 lg:pb-28',
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">

@@ -82,7 +82,7 @@ function StatusCell({ item }: { item: ConversionItem }): React.JSX.Element {
   const tone = STATUS_TONES[item.status];
   const percent = Math.round(item.progress * 100);
   return (
-    <div className="min-w-36">
+    <div className="xl:min-w-36">
       <span
         className={cn(
           'inline-flex items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-xs font-medium whitespace-nowrap',
@@ -139,8 +139,8 @@ function QueueRow({
   const name = item.file.name;
 
   return (
-    <tr className="hover:bg-linen/60 transition-colors duration-150">
-      <td className="py-3 pr-3 pl-4">
+    <tr className="hover:bg-linen/60 grid grid-cols-4 gap-x-2 gap-y-2.5 px-4 py-3.5 transition-colors duration-150 xl:table-row xl:p-0">
+      <td className="col-span-3 min-w-0 xl:py-3 xl:pr-3 xl:pl-4">
         <div className="flex items-center gap-3">
           <div className="bg-linen border-ledger flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md border">
             {thumb ? (
@@ -150,7 +150,7 @@ function QueueRow({
             )}
           </div>
           <div className="min-w-0">
-            <span title={name} className="text-espresso block max-w-56 truncate font-medium">
+            <span title={name} className="text-espresso block truncate font-medium xl:max-w-56">
               {name}
             </span>
             <span className="text-muted text-xs tabular-nums">
@@ -161,14 +161,19 @@ function QueueRow({
           </div>
         </div>
       </td>
-      <td className="px-3 py-3 align-top">
+      <td className="col-span-4 xl:px-3 xl:py-3 xl:align-top">
         <StatusCell item={item} />
       </td>
-      <td className="text-espresso px-3 py-3 text-right tabular-nums">{formatBytes(original)}</td>
-      <td className="text-espresso px-3 py-3 text-right tabular-nums">
+      <td className="text-espresso tabular-nums xl:px-3 xl:py-3 xl:text-right">
+        <span className="text-muted block text-xs xl:hidden">Original</span>
+        {formatBytes(original)}
+      </td>
+      <td className="text-espresso tabular-nums xl:px-3 xl:py-3 xl:text-right">
+        <span className="text-muted block text-xs xl:hidden">WebP</span>
         {output !== null ? formatBytes(output) : '—'}
       </td>
-      <td className="px-3 py-3 text-right">
+      <td className="xl:px-3 xl:py-3 xl:text-right">
+        <span className="text-muted block text-xs xl:hidden">Saved</span>
         {saving ? (
           <span className="bg-status-success-bg text-status-success-ink rounded-sm px-1.5 py-0.5 text-xs font-semibold tabular-nums">
             {saving}
@@ -177,10 +182,11 @@ function QueueRow({
           <span className="text-muted">—</span>
         )}
       </td>
-      <td className="text-walnut px-3 py-3 tabular-nums">
+      <td className="text-walnut tabular-nums xl:px-3 xl:py-3">
+        <span className="text-muted block text-xs xl:hidden">Quality</span>
         {result ? (result.encodeQuality === null ? 'Lossless' : `q${result.encodeQuality}`) : '—'}
       </td>
-      <td className="py-3 pr-4 pl-3">
+      <td className="col-start-4 row-start-1 self-start xl:py-3 xl:pr-4 xl:pl-3">
         <div className="flex items-center justify-end gap-1">
           {canCompare ? (
             <button
@@ -190,7 +196,7 @@ function QueueRow({
               className="text-walnut hover:bg-btn-gray hover:text-espresso focus-visible:ring-focus-ring inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
             >
               <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Compare
+              <span className="hidden xl:inline">Compare</span>
             </button>
           ) : null}
           {item.status === 'failed' ? (
@@ -201,7 +207,7 @@ function QueueRow({
               className="text-walnut hover:bg-btn-gray hover:text-espresso focus-visible:ring-focus-ring inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Retry
+              <span className="hidden xl:inline">Retry</span>
             </button>
           ) : null}
           {item.status !== 'saved' ? (
@@ -236,10 +242,10 @@ export function ConverterQueueTable({
   onCompare,
 }: ConverterQueueTableProps): React.JSX.Element {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[960px] border-collapse text-left text-sm">
+    <div className="relative xl:overflow-x-auto">
+      <table className="block w-full border-collapse text-left text-sm xl:table xl:min-w-[880px]">
         <caption className="sr-only">Images in this batch and their conversion status</caption>
-        <thead>
+        <thead className="hidden xl:table-header-group">
           <tr className="border-ledger text-espresso border-b text-sm font-semibold">
             <th scope="col" className="py-3.5 pr-3 pl-4">
               Image
@@ -264,7 +270,7 @@ export function ConverterQueueTable({
             </th>
           </tr>
         </thead>
-        <tbody className="divide-ledger divide-y">
+        <tbody className="divide-ledger block divide-y xl:table-row-group">
           {items.map((item) => (
             <QueueRow
               key={item.clientId}

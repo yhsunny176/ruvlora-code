@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ConversionItem } from './conversion-queue';
@@ -155,17 +156,17 @@ export function CompareDialog({
       : { width: `${width * zoom}px`, aspectRatio: `${width} / ${height}` };
   const imageStyle: React.CSSProperties = zoom === 2 ? { imageRendering: 'pixelated' } : {};
 
-  return (
+  const dialog = (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="compare-dialog-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center sm:p-4"
     >
       <div className="bg-espresso/60 fixed inset-0" aria-hidden="true" onClick={onClose} />
       <div
         ref={panelRef}
-        className="border-strong bg-paper shadow-popover relative z-10 flex max-h-full w-full max-w-6xl flex-col overflow-hidden rounded-lg border"
+        className="bg-paper shadow-popover sm:border-strong relative z-10 flex h-full w-full max-w-6xl flex-col overflow-hidden sm:h-auto sm:max-h-full sm:rounded-lg sm:border"
       >
         <div className="border-ledger bg-linen flex flex-wrap items-center gap-3 border-b px-4 py-3 sm:px-5">
           <div className="min-w-0 flex-1">
@@ -177,7 +178,8 @@ export function CompareDialog({
               {item.file.name}
             </h2>
             <p className="text-walnut text-xs tabular-nums">
-              {index + 1} of {items.length} · Original on the left, WebP on the right
+              {index + 1} of {items.length}
+              <span className="hidden sm:inline"> · Original on the left, WebP on the right</span>
             </p>
           </div>
           <div
@@ -231,10 +233,10 @@ export function CompareDialog({
           </div>
         </div>
 
-        <div className="relative">
+        <div className="relative flex min-h-0 flex-1 flex-col sm:flex-none">
           <div
             className={cn(
-              'bg-btn-gray h-[62vh] overflow-auto',
+              'bg-btn-gray min-h-0 flex-1 overflow-auto sm:h-[62vh] sm:flex-none',
               zoom === 'fit' && 'flex items-center justify-center',
             )}
           >
@@ -344,4 +346,7 @@ export function CompareDialog({
       </div>
     </div>
   );
+
+  // Rendered into <body> so no transformed/positioned ancestor can shrink the overlay.
+  return typeof document === 'undefined' ? dialog : createPortal(dialog, document.body);
 }

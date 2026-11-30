@@ -61,9 +61,11 @@ export function ConverterActionBar({
     <div
       role="toolbar"
       aria-label="Batch actions"
-      className="bg-sidebar fixed bottom-4 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg p-2.5 shadow-lg sm:bottom-6 lg:left-[calc(50%+7.5rem)]"
+      className="bg-sidebar fixed inset-x-3 bottom-20 z-40 flex flex-wrap items-center gap-2 rounded-lg p-2.5 shadow-lg sm:inset-x-auto sm:left-1/2 sm:w-max sm:max-w-[calc(100vw-2rem)] sm:-translate-x-1/2 lg:bottom-6 lg:left-[calc(50%+7.5rem)]"
     >
-      <span className="text-sidebar-ink px-2 text-sm font-semibold tabular-nums">{status}</span>
+      <span className="text-sidebar-ink w-full px-2 text-sm font-semibold tabular-nums sm:w-auto">
+        {status}
+      </span>
 
       {confirmDiscard ? (
         <>

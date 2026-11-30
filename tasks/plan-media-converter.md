@@ -114,8 +114,9 @@ lib/admin-media-client.ts                       + convertMediaFile (XHR progress
   components, media modal tokens, `all-products.jpg`) and improve the UX where it helps: batch totals
   ("182 MB → 3.1 MB, −98 %"), per-row inline progress, keyboard shortcuts, clear failure reasons,
   undo-safe Discard confirmation, and a post-save link to the Media Library filtered to the batch.
-- **Responsive:** built for 1024–1440 (admin desktop); at 320–768 rows become stacked cards and the
-  compare dialog goes full screen.
+- **Responsive:** table from 1280 px; below that each row is a card (same markup, CSS grid). The
+  action bar spans the width above the mobile tab bar on phones; the compare dialog is full screen
+  below 640 px (portal into `<body>`).
 
 ## Task List
 
@@ -142,7 +143,7 @@ See [todo-media-converter.md](todo-media-converter.md) for full acceptance crite
 - [x] MC-7 Admin client (XHR progress) + queue store/reducer + runner + `useConversionQueue`
 - [x] MC-8 Bulk Converter page `/media/convert`: drop zone + settings, stat cards, queue table, floating action bar, sidebar item, link from Media Library
 - [x] MC-9 Before/after compare dialog
-- [ ] MC-9-r Responsive + accessibility pass
+- [x] MC-9-r Responsive + accessibility pass
 
 ### Checkpoint C: 20 real photos end to end in the browser; owner review
 
