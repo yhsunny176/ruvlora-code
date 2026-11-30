@@ -26,6 +26,7 @@ import {
   type ProductListFilters,
 } from '@/components/products/list/product-filter-panel';
 import { ProductStatsCards } from '@/components/products/list/product-stats-cards';
+import { ProductSummaryDialog } from '@/components/products/list/product-summary-dialog';
 import { ProductsTable } from '@/components/products/list/products-table';
 import {
   bulkSetAdminProductStatus,
@@ -85,6 +86,7 @@ function ProductsPageContent(): React.JSX.Element {
   const [selected, setSelected] = React.useState<Map<string, AdminProductListItem>>(new Map());
   const [busy, setBusy] = React.useState(false);
   const [exporting, setExporting] = React.useState<ProductExportFormat | null>(null);
+  const [viewing, setViewing] = React.useState<AdminProductListItem | null>(null);
   const [pendingIds, setPendingIds] = React.useState<ReadonlySet<string>>(new Set());
 
   React.useEffect(() => {
@@ -429,6 +431,7 @@ function ProductsPageContent(): React.JSX.Element {
               onTogglePublish={(item) => void handleTogglePublish(item)}
               pendingIds={pendingIds}
               canManage={!isReadOnly}
+              onView={setViewing}
             />
             {meta && meta.totalPages > 1 ? (
               <div className="border-ledger text-walnut flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
@@ -464,6 +467,8 @@ function ProductsPageContent(): React.JSX.Element {
           </>
         )}
       </div>
+
+      {viewing ? <ProductSummaryDialog item={viewing} onClose={() => setViewing(null)} /> : null}
 
       {selected.size > 0 ? (
         <BulkActionBar
