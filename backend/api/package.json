@@ -49,7 +49,7 @@
     "@ruvlora/eslint-config": "workspace:*",
     "@ruvlora/typescript-config": "workspace:*",
     "@types/jest": "^29.5.14",
-    "@types/node": "^26.0.0",
+    "@types/node": "^26.6.11",
     "@types/pg": "^8.11.11",
     "@types/supertest": "^6.0.2",
     "drizzle-kit": "0.31.11",
