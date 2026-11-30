@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  PayloadTooLargeException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -14,6 +15,7 @@ import { R2StorageClient } from './r2-storage.client';
 import { loadSharp } from './sharp-loader';
 import { MAX_INPUT_PIXELS, encodeImage, type EncodeResult } from './image-encoder';
 import { mediaEncodeLimiter } from './encode-limiter';
+import { MEDIA_MAX_UPLOAD_BYTES } from '@ruvlora/shared';
 
 export type MediaFolder = 'products' | 'brands' | 'banners';
 export type MediaAssetRole = 'thumbnail' | 'gallery' | 'general';
@@ -57,6 +59,24 @@ export interface UploadMediaMetadata {
   tags?: string[] | undefined;
 }
 
+/** Identifies one file of one bulk-converter session (makes convert retries idempotent). */
+export interface DraftTarget {
+  batchId: string;
+  clientId: string;
+}
+
+/** Postgres unique violation, raw or wrapped by drizzle (`cause`). */
+function isUniqueViolation(error: unknown): boolean {
+  const code = (value: unknown): unknown =>
+    typeof value === 'object' && value !== null ? (value as { code?: unknown }).code : undefined;
+  return (
+    code(error) === '23505' ||
+    code(
+      typeof error === 'object' && error !== null ? (error as { cause?: unknown }).cause : null,
+    ) === '23505'
+  );
+}
+
 export interface ListMediaFilters {
   search?: string | undefined;
   folder?: string | undefined;
@@ -83,7 +103,7 @@ export interface UpdateMediaPatch {
 }
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_FILE_SIZE = MEDIA_MAX_UPLOAD_BYTES;
 
 export function formatDisplayName(fileName: string): string {
   const withoutExt = fileName.replace(/\.[^/.]+$/, '');
@@ -158,16 +178,19 @@ export class MediaService {
     mimeType: string,
     folder: MediaFolder = 'products',
     uploadMeta?: UploadMediaMetadata,
+    draft?: DraftTarget,
   ): Promise<ProcessedMediaResult> {
     if (buffer.length > MAX_FILE_SIZE) {
-      throw new BadRequestException('Image file size exceeds the 10MB limit');
+      throw new PayloadTooLargeException(
+        `Image file is larger than ${MAX_FILE_SIZE / 1024 / 1024} MB`,
+      );
     }
 
     if (mimeType === 'image/svg+xml') {
       if (folder !== 'brands') {
         throw new BadRequestException('SVG uploads are only permitted for brand logos');
       }
-      return this.processAndUploadBrandSvg(buffer, uploadMeta);
+      return this.processAndUploadBrandSvg(buffer, uploadMeta, draft);
     }
 
     if (!ALLOWED_MIME_TYPES.includes(mimeType)) {
@@ -233,7 +256,9 @@ export class MediaService {
       width: metadata.width,
       height: metadata.height,
       sizeBytes: fullBuffer.length,
-      status: 'ready',
+      status: draft ? 'draft' : 'ready',
+      batchId: draft?.batchId ?? null,
+      clientId: draft?.clientId ?? null,
       originalSizeBytes: encoded.originalBytes,
       originalMime: mimeType,
       encodeQuality: encoded.lossless ? null : encoded.quality,
@@ -243,7 +268,12 @@ export class MediaService {
       masterHeight: masterImage.height,
       masterSizeBytes: masterImage.bytes,
     } satisfies typeof mediaAssets.$inferInsert;
-    const [inserted] = await db.insert(mediaAssets).values(values).returning();
+    const [inserted] = await this.insertOrCleanUp(values, [
+      thumbnailKey,
+      cardKey,
+      fullKey,
+      ...(separateMaster ? [masterKey] : []),
+    ]);
 
     this.logger.log(
       `Media ${fileId}: ${encoded.originalBytes} B -> ${fullBuffer.length} B full, q${encoded.quality}${encoded.lossless ? ' lossless' : ''}, ${Math.round(encoded.durationMs)} ms`,
@@ -254,10 +284,62 @@ export class MediaService {
     }
 
     const now = new Date();
-    return mapMediaRow(
-      { batchId: null, clientId: null, createdAt: now, updatedAt: now, ...values },
-      0,
-    );
+    return mapMediaRow({ createdAt: now, updatedAt: now, ...values }, 0);
+  }
+
+  /**
+   * Bulk-converter entry point: converts one file into a draft asset. Repeating the same
+   * batch/client id returns the existing draft instead of creating a duplicate, including when
+   * two retries race (the unique index decides the winner).
+   */
+  async convertToDraft(
+    buffer: Buffer,
+    mimeType: string,
+    folder: MediaFolder,
+    uploadMeta: UploadMediaMetadata,
+    target: DraftTarget,
+  ): Promise<ProcessedMediaResult> {
+    const existing = await this.findDraft(target);
+    if (existing) return mapMediaRow(existing, 0);
+    try {
+      return await this.processAndUploadImage(buffer, mimeType, folder, uploadMeta, target);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        const winner = await this.findDraft(target);
+        if (winner) return mapMediaRow(winner, 0);
+      }
+      throw error;
+    }
+  }
+
+  private async findDraft(target: DraftTarget): Promise<typeof mediaAssets.$inferSelect | null> {
+    const [row] = await db
+      .select()
+      .from(mediaAssets)
+      .where(
+        and(eq(mediaAssets.batchId, target.batchId), eq(mediaAssets.clientId, target.clientId)),
+      )
+      .limit(1);
+    return row ?? null;
+  }
+
+  /** Inserts the asset row; if that fails, removes the files already uploaded to R2. */
+  private async insertOrCleanUp(
+    values: typeof mediaAssets.$inferInsert,
+    uploadedKeys: readonly string[],
+  ): Promise<Array<typeof mediaAssets.$inferSelect>> {
+    try {
+      return await db.insert(mediaAssets).values(values).returning();
+    } catch (error) {
+      const results = await Promise.allSettled(
+        Array.from(new Set(uploadedKeys)).map((key) => this.r2Client.delete(key)),
+      );
+      const failed = results.filter((r) => r.status === 'rejected').length;
+      this.logger.warn(
+        `Media insert failed; removed ${results.length - failed}/${results.length} uploaded files`,
+      );
+      throw error;
+    }
   }
 
   /** Runs the encoder and turns image problems into 400/422 instead of a 500. */
@@ -419,6 +501,7 @@ export class MediaService {
   private async processAndUploadBrandSvg(
     buffer: Buffer,
     uploadMeta?: UploadMediaMetadata,
+    draft?: DraftTarget,
   ): Promise<ProcessedMediaResult> {
     const svgText = buffer.toString('utf8');
     const lower = svgText.toLowerCase();
@@ -445,9 +528,8 @@ export class MediaService {
     const altText = uploadMeta?.altText?.trim() ? uploadMeta.altText.trim().slice(0, 255) : null;
     const tags = normalizeTags(uploadMeta?.tags);
 
-    const [inserted] = await db
-      .insert(mediaAssets)
-      .values({
+    const [inserted] = await this.insertOrCleanUp(
+      {
         id: fileId,
         fileName: originalFileName,
         displayName,
@@ -465,8 +547,12 @@ export class MediaService {
         width: 400,
         height: 200,
         sizeBytes: buffer.length,
-      })
-      .returning();
+        status: draft ? 'draft' : 'ready',
+        batchId: draft?.batchId ?? null,
+        clientId: draft?.clientId ?? null,
+      },
+      [svgKey],
+    );
 
     this.logger.log(`Successfully uploaded brand SVG logo for ID: ${fileId}`);
 
@@ -491,7 +577,7 @@ export class MediaService {
       sizeBytes: buffer.length,
       format: 'svg',
       usageCount: 0,
-      status: 'ready',
+      status: draft ? 'draft' : 'ready',
       masterUrl: null,
       masterWidth: null,
       masterHeight: null,

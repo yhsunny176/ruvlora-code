@@ -131,7 +131,7 @@ See [todo-media-converter.md](todo-media-converter.md) for full acceptance crite
 ### Phase 2: Draft → commit API
 
 - [x] MC-4 DB migration (draft + master fields, `0009`) + library/picker exclude drafts; master stored on upload
-- [ ] MC-5 `POST /admin/media/convert` (idempotent, compensating) + media throttle + shared schema
+- [x] MC-5 `POST /admin/media/convert` (idempotent, compensating) + media throttle + shared schema + 20 MB / 413
 - [ ] MC-6 Commit / discard batch endpoints + stale draft sweep
 
 ### Checkpoint B: API flow verified (convert 3, retry no duplicate, commit, discard, sweep)

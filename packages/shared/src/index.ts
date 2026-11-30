@@ -5,6 +5,7 @@ export * from './schemas/catalog';
 export * from './schemas/delivery';
 export * from './schemas/env';
 export * from './schemas/order';
+export * from './schemas/media';
 export * from './pricing';
 
 // Inferred Types

@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import fastifyHelmet from '@fastify/helmet';
 import fastifyMultipart from '@fastify/multipart';
+import { MEDIA_MAX_UPLOAD_BYTES } from '@ruvlora/shared';
 import { Logger } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { isOriginAllowed, parseAllowedOrigins } from './config/cors.config';
@@ -18,7 +19,7 @@ async function bootstrap() {
   // Register Multipart for Sharp media uploads
   await app.register(fastifyMultipart, {
     limits: {
-      fileSize: 10 * 1024 * 1024, // 10MB limit
+      fileSize: MEDIA_MAX_UPLOAD_BYTES, // 20 MB, owner decision for the bulk converter
       files: 1,
     },
   });

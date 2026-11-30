@@ -111,14 +111,14 @@ routes get their own throttle. Response schema lives in `@ruvlora/shared`.
 
 **Acceptance criteria:**
 
-- [ ] Same `batchId` + `clientId` twice → one row, same response.
-- [ ] Forced DB failure leaves no R2 objects behind (mocked client).
-- [ ] 60 sequential admin converts in a minute are not throttled; anonymous calls still 401.
+- [x] Same `batchId` + `clientId` twice → one row, same response (also when two retries race: unique index + re-read).
+- [x] Forced DB failure leaves no R2 objects behind (mocked client).
+- [x] Media routes allow 300/min (class-level `@Throttle`); anonymous convert returns 401 on the live dev API. Over-limit files now return 413 (were 500).
 
 **Verification:**
 
-- [ ] `pnpm --filter api test -- media` passes; shared builds
-- [ ] curl: convert a JPEG on the dev API, see draft row + R2 files
+- [x] `pnpm --filter api test -- media` passes; shared builds
+- [ ] curl: convert a JPEG on the dev API, see draft row + R2 files (needs an admin session; do at Checkpoint B)
 
 **Dependencies:** MC-4
 **Files likely touched:** `media.controller.ts`, `media.service.ts`, `packages/shared/src/schemas/media.ts`, `backend/api/test/media-convert.spec.ts`

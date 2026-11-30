@@ -10,9 +10,13 @@ import {
   UseGuards,
   BadRequestException,
   ParseUUIDPipe,
+  PayloadTooLargeException,
   Req,
 } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
+import type { MultipartFile } from '@fastify/multipart';
+import { Throttle } from '@nestjs/throttler';
+import { MEDIA_MAX_UPLOAD_BYTES, MediaConvertFieldsSchema } from '@ruvlora/shared';
 import { z } from 'zod';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -63,6 +67,33 @@ function parseMultipartTags(raw: string | undefined): string[] {
     .filter(Boolean);
 }
 
+/** Reads the single uploaded file; an over-limit file becomes 413 instead of a 500. */
+async function readUploadedFile(
+  req: FastifyRequest,
+): Promise<{ file: MultipartFile; buffer: Buffer; fields: Record<string, unknown> | undefined }> {
+  if (!req.isMultipart()) {
+    throw new BadRequestException('Request must be multipart/form-data');
+  }
+  const file = await req.file();
+  if (!file) {
+    throw new BadRequestException('No file uploaded');
+  }
+  try {
+    const buffer = await file.toBuffer();
+    return { file, buffer, fields: file.fields as Record<string, unknown> | undefined };
+  } catch (error) {
+    if ((error as { code?: unknown }).code === 'FST_REQ_FILE_TOO_LARGE') {
+      throw new PayloadTooLargeException(
+        `Image file is larger than ${MEDIA_MAX_UPLOAD_BYTES / 1024 / 1024} MB`,
+      );
+    }
+    throw error;
+  }
+}
+
+// Bulk conversion sends one request per file (up to 50 per batch); the public 100/min limit
+// would stop an admin mid-batch. Every route here also requires an admin session.
+@Throttle({ default: { limit: 300, ttl: 60_000 } })
 @Controller('admin/media')
 @UseGuards(AuthGuard, RolesGuard)
 export class MediaController {
@@ -89,18 +120,7 @@ export class MediaController {
   @Post('upload')
   @Roles('owner', 'manager')
   async uploadMedia(@Req() req: FastifyRequest): Promise<ProcessedMediaResult> {
-    const isMultipart = req.isMultipart();
-    if (!isMultipart) {
-      throw new BadRequestException('Request must be multipart/form-data');
-    }
-
-    const data = await req.file();
-    if (!data) {
-      throw new BadRequestException('No file uploaded');
-    }
-
-    const buffer = await data.toBuffer();
-    const fields = data.fields as Record<string, unknown> | undefined;
+    const { file: data, buffer, fields } = await readUploadedFile(req);
     const folder = readMultipartFieldValue(fields, 'folder') || 'products';
     const rawRole = readMultipartFieldValue(fields, 'assetRole');
     const displayName = readMultipartFieldValue(fields, 'displayName');
@@ -124,6 +144,42 @@ export class MediaController {
       assetRole: targetRole,
       tags,
     });
+  }
+
+  /**
+   * Bulk converter: converts one file into a draft asset (WebP master + copies). Retrying with
+   * the same batchId/clientId returns the same draft. Drafts are saved or discarded per batch.
+   */
+  @Post('convert')
+  @Roles('owner', 'manager')
+  async convertMedia(@Req() req: FastifyRequest): Promise<ProcessedMediaResult> {
+    const { file, buffer, fields } = await readUploadedFile(req);
+    const parsed = MediaConvertFieldsSchema.safeParse({
+      batchId: readMultipartFieldValue(fields, 'batchId'),
+      clientId: readMultipartFieldValue(fields, 'clientId'),
+      folder: readMultipartFieldValue(fields, 'folder') || undefined,
+      assetRole: readMultipartFieldValue(fields, 'assetRole') || undefined,
+      tags: parseMultipartTags(readMultipartFieldValue(fields, 'tags')),
+      displayName: readMultipartFieldValue(fields, 'displayName') || undefined,
+      altText: readMultipartFieldValue(fields, 'altText') || undefined,
+    });
+    if (!parsed.success) {
+      throw new BadRequestException({
+        message: parsed.error.issues[0]?.message ?? 'Invalid convert request',
+        errors: parsed.error.issues.map((issue) => ({
+          field: String(issue.path[0] ?? 'form'),
+          message: issue.message,
+        })),
+      });
+    }
+    const { batchId, clientId, folder, assetRole, tags, displayName, altText } = parsed.data;
+    return this.mediaService.convertToDraft(
+      buffer,
+      file.mimetype,
+      folder,
+      { originalFileName: file.filename, displayName, altText, assetRole, tags },
+      { batchId, clientId },
+    );
   }
 
   @Patch(':id')
