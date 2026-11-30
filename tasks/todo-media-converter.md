@@ -1,0 +1,262 @@
+# Tasks: Admin Bulk Image Converter & Compressor
+
+Plan: [plan-media-converter.md](plan-media-converter.md). API tests: `pnpm --filter api test`; admin tests:
+`pnpm --filter admin exec vitest run`; shared: `pnpm --filter @ruvlora/shared build` after schema edits.
+
+---
+
+### Task MC-1: SSIM scorer and quality search
+
+**Description:** Pure functions to score a WebP candidate against its reference (SSIM on a ≤600 px luma
+copy) and binary-search the lowest quality in 92…78 that meets a target score.
+
+**Acceptance criteria:**
+
+- [ ] `ssimLuma(ref, candidate)` returns 1 for identical buffers and drops monotonically with blur/noise.
+- [ ] `findQuality(encodeProbe, score, { min: 78, max: 92, target })` uses ≤ 3 probes and never returns < 78.
+- [ ] Text-heavy synthetic fixture lands at a higher quality than a smooth photo fixture.
+
+**Verification:**
+
+- [ ] `pnpm --filter api test -- image-quality` passes
+- [ ] Typecheck clean
+
+**Dependencies:** None
+**Files likely touched:** `backend/api/src/modules/media/image-quality.ts`, `backend/api/test/image-quality.spec.ts`
+**Estimated scope:** S
+
+---
+
+### Task MC-2: Encoder with presets and adaptive quality
+
+**Description:** `encodeImage(buffer, folder)` decodes once, applies EXIF rotation, sRGB and metadata
+strip, resizes to the folder preset, picks quality via MC-1, encodes all tiers at effort 6, and tries
+lossless for alpha/flat images keeping the smaller. `MediaService.processAndUploadImage` switches to it.
+
+**Acceptance criteria:**
+
+- [ ] A portrait JPEG with EXIF orientation 6 comes out upright.
+- [ ] Banner preset yields 640/1280/2560 tiers; nothing is upscaled.
+- [ ] On the benchmark set, full-tier output is ≥ 25 % smaller than today's q90 with SSIM ≥ target.
+- [ ] Result reports quality, lossless flag, original and per-tier bytes.
+
+**Verification:**
+
+- [ ] `pnpm --filter api test -- image-encoder media` passes
+- [ ] Timing log: p95 ≤ 2 s for a 12 MP photo on the dev machine
+- [ ] Manual: side-by-side PNG of 3 real product photos for owner review
+
+**Dependencies:** MC-1
+**Files likely touched:** `backend/api/src/modules/media/image-encoder.ts`, `media.service.ts`, `backend/api/test/image-encoder.spec.ts`, `backend/api/test/media.service.spec.ts`
+**Estimated scope:** M
+
+---
+
+### Task MC-3: Encode concurrency guard
+
+**Description:** Semaphore around encodes (`MEDIA_ENCODE_CONCURRENCY`), `sharp.cache(false)`,
+`limitInputPixels`, 30 s timeout per file, mapped to clear HTTP errors.
+
+**Acceptance criteria:**
+
+- [ ] With concurrency 2, a third encode waits until one finishes (test with fake encoder).
+- [ ] An oversized-pixel image is rejected with 422 before full decode.
+- [ ] A timed-out encode releases its slot and returns 503.
+
+**Verification:**
+
+- [ ] `pnpm --filter api test -- encode-limiter` passes
+- [ ] `.env.example` documents `MEDIA_ENCODE_CONCURRENCY`
+
+**Dependencies:** MC-2
+**Files likely touched:** `backend/api/src/modules/media/encode-limiter.ts`, `media.service.ts`, `backend/api/test/encode-limiter.spec.ts`, `backend/api/.env.example`
+**Estimated scope:** S
+
+---
+
+## Checkpoint A: Encoder approved
+
+- [ ] API tests and typecheck pass
+- [ ] Owner approves before/after of real product photos; SSIM target recorded in the plan
+
+---
+
+### Task MC-4: Draft fields on media assets (DB change, owner approval required)
+
+**Description:** Additive migration (`status`, `batch_id`, `client_id`, `original_size_bytes`,
+`original_mime`, `encode_quality`, indexes). Library list, pickers, product images and the public
+catalog only see `ready` assets.
+
+**Acceptance criteria:**
+
+- [ ] Migration applies to dev DB; existing rows are `ready`.
+- [ ] A `draft` row never appears in `GET /admin/media`, the media picker or any public response.
+
+**Verification:**
+
+- [ ] `pnpm db:generate && pnpm db:migrate` (backend/api) succeed
+- [ ] `pnpm --filter api test -- media` passes
+
+**Dependencies:** Checkpoint A
+**Files likely touched:** `backend/api/src/database/schema/system.ts`, new migration, `media.service.ts`, `backend/api/test/media.service.spec.ts`
+**Estimated scope:** M
+
+---
+
+### Task MC-5: Convert endpoint
+
+**Description:** `POST /admin/media/convert` stores a draft and returns the asset plus stats.
+Idempotent on (`batchId`, `clientId`); deletes uploaded R2 objects if the DB write fails; media
+routes get their own throttle. Response schema lives in `@ruvlora/shared`.
+
+**Acceptance criteria:**
+
+- [ ] Same `batchId` + `clientId` twice → one row, same response.
+- [ ] Forced DB failure leaves no R2 objects behind (mocked client).
+- [ ] 60 sequential admin converts in a minute are not throttled; anonymous calls still 401.
+
+**Verification:**
+
+- [ ] `pnpm --filter api test -- media` passes; shared builds
+- [ ] curl: convert a JPEG on the dev API, see draft row + R2 files
+
+**Dependencies:** MC-4
+**Files likely touched:** `media.controller.ts`, `media.service.ts`, `packages/shared/src/schemas/media.ts`, `backend/api/test/media-convert.spec.ts`
+**Estimated scope:** M
+
+---
+
+### Task MC-6: Commit, discard and stale-draft sweep
+
+**Description:** Commit (all or selected ids) flips drafts to `ready` in one UPDATE; discard deletes a
+batch's drafts (R2 + rows); drafts older than 24 h are swept when a batch starts and hourly.
+`/admin/media/upload` becomes convert + commit.
+
+**Acceptance criteria:**
+
+- [ ] Commit only touches drafts of that batch; returns the count.
+- [ ] Discard removes R2 objects and rows; committed assets untouched.
+- [ ] Sweep deletes only drafts older than 24 h.
+- [ ] Product editor upload still works.
+
+**Verification:**
+
+- [ ] `pnpm --filter api test -- media` passes
+- [ ] Manual: product editor image upload on dev
+
+**Dependencies:** MC-5
+**Files likely touched:** `media.controller.ts`, `media.service.ts`, `backend/api/test/media-batch.spec.ts`
+**Estimated scope:** M
+
+---
+
+## Checkpoint B: API flow
+
+- [ ] Convert 3 files, retry one (no duplicate), commit 2, discard 1, sweep verified on dev
+- [ ] All API + shared tests pass
+
+---
+
+### Task MC-7: Admin client and conversion queue
+
+**Description:** `convertMediaFile` (XHR upload progress, abort), `commitMediaBatch`,
+`discardMediaBatch`; pure queue reducer and `useConversionQueue` (pool of 3, retry network/5xx up to 2
+times, abort, revoke object URLs, `beforeunload` guard while work is unsaved).
+
+**Acceptance criteria:**
+
+- [ ] Never more than 3 uploads in flight (fake transport test).
+- [ ] A 400 fails that item only; a 503 retries then fails with the reason.
+- [ ] Removing an item aborts its request and revokes its URL.
+
+**Verification:**
+
+- [ ] `pnpm --filter admin exec vitest run conversion-queue` passes
+- [ ] Admin typecheck + lint clean
+
+**Dependencies:** MC-5 (contract), MC-6
+**Files likely touched:** `frontend/admin/src/lib/admin-media-client.ts`, `components/media/converter/conversion-queue.reducer.ts`, `components/media/converter/use-conversion-queue.ts`, `frontend/admin/test/conversion-queue.spec.ts`
+**Estimated scope:** M
+
+---
+
+### Task MC-8: Bulk Converter page
+
+**Description:** `/media/convert` with drop zone + settings, queue table (All Products style), summary
+bar with Convert all / Retry failed / Save all / Discard, per-row actions, rejected-file list, link
+from the Media Library.
+
+**Acceptance criteria:**
+
+- [ ] Drop 10 images → one click converts all; rows show before → after size and saved %.
+- [ ] Save all → assets appear in the Media Library; Discard → they do not.
+- [ ] Unsupported or > 20 MB files are listed with a reason, not uploaded.
+
+**Verification:**
+
+- [ ] Admin tests pass (render + interaction)
+- [ ] Manual: headless Edge run against dev API, no console errors
+
+**Dependencies:** MC-7
+**Files likely touched:** `app/(dashboard)/media/convert/page.tsx`, `components/media/converter/bulk-converter.tsx`, `converter-drop-zone.tsx`, `converter-queue-table.tsx`, `converter-summary-bar.tsx`
+**Estimated scope:** M
+
+---
+
+### Task MC-9: Before/after compare dialog
+
+**Description:** Slider comparison (range input), Fit/100 %/200 % zoom with synced pan, stats, prev/next,
+keyboard shortcuts, focus trap/restore.
+
+**Acceptance criteria:**
+
+- [ ] Arrow keys move the divider; `[`/`]` switch images; Esc closes and returns focus to the row.
+- [ ] Shows dimensions, original size, WebP size, quality, saved %.
+- [ ] At 200 % both sides pan together.
+
+**Verification:**
+
+- [ ] Admin tests pass
+- [ ] Manual keyboard-only run
+
+**Dependencies:** MC-8
+**Files likely touched:** `components/media/converter/compare-dialog.tsx`, `bulk-converter.tsx`, `frontend/admin/test/compare-dialog.spec.tsx`
+**Estimated scope:** S
+
+---
+
+### Task MC-9-r: Responsive and accessibility pass
+
+**Acceptance criteria:**
+
+- [ ] No horizontal overflow at 320/768/1024/1440; rows become cards below 768.
+- [ ] Status never conveyed by colour alone; live region announces progress; 24 px+ targets.
+
+**Verification:**
+
+- [ ] Headless Edge sweep at 4 widths; keyboard-only pass
+
+**Dependencies:** MC-9
+**Estimated scope:** S
+
+---
+
+## Checkpoint C: End to end
+
+- [ ] 20 real photos converted, reviewed and saved in the browser on dev; timings and total savings recorded
+- [ ] Owner review
+
+---
+
+### Task MC-10: Existing images and docs
+
+**Description:** Re-encode the existing product images (or owner re-uploads), ADR for the media
+pipeline, runbook note on limits and the Vercel body cap.
+
+**Acceptance criteria:**
+
+- [ ] Existing product images served from new encodes, links unchanged on the storefront.
+- [ ] ADR and `.env.example` updated.
+
+**Dependencies:** Checkpoint C
+**Estimated scope:** S
