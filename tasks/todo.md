@@ -2098,8 +2098,8 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] No home section shows hard-coded products.
-- [ ] Empty store renders a clean "collection coming soon" state, not a broken layout.
+- [x] No home section shows hard-coded products.
+- [x] Empty store renders a clean "collection coming soon" state, not a broken layout.
 
 **Verification:**
 
