@@ -359,6 +359,7 @@ export class OrdersRepository {
         customerEmail: dto.customerEmail,
         deliveryAddress: dto.deliveryAddress,
         deliveryCity: dto.deliveryCity,
+        deliveryDistrict: dto.deliveryDistrict,
         deliveryZoneId: zone.id,
         deliveryCharge: deliveryCharge.toFixed(2),
         subtotalAmount: subtotalAmount.toFixed(2),
@@ -883,6 +884,7 @@ export class OrdersRepository {
       set('customerEmail', input.customerEmail, 'email');
       set('deliveryAddress', input.deliveryAddress, 'address');
       set('deliveryCity', input.deliveryCity, 'area');
+      set('deliveryDistrict', input.deliveryDistrict, 'district');
       set('adminNotes', input.adminNotes, 'order note');
       set('courierNotes', input.courierNotes, 'courier note');
 

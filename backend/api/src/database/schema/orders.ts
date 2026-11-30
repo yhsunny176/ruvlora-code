@@ -82,6 +82,8 @@ export const orders = pgTable(
     customerEmail: varchar('customer_email', { length: 255 }),
     deliveryAddress: text('delivery_address').notNull(),
     deliveryCity: varchar('delivery_city', { length: 100 }).notNull(),
+    /** Null only for orders placed before the district was stored. */
+    deliveryDistrict: varchar('delivery_district', { length: 100 }),
     deliveryZoneId: uuid('delivery_zone_id').references(() => deliveryZones.id),
     deliveryCharge: numeric('delivery_charge', { precision: 10, scale: 2 }).notNull(),
     subtotalAmount: numeric('subtotal_amount', { precision: 10, scale: 2 }).notNull(),

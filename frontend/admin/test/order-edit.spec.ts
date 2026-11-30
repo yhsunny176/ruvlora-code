@@ -27,6 +27,7 @@ const order: AdminOrderDetail = {
   updatedAt: '2026-12-01T04:00:00.000Z',
   deliveryAddress: 'House 1',
   deliveryCity: 'Dhanmondi',
+  deliveryDistrict: 'Dhaka',
   zone: { id: id(30), name: 'Inside Dhaka', charge: 80 },
   paymentMethod: 'COD',
   cancelReason: null,
@@ -76,7 +77,7 @@ describe('draftFromOrder', () => {
       customerPhone: '01712345678',
       deliveryAddress: 'House 1',
       deliveryCity: 'Dhanmondi',
-      deliveryDistrict: '',
+      deliveryDistrict: 'Dhaka',
       note: 'Call after 6pm',
       courierNote: '',
       deliveryOverride: '80',
@@ -149,6 +150,10 @@ describe('buildOrderEditRequests', () => {
     expect(
       buildOrderEditRequests({ ...initial, deliveryDistrict: 'Chattogram' }, initial, order, zones),
     ).toEqual({ ok: true, details: { deliveryDistrict: 'Chattogram' } });
+  });
+
+  it('does not resend the stored district when it is unchanged', () => {
+    expect(buildOrderEditRequests(initial, initial, order, zones)).toEqual({ ok: true });
   });
 
   it('blocks product changes once shipped and flags bad input', () => {

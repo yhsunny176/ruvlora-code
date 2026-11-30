@@ -166,6 +166,8 @@ export const AdminOrderHistoryEntrySchema = z.object({
 export const AdminOrderDetailSchema = AdminOrderListItemSchema.omit({ items: true }).extend({
   deliveryAddress: z.string(),
   deliveryCity: z.string(),
+  /** Null for orders placed before the district was stored. */
+  deliveryDistrict: z.string().nullable(),
   zone: z.object({ id: z.string().uuid(), name: z.string(), charge: money }).nullable(),
   paymentMethod: z.literal('COD'),
   cancelReason: z.string().nullable(),

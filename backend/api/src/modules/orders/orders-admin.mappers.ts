@@ -115,6 +115,7 @@ export interface AdminOrderDetailRows {
     customerPhone: string;
     deliveryAddress: string;
     deliveryCity: string;
+    deliveryDistrict?: string | null;
     deliveryZoneId: string | null;
     deliveryCharge: string;
     subtotalAmount: string;
@@ -197,6 +198,7 @@ export function toAdminOrderDetail(rows: AdminOrderDetailRows): AdminOrderDetail
     itemCount: items.length,
     deliveryAddress: order.deliveryAddress,
     deliveryCity: order.deliveryCity,
+    deliveryDistrict: order.deliveryDistrict ?? null,
     zone: rows.zone
       ? { id: rows.zone.id, name: rows.zone.name, charge: toMoney(rows.zone.charge) }
       : null,

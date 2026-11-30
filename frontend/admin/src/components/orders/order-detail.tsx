@@ -198,6 +198,7 @@ function DeliveryCard({ order }: { order: AdminOrderDetail }) {
         <p className="text-espresso text-sm whitespace-pre-line">{order.deliveryAddress}</p>
         <dl className="mt-2">
           <InfoRow label="Area">{order.deliveryCity}</InfoRow>
+          <InfoRow label="District">{order.deliveryDistrict ?? '—'}</InfoRow>
           <InfoRow label="Shipping">
             {order.zone ? `${order.zone.name} · ${formatBdt(order.zone.charge)}` : '—'}
           </InfoRow>

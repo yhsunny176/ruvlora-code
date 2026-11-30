@@ -48,7 +48,7 @@ export function draftFromOrder(
     customerPhone: order.customerPhone,
     customerEmail: order.customerEmail ?? '',
     deliveryAddress: order.deliveryAddress,
-    deliveryDistrict: '',
+    deliveryDistrict: order.deliveryDistrict ?? '',
     deliveryCity: order.deliveryCity,
     items: order.items.map((item) => {
       const now = byId.get(item.variantId);
@@ -123,7 +123,9 @@ export function buildOrderEditRequests(
   if (changedText('customerEmail')) details.customerEmail = draft.customerEmail;
   if (changedText('deliveryAddress')) details.deliveryAddress = draft.deliveryAddress;
   if (changedText('deliveryCity')) details.deliveryCity = draft.deliveryCity;
-  if (draft.deliveryDistrict) details.deliveryDistrict = draft.deliveryDistrict;
+  if (draft.deliveryDistrict && changedText('deliveryDistrict')) {
+    details.deliveryDistrict = draft.deliveryDistrict;
+  }
   if (changedText('note')) details.adminNotes = draft.note;
   if (changedText('courierNote')) details.courierNotes = draft.courierNote;
 

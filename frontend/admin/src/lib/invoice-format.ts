@@ -51,6 +51,14 @@ export function invoiceNumberFor(orderNumber: string): string {
   return orderNumber.startsWith('RL-') ? `INV-${orderNumber.slice(3)}` : `INV-${orderNumber}`;
 }
 
+/** "Dhanmondi, Dhaka"; just the area for older orders without a district, never "Dhaka, Dhaka". */
+function areaLine(area: string, district: string | null): string {
+  const a = area.trim();
+  const d = district?.trim() ?? '';
+  if (!d || a.toLowerCase() === d.toLowerCase()) return a;
+  return a ? `${a}, ${d}` : d;
+}
+
 /** Everything the printed invoice shows, already formatted. */
 export function buildInvoiceView(order: AdminOrderDetail): InvoiceView {
   const zoneName = order.zone?.name ?? order.shippingMethod;
@@ -64,7 +72,9 @@ export function buildInvoiceView(order: AdminOrderDetail): InvoiceView {
       phone: order.customerPhone,
       email: order.customerEmail?.trim() || null,
     },
-    shipTo: [order.deliveryAddress, order.deliveryCity].filter((line) => line.trim()),
+    shipTo: [order.deliveryAddress, areaLine(order.deliveryCity, order.deliveryDistrict)].filter(
+      (line) => line.trim(),
+    ),
     delivery: zoneName,
     lines: order.items.map((item, i) => ({
       index: i + 1,

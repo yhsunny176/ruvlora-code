@@ -26,6 +26,7 @@ const order: AdminOrderDetail = {
   updatedAt: '2026-11-30T05:00:00.000Z',
   deliveryAddress: 'House 1, Road 2, Dhanmondi',
   deliveryCity: 'Dhanmondi',
+  deliveryDistrict: 'Dhaka',
   zone: { id: id(2), name: 'Inside Dhaka', charge: 80 },
   paymentMethod: 'COD',
   cancelReason: null,

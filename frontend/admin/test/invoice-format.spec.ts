@@ -23,6 +23,7 @@ const order: AdminOrderDetail = {
   updatedAt: '2026-11-30T19:00:00.000Z',
   deliveryAddress: 'House 12, Road 5, Dhanmondi R/A',
   deliveryCity: 'Dhanmondi',
+  deliveryDistrict: 'Dhaka',
   zone: { id: id(2), name: 'Inside Dhaka', charge: 80 },
   paymentMethod: 'COD',
   cancelReason: null,
@@ -134,7 +135,17 @@ describe('buildInvoiceView', () => {
     expect(view.orderNumber).toBe('RL-20261130-ZA7G');
     expect(view.invoiceNumber).toBe('INV-20261130-ZA7G');
     expect(view.date).toBe('1 Dec 2026');
-    expect(view.shipTo).toEqual(['House 12, Road 5, Dhanmondi R/A', 'Dhanmondi']);
+    expect(view.shipTo).toEqual(['House 12, Road 5, Dhanmondi R/A', 'Dhanmondi, Dhaka']);
     expect(view.delivery).toBe('Inside Dhaka');
+  });
+
+  it('prints only the area when an older order has no district', () => {
+    const old = buildInvoiceView({ ...order, deliveryDistrict: null });
+    expect(old.shipTo).toEqual(['House 12, Road 5, Dhanmondi R/A', 'Dhanmondi']);
+  });
+
+  it('does not repeat the district when the area already is it', () => {
+    const same = buildInvoiceView({ ...order, deliveryCity: 'Dhaka', deliveryDistrict: 'dhaka' });
+    expect(same.shipTo).toEqual(['House 12, Road 5, Dhanmondi R/A', 'Dhaka']);
   });
 });
