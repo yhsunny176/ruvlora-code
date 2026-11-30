@@ -85,6 +85,7 @@ function ProductsPageContent(): React.JSX.Element {
   const [selected, setSelected] = React.useState<Map<string, AdminProductListItem>>(new Map());
   const [busy, setBusy] = React.useState(false);
   const [exporting, setExporting] = React.useState<ProductExportFormat | null>(null);
+  const [pendingIds, setPendingIds] = React.useState<ReadonlySet<string>>(new Set());
 
   React.useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
@@ -196,6 +197,33 @@ function ProductsPageContent(): React.JSX.Element {
       toast.error(errorMessage(error, 'Could not update the selected products.'));
     } finally {
       setBusy(false);
+    }
+  };
+
+  /** Row switch: same server checks as bulk publish, so incomplete products are refused. */
+  const handleTogglePublish = async (item: AdminProductListItem): Promise<void> => {
+    const next = !item.isActive;
+    setPendingIds((prev) => new Set(prev).add(item.id));
+    try {
+      const result = await bulkSetAdminProductStatus([item.id], next);
+      const blocked = result.skipped[0];
+      if (blocked) {
+        toast.warning(`“${item.name}” can't be published yet.`, {
+          description: blocked.reasons.slice(0, 3).join(' · ') || 'Some details are missing.',
+          duration: 10_000,
+        });
+      } else {
+        toast.success(`${next ? 'Published' : 'Unpublished'} “${item.name}”.`);
+      }
+      await refreshCatalog();
+    } catch (error) {
+      toast.error(errorMessage(error, `Could not update “${item.name}”.`));
+    } finally {
+      setPendingIds((prev) => {
+        const rest = new Set(prev);
+        rest.delete(item.id);
+        return rest;
+      });
     }
   };
 
@@ -398,6 +426,9 @@ function ProductsPageContent(): React.JSX.Element {
               onToggle={toggleOne}
               onTogglePage={togglePage}
               selectable
+              onTogglePublish={(item) => void handleTogglePublish(item)}
+              pendingIds={pendingIds}
+              canManage={!isReadOnly}
             />
             {meta && meta.totalPages > 1 ? (
               <div className="border-ledger text-walnut flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">

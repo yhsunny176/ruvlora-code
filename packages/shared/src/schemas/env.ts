@@ -42,6 +42,8 @@ export const AdminEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: optionalHttpUrlSchema,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalNonEmptyStringSchema,
   NEXT_PUBLIC_MEDIA_URL: optionalHttpUrlSchema,
+  /** Customer storefront origin, for "view on storefront" links (e.g. https://ruvlora.com). */
+  NEXT_PUBLIC_STOREFRONT_URL: optionalHttpUrlSchema,
 });
 
 export type WebEnv = z.infer<typeof WebEnvSchema>;
@@ -57,6 +59,7 @@ const ADMIN_URL_KEYS = [
   'NEXT_PUBLIC_API_URL',
   'NEXT_PUBLIC_SUPABASE_URL',
   'NEXT_PUBLIC_MEDIA_URL',
+  'NEXT_PUBLIC_STOREFRONT_URL',
 ] as const;
 
 function assertNoLocalhostInProduction(

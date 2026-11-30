@@ -2,9 +2,11 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Package } from 'lucide-react';
+import { ExternalLink, Eye, Package } from 'lucide-react';
 import type { AdminStockState } from '@ruvlora/shared';
+import { Switch } from '@/components/ui/switch';
 import type { AdminProductListItem } from '@/lib/admin-products-client';
+import { storefrontProductUrl } from '@/lib/env';
 import { formatDiscountLabel, formatListDate, STOCK_STATE_LABELS } from '@/lib/product-list-format';
 import { cn, formatBdt } from '@/lib/utils';
 
@@ -23,7 +25,17 @@ export interface ProductsTableProps {
   onToggle: (id: string) => void;
   onTogglePage: (selectAll: boolean) => void;
   selectable: boolean;
+  /** Publish/unpublish one product. Omit to hide the switch. */
+  onTogglePublish?: ((item: AdminProductListItem) => void) | undefined;
+  /** Products whose publish switch is saving. */
+  pendingIds?: ReadonlySet<string> | undefined;
+  /** Staff can see the switch but not change it. */
+  canManage?: boolean | undefined;
+  onView?: ((item: AdminProductListItem) => void) | undefined;
 }
+
+const iconButtonClass =
+  'text-walnut hover:bg-btn-gray hover:text-espresso focus-visible:ring-focus-ring inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none';
 
 export function ProductsTable({
   items,
@@ -31,6 +43,10 @@ export function ProductsTable({
   onToggle,
   onTogglePage,
   selectable,
+  onTogglePublish,
+  pendingIds,
+  canManage = false,
+  onView,
 }: ProductsTableProps): React.JSX.Element {
   const headerRef = React.useRef<HTMLInputElement>(null);
   const selectedOnPage = items.filter((item) => selectedIds.has(item.id)).length;
@@ -44,7 +60,7 @@ export function ProductsTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
+      <table className="w-full min-w-[1200px] border-collapse text-left text-sm">
         <thead>
           <tr className="border-ledger text-espresso border-b text-sm font-semibold">
             <th scope="col" className="w-12 py-3.5 pr-2 pl-4">
@@ -83,8 +99,11 @@ export function ProductsTable({
             <th scope="col" className="px-3 py-3.5">
               Discount
             </th>
-            <th scope="col" className="py-3.5 pr-4 pl-3">
+            <th scope="col" className="px-3 py-3.5">
               Status
+            </th>
+            <th scope="col" className="py-3.5 pr-4 pl-3">
+              Actions
             </th>
           </tr>
         </thead>
@@ -187,7 +206,7 @@ export function ProductsTable({
                     {discount}
                   </span>
                 </td>
-                <td className="py-3 pr-4 pl-3">
+                <td className="px-3 py-3">
                   <span
                     className={cn(
                       'inline-block rounded-sm px-1.5 py-0.5 text-sm font-medium',
@@ -198,6 +217,66 @@ export function ProductsTable({
                   >
                     {item.isActive ? 'Published' : 'Draft'}
                   </span>
+                </td>
+                <td className="py-3 pr-4 pl-3">
+                  <div className="flex items-center gap-1">
+                    {onTogglePublish ? (
+                      <span
+                        title={
+                          canManage
+                            ? item.isActive
+                              ? 'Unpublish'
+                              : 'Publish'
+                            : 'Only owners and managers can publish'
+                        }
+                        className="mr-1 inline-flex"
+                      >
+                        <Switch
+                          checked={item.isActive}
+                          disabled={!canManage || pendingIds?.has(item.id)}
+                          onCheckedChange={() => onTogglePublish(item)}
+                          ariaLabel={`Published: ${item.name}`}
+                        />
+                      </span>
+                    ) : null}
+                    {(() => {
+                      const href = item.isActive ? storefrontProductUrl(item.slug) : null;
+                      return href ? (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={iconButtonClass}
+                          aria-label={`Open ${item.name} on the storefront (new tab)`}
+                          title="Open on storefront"
+                        >
+                          <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <span
+                          className="text-muted inline-flex h-8 w-8 items-center justify-center opacity-40"
+                          title={
+                            item.isActive
+                              ? 'Storefront URL is not configured'
+                              : 'Publish to view on the storefront'
+                          }
+                        >
+                          <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                      );
+                    })()}
+                    {onView ? (
+                      <button
+                        type="button"
+                        className={iconButtonClass}
+                        onClick={() => onView(item)}
+                        aria-label={`View details of ${item.name}`}
+                        title="View details"
+                      >
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    ) : null}
+                  </div>
                 </td>
               </tr>
             );

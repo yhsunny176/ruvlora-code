@@ -68,6 +68,51 @@ describe('ProductsTable', () => {
   });
 });
 
+describe('ProductsTable row actions', () => {
+  const render = (props: Partial<React.ComponentProps<typeof ProductsTable>> = {}) =>
+    renderToStaticMarkup(
+      <ProductsTable
+        items={[
+          base,
+          { ...base, id: 'p2', name: 'Amber Draft', slug: 'amber-draft', isActive: false },
+        ]}
+        selectedIds={new Set()}
+        onToggle={vi.fn()}
+        onTogglePage={vi.fn()}
+        selectable
+        onTogglePublish={vi.fn()}
+        onView={vi.fn()}
+        canManage
+        {...props}
+      />,
+    );
+
+  it('shows a publish switch per row reflecting the status', () => {
+    const html = render();
+    expect(html).toMatch(/role="switch" aria-checked="true" aria-label="Published: Oud Royale"/);
+    expect(html).toMatch(/role="switch" aria-checked="false" aria-label="Published: Amber Draft"/);
+  });
+
+  it('links published products to the storefront page in a new tab, not drafts', () => {
+    const html = render();
+    expect(html).toContain('href="http://localhost:3000/product/oud-royale"');
+    expect(html).toContain('target="_blank"');
+    expect(html).not.toContain('/product/amber-draft');
+    expect(html).toContain('title="Publish to view on the storefront"');
+  });
+
+  it('has a view button per product', () => {
+    expect(render()).toContain('aria-label="View details of Oud Royale"');
+  });
+
+  it('disables the switch for read-only staff and while saving', () => {
+    const readOnly = render({ canManage: false });
+    expect(readOnly.match(/role="switch"[^>]*disabled=""/g)).toHaveLength(2);
+    const saving = render({ pendingIds: new Set(['p1']) });
+    expect(saving.match(/role="switch"[^>]*disabled=""/g)).toHaveLength(1);
+  });
+});
+
 describe('ProductStatsCards', () => {
   it('shows counts, the monthly additions chip and marks the active filter', () => {
     const html = renderToStaticMarkup(

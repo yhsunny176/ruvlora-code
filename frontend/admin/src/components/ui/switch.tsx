@@ -9,6 +9,8 @@ export interface SwitchProps {
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean | undefined;
   label?: string | undefined;
+  /** Accessible name when there is no visible label. */
+  ariaLabel?: string | undefined;
   description?: string | undefined;
   className?: string | undefined;
 }
@@ -19,6 +21,7 @@ export function Switch({
   onCheckedChange,
   disabled,
   label,
+  ariaLabel,
   description,
   className,
 }: SwitchProps): React.JSX.Element {
@@ -40,6 +43,7 @@ export function Switch({
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={label ? undefined : ariaLabel}
         disabled={disabled}
         onClick={() => onCheckedChange(!checked)}
         className={cn(
