@@ -21,13 +21,20 @@ function multipartRequest(
 }
 
 describe('MediaController convert', () => {
-  let service: { convertToDraft: jest.Mock; processAndUploadImage: jest.Mock };
+  let service: {
+    convertToDraft: jest.Mock;
+    processAndUploadImage: jest.Mock;
+    commitBatch: jest.Mock;
+    discardBatch: jest.Mock;
+  };
   let controller: MediaController;
 
   beforeEach(() => {
     service = {
       convertToDraft: jest.fn().mockResolvedValue({ id: 'draft-1', status: 'draft' }),
       processAndUploadImage: jest.fn().mockResolvedValue({ id: 'ready-1', status: 'ready' }),
+      commitBatch: jest.fn().mockResolvedValue({ committed: 3 }),
+      discardBatch: jest.fn().mockResolvedValue({ discarded: 1 }),
     };
     controller = new MediaController(service as unknown as MediaService);
   });
@@ -75,5 +82,13 @@ describe('MediaController convert', () => {
     expect(Reflect.getMetadata('THROTTLER:LIMITdefault', MediaController)).toBeGreaterThanOrEqual(
       300,
     );
+  });
+
+  it('saves or discards a whole batch, or just the chosen files', async () => {
+    await expect(controller.commitBatch(batchId, {})).resolves.toEqual({ committed: 3 });
+    expect(service.commitBatch).toHaveBeenCalledWith(batchId, undefined);
+    const ids = ['11111111-1111-4111-8111-111111111111'];
+    await expect(controller.discardBatch(batchId, { ids })).resolves.toEqual({ discarded: 1 });
+    expect(service.discardBatch).toHaveBeenCalledWith(batchId, ids);
   });
 });

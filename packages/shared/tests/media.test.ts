@@ -3,6 +3,7 @@ import {
   AdminMediaAssetSchema,
   MEDIA_MAX_BATCH_FILES,
   MEDIA_MAX_UPLOAD_BYTES,
+  MediaBatchSelectionSchema,
   MediaConvertFieldsSchema,
 } from '../src';
 
@@ -71,5 +72,18 @@ describe('AdminMediaAssetSchema', () => {
       updatedAt: '2026-11-30T10:00:00.000Z',
     });
     expect(asset.status).toBe('draft');
+  });
+});
+
+describe('MediaBatchSelectionSchema', () => {
+  it('accepts no ids (whole batch) or up to 50 uuids', () => {
+    expect(MediaBatchSelectionSchema.parse({})).toEqual({});
+    expect(MediaBatchSelectionSchema.safeParse({ ids: [batchId] }).success).toBe(true);
+    expect(MediaBatchSelectionSchema.safeParse({ ids: [] }).success).toBe(false);
+    expect(MediaBatchSelectionSchema.safeParse({ ids: ['nope'] }).success).toBe(false);
+    expect(
+      MediaBatchSelectionSchema.safeParse({ ids: Array.from({ length: 51 }, () => batchId) })
+        .success,
+    ).toBe(false);
   });
 });

@@ -57,3 +57,10 @@ export type MediaAssetRole = z.infer<typeof MediaAssetRoleEnum>;
 export type MediaAssetStatus = z.infer<typeof MediaAssetStatusEnum>;
 export type MediaConvertFields = z.infer<typeof MediaConvertFieldsSchema>;
 export type AdminMediaAsset = z.infer<typeof AdminMediaAssetSchema>;
+
+/** Body of the batch commit/discard routes: all drafts of the batch, or only these ids. */
+export const MediaBatchSelectionSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(MEDIA_MAX_BATCH_FILES).optional(),
+});
+
+export type MediaBatchSelection = z.infer<typeof MediaBatchSelectionSchema>;

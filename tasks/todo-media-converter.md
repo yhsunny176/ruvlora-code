@@ -134,14 +134,14 @@ batch's drafts (R2 + rows); drafts older than 24 h are swept when a batch starts
 
 **Acceptance criteria:**
 
-- [ ] Commit only touches drafts of that batch; returns the count.
-- [ ] Discard removes R2 objects and rows; committed assets untouched.
-- [ ] Sweep deletes only drafts older than 24 h.
-- [ ] Product editor upload still works.
+- [x] Commit only touches drafts of that batch; returns the count.
+- [x] Discard removes R2 objects and rows; committed assets untouched (rows kept if R2 fails, so nothing is orphaned).
+- [x] Sweep deletes only drafts older than 24 h (hourly timer, 200 per run).
+- [ ] Product editor upload still works (unit-tested; manual check at Checkpoint B). `/upload` already writes `ready` assets, so it needed no change.
 
 **Verification:**
 
-- [ ] `pnpm --filter api test -- media` passes
+- [x] `pnpm --filter api test -- media` passes
 - [ ] Manual: product editor image upload on dev
 
 **Dependencies:** MC-5

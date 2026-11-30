@@ -4,11 +4,13 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  type OnModuleDestroy,
+  type OnModuleInit,
   PayloadTooLargeException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../database';
 import { mediaAssets, productImages } from '../../database/schema';
 import { R2StorageClient } from './r2-storage.client';
@@ -74,6 +76,27 @@ function isUniqueViolation(error: unknown): boolean {
     code(
       typeof error === 'object' && error !== null ? (error as { cause?: unknown }).cause : null,
     ) === '23505'
+  );
+}
+
+/** Drafts older than this are deleted by the sweep (abandoned converter sessions). */
+export const DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const SWEEP_INTERVAL_MS = 60 * 60 * 1000;
+const SWEEP_CHUNK = 200;
+
+type MediaKeys = Pick<
+  typeof mediaAssets.$inferSelect,
+  'thumbnailKey' | 'cardKey' | 'fullKey' | 'masterKey'
+>;
+
+/** Every R2 object of an asset, once (the master may share the full copy's key). */
+function storageKeys(row: MediaKeys): string[] {
+  return Array.from(
+    new Set(
+      [row.thumbnailKey, row.cardKey, row.fullKey, row.masterKey].filter((key): key is string =>
+        Boolean(key),
+      ),
+    ),
   );
 }
 
@@ -168,10 +191,97 @@ function mapMediaRow(row: typeof mediaAssets.$inferSelect, usageCount = 0): Proc
 }
 
 @Injectable()
-export class MediaService {
+export class MediaService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(MediaService.name);
+  private sweepTimer: NodeJS.Timeout | null = null;
 
   constructor(private r2Client: R2StorageClient) {}
+
+  /** Hourly clean-up of abandoned converter drafts; never keeps the process alive. */
+  onModuleInit(): void {
+    this.sweepTimer = setInterval(() => {
+      this.sweepStaleDrafts().catch((error: unknown) =>
+        this.logger.warn(
+          `Draft sweep failed: ${error instanceof Error ? error.message : String(error)}`,
+        ),
+      );
+    }, SWEEP_INTERVAL_MS);
+    this.sweepTimer.unref();
+  }
+
+  onModuleDestroy(): void {
+    if (this.sweepTimer) clearInterval(this.sweepTimer);
+  }
+
+  /** Saves the batch's drafts (all, or the given ids) to the library. */
+  async commitBatch(batchId: string, ids?: readonly string[]): Promise<{ committed: number }> {
+    const conditions = [eq(mediaAssets.batchId, batchId), eq(mediaAssets.status, 'draft')];
+    if (ids && ids.length > 0) conditions.push(inArray(mediaAssets.id, [...ids]));
+    const rows = await db
+      .update(mediaAssets)
+      .set({ status: 'ready', updatedAt: new Date() })
+      .where(and(...conditions))
+      .returning({ id: mediaAssets.id });
+    this.logger.log(`Saved ${rows.length} converted image(s) from batch ${batchId}`);
+    return { committed: rows.length };
+  }
+
+  /** Deletes the batch's unsaved drafts (all, or the given ids): R2 files first, then rows. */
+  async discardBatch(batchId: string, ids?: readonly string[]): Promise<{ discarded: number }> {
+    const conditions = [eq(mediaAssets.batchId, batchId), eq(mediaAssets.status, 'draft')];
+    if (ids && ids.length > 0) conditions.push(inArray(mediaAssets.id, [...ids]));
+    const drafts = await db
+      .select({
+        id: mediaAssets.id,
+        thumbnailKey: mediaAssets.thumbnailKey,
+        cardKey: mediaAssets.cardKey,
+        fullKey: mediaAssets.fullKey,
+        masterKey: mediaAssets.masterKey,
+      })
+      .from(mediaAssets)
+      .where(and(...conditions));
+    await this.removeDrafts(drafts);
+    return { discarded: drafts.length };
+  }
+
+  /** Deletes drafts created before `now - DRAFT_MAX_AGE_MS`, at most 200 per run. */
+  async sweepStaleDrafts(now: Date = new Date()): Promise<number> {
+    const cutoff = new Date(now.getTime() - DRAFT_MAX_AGE_MS);
+    const stale = await db
+      .select({
+        id: mediaAssets.id,
+        thumbnailKey: mediaAssets.thumbnailKey,
+        cardKey: mediaAssets.cardKey,
+        fullKey: mediaAssets.fullKey,
+        masterKey: mediaAssets.masterKey,
+      })
+      .from(mediaAssets)
+      .where(and(eq(mediaAssets.status, 'draft'), lt(mediaAssets.createdAt, cutoff)))
+      .limit(SWEEP_CHUNK);
+    await this.removeDrafts(stale);
+    if (stale.length > 0) this.logger.log(`Swept ${stale.length} abandoned draft image(s)`);
+    return stale.length;
+  }
+
+  /**
+   * Removes R2 files, then rows. If any R2 delete fails the rows stay, so the files are not
+   * orphaned and the next sweep (or discard) tries again.
+   */
+  private async removeDrafts(drafts: Array<MediaKeys & { id: string }>): Promise<void> {
+    if (drafts.length === 0) return;
+    await Promise.all(
+      drafts.flatMap((row) => storageKeys(row).map((key) => this.r2Client.delete(key))),
+    );
+    await db.delete(mediaAssets).where(
+      and(
+        inArray(
+          mediaAssets.id,
+          drafts.map((row) => row.id),
+        ),
+        eq(mediaAssets.status, 'draft'),
+      ),
+    );
+  }
 
   async processAndUploadImage(
     buffer: Buffer,
@@ -482,15 +592,7 @@ export class MediaService {
       throw new NotFoundException(`Media asset ${id} not found`);
     }
 
-    await Promise.all(
-      Array.from(
-        new Set(
-          [existing.thumbnailKey, existing.cardKey, existing.fullKey, existing.masterKey].filter(
-            (key): key is string => Boolean(key),
-          ),
-        ),
-      ).map((key) => this.r2Client.delete(key)),
-    );
+    await Promise.all(storageKeys(existing).map((key) => this.r2Client.delete(key)));
 
     await db.delete(mediaAssets).where(eq(mediaAssets.id, id));
     this.logger.log(`Deleted media asset ${id} from R2 and database`);

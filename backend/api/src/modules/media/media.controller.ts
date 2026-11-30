@@ -16,7 +16,12 @@ import {
 import type { FastifyRequest } from 'fastify';
 import type { MultipartFile } from '@fastify/multipart';
 import { Throttle } from '@nestjs/throttler';
-import { MEDIA_MAX_UPLOAD_BYTES, MediaConvertFieldsSchema } from '@ruvlora/shared';
+import {
+  MEDIA_MAX_UPLOAD_BYTES,
+  MediaBatchSelectionSchema,
+  MediaConvertFieldsSchema,
+  type MediaBatchSelection,
+} from '@ruvlora/shared';
 import { z } from 'zod';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -180,6 +185,26 @@ export class MediaController {
       { originalFileName: file.filename, displayName, altText, assetRole, tags },
       { batchId, clientId },
     );
+  }
+
+  /** Saves the batch's drafts (all, or `ids`) to the library. */
+  @Post('batches/:batchId/commit')
+  @Roles('owner', 'manager')
+  async commitBatch(
+    @Param('batchId', ParseUUIDPipe) batchId: string,
+    @Body(new ZodValidationPipe(MediaBatchSelectionSchema)) body: MediaBatchSelection,
+  ): Promise<{ committed: number }> {
+    return this.mediaService.commitBatch(batchId, body.ids);
+  }
+
+  /** Deletes the batch's unsaved drafts (all, or `ids`); saved assets are never touched. */
+  @Post('batches/:batchId/discard')
+  @Roles('owner', 'manager')
+  async discardBatch(
+    @Param('batchId', ParseUUIDPipe) batchId: string,
+    @Body(new ZodValidationPipe(MediaBatchSelectionSchema)) body: MediaBatchSelection,
+  ): Promise<{ discarded: number }> {
+    return this.mediaService.discardBatch(batchId, body.ids);
   }
 
   @Patch(':id')
