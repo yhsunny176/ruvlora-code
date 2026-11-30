@@ -220,6 +220,13 @@ describe('buildProductImportPlan', () => {
     expect(plan.issues.every((i) => i.product === 'Khamrah Qahwa')).toBe(true);
   });
 
+  it('reports one problem per bad cell, not a second schema error for it', () => {
+    const plan = buildProductImportPlan(csv([{ ...KHAMRAH, volume_ml: 'ten' }]), BRANDS);
+    expect(plan.issues.map((i) => i.message)).toEqual([
+      'volume_ml: "ten" is not a valid whole number',
+    ]);
+  });
+
   it('flags a SKU used twice in the file', () => {
     const plan = buildProductImportPlan(
       csv([KHAMRAH, { ...KHAMRAH, product_name: 'Another', slug: 'another' }]),

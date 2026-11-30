@@ -411,9 +411,9 @@ export function buildProductImportPlan(
       }
       const volumeMl = v.number('volume_ml', { integer: true });
       const price = v.number('variant_selling_price');
-      if (v.text('volume_ml') === undefined) v.errors.push('volume_ml is required');
+      if (v.text('volume_ml') === undefined) v.errors.push('volume_ml: required for a variant row');
       if (v.text('variant_selling_price') === undefined) {
-        v.errors.push('variant_selling_price is required');
+        v.errors.push('variant_selling_price: required for a variant row');
       }
       const owner = skuOwner.get(sku.toLowerCase());
       if (owner !== undefined && owner !== group.name) {
@@ -487,7 +487,11 @@ export function buildProductImportPlan(
         const isVariant = field === 'variants' && typeof index === 'number';
         const row = isVariant ? (variantRows[index] ?? firstLine) : firstLine;
         const column = FIELD_COLUMNS[String(isVariant ? subField : field)] ?? String(field);
-        report(row, `${column}: ${issue.message}`);
+        // A cell that could not be read already has its own message.
+        const alreadyReported = groupIssues.some(
+          (existing) => existing.row === row && existing.message.startsWith(`${column}:`),
+        );
+        if (!alreadyReported) report(row, `${column}: ${issue.message}`);
       }
     }
 

@@ -60,7 +60,7 @@ export function ProductsTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[1200px] border-collapse text-left text-sm">
+      <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
         <thead>
           <tr className="border-ledger text-espresso border-b text-sm font-semibold">
             <th scope="col" className="w-12 py-3.5 pr-2 pl-4">
