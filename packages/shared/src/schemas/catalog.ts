@@ -349,6 +349,29 @@ export const AdminProductBulkStatusSchema = z.object({
   isActive: z.boolean(),
 });
 
+/** Most products one bulk-import request may create; the admin client sends larger files in chunks. */
+export const MAX_BULK_IMPORT_PRODUCTS = 50;
+
+/** CSV bulk import: each product is saved as a draft (images are added later in the editor). */
+export const AdminProductBulkImportSchema = z.object({
+  products: z
+    .array(ProductWorkspaceDraftSchema)
+    .min(1, 'Add at least one product')
+    .max(MAX_BULK_IMPORT_PRODUCTS, `Send at most ${MAX_BULK_IMPORT_PRODUCTS} products per request`),
+});
+
+export const AdminProductBulkImportResultSchema = z.object({
+  created: z.array(
+    z.object({
+      index: z.number().int(),
+      id: z.string().uuid(),
+      name: z.string(),
+      slug: z.string(),
+    }),
+  ),
+  failed: z.array(z.object({ index: z.number().int(), name: z.string(), error: z.string() })),
+});
+
 // ---------------------------------------------------------------------------
 // PUBLIC STOREFRONT CATALOG
 // ---------------------------------------------------------------------------
@@ -495,6 +518,11 @@ export const PublicProductSummarySchema = z.object({
   price: z.number(),
   compareAtPrice: z.number().nullable(),
   sizesMl: z.array(z.number().int()),
+  /**
+   * The variant a product card adds to the cart: cheapest in-stock variant, else the
+   * cheapest overall. `null` when the product has no active variants (or an older API omits it).
+   */
+  defaultVariant: PublicVariantSchema.nullable().default(null),
   primaryImage: PublicImageSchema.nullable(),
   stockState: PublicStockStateEnum,
   isFeatured: z.boolean(),

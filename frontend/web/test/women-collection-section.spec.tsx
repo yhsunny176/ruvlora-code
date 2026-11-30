@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
 import {
-  WOMEN_COLLECTION_PRODUCTS,
   WOMEN_SCENT_FAMILY_TABS,
   WomenCollectionSection,
 } from '@/components/home/women-collection-section';
+import { WOMEN_COLLECTION_PRODUCTS } from './fixtures/home-products';
 
 describe('WomenCollectionSection (Section 13 — Hairline-Ruled 8-Card Boutique Gallery)', () => {
   it('defines 8 curated women fragrances using real studio .webp assets, BDT pricing, scent families, and note summaries', () => {
@@ -20,7 +20,9 @@ describe('WomenCollectionSection (Section 13 — Hairline-Ruled 8-Card Boutique 
   });
 
   it('renders centered title with flanking gold hairlines, centered filter bar, 8-card hairline-ruled grid, and bottom CTA', () => {
-    const html = renderToStaticMarkup(<WomenCollectionSection />);
+    const html = renderToStaticMarkup(
+      <WomenCollectionSection products={WOMEN_COLLECTION_PRODUCTS} />,
+    );
 
     expect(html).toContain('<section');
     expect(html).toContain('data-women-collection-section="true"');
@@ -100,6 +102,7 @@ describe('WomenCollectionSection (Section 13 — Hairline-Ruled 8-Card Boutique 
   it('supports overriding title and CTA props cleanly', () => {
     const html = renderToStaticMarkup(
       <WomenCollectionSection
+        products={WOMEN_COLLECTION_PRODUCTS}
         title="Signature Women"
         ctaLabel="Browse Women's"
         ctaHref="/shop?gender=female&sort=featured"

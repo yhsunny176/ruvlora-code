@@ -18,7 +18,7 @@ export default function ShopLoading(): React.JSX.Element {
         </div>
         <div className="flex items-start gap-8 xl:gap-10">
           <div className="bg-surface-subtle hidden h-[560px] w-[244px] shrink-0 animate-pulse rounded-[4px] motion-reduce:animate-none lg:block" />
-          <div className="grid min-w-0 flex-1 grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid min-w-0 flex-1 grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: SKELETON_CARDS }, (_, index) => (
               <div key={index} className="flex flex-col gap-2.5">
                 <div className="bg-surface-subtle aspect-[4/5] w-full animate-pulse rounded-[2px] motion-reduce:animate-none sm:aspect-[302/320]" />

@@ -2043,6 +2043,27 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
+### Task 5.7.1c-r: `/shop` responsive pass (live data)
+
+- [x] 320/640/768/1024/1280/1440: no horizontal overflow on grid, filter chips, no-results, and the mobile filter drawer.
+- [x] Interactive targets at least 24px (breadcrumb inline links excepted).
+
+**Done 2026-11-29:** grid is 3 columns from `md` (768) instead of 2 cards at ~340px; skeleton matches. Pagination is hidden on error/empty/no-results. State panels are tighter at 320 (`px-5 py-12`, 22px title). Mobile "Clear all" chip button and sidebar accordion/Clear All hit areas raised to 24px+ with negative margins (desktop layout unchanged). Error and empty-catalog panels share the no-results markup; checked by unit test, not live (the dev catalog has products).
+
+---
+
+### Task 5.7.1d-b: Checkout `?buyNow` deep link on live data
+
+**Done 2026-11-29:** `app/checkout/page.tsx` loads the product with `fetchCatalogProduct`, and `lib/buy-now.ts` (`resolveBuyNowCartItem`, tested) picks the requested size, else the default, else any in-stock variant, with the real variant UUID and net price; qty clamped to 1..stock. Sold-out or unknown slug adds nothing and shows a toast. The client no longer imports dummy `product-details`. Verified live (in stock, sold out, unknown slug). Nothing in the app links to `?buyNow` today; PDP/shop Buy Now add to the cart and go to `/checkout`.
+
+---
+
+### Task 5.7.1d-c (bug): card add-to-cart creates real orders
+
+**Done 2026-11-29:** cards built fake variant IDs (`<productId>-<size>`) because the public list had none, and `submitCodCheckout` then returned a preview receipt without creating an order. The API now sends `defaultVariant` per list item (cheapest in-stock, else cheapest; shared schema defaults to `null`), cards add that UUID and show its price, and checkout only builds a preview receipt when no API is configured; a non-UUID item throws a "remove and re-add" error. Tests in shared, api and web; verified live from `/shop`.
+
+---
+
 ### Task 5.7.1d: Product detail page (`/product/[slug]`) on live data
 
 **Description:** Render detail from the API: variant picker with real variant IDs and stock state, gallery from media, note pyramid, accordion, FAQs, related products, SEO metadata. Unknown/draft slug → `notFound()`. Add-to-cart uses real `productId` / `variantId` (UUIDs).
@@ -2065,14 +2086,20 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ---
 
+### Task 5.7.1d-r: Product page responsive pass (live data)
+
+**Done 2026-11-29:** swept `/product/rayhaan-lion` (in stock) and the sold-out Liquid Brun at 320/640/768/1024/1280/1440 with every accordion open: no horizontal overflow; purchase area, note pyramid, FAQ and similar shelf hold up. Brand link and "View All" hit areas raised to 24px+ (negative margins, layout unchanged); breadcrumb inline links excepted. Content issues for the owner (admin data, not code): Rayhaan Lion's short description is Lattafa Khamrah text, and descriptions contain a literal `[Store Name]`.
+
+---
+
 ### Task 5.7.1e: Home page, header search & brand pages on live data
 
 **Description:** Replace home sections (best sellers, new arrivals, brands) and header search/brand links with API data. Hide a section entirely when it has no products rather than showing placeholders.
 
 **Acceptance criteria:**
 
-- [ ] No home section shows hard-coded products.
-- [ ] Empty store renders a clean "collection coming soon" state, not a broken layout.
+- [x] No home section shows hard-coded products.
+- [x] Empty store renders a clean "collection coming soon" state, not a broken layout.
 
 **Verification:**
 
@@ -2091,12 +2118,12 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] `grep` for the removed constants returns nothing; build passes.
-- [ ] Old persisted carts migrate cleanly (dropped, no crash).
+- [x] `grep` for the removed constants returns nothing; build passes.
+- [x] Old persisted carts migrate cleanly (dropped, no crash).
 
 **Verification:**
 
-- [ ] `pnpm --filter web build && pnpm --filter web test`.
+- [x] `pnpm --filter web build && pnpm --filter web test`.
 
 **Dependencies:** Tasks 5.7.1c–5.7.1e  
 **Files likely touched:** `frontend/web/src/lib/shop-catalog.ts`, `lib/product-details.ts`, `stores/cart-store.ts`, `frontend/web/test/no-dummy-catalog.spec.ts`
@@ -2107,7 +2134,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Checkpoint: Live Catalog (5.7.1)
 
-- [ ] Every product the storefront shows comes from the backend; no static product data remains.
+- [x] Every product the storefront shows comes from the backend; no static product data remains.
 - [ ] Create → publish → visible, unpublish → hidden verified manually; web build, typecheck and tests pass.
 
 ---

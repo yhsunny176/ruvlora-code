@@ -1,4 +1,10 @@
-import { Injectable, ConflictException, NotFoundException, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { eq, and, sql, inArray, desc, ilike, or } from 'drizzle-orm';
 import { db } from '../../database';
 import {
@@ -12,8 +18,20 @@ import {
   deliveryZones,
   coupons,
 } from '../../database/schema';
-import { computeNetVariantPrice } from '@ruvlora/shared';
+import { computeNetVariantPrice, deliveryZoneMatchesDistrict } from '@ruvlora/shared';
 import type { CreateOrderDto, UpdateOrderStatusDto } from '@ruvlora/shared';
+
+/**
+ * The zone must be the one the district belongs to (Dhaka -> Inside Dhaka, else Outside
+ * Dhaka), so a client cannot pick the cheaper charge for an address outside Dhaka.
+ */
+export function assertZoneMatchesDistrict(zoneName: string, district: string): void {
+  if (!deliveryZoneMatchesDistrict(zoneName, district)) {
+    throw new BadRequestException(
+      `Delivery zone "${zoneName}" does not match the district "${district}". Please reselect your district.`,
+    );
+  }
+}
 
 @Injectable()
 export class OrdersRepository {
@@ -104,6 +122,8 @@ export class OrdersRepository {
       if (!zone) {
         throw new NotFoundException('Selected delivery zone is invalid or inactive');
       }
+
+      assertZoneMatchesDistrict(zone.name, dto.deliveryDistrict);
 
       const deliveryCharge = Number(zone.charge);
 

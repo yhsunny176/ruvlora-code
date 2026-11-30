@@ -1,10 +1,13 @@
 import * as React from 'react';
 import { Plus } from 'lucide-react';
+import type { CatalogProductDetail } from '@/lib/catalog-mappers';
 import type { ProductDetail } from '@/lib/product-details';
 import { cn } from '@/lib/utils';
 
 export interface ProductDetailsAccordionProps {
   product: ProductDetail;
+  /** Active product FAQs from the API, shown before the store-wide FAQs. */
+  faqs?: CatalogProductDetail['faqs'];
   className?: string;
 }
 
@@ -15,6 +18,7 @@ export interface ProductDetailsAccordionProps {
  */
 export function ProductDetailsAccordion({
   product,
+  faqs = [],
   className,
 }: ProductDetailsAccordionProps): React.JSX.Element {
   return (
@@ -76,6 +80,12 @@ export function ProductDetailsAccordion({
           />
         </summary>
         <dl className="space-y-4 pb-6 font-sans text-[13.5px] leading-[1.6]">
+          {faqs.map((faq) => (
+            <div key={faq.id} data-pdp-product-faq="true">
+              <dt className="text-brand font-semibold">{faq.question}</dt>
+              <dd className="text-secondary mt-1 whitespace-pre-line">{faq.answer}</dd>
+            </div>
+          ))}
           <div>
             <dt className="text-brand font-semibold">Are all bottles and decants 100% genuine?</dt>
             <dd className="text-secondary mt-1">
@@ -88,8 +98,8 @@ export function ProductDetailsAccordion({
               How do Cash on Delivery and delivery times work?
             </dt>
             <dd className="text-secondary mt-1">
-              Pay in BDT on delivery across all 64 districts: Inside Dhaka ৳80 (24–48h), Sub-Dhaka
-              ৳120 (2–3 days), Outside Dhaka ৳150 (3–4 days).
+              Pay in BDT on delivery across all 64 districts: Inside Dhaka (Dhaka district) ৳80, 1–2
+              days; Outside Dhaka (all other districts) ৳150, 3–5 days.
             </dd>
           </div>
         </dl>

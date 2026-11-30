@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
 import {
-  BEST_SELLING_PRODUCTS,
   BestSellingSection,
   CONCAVE_CAROUSEL_CONFIG,
   computeConcaveCardTransform,
   normalizeCarouselIndex,
   wrapSignedOffset,
 } from '@/components/home/best-selling-section';
+import { BEST_SELLING_PRODUCTS } from './fixtures/home-products';
 
 describe('BestSellingSection concave carousel math', () => {
   it('normalizes out-of-range indices cyclically', () => {
@@ -62,7 +62,7 @@ describe('BestSellingSection concave carousel math', () => {
 
 describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => {
   it('renders centered serif heading with flanking gold hairlines and bottom outline-to-solid CTA', () => {
-    const html = renderToStaticMarkup(<BestSellingSection />);
+    const html = renderToStaticMarkup(<BestSellingSection products={BEST_SELLING_PRODUCTS} />);
 
     expect(html).toContain('<section');
     expect(html).toContain('aria-label="Best selling fragrances"');
@@ -84,7 +84,7 @@ describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => 
   });
 
   it('renders product cards matching best-selling.jpg tokens and real studio .webp assets', () => {
-    const html = renderToStaticMarkup(<BestSellingSection />);
+    const html = renderToStaticMarkup(<BestSellingSection products={BEST_SELLING_PRODUCTS} />);
 
     expect(BEST_SELLING_PRODUCTS.length).toBe(8);
     expect(html).toContain('bg-[#F0F0F4]');
@@ -121,7 +121,7 @@ describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => 
   });
 
   it('renders the isolated 3D concave viewport, inset mobile controls, pagination tabs, and reduced-motion grid fallback', () => {
-    const html = renderToStaticMarkup(<BestSellingSection />);
+    const html = renderToStaticMarkup(<BestSellingSection products={BEST_SELLING_PRODUCTS} />);
 
     expect(html).toContain('data-bestseller-stage="true"');
     expect(html).toContain('data-bestseller-viewport="true"');

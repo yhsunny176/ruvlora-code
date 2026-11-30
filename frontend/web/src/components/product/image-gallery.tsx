@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import type { ProductGalleryImage } from '@/lib/product-details';
+import { CATALOG_IMAGE_PLACEHOLDER } from '@/lib/catalog-mappers';
 import { cn } from '@/lib/utils';
 
 export interface ImageGalleryProps {
@@ -27,7 +28,7 @@ export function ImageGallery({
         : [
             {
               id: 'fallback',
-              src: '/products/product-luquid-brun-french-avenue.webp',
+              src: CATALOG_IMAGE_PLACEHOLDER,
               alt: `${productName} bottle`,
               caption: productName,
             },

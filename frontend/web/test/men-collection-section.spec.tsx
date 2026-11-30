@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
 import {
-  MEN_COLLECTION_PRODUCTS,
   MEN_SCENT_FAMILY_TABS,
   MenCollectionSection,
 } from '@/components/home/men-collection-section';
+import { MEN_COLLECTION_PRODUCTS } from './fixtures/home-products';
 
 describe('MenCollectionSection (Section 11 — Hairline-Ruled 8-Card Boutique Gallery)', () => {
   it('defines 8 curated men fragrances using real studio .webp assets, BDT pricing, scent families, and note summaries', () => {
@@ -20,7 +20,7 @@ describe('MenCollectionSection (Section 11 — Hairline-Ruled 8-Card Boutique Ga
   });
 
   it('renders centered title with flanking gold hairlines, centered filter bar, 8-card hairline-ruled grid, and bottom CTA', () => {
-    const html = renderToStaticMarkup(<MenCollectionSection />);
+    const html = renderToStaticMarkup(<MenCollectionSection products={MEN_COLLECTION_PRODUCTS} />);
 
     expect(html).toContain('<section');
     expect(html).toContain('data-men-collection-section="true"');
@@ -105,6 +105,7 @@ describe('MenCollectionSection (Section 11 — Hairline-Ruled 8-Card Boutique Ga
   it('supports overriding title and CTA props cleanly', () => {
     const html = renderToStaticMarkup(
       <MenCollectionSection
+        products={MEN_COLLECTION_PRODUCTS}
         title="Signature Men"
         ctaLabel="Browse Men's"
         ctaHref="/shop?gender=male&sort=featured"

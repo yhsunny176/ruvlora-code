@@ -32,108 +32,10 @@ export interface MenCollectionProduct extends StorefrontProduct {
   readonly noteSummary?: string;
 }
 
-export const MEN_COLLECTION_PRODUCTS: readonly MenCollectionProduct[] = [
-  {
-    id: 'men-french-avenue-liquid-brun',
-    name: 'French Avenue Liquid Brun',
-    slug: 'french-avenue-liquid-brun',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3200,
-    priceBdt: 2750,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Liquid Brun eau de parfum bottle on studio pedestal',
-    family: 'warm-spiced',
-    noteSummary: 'Cinnamon · Bourbon Vanilla · Guaiac Wood',
-  },
-  {
-    id: 'men-rayhaan-lion',
-    name: 'Rayhaan Lion',
-    slug: 'rayhaan-lion',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 3600,
-    priceBdt: 3150,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Lion black and gold medallion perfume bottle',
-    family: 'fresh-citrus',
-    noteSummary: 'Bergamot · Lavender · Cedarwood',
-  },
-  {
-    id: 'men-french-avenue-liquid-brun-elixir',
-    name: 'French Avenue Liquid Brun Elixir',
-    slug: 'french-avenue-liquid-brun-elixir',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3450,
-    priceBdt: 2950,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Liquid Brun Elixir warm spiced perfume bottle',
-    family: 'warm-spiced',
-    noteSummary: 'Saffron · Madagascar Vanilla · Smoked Amber',
-  },
-  {
-    id: 'men-rayhaan-lion-intense',
-    name: 'Rayhaan Lion Intense',
-    slug: 'rayhaan-lion-intense',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 3800,
-    priceBdt: 3290,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Lion Intense perfume bottle with gold crest',
-    family: 'oud-wood',
-    noteSummary: 'Black Pepper · Smoked Leather · Dark Oud',
-  },
-  {
-    id: 'men-french-avenue-amber-brun',
-    name: 'French Avenue Amber Brun',
-    slug: 'french-avenue-amber-brun',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3300,
-    priceBdt: 2850,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Amber Brun warm spiced fragrance bottle',
-    family: 'warm-spiced',
-    noteSummary: 'Blood Orange · Labdanum · Sandalwood',
-  },
-  {
-    id: 'men-rayhaan-nocturne-oud',
-    name: 'Rayhaan Nocturne Oud',
-    slug: 'rayhaan-nocturne-oud',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 4100,
-    priceBdt: 3590,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Nocturne Oud extrait de parfum bottle',
-    family: 'oud-wood',
-    noteSummary: 'Pink Pepper · Cambodian Oud · Vetiver',
-  },
-  {
-    id: 'men-french-avenue-bourbon-leather',
-    name: 'French Avenue Bourbon Leather',
-    slug: 'french-avenue-bourbon-leather',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3850,
-    priceBdt: 3350,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Bourbon Leather bottle on pedestal',
-    family: 'oud-wood',
-    noteSummary: 'Cognac · Suede Leather · Oakmoss',
-  },
-  {
-    id: 'men-rayhaan-imperium-bergamot',
-    name: 'Rayhaan Imperium Bergamot',
-    slug: 'rayhaan-imperium-bergamot',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 3100,
-    priceBdt: 2650,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Imperium Bergamot fresh aromatic perfume bottle',
-    family: 'fresh-citrus',
-    noteSummary: 'Calabrian Bergamot · Sage · Ambroxan',
-  },
-] as const;
-
 export interface MenCollectionSectionProps {
   title?: string;
-  products?: readonly MenCollectionProduct[];
+  /** Live catalog products; the page hides the section when there are none. */
+  products: readonly MenCollectionProduct[];
   ctaLabel?: string;
   ctaHref?: string;
   onAddToCart?: (product: MenCollectionProduct) => void;
@@ -149,7 +51,7 @@ export interface MenCollectionSectionProps {
  */
 export function MenCollectionSection({
   title = "The Gentleman's Collection",
-  products = MEN_COLLECTION_PRODUCTS,
+  products,
   ctaLabel = "Explore All Men's",
   ctaHref = '/shop?gender=male',
   onAddToCart,

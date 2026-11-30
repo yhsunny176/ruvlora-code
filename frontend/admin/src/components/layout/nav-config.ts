@@ -49,6 +49,12 @@ export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
         roles: ['owner', 'manager', 'staff'],
       },
       {
+        id: 'image-converter',
+        label: 'Image Converter',
+        href: '/media/convert',
+        roles: ['owner', 'manager'],
+      },
+      {
         id: 'drafts',
         label: 'Drafts',
         href: '/products?status=draft',

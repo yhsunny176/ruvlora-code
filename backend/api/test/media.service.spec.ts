@@ -1,4 +1,10 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import sharp from 'sharp';
 import { MediaService, formatDisplayName } from '../src/modules/media/media.service';
 import { R2StorageClient } from '../src/modules/media/r2-storage.client';
@@ -46,6 +52,25 @@ describe('MediaService', () => {
       BadRequestException,
     );
   });
+
+  it('rejects a corrupt image with 400 and uploads nothing', async () => {
+    await expect(
+      service.processAndUploadImage(Buffer.from('definitely not a jpeg'), 'image/jpeg'),
+    ).rejects.toThrow(BadRequestException);
+    expect(mockR2Client.upload).not.toHaveBeenCalled();
+  });
+
+  it('rejects an image over the pixel limit with 422', async () => {
+    const huge = await sharp({
+      create: { width: 8000, height: 6000, channels: 3, background: '#ffffff' },
+    })
+      .png({ compressionLevel: 1 })
+      .toBuffer();
+    await expect(service.processAndUploadImage(huge, 'image/png')).rejects.toThrow(
+      UnprocessableEntityException,
+    );
+    expect(mockR2Client.upload).not.toHaveBeenCalled();
+  }, 30_000);
 
   it('should process a valid image into 3 responsive sizes, upload to R2, and persist metadata', async () => {
     const now = new Date('2026-11-28T10:00:00Z');
@@ -107,6 +132,49 @@ describe('MediaService', () => {
     expect(mockR2Client.upload).toHaveBeenCalledTimes(3);
     expect(mockDb.insert).toHaveBeenCalledTimes(1);
   });
+
+  it('stores a full-size master and records the original size and chosen quality', async () => {
+    const valuesMock = jest.fn().mockReturnValue({ returning: jest.fn().mockResolvedValue([]) });
+    mockDb.insert.mockReturnValue({ values: valuesMock });
+    const photo = await sharp(readFileSync(join(__dirname, 'fixtures', 'photo.webp')))
+      .resize(1600)
+      .jpeg({ quality: 92 })
+      .toBuffer();
+
+    const result = await service.processAndUploadImage(photo, 'image/jpeg', 'products');
+
+    const keys = (mockR2Client.upload as jest.Mock).mock.calls.map((call) => String(call[0]));
+    expect(keys).toHaveLength(4);
+    expect(keys.some((key) => key.endsWith('-master.webp'))).toBe(true);
+    const values = valuesMock.mock.calls[0][0];
+    expect(values).toMatchObject({
+      status: 'ready',
+      originalSizeBytes: photo.length,
+      originalMime: 'image/jpeg',
+      masterWidth: 1600,
+      width: 1600,
+    });
+    expect(values.masterKey).toMatch(/-master.webp$/);
+    expect(values.encodeQuality).toBeGreaterThanOrEqual(78);
+    expect(values.masterSizeBytes).toBeGreaterThan(values.sizeBytes);
+    expect(result.masterUrl).toContain('-master.webp');
+    expect(result.originalSizeBytes).toBe(photo.length);
+  }, 30_000);
+
+  it('reuses the full copy as the master when the image is no wider than it', async () => {
+    const valuesMock = jest.fn().mockReturnValue({ returning: jest.fn().mockResolvedValue([]) });
+    mockDb.insert.mockReturnValue({ values: valuesMock });
+    const small = await sharp(readFileSync(join(__dirname, 'fixtures', 'photo.webp')))
+      .resize(900)
+      .png()
+      .toBuffer();
+
+    await service.processAndUploadImage(small, 'image/png', 'products');
+
+    expect(mockR2Client.upload).toHaveBeenCalledTimes(3);
+    const values = valuesMock.mock.calls[0][0];
+    expect(values.masterKey).toBe(values.fullKey);
+  }, 30_000);
 
   it('lists media assets with pagination and product usage counts', async () => {
     const now = new Date('2026-11-28T10:00:00Z');
@@ -215,6 +283,32 @@ describe('MediaService', () => {
     expect(mockR2Client.delete).toHaveBeenCalledWith('products/3-card.webp');
     expect(mockR2Client.delete).toHaveBeenCalledWith('products/3-full.webp');
     expect(mockDb.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it('also deletes the master copy when there is one', async () => {
+    const now = new Date('2026-11-28T10:00:00Z');
+    mockDb.select.mockReturnValueOnce({
+      from: jest.fn().mockReturnValue({
+        where: jest.fn().mockReturnValue({
+          limit: jest.fn().mockResolvedValue([
+            {
+              id: '44444444-4444-4444-4444-444444444444',
+              thumbnailKey: 'products/4-thumb.webp',
+              cardKey: 'products/4-card.webp',
+              fullKey: 'products/4-full.webp',
+              masterKey: 'products/4-master.webp',
+              createdAt: now,
+              updatedAt: now,
+            },
+          ]),
+        }),
+      }),
+    });
+    mockDb.delete.mockReturnValueOnce({ where: jest.fn().mockResolvedValue(undefined) });
+
+    await service.deleteMedia('44444444-4444-4444-4444-444444444444');
+    expect(mockR2Client.delete).toHaveBeenCalledTimes(4);
+    expect(mockR2Client.delete).toHaveBeenCalledWith('products/4-master.webp');
   });
 
   it('throws NotFoundException when deleting missing media', async () => {

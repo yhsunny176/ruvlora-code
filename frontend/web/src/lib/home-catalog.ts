@@ -89,3 +89,13 @@ export async function fetchHomeCatalog(options: CatalogFetchOptions = {}): Promi
     }),
   };
 }
+
+/** True when no landing section has a product (empty store or API down). */
+export function isHomeCatalogEmpty(home: HomeCatalog): boolean {
+  return (
+    home.bestSelling.length === 0 &&
+    home.winter.length === 0 &&
+    home.men.length === 0 &&
+    home.women.length === 0
+  );
+}

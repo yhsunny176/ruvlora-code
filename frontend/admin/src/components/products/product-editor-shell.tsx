@@ -31,6 +31,8 @@ export interface ProductEditorShellProps {
   activeTab: ProductEditorTabId;
   isDirty?: boolean | undefined;
   onTabSelect?: ((tabId: ProductEditorTabId) => void) | undefined;
+  /** Extra controls on the right of the page title (e.g. CSV bulk upload on Add Product). */
+  headerActions?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -41,6 +43,7 @@ export function ProductEditorShell({
   activeTab,
   isDirty = false,
   onTabSelect,
+  headerActions,
   children,
 }: ProductEditorShellProps): React.JSX.Element {
   const isCreateMode = !productId;
@@ -77,6 +80,7 @@ export function ProductEditorShell({
             </Badge>
           ) : null}
         </div>
+        {headerActions}
       </div>
 
       {/* Horizontal 6-Tab Pill Menu (All tabs unlocked & directly clickable) */}

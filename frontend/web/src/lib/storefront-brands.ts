@@ -1,4 +1,4 @@
-import { BRAND_MARQUEE_ITEMS, type BrandMarqueeItem } from '@/components/home/brand-logo-marquee';
+import type { BrandMarqueeItem } from '@/components/home/brand-logo-marquee';
 
 interface ApiBrandRecord {
   id: string;
@@ -16,10 +16,11 @@ function resolveServerApiBaseUrl(): string | null {
   return raw.replace(/\/+$/, '');
 }
 
+/** Live brands with a logo for the home marquee; any failure gives [] so the page hides it. */
 export async function fetchMarqueeBrands(): Promise<readonly BrandMarqueeItem[]> {
   const apiUrl = resolveServerApiBaseUrl();
   if (!apiUrl) {
-    return BRAND_MARQUEE_ITEMS;
+    return [];
   }
 
   try {
@@ -29,12 +30,12 @@ export async function fetchMarqueeBrands(): Promise<readonly BrandMarqueeItem[]>
     });
 
     if (!response.ok) {
-      return BRAND_MARQUEE_ITEMS;
+      return [];
     }
 
     const payload = (await response.json()) as unknown;
     if (!Array.isArray(payload)) {
-      return BRAND_MARQUEE_ITEMS;
+      return [];
     }
 
     const liveItems: BrandMarqueeItem[] = [];
@@ -52,8 +53,8 @@ export async function fetchMarqueeBrands(): Promise<readonly BrandMarqueeItem[]>
       });
     }
 
-    return liveItems.length > 0 ? liveItems : BRAND_MARQUEE_ITEMS;
+    return liveItems;
   } catch {
-    return BRAND_MARQUEE_ITEMS;
+    return [];
   }
 }

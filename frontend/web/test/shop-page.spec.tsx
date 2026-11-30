@@ -26,11 +26,7 @@ import {
   getShopPageTitle,
   hasActiveShopFilters,
 } from '@/lib/search-params';
-import {
-  SHOP_CATALOG_PRODUCTS,
-  filterAndSortShopProducts,
-  getDiscountPercent,
-} from '@/lib/shop-catalog';
+import { getDiscountPercent } from '@/lib/utils';
 
 const LIVE_BRANDS = [
   { slug: 'afnan', label: 'Afnan' },
@@ -59,6 +55,8 @@ const item = (overrides: Partial<CatalogListItem> = {}): CatalogListItem => ({
   scentFamily: 'Gourmand',
   sizesMl: [100],
   defaultSizeMl: 100,
+  defaultVariantId: '10010010-0100-4100-8100-100100100100',
+  defaultFormatLabel: 'Full Bottle',
   stockState: 'in_stock',
   inStock: true,
   discountPercent: 25,
@@ -96,93 +94,6 @@ describe('Task 4.2a — /shop nuqs search params, filtering & desktop layout', (
     expect(getDiscountPercent(3100, 4400)).toBe(30);
     expect(getDiscountPercent(2450)).toBe(0);
     expect(getDiscountPercent(3000, 3000)).toBe(0);
-  });
-
-  it('filters catalog products by category, brand, price bracket, size, notes, concentration, gender, and sale', () => {
-    const nicheResult = filterAndSortShopProducts(SHOP_CATALOG_PRODUCTS, {
-      ...DEFAULT_SHOP_QUERY_STATE,
-      category: 'niche',
-    });
-    expect(nicheResult.totalCount).toBeGreaterThan(0);
-    expect(nicheResult.items.every((p) => p.category === 'niche')).toBe(true);
-
-    const multiBrandResult = filterAndSortShopProducts(SHOP_CATALOG_PRODUCTS, {
-      ...DEFAULT_SHOP_QUERY_STATE,
-      brand: ['afnan', 'french-avenue'],
-    });
-    expect(multiBrandResult.totalCount).toBeGreaterThan(0);
-    expect(
-      multiBrandResult.items.every(
-        (p) => p.brandSlug === 'afnan' || p.brandSlug === 'french-avenue',
-      ),
-    ).toBe(true);
-
-    const priceAndSizeResult = filterAndSortShopProducts(SHOP_CATALOG_PRODUCTS, {
-      ...DEFAULT_SHOP_QUERY_STATE,
-      price: ['2000-2999'],
-      size: [100],
-    });
-    expect(priceAndSizeResult.totalCount).toBeGreaterThan(0);
-    expect(
-      priceAndSizeResult.items.every(
-        (p) => p.priceBdt >= 2000 && p.priceBdt <= 2999 && p.sizesMl.includes(100),
-      ),
-    ).toBe(true);
-
-    const woodyEdpResult = filterAndSortShopProducts(SHOP_CATALOG_PRODUCTS, {
-      ...DEFAULT_SHOP_QUERY_STATE,
-      concentration: ['EDP'],
-      notes: ['Woody'],
-    });
-    expect(woodyEdpResult.totalCount).toBeGreaterThan(0);
-    expect(
-      woodyEdpResult.items.every((p) => p.concentration === 'EDP' && p.notes.includes('Woody')),
-    ).toBe(true);
-
-    const saleOnlyResult = filterAndSortShopProducts(SHOP_CATALOG_PRODUCTS, {
-      ...DEFAULT_SHOP_QUERY_STATE,
-      sale: true,
-    });
-    expect(saleOnlyResult.totalCount).toBeGreaterThan(0);
-    expect(
-      saleOnlyResult.items.every((p) => getDiscountPercent(p.priceBdt, p.compareAtPriceBdt) > 0),
-    ).toBe(true);
-
-    const femaleAndUnisexResult = filterAndSortShopProducts(SHOP_CATALOG_PRODUCTS, {
-      ...DEFAULT_SHOP_QUERY_STATE,
-      gender: 'female',
-    });
-    expect(femaleAndUnisexResult.totalCount).toBeGreaterThan(0);
-    expect(
-      femaleAndUnisexResult.items.every((p) => p.gender === 'female' || p.gender === 'unisex'),
-    ).toBe(true);
-  });
-
-  it('sorts products by price ascending, price descending, discount, and paginates accurately', () => {
-    const asc = filterAndSortShopProducts(SHOP_CATALOG_PRODUCTS, {
-      ...DEFAULT_SHOP_QUERY_STATE,
-      sort: 'price-asc',
-    });
-    for (let i = 1; i < asc.items.length; i += 1) {
-      expect(asc.items[i]!.priceBdt).toBeGreaterThanOrEqual(asc.items[i - 1]!.priceBdt);
-    }
-
-    const desc = filterAndSortShopProducts(SHOP_CATALOG_PRODUCTS, {
-      ...DEFAULT_SHOP_QUERY_STATE,
-      sort: 'price-desc',
-    });
-    for (let i = 1; i < desc.items.length; i += 1) {
-      expect(desc.items[i]!.priceBdt).toBeLessThanOrEqual(desc.items[i - 1]!.priceBdt);
-    }
-
-    const paginated = filterAndSortShopProducts(SHOP_CATALOG_PRODUCTS, {
-      ...DEFAULT_SHOP_QUERY_STATE,
-      perPage: 12,
-      page: 2,
-    });
-    expect(paginated.totalPages).toBe(2);
-    expect(paginated.currentPage).toBe(2);
-    expect(paginated.pageItems.length).toBe(SHOP_CATALOG_PRODUCTS.length - 12);
   });
 
   it('builds removable active filter chips and dynamic titles/breadcrumbs', () => {
@@ -296,6 +207,21 @@ describe('Task 4.2a — /shop nuqs search params, filtering & desktop layout', (
     expect(noResults).toContain('data-shop-empty-state="true"');
     expect(noResults).toContain('No fragrances match those filters');
     expect(noResults).toContain('Reset All Filters');
+  });
+
+  it('hides the pagination bar when there are no products to page through', () => {
+    for (const html of [
+      renderShop('', { ok: false, error: 'unavailable' }),
+      renderShop('', livePage([])),
+      renderShop('?brand=afnan', livePage([])),
+    ]) {
+      expect(html).not.toContain('data-shop-pagination="true"');
+    }
+  });
+
+  it('uses a 3-column grid from tablet width (768px)', () => {
+    const html = renderShop('', livePage([item()]));
+    expect(html).toMatch(/data-shop-product-grid="true"[^>]*md:grid-cols-3/);
   });
 
   it('disables cart actions on out-of-stock products', () => {

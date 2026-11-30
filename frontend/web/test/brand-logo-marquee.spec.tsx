@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
-import {
-  BRAND_MARQUEE_ITEMS,
-  BrandLogoMarquee,
-  MARQUEE_CLONE_TRACK_COUNT,
-} from '@/components/home/brand-logo-marquee';
+import { BrandLogoMarquee, MARQUEE_CLONE_TRACK_COUNT } from '@/components/home/brand-logo-marquee';
+import { BRAND_MARQUEE_ITEMS } from './fixtures/home-products';
 
 describe('BrandLogoMarquee (marquee-section.jpg)', () => {
   it('renders an accessible landmark with espresso background and 112px desktop height', () => {
-    const html = renderToStaticMarkup(<BrandLogoMarquee />);
+    const html = renderToStaticMarkup(<BrandLogoMarquee brands={BRAND_MARQUEE_ITEMS} />);
 
     expect(html).toContain('<section');
     expect(html).toContain('aria-label="Featured fragrance houses"');
@@ -19,7 +16,7 @@ describe('BrandLogoMarquee (marquee-section.jpg)', () => {
   });
 
   it('renders all 9 partner fragrance houses in exact screenshot order with CSS-masked gold logos and shop links', () => {
-    const html = renderToStaticMarkup(<BrandLogoMarquee />);
+    const html = renderToStaticMarkup(<BrandLogoMarquee brands={BRAND_MARQUEE_ITEMS} />);
 
     expect(BRAND_MARQUEE_ITEMS).toHaveLength(9);
     expect(BRAND_MARQUEE_ITEMS.map((item) => item.name)).toEqual([
@@ -46,7 +43,7 @@ describe('BrandLogoMarquee (marquee-section.jpg)', () => {
   });
 
   it('keeps primary track accessible once and marks cloned marquee tracks aria-hidden with tabIndex=-1', () => {
-    const html = renderToStaticMarkup(<BrandLogoMarquee />);
+    const html = renderToStaticMarkup(<BrandLogoMarquee brands={BRAND_MARQUEE_ITEMS} />);
 
     const primaryMatches = html.match(/data-marquee-primary="true"/g) ?? [];
     const cloneMatches = html.match(/data-marquee-clone="true"/g) ?? [];
@@ -71,7 +68,7 @@ describe('BrandLogoMarquee (marquee-section.jpg)', () => {
   });
 
   it('adapts band height, proportional logo slots, edge masks, and touch/reduced-motion scroll fallback across 320px-1440px', () => {
-    const html = renderToStaticMarkup(<BrandLogoMarquee />);
+    const html = renderToStaticMarkup(<BrandLogoMarquee brands={BRAND_MARQUEE_ITEMS} />);
 
     // Proportional container height ramp
     expect(html).toContain('h-[72px]');

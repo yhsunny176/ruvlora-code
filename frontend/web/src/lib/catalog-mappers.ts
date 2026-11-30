@@ -23,6 +23,9 @@ export interface CatalogListItem extends StorefrontProduct {
   readonly scentFamily: string | null;
   readonly sizesMl: readonly number[];
   readonly defaultSizeMl: number;
+  /** Real variant UUID a card adds to the cart; `null` when the product has no variants. */
+  readonly defaultVariantId: string | null;
+  readonly defaultFormatLabel: CatalogVariant['formatLabel'];
   readonly stockState: PublicStockState;
   readonly inStock: boolean;
   readonly discountPercent: number;
@@ -195,7 +198,10 @@ export function toCatalogListItem(
   product: PublicProductSummary,
   mediaBaseUrl: string | undefined,
 ): CatalogListItem {
-  const compareAt = higherThan(product.price, product.compareAtPrice);
+  // Cards show the price of the variant they add to the cart.
+  const sold = product.defaultVariant;
+  const price = sold?.price ?? product.price;
+  const compareAt = higherThan(price, sold ? sold.compareAtPrice : product.compareAtPrice);
   return {
     id: product.id,
     name: product.name,
@@ -203,7 +209,7 @@ export function toCatalogListItem(
     brand: product.brand?.name ?? '',
     brandSlug: product.brand?.slug ?? '',
     brandCategory: product.brand?.category ?? null,
-    priceBdt: product.price,
+    priceBdt: price,
     ...(compareAt !== undefined ? { compareAtPriceBdt: compareAt } : {}),
     imageSrc: imageOrPlaceholder(product.primaryImage, mediaBaseUrl),
     imageAlt: product.primaryImage?.alt?.trim() || product.name,
@@ -211,10 +217,12 @@ export function toCatalogListItem(
     concentration: product.concentration,
     scentFamily: product.scentFamily,
     sizesMl: product.sizesMl,
-    defaultSizeMl: product.sizesMl[0] ?? 0,
+    defaultSizeMl: sold?.volumeMl ?? product.sizesMl[0] ?? 0,
+    defaultVariantId: sold?.id ?? null,
+    defaultFormatLabel: (sold && FORMAT_LABELS[sold.variantType]) || 'Full Bottle',
     stockState: product.stockState,
     inStock: product.stockState !== 'out_of_stock',
-    discountPercent: discountPercent(product.price, compareAt),
+    discountPercent: discountPercent(price, compareAt),
     isFeatured: product.isFeatured,
     isNewArrival: product.isNewArrival,
     isBestSeller: product.isBestSeller,

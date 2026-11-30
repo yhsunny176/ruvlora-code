@@ -273,6 +273,11 @@ export function toPublicSummary(
       null,
     );
   const sizesMl = [...new Set(variants.map((v) => v.volumeMl))].sort((a, b) => a - b);
+  const byNetPrice = variants
+    .map(toPublicVariant)
+    .sort((a, b) => a.price - b.price || a.volumeMl - b.volumeMl);
+  const defaultVariant =
+    byNetPrice.find((v) => v.stockState !== 'out_of_stock') ?? byNetPrice[0] ?? null;
 
   return {
     id: row.id,
@@ -292,6 +297,7 @@ export function toPublicSummary(
     price: cheapest ? cheapest.price : Number(row.basePrice),
     compareAtPrice: cheapest ? cheapest.compareAtPrice : null,
     sizesMl,
+    defaultVariant,
     primaryImage,
     stockState: derivePublicStockState(variants),
     isFeatured: row.isFeatured,

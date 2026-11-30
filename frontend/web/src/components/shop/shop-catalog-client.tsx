@@ -520,7 +520,7 @@ export function ShopCatalogClient({ catalog, brands }: ShopCatalogClientProps): 
                 <button
                   type="button"
                   onClick={handleClearAll}
-                  className="text-badge-discount hover:text-brand shrink-0 cursor-pointer px-1 font-sans text-[12px] font-medium whitespace-nowrap lg:hidden"
+                  className="text-badge-discount hover:text-brand inline-flex min-h-7 shrink-0 cursor-pointer items-center px-1 font-sans text-[12px] font-medium whitespace-nowrap lg:hidden"
                 >
                   Clear all
                 </button>
@@ -540,9 +540,9 @@ export function ShopCatalogClient({ catalog, brands }: ShopCatalogClientProps): 
             <div
               role="alert"
               data-shop-error-state="true"
-              className="border-hairline bg-surface-subtle mt-8 flex flex-col items-center justify-center rounded-[4px] border px-6 py-16 text-center"
+              className="border-hairline bg-surface-subtle mt-6 flex flex-col items-center justify-center rounded-[4px] border px-5 py-12 text-center sm:mt-8 sm:px-6 sm:py-16"
             >
-              <p className="text-brand font-serif text-[26px] font-normal">
+              <p className="text-brand font-serif text-[22px] leading-tight font-normal sm:text-[26px]">
                 We couldn’t load the collection
               </p>
               <p className="text-secondary mt-2 max-w-[420px] font-sans text-[14px]">
@@ -561,7 +561,7 @@ export function ShopCatalogClient({ catalog, brands }: ShopCatalogClientProps): 
               data-shop-product-grid="true"
               aria-busy={isPending}
               className={cn(
-                'mt-4 grid grid-cols-2 gap-x-3 gap-y-6 transition-opacity duration-200 sm:mt-5 sm:gap-x-5 sm:gap-y-8 lg:mt-6 lg:grid-cols-3 xl:grid-cols-4',
+                'mt-4 grid grid-cols-2 gap-x-3 gap-y-6 transition-opacity duration-200 sm:mt-5 sm:gap-x-5 sm:gap-y-8 md:grid-cols-3 lg:mt-6 xl:grid-cols-4',
                 isPending && 'opacity-60',
               )}
             >
@@ -579,9 +579,9 @@ export function ShopCatalogClient({ catalog, brands }: ShopCatalogClientProps): 
           ) : !hasFilters ? (
             <div
               data-shop-empty-catalog="true"
-              className="border-hairline bg-surface-subtle mt-8 flex flex-col items-center justify-center rounded-[4px] border px-6 py-16 text-center"
+              className="border-hairline bg-surface-subtle mt-6 flex flex-col items-center justify-center rounded-[4px] border px-5 py-12 text-center sm:mt-8 sm:px-6 sm:py-16"
             >
-              <p className="text-brand font-serif text-[26px] font-normal">
+              <p className="text-brand font-serif text-[22px] leading-tight font-normal sm:text-[26px]">
                 New fragrances are on their way
               </p>
               <p className="text-secondary mt-2 max-w-[420px] font-sans text-[14px]">
@@ -591,9 +591,9 @@ export function ShopCatalogClient({ catalog, brands }: ShopCatalogClientProps): 
           ) : (
             <div
               data-shop-empty-state="true"
-              className="border-hairline bg-surface-subtle mt-8 flex flex-col items-center justify-center rounded-[4px] border px-6 py-16 text-center"
+              className="border-hairline bg-surface-subtle mt-6 flex flex-col items-center justify-center rounded-[4px] border px-5 py-12 text-center sm:mt-8 sm:px-6 sm:py-16"
             >
-              <p className="text-brand font-serif text-[26px] font-normal">
+              <p className="text-brand font-serif text-[22px] leading-tight font-normal sm:text-[26px]">
                 No fragrances match those filters
               </p>
               <p className="text-secondary mt-2 max-w-[420px] font-sans text-[14px]">
@@ -610,65 +610,69 @@ export function ShopCatalogClient({ catalog, brands }: ShopCatalogClientProps): 
             </div>
           )}
 
-          {/* Pagination Bar */}
-          <div
-            data-shop-pagination="true"
-            className="border-hairline mt-9 flex flex-col items-center justify-between gap-3 border-t pt-5 sm:mt-12 sm:flex-row sm:gap-4 sm:pt-6"
-          >
-            <p className="text-secondary font-sans text-[13px] tabular-nums">
-              Showing {currentPage} of {totalPages} {totalPages === 1 ? 'page' : 'pages'}
-            </p>
+          {/* Pagination Bar (only when there are products to page through) */}
+          {catalog.ok && pageItems.length > 0 ? (
+            <div
+              data-shop-pagination="true"
+              className="border-hairline mt-9 flex flex-col items-center justify-between gap-3 border-t pt-5 sm:mt-12 sm:flex-row sm:gap-4 sm:pt-6"
+            >
+              <p className="text-secondary font-sans text-[13px] tabular-nums">
+                Showing {currentPage} of {totalPages} {totalPages === 1 ? 'page' : 'pages'}
+              </p>
 
-            <nav aria-label="Pagination" className="flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-label="Previous page"
-                disabled={currentPage <= 1}
-                onClick={() => void setQueryState({ page: Math.max(1, currentPage - 1) })}
-                className="border-hairline bg-surface-elevated text-primary hover:border-accent-gold ease-editorial focus-visible:outline-focus inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] border transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
+              <nav aria-label="Pagination" className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Previous page"
+                  disabled={currentPage <= 1}
+                  onClick={() => void setQueryState({ page: Math.max(1, currentPage - 1) })}
+                  className="border-hairline bg-surface-elevated text-primary hover:border-accent-gold ease-editorial focus-visible:outline-focus inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] border transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
 
-              {paginationItems.map((item, idx) =>
-                item === 'ellipsis' ? (
-                  <span
-                    key={`ellipsis-${idx}`}
-                    aria-hidden="true"
-                    className="text-muted inline-flex h-10 min-w-[28px] items-center justify-center font-sans text-[13px] sm:h-9"
-                  >
-                    ...
-                  </span>
-                ) : (
-                  <button
-                    key={item}
-                    type="button"
-                    aria-label={`Page ${item}`}
-                    aria-current={item === currentPage ? 'page' : undefined}
-                    onClick={() => void setQueryState({ page: item })}
-                    className={cn(
-                      'ease-editorial focus-visible:outline-focus inline-flex h-10 min-w-[40px] cursor-pointer items-center justify-center rounded-[4px] border px-2 font-sans text-[13px] tabular-nums transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 sm:h-9 sm:min-w-[36px]',
-                      item === currentPage
-                        ? 'border-accent-gold text-accent-gold bg-surface-elevated font-semibold'
-                        : 'border-hairline bg-surface-elevated text-secondary hover:border-accent-gold hover:text-brand font-normal',
-                    )}
-                  >
-                    {item}
-                  </button>
-                ),
-              )}
+                {paginationItems.map((item, idx) =>
+                  item === 'ellipsis' ? (
+                    <span
+                      key={`ellipsis-${idx}`}
+                      aria-hidden="true"
+                      className="text-muted inline-flex h-10 min-w-[28px] items-center justify-center font-sans text-[13px] sm:h-9"
+                    >
+                      ...
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      aria-label={`Page ${item}`}
+                      aria-current={item === currentPage ? 'page' : undefined}
+                      onClick={() => void setQueryState({ page: item })}
+                      className={cn(
+                        'ease-editorial focus-visible:outline-focus inline-flex h-10 min-w-[40px] cursor-pointer items-center justify-center rounded-[4px] border px-2 font-sans text-[13px] tabular-nums transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 sm:h-9 sm:min-w-[36px]',
+                        item === currentPage
+                          ? 'border-accent-gold text-accent-gold bg-surface-elevated font-semibold'
+                          : 'border-hairline bg-surface-elevated text-secondary hover:border-accent-gold hover:text-brand font-normal',
+                      )}
+                    >
+                      {item}
+                    </button>
+                  ),
+                )}
 
-              <button
-                type="button"
-                aria-label="Next page"
-                disabled={currentPage >= totalPages}
-                onClick={() => void setQueryState({ page: Math.min(totalPages, currentPage + 1) })}
-                className="border-hairline bg-surface-elevated text-primary hover:border-accent-gold ease-editorial focus-visible:outline-focus inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] border transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </nav>
-          </div>
+                <button
+                  type="button"
+                  aria-label="Next page"
+                  disabled={currentPage >= totalPages}
+                  onClick={() =>
+                    void setQueryState({ page: Math.min(totalPages, currentPage + 1) })
+                  }
+                  className="border-hairline bg-surface-elevated text-primary hover:border-accent-gold ease-editorial focus-visible:outline-focus inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] border transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </nav>
+            </div>
+          ) : null}
         </section>
       </div>
     </div>

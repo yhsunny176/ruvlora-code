@@ -33,7 +33,7 @@ Authenticity and trust are the core differentiator against grey-market and unver
 
 - Currency BDT; payment Cash on Delivery only; no payment gateway at launch.
 - Catalog: brands, products with concentration (EDT, EDP, Parfum, Extrait de Parfum, EDC, Attar), gender, variants by volume (ml) as discrete SKUs, fragrance note pyramid (top / heart / base), collections and gift sets.
-- Delivery zones: Inside Dhaka, Sub-Dhaka / Suburban Metro, Outside Dhaka, with admin-editable charges.
+- Delivery zones: Inside Dhaka (Dhaka district) and Outside Dhaka (all other districts), with admin-editable charges. The district decides the zone; the API rejects a mismatch.
 - Anti-fraud: Cloudflare Turnstile, rate limiting, phone/IP blocklist, duplicate-order suspicion flags.
 - Admin security: mandatory TOTP MFA, invite-only accounts, role-based permissions (see `spec/SPEC-architecture.md` §5.2), immutable audit logs.
 - **v1.0 MVP Scope:**

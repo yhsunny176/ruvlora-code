@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  buildCardCartItemInput,
   buildCartItemId,
+  CART_STORE_VERSION,
+  migrateCartState,
   selectCartItemCount,
   selectCartSavingsBdt,
   selectCartSubtotalBdt,
@@ -154,5 +157,55 @@ describe('useCartStore', () => {
     const persisted = partialize!(useCartStore.getState());
     expect(persisted).toHaveProperty('items');
     expect(persisted).not.toHaveProperty('isOpen');
+  });
+});
+
+describe('buildCardCartItemInput', () => {
+  const card = {
+    id: '22222222-2222-4222-8222-222222222222',
+    name: 'Rayhaan Lion',
+    slug: 'rayhaan-lion',
+    brand: 'Rayhaan',
+    priceBdt: 2707,
+    compareAtPriceBdt: 2850,
+    imageSrc: '/lion.webp',
+    imageAlt: 'Lion',
+    defaultSizeMl: 100,
+  };
+
+  it('uses the live default variant ID and format when the card has one', () => {
+    const input = buildCardCartItemInput({
+      ...card,
+      defaultVariantId: 'b62a83a4-d06d-4c33-88a1-ad3bffd01065',
+      defaultFormatLabel: 'Tester',
+    });
+    expect(input.variantId).toBe('b62a83a4-d06d-4c33-88a1-ad3bffd01065');
+    expect(input.formatLabel).toBe('Tester');
+    expect(input.priceBdt).toBe(2707);
+    expect(input.sizeMl).toBe(100);
+  });
+
+  it('keeps a non-UUID placeholder for dummy cards without a variant ID', () => {
+    expect(buildCardCartItemInput(card).variantId).toBe(`${card.id}-100`);
+  });
+});
+
+describe('migrateCartState', () => {
+  const live = {
+    ...LIQUID_BRUN_100ML,
+    id: 'live:100',
+    variantId: 'b62a83a4-d06d-4c33-88a1-ad3bffd01065',
+    quantity: 1,
+  };
+  const dummy = { ...RAYHAAN_LION_100ML, id: 'rayhaan-lion:100', quantity: 2 };
+
+  it(`drops saved dummy items from carts older than version ${CART_STORE_VERSION}`, () => {
+    expect(migrateCartState({ items: [live, dummy] }, 0)).toEqual({ items: [live] });
+  });
+
+  it('survives missing or malformed saved state without crashing', () => {
+    expect(migrateCartState(undefined, 0)).toEqual({ items: [] });
+    expect(migrateCartState({ items: 'nope' }, 0)).toEqual({ items: [] });
+    expect(migrateCartState({ items: [null, 3, { variantId: 7 }] }, 0)).toEqual({ items: [] });
   });
 });

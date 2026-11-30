@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getAdminEnv, resolveAdminApiBaseUrl } from '@/lib/env';
+import { getAdminEnv, resolveAdminApiBaseUrl, storefrontProductUrl } from '@/lib/env';
 import { ApiError, adminApiFetch } from '@/lib/query-client';
 
 describe('getAdminEnv and resolveAdminApiBaseUrl', () => {
@@ -79,5 +79,25 @@ describe('getAdminEnv and resolveAdminApiBaseUrl', () => {
     } satisfies Partial<ApiError>);
 
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('storefrontProductUrl', () => {
+  it('builds the storefront product page URL without a double slash', () => {
+    expect(
+      storefrontProductUrl('khamrah-qahwa', {
+        NEXT_PUBLIC_STOREFRONT_URL: 'https://ruvlora.com/',
+        NODE_ENV: 'production',
+      }),
+    ).toBe('https://ruvlora.com/product/khamrah-qahwa');
+  });
+
+  it('falls back to the local web app in development and to null in production', () => {
+    expect(
+      storefrontProductUrl('a', { NEXT_PUBLIC_STOREFRONT_URL: '', NODE_ENV: 'development' }),
+    ).toBe('http://localhost:3000/product/a');
+    expect(
+      storefrontProductUrl('a', { NEXT_PUBLIC_STOREFRONT_URL: '', NODE_ENV: 'production' }),
+    ).toBeNull();
   });
 });

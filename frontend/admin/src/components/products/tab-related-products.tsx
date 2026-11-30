@@ -2,11 +2,11 @@
 
 import * as React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Trash2 } from 'lucide-react';
+import { Package, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
 import { useProductWorkspace } from '@/components/products/product-workspace-provider';
+import { RelatedProductsMultiSelect } from '@/components/products/related-products-multi-select';
 import { listAdminProducts } from '@/lib/admin-products-client';
 
 export function TabRelatedProducts(): React.JSX.Element {
@@ -21,7 +21,7 @@ export function TabRelatedProducts(): React.JSX.Element {
     publishProduct,
   } = useProductWorkspace();
 
-  const [selectedProductId, setSelectedProductId] = React.useState('');
+  const [selectedProductIds, setSelectedProductIds] = React.useState<string[]>([]);
 
   const catalogQuery = useQuery({
     queryKey: ['admin', 'products', { status: 'all', limit: 100 }],
@@ -35,24 +35,32 @@ export function TabRelatedProducts(): React.JSX.Element {
   );
 
   const handleAddRelated = (): void => {
-    if (!selectedProductId || isReadOnly) return;
-    const found = candidateProducts.find((item) => item.id === selectedProductId);
-    if (!found) return;
+    if (selectedProductIds.length === 0 || isReadOnly) return;
+    const picked = selectedProductIds.flatMap((id) => {
+      const found = candidateProducts.find((item) => item.id === id);
+      return found ? [found] : [];
+    });
+    if (picked.length === 0) return;
 
-    updateState((prev) => ({
-      ...prev,
-      relatedProducts: [
-        ...prev.relatedProducts,
-        {
-          id: found.id,
-          name: found.name,
-          slug: found.slug,
-          basePrice: found.price,
-          primaryImage: found.primaryImage,
-        },
-      ],
-    }));
-    setSelectedProductId('');
+    updateState((prev) => {
+      const existing = new Set(prev.relatedProducts.map((r) => r.id));
+      return {
+        ...prev,
+        relatedProducts: [
+          ...prev.relatedProducts,
+          ...picked
+            .filter((item) => !existing.has(item.id))
+            .map((item) => ({
+              id: item.id,
+              name: item.name,
+              slug: item.slug,
+              basePrice: item.price,
+              primaryImage: item.primaryImage,
+            })),
+        ],
+      };
+    });
+    setSelectedProductIds([]);
   };
 
   const handleRemoveRelated = (id: string): void => {
@@ -70,19 +78,17 @@ export function TabRelatedProducts(): React.JSX.Element {
 
         {!isReadOnly ? (
           <div className="space-y-1.5">
-            <Label htmlFor="related-product-select">Add Related Product (Optional)</Label>
-            <Select
+            <Label htmlFor="related-product-select">Add Related Products (Optional)</Label>
+            <RelatedProductsMultiSelect
               id="related-product-select"
-              value={selectedProductId}
-              onChange={(e) => setSelectedProductId(e.target.value)}
-            >
-              <option value="">Select Product</option>
-              {candidateProducts.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name} {item.brandName ? `(${item.brandName})` : ''}
-                </option>
-              ))}
-            </Select>
+              options={candidateProducts.map((item) => ({
+                id: item.id,
+                name: item.name,
+                brandName: item.brandName ?? null,
+              }))}
+              selectedIds={selectedProductIds}
+              onChange={setSelectedProductIds}
+            />
           </div>
         ) : null}
 
@@ -107,15 +113,18 @@ export function TabRelatedProducts(): React.JSX.Element {
                 state.relatedProducts.map((item) => (
                   <tr key={item.id} className="hover:bg-linen/40">
                     <td className="px-4 py-3">
-                      {item.primaryImage ? (
-                        <img
-                          src={item.primaryImage}
-                          alt={item.name}
-                          className="bg-linen h-10 w-10 rounded-sm object-cover"
-                        />
-                      ) : (
-                        <div className="bg-linen h-10 w-10 rounded-sm" aria-hidden="true" />
-                      )}
+                      <div className="bg-linen border-ledger flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md border">
+                        {item.primaryImage ? (
+                          <img
+                            src={item.primaryImage}
+                            alt=""
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <Package className="text-muted h-4 w-4" aria-hidden="true" />
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <div className="text-espresso font-medium">{item.name}</div>
@@ -146,10 +155,12 @@ export function TabRelatedProducts(): React.JSX.Element {
               type="button"
               variant="danger"
               size="md"
-              disabled={!selectedProductId}
+              disabled={selectedProductIds.length === 0}
               onClick={handleAddRelated}
             >
-              Add Related Product
+              {selectedProductIds.length > 1
+                ? `Add ${selectedProductIds.length} Related Products`
+                : 'Add Related Product'}
             </Button>
           </div>
         ) : null}

@@ -17,7 +17,10 @@ export async function loadSharp(
 ): Promise<Sharp> {
   try {
     const mod = await importer();
-    return typeof mod === 'function' ? mod : mod.default;
+    const sharp = typeof mod === 'function' ? mod : mod.default;
+    // Every upload is a new image: libvips' operation cache would only hold decoded pixels in RAM.
+    sharp.cache?.(false);
+    return sharp;
   } catch (error) {
     logger.error(
       `Image processing library failed to load: ${error instanceof Error ? error.message : String(error)}`,

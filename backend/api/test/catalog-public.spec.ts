@@ -322,6 +322,9 @@ describe('admin discounts on public prices', () => {
 });
 
 describe('toPublicSummary', () => {
+  const V_30 = '30303030-3030-4030-8030-303030303030';
+  const V_50 = '50505050-5050-4050-8050-505050505050';
+  const V_100 = '10010010-0100-4100-8100-100100100100';
   const row = {
     id: '22222222-2222-4222-8222-222222222222',
     name: 'Khamrah',
@@ -359,6 +362,36 @@ describe('toPublicSummary', () => {
     });
   });
 
+  it('exposes the cheapest in-stock variant as the default variant cards add to the cart', () => {
+    const summary = toPublicSummary(
+      row,
+      [
+        variant({ id: V_100, volumeMl: 100, price: '4200.00', compareAtPrice: null }),
+        variant({ id: V_30, volumeMl: 30, price: '1800.00', stockQuantity: 0 }),
+        variant({ id: V_50, volumeMl: 50, price: '4500.00', compareAtPrice: null }),
+      ],
+      null,
+    );
+    expect(summary.defaultVariant).toMatchObject({
+      id: V_100,
+      volumeMl: 100,
+      price: 4200,
+      stockState: 'in_stock',
+    });
+  });
+
+  it('falls back to the cheapest variant when every variant is sold out', () => {
+    const summary = toPublicSummary(
+      row,
+      [
+        variant({ id: V_100, volumeMl: 100, price: '4200.00', stockQuantity: 0 }),
+        variant({ id: V_30, volumeMl: 30, price: '1800.00', stockQuantity: 0 }),
+      ],
+      null,
+    );
+    expect(summary.defaultVariant).toMatchObject({ id: V_30, stockState: 'out_of_stock' });
+  });
+
   it('falls back to base price and out of stock when there are no active variants', () => {
     const summary = toPublicSummary(
       { ...row, soldQuantity: 0, brandName: null, brandSlug: null },
@@ -373,6 +406,7 @@ describe('toPublicSummary', () => {
       primaryImage: null,
       stockState: 'out_of_stock',
       isBestSeller: false,
+      defaultVariant: null,
     });
   });
 });

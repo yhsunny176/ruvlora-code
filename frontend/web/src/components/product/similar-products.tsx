@@ -60,7 +60,7 @@ export function SimilarProducts({
           </h2>
           <Link
             href={categoryHref}
-            className="text-brand hover:text-accent-gold focus-visible:outline-focus font-sans text-[13.5px] font-medium underline underline-offset-4 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="text-brand hover:text-accent-gold focus-visible:outline-focus -my-1 inline-block py-1 font-sans text-[13.5px] font-medium underline underline-offset-4 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             View All
           </Link>

@@ -272,6 +272,7 @@ export function createInitialWorkspaceState(product?: AdminProductRecord): Produ
           name: r.name,
           slug: r.slug,
           basePrice: r.basePrice,
+          primaryImage: r.primaryImage ?? null,
         }))
       : [],
   };

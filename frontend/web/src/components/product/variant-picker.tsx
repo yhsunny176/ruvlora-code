@@ -7,8 +7,8 @@ import { useRouter } from 'next/navigation';
 import { ShieldCheck, Truck, Zap } from 'lucide-react';
 import { VariantPurchaseActions } from '@/components/product/variant-purchase-actions';
 import type { ProductDetail, ProductVariant } from '@/lib/product-details';
-import { getDiscountPercent } from '@/lib/shop-catalog';
-import { cn } from '@/lib/utils';
+import { CATALOG_IMAGE_PLACEHOLDER } from '@/lib/catalog-mappers';
+import { cn, getDiscountPercent } from '@/lib/utils';
 import { useCartStore } from '@/stores/cart-store';
 
 export interface VariantPickerProps {
@@ -81,7 +81,7 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
       formatLabel: selectedVariant.formatLabel,
       priceBdt: selectedVariant.priceBdt,
       compareAtPriceBdt: selectedVariant.compareAtPriceBdt,
-      imageSrc: primaryImage?.src ?? '/products/product-luquid-brun-french-avenue.webp',
+      imageSrc: primaryImage?.src ?? CATALOG_IMAGE_PLACEHOLDER,
       imageAlt: primaryImage?.alt ?? product.name,
       maxStock: selectedVariant.stockQuantity,
     });
@@ -104,7 +104,7 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
         formatLabel: selectedVariant.formatLabel,
         priceBdt: selectedVariant.priceBdt,
         compareAtPriceBdt: selectedVariant.compareAtPriceBdt,
-        imageSrc: primaryImage?.src ?? '/products/product-luquid-brun-french-avenue.webp',
+        imageSrc: primaryImage?.src ?? CATALOG_IMAGE_PLACEHOLDER,
         imageAlt: primaryImage?.alt ?? product.name,
         maxStock: selectedVariant.stockQuantity,
       },
@@ -136,7 +136,7 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
 
         <Link
           href={`/shop?brand=${product.brandSlug}`}
-          className="text-secondary hover:text-brand focus-visible:outline-focus font-sans text-[13px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="text-secondary hover:text-brand focus-visible:outline-focus -my-1 inline-block py-1 font-sans text-[13px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           {product.brand}
         </Link>

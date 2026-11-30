@@ -19,6 +19,15 @@ export interface AdminMediaAsset {
   sizeBytes: number;
   format: string;
   usageCount: number;
+  /** 'draft' only for unsaved bulk-converter results. */
+  status: 'draft' | 'ready';
+  /** Compressed copy at the exact uploaded dimensions (null for older uploads and SVGs). */
+  masterUrl: string | null;
+  masterWidth: number | null;
+  masterHeight: number | null;
+  masterSizeBytes: number | null;
+  originalSizeBytes: number | null;
+  encodeQuality: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -191,4 +200,99 @@ export function getMediaRoleLabel(role: AdminMediaAssetRole): string {
     case 'general':
       return 'General';
   }
+}
+
+/**
+ * fetch-compatible transport over XMLHttpRequest: fetch() cannot report upload progress.
+ * Plugged into adminApiFetch so auth refresh and error handling stay in one place.
+ */
+export function createProgressFetch(onUploadProgress: (fraction: number) => void): typeof fetch {
+  return (input, init = {}) =>
+    new Promise<Response>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      xhr.open(init.method ?? 'GET', url);
+      xhr.withCredentials = init.credentials === 'include';
+      new Headers(init.headers).forEach((value, key) => xhr.setRequestHeader(key, value));
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) onUploadProgress(event.loaded / event.total);
+      };
+      xhr.upload.onload = () => onUploadProgress(1);
+      xhr.onload = () => {
+        const headers = new Headers();
+        xhr
+          .getAllResponseHeaders()
+          .trim()
+          .split(/[\r\n]+/)
+          .forEach((line) => {
+            const index = line.indexOf(':');
+            if (index > 0)
+              headers.append(line.slice(0, index).trim(), line.slice(index + 1).trim());
+          });
+        resolve(new Response(xhr.responseText, { status: xhr.status, headers }));
+      };
+      xhr.onerror = () => reject(new TypeError('Network error while uploading'));
+      xhr.ontimeout = () => reject(new TypeError('Upload timed out'));
+      xhr.onabort = () => reject(new DOMException('Upload aborted', 'AbortError'));
+      const signal = init.signal;
+      if (signal) {
+        if (signal.aborted) {
+          reject(new DOMException('Upload aborted', 'AbortError'));
+          return;
+        }
+        signal.addEventListener('abort', () => xhr.abort(), { once: true });
+      }
+      xhr.send((init.body as XMLHttpRequestBodyInit | null | undefined) ?? null);
+    });
+}
+
+export interface ConvertMediaFileInput {
+  file: File;
+  batchId: string;
+  clientId: string;
+  folder: AdminMediaFolder;
+  assetRole?: AdminMediaAssetRole | undefined;
+  tags?: readonly string[] | undefined;
+  signal?: AbortSignal | undefined;
+  onProgress?: ((fraction: number) => void) | undefined;
+}
+
+/** Bulk converter: uploads one file and gets back its draft WebP asset. */
+export async function convertMediaFile(input: ConvertMediaFileInput): Promise<AdminMediaAsset> {
+  const formData = new FormData();
+  formData.append('batchId', input.batchId);
+  formData.append('clientId', input.clientId);
+  formData.append('folder', input.folder);
+  if (input.assetRole) formData.append('assetRole', input.assetRole);
+  if (input.tags && input.tags.length > 0) formData.append('tags', JSON.stringify(input.tags));
+  formData.append('file', input.file);
+
+  return adminApiFetch<AdminMediaAsset>('/admin/media/convert', {
+    method: 'POST',
+    body: formData,
+    signal: input.signal ?? null,
+    fetchImpl: createProgressFetch(input.onProgress ?? (() => undefined)),
+  });
+}
+
+/** Saves the batch's drafts (all, or only `assetIds`) to the media library. */
+export async function commitMediaBatch(
+  batchId: string,
+  assetIds?: readonly string[],
+): Promise<{ committed: number }> {
+  return adminApiFetch<{ committed: number }>(`/admin/media/batches/${batchId}/commit`, {
+    method: 'POST',
+    body: JSON.stringify(assetIds && assetIds.length > 0 ? { ids: assetIds } : {}),
+  });
+}
+
+/** Deletes the batch's unsaved drafts (all, or only `assetIds`). */
+export async function discardMediaBatch(
+  batchId: string,
+  assetIds?: readonly string[],
+): Promise<{ discarded: number }> {
+  return adminApiFetch<{ discarded: number }>(`/admin/media/batches/${batchId}/discard`, {
+    method: 'POST',
+    body: JSON.stringify(assetIds && assetIds.length > 0 ? { ids: assetIds } : {}),
+  });
 }

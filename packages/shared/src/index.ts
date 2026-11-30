@@ -5,6 +5,7 @@ export * from './schemas/catalog';
 export * from './schemas/delivery';
 export * from './schemas/env';
 export * from './schemas/order';
+export * from './schemas/media';
 export * from './pricing';
 
 // Inferred Types
@@ -35,6 +36,8 @@ import type {
   AdminVariantInputSchema,
   AdminImageInputSchema,
   AdminFaqInputSchema,
+  AdminProductBulkImportResultSchema,
+  AdminProductBulkImportSchema,
   AdminProductBulkStatusSchema,
   AdminProductListQuerySchema,
   AdminStockStateEnum,
@@ -76,6 +79,8 @@ export type AdminVariantInput = z.infer<typeof AdminVariantInputSchema>;
 export type AdminImageInput = z.infer<typeof AdminImageInputSchema>;
 export type AdminFaqInput = z.infer<typeof AdminFaqInputSchema>;
 export type AdminProductBulkStatus = z.infer<typeof AdminProductBulkStatusSchema>;
+export type AdminProductBulkImport = z.infer<typeof AdminProductBulkImportSchema>;
+export type AdminProductBulkImportResult = z.infer<typeof AdminProductBulkImportResultSchema>;
 export type AdminProductListQuery = z.infer<typeof AdminProductListQuerySchema>;
 export type AdminStockState = z.infer<typeof AdminStockStateEnum>;
 export type ProductDiscountType = z.infer<typeof ProductDiscountTypeEnum>;

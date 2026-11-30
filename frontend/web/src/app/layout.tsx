@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     template: '%s — Ruvlora',
   },
   description:
-    'Discover authentic designer, niche, and artisanal perfumes in Bangladesh. Cash on Delivery (BDT) across Inside Dhaka, Sub-Dhaka, and Outside Dhaka.',
+    'Discover authentic designer, niche, and artisanal perfumes in Bangladesh. Cash on Delivery (BDT) across all 64 districts.',
   icons: {
     icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
     shortcut: ['/favicon.svg'],

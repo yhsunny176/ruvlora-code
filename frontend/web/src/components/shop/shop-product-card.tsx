@@ -5,11 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ShoppingCart } from 'lucide-react';
 import type { StorefrontProduct } from '@/components/product/product-card';
-import { getDiscountPercent } from '@/lib/shop-catalog';
-import { cn } from '@/lib/utils';
+import { cn, getDiscountPercent } from '@/lib/utils';
 import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 
-/** Fields the card needs; satisfied by live `CatalogListItem` and legacy `ShopProduct`. */
+/** Fields the card needs; satisfied by live `CatalogListItem`. */
 export interface ShopCardProduct extends StorefrontProduct {
   readonly concentration: string;
   readonly defaultSizeMl: number;

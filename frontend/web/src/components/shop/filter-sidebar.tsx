@@ -235,7 +235,7 @@ export function ShopFilterGroups({
             onClick={() => setOpenExtraSection((prev) => ({ ...prev, gender: !prev.gender }))}
             className={cn(
               'text-brand ease-editorial focus-visible:outline-focus flex w-full cursor-pointer items-center justify-between rounded-[2px] text-left font-sans text-[13.5px] font-semibold transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2',
-              comfortTouch && 'min-h-[40px]',
+              comfortTouch ? 'min-h-[40px]' : '-my-0.5 min-h-6',
             )}
           >
             <span>Gender</span>
@@ -286,7 +286,7 @@ export function ShopFilterGroups({
             }
             className={cn(
               'text-brand ease-editorial focus-visible:outline-focus flex w-full cursor-pointer items-center justify-between rounded-[2px] text-left font-sans text-[13.5px] font-semibold transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2',
-              comfortTouch && 'min-h-[40px]',
+              comfortTouch ? 'min-h-[40px]' : '-my-0.5 min-h-6',
             )}
           >
             <span>Concentration</span>
@@ -322,7 +322,7 @@ export function ShopFilterGroups({
             onClick={() => setOpenExtraSection((prev) => ({ ...prev, notes: !prev.notes }))}
             className={cn(
               'text-brand ease-editorial focus-visible:outline-focus flex w-full cursor-pointer items-center justify-between rounded-[2px] text-left font-sans text-[13.5px] font-semibold transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2',
-              comfortTouch && 'min-h-[40px]',
+              comfortTouch ? 'min-h-[40px]' : '-my-0.5 min-h-6',
             )}
           >
             <span>Fragrance Notes</span>
@@ -384,7 +384,7 @@ export function ShopFilterSidebar({
             type="button"
             onClick={onClearAll}
             disabled={!hasActiveFilters}
-            className="text-secondary hover:text-brand ease-editorial focus-visible:outline-focus cursor-pointer rounded-[2px] text-[13px] font-normal transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+            className="text-secondary hover:text-brand ease-editorial focus-visible:outline-focus -my-[3px] cursor-pointer rounded-[2px] py-[3px] text-[13px] font-normal transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Clear All
           </button>

@@ -8,6 +8,7 @@ import { useGSAP } from '@gsap/react';
 import { MOBILE_BRANDS_SUBMENU_ID, MobileNavDrawer } from '@/components/layout/mobile-nav-drawer';
 import { BRANDS_MEGA_MENU_ID, BrandsMegaMenu } from '@/components/layout/brands-mega-menu';
 import { MOTION_CONFIG } from '@/components/providers/smooth-scroll-provider';
+import type { BrandsMenuData } from '@/lib/brands-menu';
 import { cn } from '@/lib/utils';
 
 gsap.registerPlugin(useGSAP);
@@ -42,6 +43,8 @@ export interface MenuNavBarProps {
   defaultMobileBrandsOpen?: boolean;
   /** Initial open state for the desktop Brands mega-menu */
   defaultBrandsMenuOpen?: boolean;
+  /** Live Brands menu data from `fetchBrandsMenu`; omitted shows only Brands A-Z. */
+  brandsMenu?: BrandsMenuData;
   className?: string;
 }
 
@@ -108,6 +111,7 @@ export function MenuNavBar({
   defaultMobileMenuOpen = false,
   defaultMobileBrandsOpen = false,
   defaultBrandsMenuOpen = false,
+  brandsMenu,
   className,
 }: MenuNavBarProps): React.JSX.Element {
   const pathname = usePathname();
@@ -397,6 +401,8 @@ export function MenuNavBar({
         onPointerEnter={handleMegaMenuPointerEnter}
         onPointerLeave={handleMegaMenuPointerLeave}
         onLinkClick={handleCloseBrandsMenu}
+        featuredBrands={brandsMenu?.featured ?? []}
+        brandOfTheMonth={brandsMenu?.brandOfTheMonth ?? null}
       />
 
       <MobileNavDrawer
@@ -406,6 +412,8 @@ export function MenuNavBar({
         activeId={resolvedActiveId}
         onClose={handleCloseMobileMenu}
         defaultBrandsExpanded={defaultMobileBrandsOpen}
+        featuredBrands={brandsMenu?.featured ?? []}
+        brandOfTheMonth={brandsMenu?.brandOfTheMonth ?? null}
       />
     </nav>
   );
