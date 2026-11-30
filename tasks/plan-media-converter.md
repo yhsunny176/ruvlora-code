@@ -94,8 +94,9 @@ components/media/converter/
   converter-queue-table.tsx                     rows: thumb, name, status, before → after size, saved %, actions
   converter-summary-bar.tsx                     totals + Convert all / Retry failed / Save all / Discard
   compare-dialog.tsx                            before/after slider, zoom 100/200 %, stats, prev/next
-  use-conversion-queue.ts                       useReducer + pool(3) + retry + abort + beforeunload guard
-  conversion-queue.reducer.ts                   pure reducer (unit-tested)
+  use-conversion-queue.ts                       React hook: useSyncExternalStore + previews + beforeunload guard
+  conversion-queue.ts                           sync store, reducer, file screening, retry policy, summary
+  conversion-runner.ts                          pool of 3, retries with backoff, abort (no React)
 lib/admin-media-client.ts                       + convertMediaFile (XHR progress), commitBatch, discardBatch
 ```
 
@@ -138,7 +139,7 @@ See [todo-media-converter.md](todo-media-converter.md) for full acceptance crite
 
 ### Phase 3: Admin UI
 
-- [ ] MC-7 Admin client (XHR progress) + queue reducer + `useConversionQueue`
+- [x] MC-7 Admin client (XHR progress) + queue store/reducer + runner + `useConversionQueue`
 - [ ] MC-8 Bulk Converter page: drop zone, queue table, summary bar, one-click actions
 - [ ] MC-9 Before/after compare dialog
 - [ ] MC-9-r Responsive + accessibility pass

@@ -165,14 +165,14 @@ times, abort, revoke object URLs, `beforeunload` guard while work is unsaved).
 
 **Acceptance criteria:**
 
-- [ ] Never more than 3 uploads in flight (fake transport test).
-- [ ] A 400 fails that item only; a 503 retries then fails with the reason.
-- [ ] Removing an item aborts its request and revokes its URL.
+- [x] Never more than 3 uploads in flight (fake transport test).
+- [x] A 400 fails that item only; a 503 retries (same clientId, so no duplicates) then fails with the reason after 3 attempts.
+- [x] Removing an item aborts its request and revokes its URL; removing a converted item also discards its draft. XHR progress transport is exercised in the browser at MC-8.
 
 **Verification:**
 
-- [ ] `pnpm --filter admin exec vitest run conversion-queue` passes
-- [ ] Admin typecheck + lint clean
+- [x] `pnpm --filter admin exec vitest run conversion-queue` passes
+- [x] Admin typecheck + lint clean
 
 **Dependencies:** MC-5 (contract), MC-6
 **Files likely touched:** `frontend/admin/src/lib/admin-media-client.ts`, `components/media/converter/conversion-queue.reducer.ts`, `components/media/converter/use-conversion-queue.ts`, `frontend/admin/test/conversion-queue.spec.ts`
