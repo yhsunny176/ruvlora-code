@@ -75,7 +75,7 @@ Checkpoints come after each phase (see todo).
 3. **Manual orders start as `confirmed`** (history row "Created manually by X"); `pending` stays selectable.
 4. **No new role limits in this work.** Every signed-in admin can do every order action (status changes, discounts, coupons, reports). The owner will build a separate **Roles & Permissions** page later to manage roles and permissions; existing `@Roles` guards are left as they are.
 5. **Blocklisted phone on a manual order:** refused, unless the **owner** overrides with a required reason (logged in history).
-6. **Invoice store details:** company name **Ruvlora** and email **ruvlora.offical@gmail.com** only (spelling as given by the owner; confirm before O-10). Nothing else (no address, hotline, BIN) until it exists. Set via admin env `NEXT_PUBLIC_STORE_NAME` / `NEXT_PUBLIC_STORE_EMAIL`, dummy values in `.env.example`.
+6. **Invoice store details:** company name **Ruvlora** and email **ruvlora.official@gmail.com** only. Nothing else (no address, hotline, BIN) until it exists. Set via admin env `NEXT_PUBLIC_STORE_NAME` / `NEXT_PUBLIC_STORE_EMAIL`, dummy values in `.env.example`.
 7. **Still open:** invoice design approval at O-9 (mock shown before building).
 
 ## Backlog added

@@ -189,7 +189,7 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 - Footer: hotline, website.
 - One accent colour, plenty of white space, prints in black and white.
 
-Store block shows only the company name **Ruvlora** and **ruvlora.offical@gmail.com** (owner decision 6). Show the mock to the owner (screenshot).
+Store block shows only the company name **Ruvlora** and **ruvlora.official@gmail.com** (owner decision 6). Show the mock to the owner (screenshot).
 
 **Acceptance criteria:** Owner approves or gives changes; the approved image is saved to `ruvlora-design/admin-panel/invoice.jpg`.
 **Dependencies:** None (can run in parallel with Phase 2)
