@@ -22,7 +22,7 @@
 
 ## Next Task
 
-1. **[ ] Next:** owner-approved follow-ups: Then `tasks/todo.md` **5.7.1e** (home, header search, brand pages). Browser checks: `playwright-core` in the session scratch `pw/` folder (`sweep.mjs`, `pdp-sweep.mjs`, `zone.mjs`); checkout never reaches networkidle (Turnstile), wait for `load`.
+1. **[ ] Next:** `tasks/todo.md` **5.7.1e** (home, header search, brand pages). Browser checks: `playwright-core` in the session scratch `pw/` folder (`sweep.mjs`, `pdp-sweep.mjs`, `zone.mjs`); checkout never reaches networkidle (Turnstile), wait for `load`.
 2. Dev DB has 3 published products (`rayhaan-lion`, `french-avenue-liquid-brun-edp-for-men` out of stock, a Lattafa Khamrah Qahwa); brand categories not set.
 
 - **Skills to Use:** `ruvlora-workflow`, `test-driven-development`, `frontend-ui-engineering`
