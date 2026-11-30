@@ -210,14 +210,14 @@ keyboard shortcuts, focus trap/restore.
 
 **Acceptance criteria:**
 
-- [ ] Arrow keys move the divider; `[`/`]` switch images; Esc closes and returns focus to the row.
-- [ ] Shows dimensions, original size, WebP size, quality, saved %.
-- [ ] At 200 % both sides pan together.
+- [x] Arrow keys move the divider; `[`/`]` switch images; Esc closes and returns focus to the row (verified in headless Edge; focus trapped while open, page scroll locked).
+- [x] Shows dimensions, original size, WebP size, product-page copy size, quality, saved %.
+- [x] At 200 % both sides pan together (one scroll container; pixelated rendering at 200 %).
 
 **Verification:**
 
-- [ ] Admin tests pass
-- [ ] Manual keyboard-only run
+- [x] Admin tests pass
+- [x] Manual keyboard run (scripted in Edge: drag 62 %, ← 57 %, ] next, Esc closes, focus back on Compare)
 
 **Dependencies:** MC-8
 **Files likely touched:** `components/media/converter/compare-dialog.tsx`, `bulk-converter.tsx`, `frontend/admin/test/compare-dialog.spec.tsx`

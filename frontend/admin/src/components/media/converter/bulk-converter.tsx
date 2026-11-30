@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { useAdminSession } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
 import type { ConvertSettings } from './conversion-runner';
+import { CompareDialog } from './compare-dialog';
 import { ConverterActionBar } from './converter-action-bar';
 import { ConverterDropZone } from './converter-drop-zone';
 import { ConverterQueueTable } from './converter-queue-table';
@@ -63,11 +64,22 @@ export function BulkConverter(): React.JSX.Element {
     }
   };
 
-  const handleCompare = (clientId: string): void => {
-    const item = state.items.find((candidate) => candidate.clientId === clientId);
-    const url = item?.result?.masterUrl ?? item?.result?.fullUrl;
-    if (url) window.open(url, '_blank', 'noopener,noreferrer');
-  };
+  // Before/after viewer over every image that has a result, in table order.
+  const comparable = React.useMemo(
+    () =>
+      state.items.filter(
+        (item) => item.result && (item.status === 'converted' || item.status === 'saved'),
+      ),
+    [state.items],
+  );
+  const [compareId, setCompareId] = React.useState<string | null>(null);
+  const compareIndex = compareId ? comparable.findIndex((item) => item.clientId === compareId) : -1;
+  const handleCompare = (clientId: string): void => setCompareId(clientId);
+  const closeCompare = React.useCallback(() => setCompareId(null), []);
+  const showCompareAt = React.useCallback(
+    (index: number) => setCompareId(comparable[index]?.clientId ?? null),
+    [comparable],
+  );
 
   const announcement = hasItems
     ? `${summary.converted + summary.saved} of ${summary.total} optimised` +
@@ -171,6 +183,16 @@ export function BulkConverter(): React.JSX.Element {
           <p className="sr-only" aria-live="polite">
             {announcement}
           </p>
+
+          {compareIndex >= 0 ? (
+            <CompareDialog
+              items={comparable}
+              index={compareIndex}
+              originalUrl={queue.originalUrl}
+              onIndexChange={showCompareAt}
+              onClose={closeCompare}
+            />
+          ) : null}
 
           {hasItems ? (
             <ConverterActionBar

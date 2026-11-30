@@ -141,7 +141,7 @@ See [todo-media-converter.md](todo-media-converter.md) for full acceptance crite
 
 - [x] MC-7 Admin client (XHR progress) + queue store/reducer + runner + `useConversionQueue`
 - [x] MC-8 Bulk Converter page `/media/convert`: drop zone + settings, stat cards, queue table, floating action bar, sidebar item, link from Media Library
-- [ ] MC-9 Before/after compare dialog
+- [x] MC-9 Before/after compare dialog
 - [ ] MC-9-r Responsive + accessibility pass
 
 ### Checkpoint C: 20 real photos end to end in the browser; owner review
