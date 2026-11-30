@@ -6,7 +6,8 @@ import { ThermalReceipt } from '@/components/orders/invoice/thermal-receipt';
 import type { InvoiceView } from '@/lib/invoice-format';
 
 const view: InvoiceView = {
-  number: 'RL-20261130-ZA7G',
+  orderNumber: 'RL-20261130-ZA7G',
+  invoiceNumber: 'INV-20261130-ZA7G',
   date: '30 Nov 2026',
   billTo: { name: 'Nusrat Jahan Chowdhury', phone: '01712345678', email: null },
   shipTo: ['House 12, Road 5, Dhanmondi R/A', 'Dhanmondi'],
@@ -46,7 +47,8 @@ describe('InvoiceDocument', () => {
   });
 
   it('has the invoice header, parties, item line and totals', () => {
-    expect(t).toContain('Invoice no. RL-20261130-ZA7G');
+    expect(t).toContain('Invoice no. INV-20261130-ZA7G');
+    expect(t).toContain('Order ID RL-20261130-ZA7G');
     expect(t).toContain('Bill to Nusrat Jahan Chowdhury 01712345678');
     expect(t).toContain('Ship to House 12, Road 5, Dhanmondi R/A Dhanmondi');
     expect(t).toContain('৳4,500 ৳4,200');
@@ -72,7 +74,8 @@ describe('ThermalReceipt', () => {
   );
 
   it('has the same essentials as the A4 invoice in one column', () => {
-    expect(t).toContain('No. RL-20261130-ZA7G');
+    expect(t).toContain('Invoice INV-20261130-ZA7G');
+    expect(t).toContain('Order ID RL-20261130-ZA7G');
     expect(t).toContain('2 × ৳4,500 ৳4,200 ৳8,400');
     expect(t).toContain('Total due ৳7,880');
     expect(t).toContain('Please pay ৳7,880 to the delivery person.');

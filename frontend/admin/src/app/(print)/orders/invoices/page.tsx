@@ -10,7 +10,7 @@ import {
   useInvoiceLayout,
 } from '@/components/orders/invoice/invoice-print-shell';
 import { adminOrderKeys, getAdminOrder } from '@/lib/admin-orders-client';
-import { MAX_BULK_INVOICES, parseInvoiceIds } from '@/lib/invoice-batch';
+import { MAX_BULK_INVOICES, invoiceFileName, parseInvoiceIds } from '@/lib/invoice-batch';
 import { buildInvoiceView } from '@/lib/invoice-format';
 import { ApiError } from '@/lib/query-client';
 
@@ -38,10 +38,6 @@ function BulkInvoicesContent(): React.JSX.Element {
   const pending = queries.some((q) => q.isPending);
   const views = queries.flatMap((q) => (q.data ? [buildInvoiceView(q.data)] : []));
 
-  React.useEffect(() => {
-    document.title = `Invoices (${ids.length}) — Ruvlora`;
-  }, [ids.length]);
-
   return (
     <div className="invoice-screen">
       <InvoiceToolbar
@@ -50,6 +46,10 @@ function BulkInvoicesContent(): React.JSX.Element {
         layout={layout}
         onLayoutChange={setLayout}
         canPrint={!pending && views.length > 0}
+        fileName={invoiceFileName(
+          views.map((v) => v.orderNumber),
+          layout,
+        )}
         summary={
           pending
             ? `Loading ${loaded} of ${ids.length}…`

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminOrderDetail } from '@ruvlora/shared';
-import { buildInvoiceView, formatInvoiceDate } from '@/lib/invoice-format';
+import { buildInvoiceView, formatInvoiceDate, invoiceNumberFor } from '@/lib/invoice-format';
 
 const id = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStart(2, '0')}`;
 
@@ -60,6 +60,13 @@ const order: AdminOrderDetail = {
   statusHistory: [],
   phoneHistory: { total: 1, delivered: 0, returned: 0, cancelled: 0 },
 };
+
+describe('invoiceNumberFor', () => {
+  it('derives the invoice number from the order number', () => {
+    expect(invoiceNumberFor('RL-20261130-ZA7G')).toBe('INV-20261130-ZA7G');
+    expect(invoiceNumberFor('X-1')).toBe('INV-X-1');
+  });
+});
 
 describe('formatInvoiceDate', () => {
   it('uses the calendar day in Bangladesh', () => {
@@ -124,7 +131,8 @@ describe('buildInvoiceView', () => {
   });
 
   it('carries the header fields', () => {
-    expect(view.number).toBe('RL-20261130-ZA7G');
+    expect(view.orderNumber).toBe('RL-20261130-ZA7G');
+    expect(view.invoiceNumber).toBe('INV-20261130-ZA7G');
     expect(view.date).toBe('1 Dec 2026');
     expect(view.shipTo).toEqual(['House 12, Road 5, Dhanmondi R/A', 'Dhanmondi']);
     expect(view.delivery).toBe('Inside Dhaka');

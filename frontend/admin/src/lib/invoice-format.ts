@@ -14,7 +14,10 @@ export interface InvoiceLine {
 }
 
 export interface InvoiceView {
-  number: string;
+  /** The order's ID, e.g. RL-20261130-ZA7G. */
+  orderNumber: string;
+  /** Invoice number derived from the order ID, e.g. INV-20261130-ZA7G. */
+  invoiceNumber: string;
   date: string;
   billTo: { name: string; phone: string; email: string | null };
   shipTo: string[];
@@ -43,12 +46,18 @@ export function formatInvoiceDate(iso: string): string {
   return invoiceDateFormatter.format(new Date(iso));
 }
 
+/** One invoice per order, numbered after it: RL-20261130-ZA7G -> INV-20261130-ZA7G. */
+export function invoiceNumberFor(orderNumber: string): string {
+  return orderNumber.startsWith('RL-') ? `INV-${orderNumber.slice(3)}` : `INV-${orderNumber}`;
+}
+
 /** Everything the printed invoice shows, already formatted. */
 export function buildInvoiceView(order: AdminOrderDetail): InvoiceView {
   const zoneName = order.zone?.name ?? order.shippingMethod;
   const note = order.adminNotes?.trim();
   return {
-    number: order.orderNumber,
+    orderNumber: order.orderNumber,
+    invoiceNumber: invoiceNumberFor(order.orderNumber),
     date: formatInvoiceDate(order.createdAt),
     billTo: {
       name: order.customerName,

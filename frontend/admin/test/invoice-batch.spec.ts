@@ -3,6 +3,7 @@ import {
   INVOICE_LAYOUT_STORAGE_KEY,
   MAX_BULK_INVOICES,
   bulkInvoicesHref,
+  invoiceFileName,
   parseInvoiceIds,
   readInvoiceLayout,
   writeInvoiceLayout,
@@ -19,6 +20,25 @@ describe('parseInvoiceIds', () => {
     expect(parseInvoiceIds(null)).toEqual([]);
     const many = Array.from({ length: 60 }, (_, i) => id(i)).join(',');
     expect(parseInvoiceIds(many)).toHaveLength(MAX_BULK_INVOICES);
+  });
+});
+
+describe('invoiceFileName', () => {
+  it('names one invoice or receipt after its order number', () => {
+    expect(invoiceFileName(['RL-20261130-ZA7G'], 'a4')).toBe('Ruvlora-Invoice-RL-20261130-ZA7G');
+    expect(invoiceFileName(['RL-20261130-ZA7G'], 'thermal')).toBe(
+      'Ruvlora-Receipt-RL-20261130-ZA7G',
+    );
+  });
+
+  it('names a batch by its first and last order numbers', () => {
+    expect(invoiceFileName(['RL-1', 'RL-2', 'RL-3'], 'a4')).toBe('Ruvlora-Invoices-RL-1-to-RL-3');
+    expect(invoiceFileName(['RL-1', 'RL-2'], 'thermal')).toBe('Ruvlora-Receipts-RL-1-to-RL-2');
+  });
+
+  it('keeps only file-safe characters and has a fallback', () => {
+    expect(invoiceFileName(['RL 1/2'], 'a4')).toBe('Ruvlora-Invoice-RL-1-2');
+    expect(invoiceFileName([], 'a4')).toBe('Ruvlora-Invoices');
   });
 });
 

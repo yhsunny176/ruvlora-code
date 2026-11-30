@@ -34,6 +34,8 @@ export interface InvoiceToolbarProps {
   canPrint: boolean;
   /** Shown next to the switch, e.g. "12 invoices". */
   summary?: string | undefined;
+  /** Suggested PDF file name (the browser takes it from the page title). */
+  fileName: string;
 }
 
 export function InvoiceToolbar({
@@ -43,7 +45,17 @@ export function InvoiceToolbar({
   onLayoutChange,
   canPrint,
   summary,
+  fileName,
 }: InvoiceToolbarProps): React.JSX.Element {
+  // Keep the title (= default PDF name) set, also for Ctrl+P; Next.js may reset it on render.
+  React.useEffect(() => {
+    document.title = fileName;
+  });
+  const print = (): void => {
+    document.title = fileName;
+    window.print();
+  };
+
   return (
     <div className="invoice-toolbar">
       <Link
@@ -78,7 +90,7 @@ export function InvoiceToolbar({
             </button>
           ))}
         </div>
-        <Button variant="save" size="lg" disabled={!canPrint} onClick={() => window.print()}>
+        <Button variant="save" size="lg" disabled={!canPrint} onClick={print}>
           <Printer className="h-4 w-4" aria-hidden="true" />
           Print / Save as PDF
         </Button>
@@ -99,9 +111,9 @@ export function InvoiceStack({
     <div className="invoice-stack">
       {views.map((view) =>
         layout === 'thermal' ? (
-          <ThermalReceipt key={view.number} view={view} />
+          <ThermalReceipt key={view.orderNumber} view={view} />
         ) : (
-          <InvoiceDocument key={view.number} view={view} />
+          <InvoiceDocument key={view.orderNumber} view={view} />
         ),
       )}
     </div>

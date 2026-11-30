@@ -22,6 +22,25 @@ export function parseInvoiceIds(value: string | null): string[] {
   return [...new Set(ids)].slice(0, MAX_BULK_INVOICES);
 }
 
+const fileSafe = (value: string): string =>
+  value
+    .replace(/[^A-Za-z0-9-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+
+/**
+ * File name the browser suggests for "Save as PDF" (taken from the page title):
+ * Ruvlora-Invoice-RL-20261130-ZA7G, or Ruvlora-Invoices-<first>-to-<last> for a batch.
+ */
+export function invoiceFileName(orderNumbers: readonly string[], layout: InvoiceLayout): string {
+  const one = layout === 'thermal' ? 'Receipt' : 'Invoice';
+  const first = orderNumbers[0];
+  const last = orderNumbers[orderNumbers.length - 1];
+  if (!first || !last) return `Ruvlora-${one}s`;
+  if (orderNumbers.length === 1) return `Ruvlora-${one}-${fileSafe(first)}`;
+  return `Ruvlora-${one}s-${fileSafe(first)}-to-${fileSafe(last)}`;
+}
+
 export function bulkInvoicesHref(ids: readonly string[]): string {
   return `/orders/invoices?ids=${ids.slice(0, MAX_BULK_INVOICES).join(',')}`;
 }

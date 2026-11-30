@@ -11,6 +11,7 @@ import {
   useInvoiceLayout,
 } from '@/components/orders/invoice/invoice-print-shell';
 import { adminOrderKeys, getAdminOrder } from '@/lib/admin-orders-client';
+import { invoiceFileName } from '@/lib/invoice-batch';
 import { buildInvoiceView } from '@/lib/invoice-format';
 import { ApiError } from '@/lib/query-client';
 
@@ -29,11 +30,6 @@ export default function OrderInvoicePage(): React.JSX.Element {
     [orderQuery.data],
   );
 
-  // The browser uses the title as the default PDF file name.
-  React.useEffect(() => {
-    if (view) document.title = `Invoice ${view.number} — Ruvlora`;
-  }, [view]);
-
   return (
     <div className="invoice-screen">
       <InvoiceToolbar
@@ -42,6 +38,7 @@ export default function OrderInvoicePage(): React.JSX.Element {
         layout={layout}
         onLayoutChange={setLayout}
         canPrint={Boolean(view)}
+        fileName={invoiceFileName(view ? [view.orderNumber] : [], layout)}
       />
 
       {view ? (

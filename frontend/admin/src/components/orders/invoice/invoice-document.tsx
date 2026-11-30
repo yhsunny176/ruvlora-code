@@ -10,7 +10,7 @@ export const INVOICE_STORE = {
 /** The A4 invoice; styles live in `src/styles/print-invoice.css`. */
 export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Element {
   return (
-    <article className="invoice" aria-label={`Invoice ${view.number}`}>
+    <article className="invoice" aria-label={`Invoice ${view.invoiceNumber}`}>
       <header className="invoice-top">
         <div>
           <img
@@ -26,7 +26,11 @@ export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Elem
             <tbody>
               <tr>
                 <td>Invoice no.</td>
-                <td>{view.number}</td>
+                <td>{view.invoiceNumber}</td>
+              </tr>
+              <tr>
+                <td>Order ID</td>
+                <td>{view.orderNumber}</td>
               </tr>
               <tr>
                 <td>Order date</td>
@@ -139,7 +143,9 @@ export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Elem
         <p className="invoice-thanks">Thank you for choosing {INVOICE_STORE.name}.</p>
         <div className="invoice-foot-row">
           <span>Questions about your order? {INVOICE_STORE.email}</span>
-          <span>{view.number}</span>
+          <span>
+            {view.invoiceNumber} · Order {view.orderNumber}
+          </span>
         </div>
       </footer>
     </article>

@@ -5,7 +5,7 @@ import type { InvoiceView } from '@/lib/invoice-format';
 /** 80mm thermal receipt with the same content as the A4 invoice, in one narrow column. */
 export function ThermalReceipt({ view }: { view: InvoiceView }): React.JSX.Element {
   return (
-    <article className="receipt" aria-label={`Receipt ${view.number}`}>
+    <article className="receipt" aria-label={`Receipt ${view.invoiceNumber}`}>
       <header className="receipt-center">
         <img
           className="receipt-logo"
@@ -18,8 +18,12 @@ export function ThermalReceipt({ view }: { view: InvoiceView }): React.JSX.Eleme
       <div className="receipt-rule" />
       <p className="receipt-title">Invoice</p>
       <div className="receipt-row">
-        <span>No.</span>
-        <span>{view.number}</span>
+        <span>Invoice</span>
+        <span>{view.invoiceNumber}</span>
+      </div>
+      <div className="receipt-row">
+        <span>Order ID</span>
+        <span>{view.orderNumber}</span>
       </div>
       <div className="receipt-row">
         <span>Date</span>
