@@ -41,7 +41,12 @@ adds no dependencies.
    owner, starting at 0.985). Encode all tiers once at `effort: 6, smartSubsample` with that quality.
    Never below q78. Images with alpha or few colours (logos, cut-outs) also try lossless and keep the
    smaller result. Brand SVGs keep the existing SVG path.
-5. **Per-folder size presets.** products 150/600/1200; banners 640/1280/2560; never upscale.
+5. **Original dimensions are kept (owner decision 4).** Every upload stores a compressed **master**
+   WebP at the exact uploaded width/height (only file size changes). Smaller copies are still made for
+   fast pages: products 150/600/1200, banners 640/1280/2560, never upscaled. The storefront keeps
+   using the 1200 copy on product pages; the master is for zoom and future re-crops. The quality
+   search runs on the largest copy (≤ 2560 px) and the chosen quality is reused for the master, so
+   a 12 MP photo is not probed at full size.
 6. **Bounded server load.** An in-process semaphore limits concurrent encodes
    (`MEDIA_ENCODE_CONCURRENCY`, default `min(3, cpus-1)`), `sharp.cache(false)`,
    `limitInputPixels` (decompression-bomb guard), 30 s per-file timeout. Excess requests wait in the
@@ -58,12 +63,14 @@ adds no dependencies.
 10. **Existing upload paths keep working.** `/admin/media/upload` (product editor, picker) is
     re-implemented as convert + commit in one step, so every upload benefits from the new encoder.
 
-## Data model change (needs owner approval)
+## Data model change (approved by owner 2026-11-30)
 
 `media_assets` gains: `status` (`draft` | `ready`, default `ready`), `batch_id` uuid null,
 `client_id` varchar(64) null, `original_size_bytes` int null, `original_mime` varchar(50) null,
-`encode_quality` smallint null; unique index on (`batch_id`, `client_id`); index on
-(`status`, `created_at`). Existing rows become `ready`. Additive only, no data rewrite.
+`encode_quality` smallint null, `master_url` text null, `master_key` text null,
+`master_width` / `master_height` int null, `master_size_bytes` int null; unique index on
+(`batch_id`, `client_id`); index on (`status`, `created_at`). Existing rows become `ready` with no
+master (their originals were never kept). Additive only, no data rewrite.
 
 ## API contract (Zod in `@ruvlora/shared`)
 
@@ -102,9 +109,10 @@ lib/admin-media-client.ts                       + convertMediaFile (XHR progress
   divider, `[`/`]` previous/next image, Esc closes, focus trapped and restored.
 - **Limits surfaced up front:** max 50 files per batch, 20 MB per file, JPG/PNG/WebP/AVIF (SVG only for
   brands); rejected files are listed with the reason instead of silently dropped.
-- **Design:** no screenshot exists for this screen. Proposal: reuse All Products table components and
-  the existing media modal tokens (owner rule: admin tables match `all-products.jpg`); confirm before
-  building (open question 1).
+- **Design (owner decision 1):** no screenshot; follow the existing admin pattern (All Products table
+  components, media modal tokens, `all-products.jpg`) and improve the UX where it helps: batch totals
+  ("182 MB → 3.1 MB, −98 %"), per-row inline progress, keyboard shortcuts, clear failure reasons,
+  undo-safe Discard confirmation, and a post-save link to the Media Library filtered to the batch.
 - **Responsive:** built for 1024–1440 (admin desktop); at 320–768 rows become stacked cards and the
   compare dialog goes full screen.
 
@@ -154,12 +162,11 @@ See [todo-media-converter.md](todo-media-converter.md) for full acceptance crite
 | Throttler blocks bulk                                   | Med               | Media-route throttle override in MC-5                                                                                                       |
 | sharp binary missing on Vercel staging (503)            | Low               | Existing behaviour; UI shows the reason per file                                                                                            |
 
-## Open Questions
+## Owner Decisions (2026-11-30)
 
-1. **Design:** OK to build the converter from existing admin components (All Products table, media
-   modal styles), or will you supply a screenshot first?
-2. **DB change (MC-4):** approve the additive `media_assets` columns above?
-3. **Originals:** keep a copy of each original? The R2 bucket is public by URL, so a truly private copy
-   needs a second bucket. Default in this plan: **not kept**.
-4. **Banner widths:** is 2560 px the largest banner tier you need?
-5. **Limits:** 50 files per batch and 20 MB per file OK?
+1. **Design:** no screenshot; follow the existing admin pattern and enhance the UX.
+2. **DB change (MC-4):** approved.
+3. **Originals:** not kept (the uploaded file is discarded after encoding).
+4. **Dimensions:** keep the original width/height; compress file size only. Smaller copies are still
+   generated for listings (owner chose "original size + small copies"); banner copies up to 2560 px.
+5. **Limits:** 50 files per batch, 20 MB per file.

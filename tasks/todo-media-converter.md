@@ -36,7 +36,7 @@ lossless for alpha/flat images keeping the smaller. `MediaService.processAndUplo
 **Acceptance criteria:**
 
 - [ ] A portrait JPEG with EXIF orientation 6 comes out upright.
-- [ ] Banner preset yields 640/1280/2560 tiers; nothing is upscaled.
+- [ ] A master WebP keeps the exact uploaded width/height; banner copies are 640/1280/2560 and product copies 150/600/1200; nothing is upscaled.
 - [ ] On the benchmark set, full-tier output is ≥ 25 % smaller than today's q90 with SSIM ≥ target.
 - [ ] Result reports quality, lossless flag, original and per-tier bytes.
 
@@ -81,7 +81,7 @@ lossless for alpha/flat images keeping the smaller. `MediaService.processAndUplo
 
 ---
 
-### Task MC-4: Draft fields on media assets (DB change, owner approval required)
+### Task MC-4: Draft and master fields on media assets (DB change approved 2026-11-30)
 
 **Description:** Additive migration (`status`, `batch_id`, `client_id`, `original_size_bytes`,
 `original_mime`, `encode_quality`, indexes). Library list, pickers, product images and the public
@@ -89,7 +89,7 @@ catalog only see `ready` assets.
 
 **Acceptance criteria:**
 
-- [ ] Migration applies to dev DB; existing rows are `ready`.
+- [ ] Migration applies to dev DB; existing rows are `ready` with no master; new uploads store master URL/key/size/dimensions.
 - [ ] A `draft` row never appears in `GET /admin/media`, the media picker or any public response.
 
 **Verification:**
