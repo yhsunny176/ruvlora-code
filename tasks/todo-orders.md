@@ -254,7 +254,7 @@ Store block shows only the company name **Ruvlora** and **ruvlora.official@gmail
 **Files:** `orders.repository.ts`, `orders-admin.controller.ts`, `orders.service.ts`, `packages/shared/src/schemas/order-admin.ts`, `backend/api/test/manual-order.spec.ts`
 **Scope:** M
 
-### Task O-12: Manual Order page (`/orders/new`)
+### Task O-12: Manual Order page (`/orders/new`) ✅ (2026-12-01)
 
 **Description:** Form in product-editor style cards:
 
@@ -268,18 +268,18 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 
 **Acceptance criteria:**
 
-- [ ] Summary total equals the server's stored total for the same input (shared `pricing.ts`).
-- [ ] Out-of-stock variants can't be added; a 409 marks the line.
-- [ ] Unsaved-changes guard on leave.
+- [x] Summary total equals the server's stored total for the same input (shared `pricing.ts`).
+- [x] Out-of-stock variants can't be added; a 409 marks the line.
+- [x] Unsaved-changes guard on leave.
 
-**Verification:** Vitest for `lib/manual-order.ts` (totals, payload build). Manual order placed on dev, then checked in the list and stock.
+**Verification:** Vitest for `lib/manual-order.ts` (totals, payload build). Headless Edge with mocked API (scratch `pw/manual-check.mjs`): validation, blocked-owner override box, saved details, zone from district, out-of-stock disabled, total ৳8,450, exact POST body, redirect. The API itself was verified live on dev in O-11; a real placement from this page needs an admin login (owner).
 **Dependencies:** O-11, O-5
 **Files:** `app/(dashboard)/orders/new/page.tsx`, `components/orders/manual/manual-order-form.tsx`, `components/orders/manual/variant-picker.tsx`, `components/orders/manual/order-summary-panel.tsx`, `lib/manual-order.ts` (+ spec)
 **Scope:** M
 
-### Task O-12r: Manual Order responsive pass
+### Task O-12r: Manual Order responsive pass ✅ (2026-12-01, fixed total + Place order bar above the mobile nav; 375 no overflow)
 
-**Acceptance criteria:** Usable at 360 (summary becomes a bottom bar), no overflow at 320–1440.
+**Acceptance criteria:** ✅ Usable at 360 (summary becomes a bottom bar), no overflow at 320–1440.
 **Dependencies:** O-12
 **Files:** the O-12 components
 **Scope:** S

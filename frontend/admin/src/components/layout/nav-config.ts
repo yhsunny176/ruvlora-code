@@ -97,7 +97,6 @@ export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
         label: 'Manual Order',
         href: '/orders/new',
         roles: ALL_ROLES,
-        ready: false,
       },
       {
         id: 'returns',

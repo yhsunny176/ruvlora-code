@@ -8,6 +8,7 @@ export * from './schemas/order';
 export * from './schemas/order-admin';
 export * from './schemas/media';
 export * from './pricing';
+export * from './bangladesh-locations';
 
 // Inferred Types
 import type {

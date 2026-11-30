@@ -1,4 +1,11 @@
 import {
+  AdminCustomerLookupSchema,
+  AdminManualOrderResultSchema,
+  AdminVariantSearchResponseSchema,
+  type AdminCustomerLookup,
+  type AdminManualOrderInput,
+  type AdminManualOrderResult,
+  type AdminVariantSearchItem,
   AdminOrderDetailSchema,
   AdminOrderListResponseSchema,
   type AdminOrderDetail,
@@ -115,10 +122,43 @@ export async function updateAdminOrderNotes(
 export interface AdminDeliveryZoneOption {
   id: string;
   name: string;
+  /** Numeric string from the API, e.g. "80.00". */
+  charge: string;
   isActive: boolean;
 }
 
 /** All delivery zones (incl. inactive, so old orders stay filterable). */
 export async function listAdminDeliveryZones(): Promise<AdminDeliveryZoneOption[]> {
   return adminApiFetch<AdminDeliveryZoneOption[]>('/settings/admin/delivery-zones');
+}
+
+export const manualOrderKeys = {
+  customer: (phone: string) => ['admin-orders', 'lookup', 'customer', phone] as const,
+  variants: (q: string) => ['admin-orders', 'lookup', 'variants', q] as const,
+};
+
+/** Saved customer, past orders and blocklist status for a phone (01XXXXXXXXX). */
+export async function lookupOrderCustomer(phone: string): Promise<AdminCustomerLookup> {
+  const data = await adminApiFetch<unknown>(
+    `/admin/orders/lookup/customer?phone=${encodeURIComponent(phone)}`,
+  );
+  return parseOrThrow(AdminCustomerLookupSchema, data, 'the customer lookup');
+}
+
+/** Variants matching a product, brand or SKU search (at least 2 characters). */
+export async function searchOrderVariants(q: string): Promise<AdminVariantSearchItem[]> {
+  const data = await adminApiFetch<unknown>(
+    `/admin/orders/lookup/variants?q=${encodeURIComponent(q)}`,
+  );
+  return parseOrThrow(AdminVariantSearchResponseSchema, data, 'the product search').items;
+}
+
+export async function createManualOrder(
+  payload: AdminManualOrderInput,
+): Promise<AdminManualOrderResult> {
+  const data = await adminApiFetch<unknown>('/admin/orders/manual', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return parseOrThrow(AdminManualOrderResultSchema, data, 'the new order');
 }
