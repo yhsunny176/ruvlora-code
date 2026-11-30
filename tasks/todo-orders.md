@@ -158,11 +158,11 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 **Files:** `app/(dashboard)/orders/[id]/page.tsx`, `components/orders/order-detail.tsx`, `components/orders/order-status-dialog.tsx`, `components/orders/order-timeline.tsx`, `test/order-status-dialog.spec.tsx`
 **Scope:** M
 
-### Task O-8: Orders responsive pass (list + detail)
+### Task O-8: Orders responsive pass (list + detail) ✅ (2026-11-30)
 
-**Description:** 1024/1280/1440, plus a card list under 768 (stacked fields, actions as buttons), usable at 360. Same pattern as the All Products 1440 fit.
+**Done:** table from 1360px (Email folds under the customer name below 1400px, table min width 960); `order-card-list.tsx` below 1360px (1 col phones, 2 cols from 640). Detail items table drops Unit price under the product name below 640px. **Original description:** 1024/1280/1440, plus a card list under 768 (stacked fields, actions as buttons), usable at 360. Same pattern as the All Products 1440 fit.
 
-**Acceptance criteria:** No overflow at 320/375/768/1024/1280/1440; 24px+ hit targets; detail blocks stack.
+**Acceptance criteria:** ✅ No overflow at 320/375/768/1024/1280/1440; 24px+ hit targets; detail blocks stack.
 **Verification:** Headless Edge sweep screenshots.
 **Dependencies:** O-7
 **Files:** `orders-table.tsx`, `components/orders/order-card-list.tsx`, `order-detail.tsx`

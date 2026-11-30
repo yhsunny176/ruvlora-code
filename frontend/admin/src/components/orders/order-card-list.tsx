@@ -1,0 +1,114 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { Eye, Phone, ReceiptText } from 'lucide-react';
+import type { AdminOrderListItem } from '@ruvlora/shared';
+import { OrderStatusBadge } from '@/components/orders/order-status-badge';
+import { INVOICE_PAGE_READY } from '@/components/orders/orders-table';
+import { ORDER_SOURCE_LABELS, formatOrderDateTime } from '@/lib/order-list-format';
+import { formatBdt } from '@/lib/utils';
+
+const actionClass =
+  'border-strong text-espresso hover:bg-btn-gray focus-visible:ring-focus-ring inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md border text-sm focus-visible:ring-2 focus-visible:outline-none';
+
+/** Orders as cards below 1360px (the 12-column table needs more room beside the sidebar). */
+export function OrderCardList({ items }: { items: AdminOrderListItem[] }): React.JSX.Element {
+  return (
+    <ul className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4">
+      {items.map((order) => (
+        <li key={order.id} className="border-ledger bg-paper flex flex-col rounded-lg border p-4">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <Link
+                href={`/orders/${order.id}`}
+                className="text-espresso hover:text-amber font-semibold underline underline-offset-2"
+              >
+                {order.orderNumber}
+              </Link>
+              <p className="text-muted text-xs tabular-nums">
+                {formatOrderDateTime(order.createdAt)}
+              </p>
+            </div>
+            <OrderStatusBadge status={order.status} />
+          </div>
+
+          <div className="mt-3">
+            <p className="text-espresso font-medium break-words">
+              {order.customerName}
+              {order.source !== 'web' ? (
+                <span className="bg-amber-wash text-amber-deep ml-2 rounded-sm px-1.5 text-xs font-normal">
+                  {ORDER_SOURCE_LABELS[order.source]}
+                </span>
+              ) : null}
+            </p>
+            {order.customerEmail ? (
+              <p className="text-walnut truncate text-sm">{order.customerEmail}</p>
+            ) : null}
+          </div>
+
+          <ul className="border-ledger mt-3 space-y-1 border-t pt-3 text-sm">
+            {order.items.map((item, i) => (
+              <li key={i} className="flex justify-between gap-3">
+                <span className="text-espresso min-w-0">
+                  {item.productName}
+                  <span className="text-walnut"> · {item.variantLabel}</span>
+                </span>
+                <span className="text-espresso shrink-0 tabular-nums">× {item.quantity}</span>
+              </li>
+            ))}
+          </ul>
+
+          <dl className="border-ledger mt-3 grid grid-cols-3 gap-2 border-t pt-3 text-sm">
+            <div>
+              <dt className="text-walnut text-xs">Total</dt>
+              <dd className="text-espresso font-semibold tabular-nums">
+                {formatBdt(order.totalAmount)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-walnut text-xs">Discount</dt>
+              <dd className="text-espresso tabular-nums">
+                {order.discountTotal > 0 ? formatBdt(order.discountTotal) : 'None'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-walnut text-xs">Shipping</dt>
+              <dd className="text-espresso">{order.shippingMethod ?? '—'}</dd>
+            </div>
+          </dl>
+
+          <div className="mt-auto flex gap-2 pt-4">
+            <a
+              href={`tel:${order.customerPhone}`}
+              className={actionClass}
+              aria-label={`Call ${order.customerName} on ${order.customerPhone}`}
+            >
+              <Phone className="h-4 w-4" aria-hidden="true" />
+              <span className="tabular-nums">{order.customerPhone}</span>
+            </a>
+            <Link
+              href={`/orders/${order.id}`}
+              className={actionClass}
+              aria-label={`View order ${order.orderNumber}`}
+            >
+              <Eye className="h-4 w-4" aria-hidden="true" />
+              View
+            </Link>
+            {INVOICE_PAGE_READY ? (
+              <a
+                href={`/orders/${order.id}/invoice`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${actionClass} max-w-12`}
+                aria-label={`Open the invoice for ${order.orderNumber} (new tab)`}
+              >
+                <ReceiptText className="h-4 w-4" aria-hidden="true" />
+              </a>
+            ) : null}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}

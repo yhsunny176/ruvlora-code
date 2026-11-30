@@ -38,20 +38,20 @@ function ItemsCard({ order }: { order: AdminOrderDetail }) {
           {order.totalQuantity} {order.totalQuantity === 1 ? 'unit' : 'units'}
         </span>
       </CardHeader>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-left text-sm">
+      <div>
+        <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-ledger text-espresso border-b">
-              <th scope="col" className="px-5 py-2.5 font-semibold">
+              <th scope="col" className="px-4 py-2.5 font-semibold sm:px-5">
                 Product
               </th>
               <th scope="col" className="px-3 py-2.5 text-right font-semibold">
                 Qty
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right font-semibold">
+              <th scope="col" className="hidden px-3 py-2.5 text-right font-semibold sm:table-cell">
                 Unit price
               </th>
-              <th scope="col" className="px-5 py-2.5 text-right font-semibold">
+              <th scope="col" className="px-4 py-2.5 text-right font-semibold sm:px-5">
                 Amount
               </th>
             </tr>
@@ -62,16 +62,24 @@ function ItemsCard({ order }: { order: AdminOrderDetail }) {
                 item.originalUnitPrice !== null && item.originalUnitPrice > item.unitPrice;
               return (
                 <tr key={item.id}>
-                  <td className="px-5 py-3">
+                  <td className="px-4 py-3 sm:px-5">
                     <p className="text-espresso font-medium">{item.productName}</p>
                     <p className="text-walnut text-xs">
                       {item.variantLabel} · SKU {item.sku}
+                    </p>
+                    <p className="text-walnut mt-0.5 text-xs tabular-nums sm:hidden">
+                      {discounted ? (
+                        <span className="text-muted mr-1 line-through">
+                          {formatBdt(item.originalUnitPrice ?? 0)}
+                        </span>
+                      ) : null}
+                      {formatBdt(item.unitPrice)} each
                     </p>
                   </td>
                   <td className="text-espresso px-3 py-3 text-right tabular-nums">
                     {item.quantity}
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums">
+                  <td className="hidden px-3 py-3 text-right tabular-nums sm:table-cell">
                     {discounted ? (
                       <span className="text-muted mr-1.5 text-xs line-through">
                         {formatBdt(item.originalUnitPrice ?? 0)}
@@ -79,7 +87,7 @@ function ItemsCard({ order }: { order: AdminOrderDetail }) {
                     ) : null}
                     <span className="text-espresso">{formatBdt(item.unitPrice)}</span>
                   </td>
-                  <td className="text-espresso px-5 py-3 text-right font-medium tabular-nums">
+                  <td className="text-espresso px-4 py-3 text-right font-medium tabular-nums sm:px-5">
                     {formatBdt(item.totalPrice)}
                   </td>
                 </tr>

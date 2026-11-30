@@ -37,7 +37,7 @@ export function OrdersTable({ items }: OrdersTableProps): React.JSX.Element {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
+      <table className="w-full min-w-[960px] border-collapse text-left text-sm">
         <thead>
           <tr className="border-ledger text-espresso border-b text-sm">
             <th scope="col" className={cn(th, 'pl-4')}>
@@ -46,7 +46,7 @@ export function OrdersTable({ items }: OrdersTableProps): React.JSX.Element {
             <th scope="col" className={th}>
               Customer
             </th>
-            <th scope="col" className={th}>
+            <th scope="col" className={cn(th, 'hidden min-[1400px]:table-cell')}>
               Email
             </th>
             <th scope="col" className={th}>
@@ -103,13 +103,21 @@ export function OrdersTable({ items }: OrdersTableProps): React.JSX.Element {
                   >
                     {order.customerName}
                   </span>
+                  {order.customerEmail ? (
+                    <span
+                      title={order.customerEmail}
+                      className="text-walnut block max-w-28 truncate text-xs min-[1400px]:hidden"
+                    >
+                      {order.customerEmail}
+                    </span>
+                  ) : null}
                   {order.source !== 'web' ? (
                     <span className="bg-amber-wash text-amber-deep mt-0.5 inline-block rounded-sm px-1.5 text-xs">
                       {ORDER_SOURCE_LABELS[order.source]}
                     </span>
                   ) : null}
                 </td>
-                <td className={td}>
+                <td className={cn(td, 'hidden min-[1400px]:table-cell')}>
                   {order.customerEmail ? (
                     <a
                       href={`mailto:${order.customerEmail}`}

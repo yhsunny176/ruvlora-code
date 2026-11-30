@@ -20,6 +20,7 @@ import {
   type OrderPanelFilters,
 } from '@/components/orders/order-filter-panel';
 import { OrderStatsCards } from '@/components/orders/order-stats-cards';
+import { OrderCardList } from '@/components/orders/order-card-list';
 import { OrdersTable } from '@/components/orders/orders-table';
 import {
   adminOrderKeys,
@@ -238,7 +239,12 @@ function OrdersPageContent(): React.JSX.Element {
           </div>
         ) : (
           <>
-            <OrdersTable items={items} />
+            <div className="hidden min-[1360px]:block">
+              <OrdersTable items={items} />
+            </div>
+            <div className="min-[1360px]:hidden">
+              <OrderCardList items={items} />
+            </div>
             {meta && meta.totalPages > 1 ? (
               <div className="border-ledger text-walnut flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
                 <span className="tabular-nums">
