@@ -52,7 +52,7 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 - `GET /admin/orders/:id` adds zone name and charge, history with the admin's display name, and the phone's history (delivered/returned/cancelled counts).
 - New `PATCH /admin/orders/:id/notes` takes `adminNotes`/`courierNotes` (Zod, max 500).
 - Transitions use the shared `nextOrderStatuses`. An invalid transition returns **409**. Restock on cancel/return happens once only: the row lock already makes a repeat a 409, and a test proves it.
-- Role limit per open question 4 (default: staff cannot cancel/return).
+- No new role limits (owner decision 4): any signed-in admin may transition.
 
 **Acceptance criteria:**
 
@@ -65,7 +65,7 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 **Files:** `orders-admin.controller.ts`, `orders.service.ts`, `orders.repository.ts`, `backend/api/test/order-transitions.spec.ts`
 **Scope:** M
 
-### Task O-4: DB — order source & item snapshots (**owner approval needed: plan Q1**)
+### Task O-4: DB — order source & item snapshots (**approved 2026-11-30**)
 
 **Description:** Drizzle migration `0010`:
 
@@ -99,7 +99,7 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 ### Task O-5: Sidebar Sales menu + admin orders client
 
-**Description:** Change the `nav-config.ts` Sales children to: All Orders, Manual Order, Pending Confirmation (`/orders?status=pending`), Returns & Cancellations, Coupons, Sales Report (owner/manager). Remove Call Queue. Items whose page doesn't exist yet stay hidden behind a `ready` flag, so no link 404s. Add `lib/admin-orders-client.ts` (list, detail, transition, notes) parsed with the shared schemas, plus TanStack Query keys.
+**Description:** Change the `nav-config.ts` Sales children to: All Orders, Manual Order, Pending Confirmation (`/orders?status=pending`), Returns & Cancellations, Coupons, Sales Report. Remove Call Queue. Items whose page doesn't exist yet stay hidden behind a `ready` flag, so no link 404s. Add `lib/admin-orders-client.ts` (list, detail, transition, notes) parsed with the shared schemas, plus TanStack Query keys.
 
 **Acceptance criteria:**
 
@@ -189,7 +189,7 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 - Footer: hotline, website.
 - One accent colour, plenty of white space, prints in black and white.
 
-Show it to the owner (screenshot) and collect the store details (plan Q6).
+Store block shows only the company name **Ruvlora** and **ruvlora.offical@gmail.com** (owner decision 6). Show the mock to the owner (screenshot).
 
 **Acceptance criteria:** Owner approves or gives changes; the approved image is saved to `ruvlora-design/admin-panel/invoice.jpg`.
 **Dependencies:** None (can run in parallel with Phase 2)
@@ -198,7 +198,7 @@ Show it to the owner (screenshot) and collect the store details (plan Q6).
 
 ### Task O-10: Invoice page (`/orders/[id]/invoice`, A4)
 
-**Description:** Route in a `(print)` group (no sidebar) that renders `InvoiceDocument` from the order detail. "Print / Save as PDF" calls `window.print()`. `print-invoice.css` sets `@page A4`, mm-based widths and no breaks inside rows. Store details come from `NEXT_PUBLIC_STORE_*` env vars (dummy values in `.env.example`) until Settings 5.6c. Invoice number = order number.
+**Description:** Route in a `(print)` group (no sidebar) that renders `InvoiceDocument` from the order detail. "Print / Save as PDF" calls `window.print()`. `print-invoice.css` sets `@page A4`, mm-based widths and no breaks inside rows. Store block = `NEXT_PUBLIC_STORE_NAME` (Ruvlora) + `NEXT_PUBLIC_STORE_EMAIL` only (dummy values in `.env.example`) until Settings 5.6c. Invoice number = order number.
 
 **Acceptance criteria:**
 
@@ -233,14 +233,14 @@ Show it to the owner (screenshot) and collect the store details (plan Q6).
 
 - First add specs that pin current checkout behaviour.
 - Extract `placeOrderInTx` from `createAtomicOrder`; checkout keeps its behaviour.
-- Add `POST /admin/orders/manual` (`AdminManualOrderSchema`): customer (name, BD phone, email?), address, district, city/thana, zoneId, items (variantId, qty), `source`, `note`, `initialStatus` (`pending|confirmed`, plan Q3), and owner/manager-only `discount` {type, value} and `deliveryChargeOverride`.
-- No Turnstile. Blocklist per plan Q5. Sets `created_by_admin_id`. History: "Created manually by {admin}".
+- Add `POST /admin/orders/manual` (`AdminManualOrderSchema`): customer (name, BD phone, email?), address, district, city/thana, zoneId, items (variantId, qty), `source`, `note`, `initialStatus` (`confirmed` default, `pending` allowed), optional `discount` {type, value} and `deliveryChargeOverride` (any admin; recorded in history).
+- No Turnstile. Blocklisted phone/IP is refused unless the **owner** sends `blocklistOverrideReason` (owner role only; reason logged in history). Sets `created_by_admin_id`. History: "Created manually by {admin}".
 - Lookups: `GET /admin/orders/lookup/customer?phone=` (name/email/address/order counts) and `GET /admin/orders/lookup/variants?q=` (product, label, net price, stock, image).
 
 **Acceptance criteria:**
 
 - [ ] Stock decremented under row lock; oversell returns 409 with "only N left"; prices are server-side.
-- [ ] Staff sending a discount gets 403; the order appears in All Orders with source + creator.
+- [ ] Blocklisted phone: 403 for non-owners, accepted for the owner with a reason; the order appears in All Orders with source + creator.
 - [ ] Existing checkout specs still pass unchanged.
 
 **Verification:** `pnpm --filter @ruvlora/api test`.
@@ -256,7 +256,7 @@ Show it to the owner (screenshot) and collect the store details (plan Q6).
 2. **Delivery:** district → zone auto-selected (shared `zoneSlugForDistrict`), city/thana, address.
 3. **Items:** variant combobox like `related-products-multi-select` (image, stock, price), qty stepper capped at stock, remove.
 4. **Source & status, note.**
-5. **Sticky summary:** subtotal, discount (owner/manager), delivery, total.
+5. **Sticky summary:** subtotal, discount, delivery, total.
 
 Submit has a double-click guard; on success go to `/orders/[id]` with a toast. Field errors come from Zod and the server.
 
@@ -297,7 +297,7 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 
 ### Task O-14a: API — coupons CRUD
 
-**Description:** `admin/coupons` list/create/update/toggle/delete (owner/manager), using the existing `CouponSchema`. A used coupon can't be deleted (deactivate instead). Code is uppercase and unique. Also check that checkout applies coupons server-side (min order, max discount, validity, usage limit, increment under lock); fix gaps.
+**Description:** `admin/coupons` list/create/update/toggle/delete (any admin), using the existing `CouponSchema`. A used coupon can't be deleted (deactivate instead). Code is uppercase and unique. Also check that checkout applies coupons server-side (min order, max discount, validity, usage limit, increment under lock); fix gaps.
 
 **Acceptance criteria:** CRUD + checkout coupon specs pass; usage count can't exceed the limit under concurrency.
 **Dependencies:** Checkpoint A
@@ -315,7 +315,7 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 
 ### Task O-15a: API — sales report
 
-**Description:** `GET /admin/reports/sales?from&to&groupBy=day|product|brand|zone` (owner/manager): delivered revenue, orders, units, AOV, discount given, RTO rate; plus CSV export of the same rows. Counts only `delivered` as revenue and also shows a "booked" figure (confirmed+shipped).
+**Description:** `GET /admin/reports/sales?from&to&groupBy=day|product|brand|zone`: delivered revenue, orders, units, AOV, discount given, RTO rate; plus CSV export of the same rows. Counts only `delivered` as revenue and also shows a "booked" figure (confirmed+shipped).
 
 **Acceptance criteria:** Totals reconcile with All Orders filters for the same range; Dhaka timezone day bucketing.
 **Dependencies:** Checkpoint B
@@ -326,7 +326,7 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 
 **Description:** KPI tiles, revenue-by-day chart (Recharts is in the approved stack; confirm it is installed, otherwise ask), grouped table, CSV download. Read `dataviz` skill first.
 
-**Acceptance criteria:** Range picker in URL; hidden for staff; numbers match O-15a.
+**Acceptance criteria:** Range picker in URL; numbers match O-15a.
 **Dependencies:** O-15a
 **Files:** `app/(dashboard)/sales/reports/page.tsx`, `components/reports/*` (≤ 3 files), `lib/admin-reports-client.ts`
 **Scope:** M

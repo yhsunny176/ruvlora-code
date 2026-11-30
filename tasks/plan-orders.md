@@ -33,16 +33,16 @@ Build the **Sales** section of the admin panel. Orders placed on the storefront 
 
 ## Sales menu (decided)
 
-| Item                        | Route                    | Type                 | Why it helps sales                                                             | Task    |
-| --------------------------- | ------------------------ | -------------------- | ------------------------------------------------------------------------------ | ------- |
-| **All Orders**              | `/orders`                | page                 | Daily work queue                                                               | O-6     |
-| **Manual Order**            | `/orders/new`            | page                 | Phone/WhatsApp/Facebook orders are a large share of BD COD sales               | O-11/12 |
-| **Pending Confirmation**    | `/orders?status=pending` | saved filter         | Staff call these before dispatch; replaces the dropped Call Queue              | O-5     |
-| **Returns & Cancellations** | `/orders/returns`        | page                 | RTO is the main COD loss: reasons, rate and restocked units                    | O-13    |
-| **Coupons**                 | `/sales/coupons`         | page                 | Schema exists and checkout already accepts `couponCode`; no UI to create codes | O-14a/b |
-| **Sales Report**            | `/sales/reports`         | page (owner/manager) | Revenue by day/product/brand/zone, average order value, RTO rate, CSV export   | O-15a/b |
-| Abandoned Carts             | `/orders/carts`          | later                | Needs a new table, storefront sync and a privacy rule; stays as todo.md 5.7.3c | —       |
-| Wishlist                    | —                        | later                | The storefront has no wishlist yet; stays as todo.md 5.7.3d                    | —       |
+| Item                        | Route                    | Type         | Why it helps sales                                                             | Task    |
+| --------------------------- | ------------------------ | ------------ | ------------------------------------------------------------------------------ | ------- |
+| **All Orders**              | `/orders`                | page         | Daily work queue                                                               | O-6     |
+| **Manual Order**            | `/orders/new`            | page         | Phone/WhatsApp/Facebook orders are a large share of BD COD sales               | O-11/12 |
+| **Pending Confirmation**    | `/orders?status=pending` | saved filter | Staff call these before dispatch; replaces the dropped Call Queue              | O-5     |
+| **Returns & Cancellations** | `/orders/returns`        | page         | RTO is the main COD loss: reasons, rate and restocked units                    | O-13    |
+| **Coupons**                 | `/sales/coupons`         | page         | Schema exists and checkout already accepts `couponCode`; no UI to create codes | O-14a/b |
+| **Sales Report**            | `/sales/reports`         | page         | Revenue by day/product/brand/zone, average order value, RTO rate, CSV export   | O-15a/b |
+| Abandoned Carts             | `/orders/carts`          | later        | Needs a new table, storefront sync and a privacy rule; stays as todo.md 5.7.3c | —       |
+| Wishlist                    | —                        | later        | The storefront has no wishlist yet; stays as todo.md 5.7.3d                    | —       |
 
 Customers and Fraud Blocklist stay top-level as they are now.
 
@@ -65,15 +65,19 @@ Checkpoints come after each phase (see todo).
 | List query slow / N+1 as orders grow                       | Med    | One SQL query with an aggregated items JSON; indexes on `(status, created_at)` already exist; add a trigram index on phone/name only if needed.        |
 | Per-item discount unknown for old orders                   | Low    | `original_unit_price` is nullable; old rows show only the order-level discount.                                                                        |
 | Invoice prints badly (clipping, 2 pages)                   | Med    | Fixed A4 width in mm, `break-inside: avoid` on rows, verify in Edge print preview, test 1 and 15 items.                                                |
-| Manual order abused for discounts                          | Med    | Discount/charge override is owner/manager only, recorded with the admin id + history note.                                                             |
+| Manual order abused for discounts                          | Med    | Every discount/charge override is recorded with the admin id + history note; permissions come with the later Roles & Permissions page.                 |
 | Admin naming leaks the service-role key                    | High   | Admin names come from our `admin_users`/auth tables through the API, never from the frontend.                                                          |
 
-## Open questions (need the owner)
+## Owner decisions (2026-11-30)
 
-1. **DB migration O-4 (ask-first rule).** `orders.source` was approved 2026-11-28. Also proposed: `orders.created_by_admin_id uuid null`, `order_items.variant_label varchar(60) null` (e.g. "100 ml · Tester") and `order_items.original_unit_price numeric null` (pre-discount price, so the Discount column is exact). **Recommendation: approve all four.**
-2. **Multi-item orders in the table:** one row per order with "first item + N more" (recommended) or one row per item?
-3. **Manual order starting status:** phone orders are usually already confirmed. Default to `confirmed` (history row "Created manually by X"), with `pending` available? Recommended: yes.
-4. **Staff permissions:** can staff cancel/return orders, or only owner/manager? (Old plan: staff cannot.) Manual-order discounts owner/manager only?
-5. **Blocklisted phone on a manual order:** block outright, or allow owner/manager to override with a reason? Recommended: owner/manager override.
-6. **Invoice store details:** address, hotline, email, website and any trade licence / BIN number to print. Until Settings (5.6c) exists these come from admin env vars (dummy values in `.env.example`).
-7. **Invoice design approval** at O-9 (mock shown before building).
+1. **Migration O-4 approved:** `orders.source`, `orders.created_by_admin_id`, `order_items.variant_label`, `order_items.original_unit_price`.
+2. **One row per order** in All Orders: first item + "+N more" chip.
+3. **Manual orders start as `confirmed`** (history row "Created manually by X"); `pending` stays selectable.
+4. **No new role limits in this work.** Every signed-in admin can do every order action (status changes, discounts, coupons, reports). The owner will build a separate **Roles & Permissions** page later to manage roles and permissions; existing `@Roles` guards are left as they are.
+5. **Blocklisted phone on a manual order:** refused, unless the **owner** overrides with a required reason (logged in history).
+6. **Invoice store details:** company name **Ruvlora** and email **ruvlora.offical@gmail.com** only (spelling as given by the owner; confirm before O-10). Nothing else (no address, hotline, BIN) until it exists. Set via admin env `NEXT_PUBLIC_STORE_NAME` / `NEXT_PUBLIC_STORE_EMAIL`, dummy values in `.env.example`.
+7. **Still open:** invoice design approval at O-9 (mock shown before building).
+
+## Backlog added
+
+- **Roles & Permissions page** (owner request): manage roles and per-feature permissions. Not scheduled; when it lands, add permission checks to the Sales endpoints built here.
