@@ -13,7 +13,9 @@ import {
   RefreshCw,
   Search,
   Upload,
+  Layers,
 } from 'lucide-react';
+import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -197,10 +199,19 @@ export default function MediaGalleryPage(): React.JSX.Element {
         </div>
 
         {!isReadOnly ? (
-          <Button variant="primary" size="md" onClick={handleOpenUploader}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>{showUploader ? 'Hide Uploader' : 'Upload Images'}</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/media/convert"
+              className="bg-paper text-walnut border-strong hover:bg-btn-gray hover:text-espresso focus-visible:ring-focus-ring inline-flex h-9 items-center gap-2 rounded-md border px-4 text-sm font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <Layers className="h-4 w-4" aria-hidden="true" />
+              Bulk convert
+            </Link>
+            <Button variant="primary" size="md" onClick={handleOpenUploader}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>{showUploader ? 'Hide Uploader' : 'Upload Images'}</span>
+            </Button>
+          </div>
         ) : null}
       </div>
 

@@ -61,6 +61,10 @@ function isHrefActive(href: string, pathname: string, searchStatus: string | nul
   if (href === '/products/new') {
     return pathname === '/products/new';
   }
+  if (href === '/media') {
+    // The converter lives under /media but has its own nav item.
+    return pathname === '/media';
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

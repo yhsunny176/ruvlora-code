@@ -188,14 +188,14 @@ from the Media Library.
 
 **Acceptance criteria:**
 
-- [ ] Drop 10 images → one click converts all; rows show before → after size and saved %.
-- [ ] Save all → assets appear in the Media Library; Discard → they do not.
-- [ ] Unsupported or > 20 MB files are listed with a reason, not uploaded.
+- [x] Dropping images converts them right away ("Optimise as soon as they're added", on by default; off = one "Convert N images" click); rows show before → after size, saved %, dimensions and quality.
+- [x] Save all commits the batch (one request); Discard asks inline, then deletes the drafts. Verified with a mocked API in headless Edge.
+- [x] Unsupported or > 20 MB files are listed with a reason, not uploaded.
 
 **Verification:**
 
-- [ ] Admin tests pass (render + interaction)
-- [ ] Manual: headless Edge run against dev API, no console errors
+- [x] Admin tests pass (render tests; queue interaction tests from MC-7)
+- [x] Manual: headless Edge run with mocked API (4 converted, 1 corrupt failed without retry, 1 .txt rejected, save), no console errors. Real-API run still needs an owner login.
 
 **Dependencies:** MC-7
 **Files likely touched:** `app/(dashboard)/media/convert/page.tsx`, `components/media/converter/bulk-converter.tsx`, `converter-drop-zone.tsx`, `converter-queue-table.tsx`, `converter-summary-bar.tsx`

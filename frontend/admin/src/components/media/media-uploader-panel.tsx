@@ -169,8 +169,8 @@ export function MediaUploaderPanel({
               drop or browse
             </p>
             <p className="text-walnut text-xs">
-              JPG, PNG, WebP, or AVIF up to 10 MB. Generates 150px, 600px, and 1200px WebP files on
-              Cloudflare R2.
+              JPG, PNG, WebP, or AVIF up to 20 MB. Saved as WebP at the original size plus 150px,
+              600px and 1200px copies. Converting many images? Use the Image Converter.
             </p>
           </div>
           <Button

@@ -140,7 +140,7 @@ See [todo-media-converter.md](todo-media-converter.md) for full acceptance crite
 ### Phase 3: Admin UI
 
 - [x] MC-7 Admin client (XHR progress) + queue store/reducer + runner + `useConversionQueue`
-- [ ] MC-8 Bulk Converter page: drop zone, queue table, summary bar, one-click actions
+- [x] MC-8 Bulk Converter page `/media/convert`: drop zone + settings, stat cards, queue table, floating action bar, sidebar item, link from Media Library
 - [ ] MC-9 Before/after compare dialog
 - [ ] MC-9-r Responsive + accessibility pass
 
