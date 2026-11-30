@@ -34,6 +34,17 @@ export interface ProcessedMediaResult {
   sizeBytes: number;
   format: string;
   usageCount: number;
+  /** 'draft' until saved from the bulk converter; the library only lists 'ready'. */
+  status: 'draft' | 'ready';
+  /** Compressed copy at the exact uploaded dimensions; null for older uploads and SVGs. */
+  masterUrl: string | null;
+  masterWidth: number | null;
+  masterHeight: number | null;
+  masterSizeBytes: number | null;
+  /** Size of the file the admin uploaded, for "saved %" in the admin. */
+  originalSizeBytes: number | null;
+  /** WebP quality the encoder chose; null when lossless or unknown. */
+  encodeQuality: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -124,6 +135,13 @@ function mapMediaRow(row: typeof mediaAssets.$inferSelect, usageCount = 0): Proc
     sizeBytes: row.sizeBytes,
     format: row.mimeType === 'image/svg+xml' ? 'svg' : 'webp',
     usageCount,
+    status: row.status === 'draft' ? 'draft' : 'ready',
+    masterUrl: row.masterUrl ?? null,
+    masterWidth: row.masterWidth ?? null,
+    masterHeight: row.masterHeight ?? null,
+    masterSizeBytes: row.masterSizeBytes ?? null,
+    originalSizeBytes: row.originalSizeBytes ?? null,
+    encodeQuality: row.encodeQuality ?? null,
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt),
     updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : String(row.updatedAt),
   };
@@ -159,9 +177,8 @@ export class MediaService {
     }
 
     const sharp = await loadSharp();
-    // Master copies are stored once media_assets has columns for them (MC-4).
     const encoded = await this.encodeOrReject(() =>
-      mediaEncodeLimiter.run(() => encodeImage(sharp, buffer, folder, { includeMaster: false })),
+      mediaEncodeLimiter.run(() => encodeImage(sharp, buffer, folder)),
     );
     const metadata = { width: encoded.width, height: encoded.height };
     const thumbBuffer = encoded.tiers.thumb.buffer;
@@ -172,13 +189,20 @@ export class MediaService {
     const thumbnailKey = `${folder}/${fileId}-thumb.webp`;
     const cardKey = `${folder}/${fileId}-card.webp`;
     const fullKey = `${folder}/${fileId}-full.webp`;
+    // When the upload is no wider than the full copy, the master *is* the full copy.
+    const master = encoded.master;
+    const separateMaster = master !== null && master !== encoded.tiers.full;
+    const masterKey = separateMaster ? `${folder}/${fileId}-master.webp` : fullKey;
 
-    // Upload the 3 copies to Cloudflare R2 in parallel
-    const [thumbnailUrl, cardUrl, fullUrl] = await Promise.all([
+    // Upload the copies to Cloudflare R2 in parallel
+    const [thumbnailUrl, cardUrl, fullUrl, separateMasterUrl] = await Promise.all([
       this.r2Client.upload(thumbnailKey, thumbBuffer, 'image/webp'),
       this.r2Client.upload(cardKey, cardBuffer, 'image/webp'),
       this.r2Client.upload(fullKey, fullBuffer, 'image/webp'),
+      separateMaster ? this.r2Client.upload(masterKey, master.buffer, 'image/webp') : null,
     ]);
+    const masterUrl = separateMasterUrl ?? fullUrl;
+    const masterImage = master ?? encoded.tiers.full;
 
     const originalFileName = (uploadMeta?.originalFileName?.trim() || `${fileId}.webp`).slice(
       0,
@@ -191,39 +215,7 @@ export class MediaService {
     const assetRole = resolveAssetRole(uploadMeta?.assetRole, folder);
     const tags = normalizeTags(uploadMeta?.tags);
 
-    const [inserted] = await db
-      .insert(mediaAssets)
-      .values({
-        id: fileId,
-        fileName: originalFileName,
-        displayName,
-        altText,
-        folder,
-        assetRole,
-        tags,
-        thumbnailUrl,
-        cardUrl,
-        fullUrl,
-        thumbnailKey,
-        cardKey,
-        fullKey,
-        mimeType: 'image/webp',
-        width: metadata.width,
-        height: metadata.height,
-        sizeBytes: fullBuffer.length,
-      })
-      .returning();
-
-    this.logger.log(
-      `Media ${fileId}: ${encoded.originalBytes} B -> ${fullBuffer.length} B full, q${encoded.quality}${encoded.lossless ? ' lossless' : ''}, ${Math.round(encoded.durationMs)} ms`,
-    );
-
-    if (inserted) {
-      return mapMediaRow(inserted, 0);
-    }
-
-    const nowIso = new Date().toISOString();
-    return {
+    const values = {
       id: fileId,
       fileName: originalFileName,
       displayName,
@@ -234,14 +226,38 @@ export class MediaService {
       thumbnailUrl,
       cardUrl,
       fullUrl,
+      thumbnailKey,
+      cardKey,
+      fullKey,
+      mimeType: 'image/webp',
       width: metadata.width,
       height: metadata.height,
       sizeBytes: fullBuffer.length,
-      format: 'webp',
-      usageCount: 0,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    };
+      status: 'ready',
+      originalSizeBytes: encoded.originalBytes,
+      originalMime: mimeType,
+      encodeQuality: encoded.lossless ? null : encoded.quality,
+      masterUrl,
+      masterKey,
+      masterWidth: masterImage.width,
+      masterHeight: masterImage.height,
+      masterSizeBytes: masterImage.bytes,
+    } satisfies typeof mediaAssets.$inferInsert;
+    const [inserted] = await db.insert(mediaAssets).values(values).returning();
+
+    this.logger.log(
+      `Media ${fileId}: ${encoded.originalBytes} B -> ${fullBuffer.length} B full, q${encoded.quality}${encoded.lossless ? ' lossless' : ''}, ${Math.round(encoded.durationMs)} ms`,
+    );
+
+    if (inserted) {
+      return mapMediaRow(inserted, 0);
+    }
+
+    const now = new Date();
+    return mapMediaRow(
+      { batchId: null, clientId: null, createdAt: now, updatedAt: now, ...values },
+      0,
+    );
   }
 
   /** Runs the encoder and turns image problems into 400/422 instead of a 500. */
@@ -266,7 +282,8 @@ export class MediaService {
     const limit = Math.min(60, Math.max(1, Number(filters.limit) || 24));
     const offset = (page - 1) * limit;
 
-    const conditions: SQL[] = [];
+    // Unsaved bulk-converter drafts never appear in the library or the media picker.
+    const conditions: SQL[] = [eq(mediaAssets.status, 'ready')];
 
     if (
       filters.folder &&
@@ -384,9 +401,13 @@ export class MediaService {
     }
 
     await Promise.all(
-      Array.from(new Set([existing.thumbnailKey, existing.cardKey, existing.fullKey])).map((key) =>
-        this.r2Client.delete(key),
-      ),
+      Array.from(
+        new Set(
+          [existing.thumbnailKey, existing.cardKey, existing.fullKey, existing.masterKey].filter(
+            (key): key is string => Boolean(key),
+          ),
+        ),
+      ).map((key) => this.r2Client.delete(key)),
     );
 
     await db.delete(mediaAssets).where(eq(mediaAssets.id, id));
@@ -470,6 +491,13 @@ export class MediaService {
       sizeBytes: buffer.length,
       format: 'svg',
       usageCount: 0,
+      status: 'ready',
+      masterUrl: null,
+      masterWidth: null,
+      masterHeight: null,
+      masterSizeBytes: null,
+      originalSizeBytes: null,
+      encodeQuality: null,
       createdAt: nowIso,
       updatedAt: nowIso,
     };

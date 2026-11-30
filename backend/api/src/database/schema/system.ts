@@ -8,6 +8,8 @@ import {
   timestamp,
   jsonb,
   index,
+  smallint,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { products } from './catalog';
@@ -161,10 +163,26 @@ export const mediaAssets = pgTable(
     width: integer('width').notNull(),
     height: integer('height').notNull(),
     sizeBytes: integer('size_bytes').notNull(),
+    // Bulk converter: 'draft' until the admin saves it; drafts never reach the library or storefront.
+    status: varchar('status', { length: 16 }).default('ready').notNull(),
+    batchId: uuid('batch_id'),
+    clientId: varchar('client_id', { length: 64 }),
+    originalSizeBytes: integer('original_size_bytes'),
+    originalMime: varchar('original_mime', { length: 50 }),
+    // WebP quality chosen by the encoder; null for lossless output and pre-converter rows.
+    encodeQuality: smallint('encode_quality'),
+    // Compressed copy at the exact uploaded width/height (null for pre-converter rows).
+    masterUrl: text('master_url'),
+    masterKey: text('master_key'),
+    masterWidth: integer('master_width'),
+    masterHeight: integer('master_height'),
+    masterSizeBytes: integer('master_size_bytes'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
+    uniqueIndex('uq_media_assets_batch_client').on(table.batchId, table.clientId),
+    index('idx_media_assets_status_created').on(table.status, table.createdAt),
     index('idx_media_assets_folder').on(table.folder),
     index('idx_media_assets_role').on(table.assetRole),
     index('idx_media_assets_created_at').on(table.createdAt),

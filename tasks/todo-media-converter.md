@@ -89,13 +89,13 @@ catalog only see `ready` assets.
 
 **Acceptance criteria:**
 
-- [ ] Migration applies to dev DB; existing rows are `ready` with no master; new uploads store master URL/key/size/dimensions.
-- [ ] A `draft` row never appears in `GET /admin/media`, the media picker or any public response.
+- [x] Migration applies to dev DB; existing rows are `ready` with no master; new uploads store master URL/key/size/dimensions.
+- [x] A `draft` row never appears in `GET /admin/media`, the media picker or any public response (list query filters `status = ready`; the public catalog never reads `media_assets`, and products only attach assets picked from the library).
 
 **Verification:**
 
-- [ ] `pnpm db:generate && pnpm db:migrate` (backend/api) succeed
-- [ ] `pnpm --filter api test -- media` passes
+- [x] `pnpm db:generate && pnpm db:migrate` (backend/api) succeed
+- [x] `pnpm --filter api test -- media` passes
 
 **Dependencies:** Checkpoint A
 **Files likely touched:** `backend/api/src/database/schema/system.ts`, new migration, `media.service.ts`, `backend/api/test/media.service.spec.ts`
