@@ -17,6 +17,7 @@ import {
   customers,
   deliveryZones,
   coupons,
+  adminUsers,
 } from '../../database/schema';
 import {
   buildOrderVariantLabel,
@@ -24,8 +25,10 @@ import {
   deliveryZoneMatchesDistrict,
 } from '@ruvlora/shared';
 import type {
+  AdminOrderDetail,
   AdminOrderListQuery,
   AdminOrderListResponse,
+  AdminOrderNotes,
   CreateOrderDto,
   UpdateOrderStatusDto,
 } from '@ruvlora/shared';
@@ -33,6 +36,7 @@ import {
   buildStatusCounts,
   dhakaDayRange,
   phoneSearchDigits,
+  toAdminOrderDetail,
   toAdminOrderListItem,
   type AdminOrderListRow,
 } from './orders-admin.mappers';
@@ -415,27 +419,81 @@ export class OrdersRepository {
     };
   }
 
-  async findOrderById(orderId: string) {
-    const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+  async getAdminOrderDetail(orderId: string): Promise<AdminOrderDetail> {
+    const [head] = await db
+      .select({
+        order: orders,
+        zoneId: deliveryZones.id,
+        zoneName: deliveryZones.name,
+        zoneCharge: deliveryZones.charge,
+        createdByName: adminUsers.fullName,
+      })
+      .from(orders)
+      .leftJoin(deliveryZones, eq(orders.deliveryZoneId, deliveryZones.id))
+      .leftJoin(adminUsers, eq(orders.createdByAdminId, adminUsers.id))
+      .where(eq(orders.id, orderId))
+      .limit(1);
 
-    if (!order) {
+    if (!head) {
       throw new NotFoundException(`Order not found: ${orderId}`);
     }
 
-    const [items, statusHistory] = await Promise.all([
-      db.select().from(orderItems).where(eq(orderItems.orderId, orderId)),
+    const [items, history, phoneStatusCounts] = await Promise.all([
       db
         .select()
+        .from(orderItems)
+        .where(eq(orderItems.orderId, orderId))
+        .orderBy(asc(orderItems.productName), asc(orderItems.id)),
+      db
+        .select({
+          id: orderStatusHistory.id,
+          fromStatus: orderStatusHistory.fromStatus,
+          toStatus: orderStatusHistory.toStatus,
+          note: orderStatusHistory.note,
+          changedByAdminId: orderStatusHistory.changedByAdminId,
+          changedByName: adminUsers.fullName,
+          createdAt: orderStatusHistory.createdAt,
+        })
         .from(orderStatusHistory)
+        .leftJoin(adminUsers, eq(orderStatusHistory.changedByAdminId, adminUsers.id))
         .where(eq(orderStatusHistory.orderId, orderId))
         .orderBy(desc(orderStatusHistory.createdAt)),
+      db
+        .select({ status: orders.status, count: sql<number>`count(*)::int` })
+        .from(orders)
+        .where(eq(orders.customerPhone, head.order.customerPhone))
+        .groupBy(orders.status),
     ]);
 
-    return {
-      ...order,
+    return toAdminOrderDetail({
+      order: head.order,
+      zone:
+        head.zoneId && head.zoneName && head.zoneCharge
+          ? { id: head.zoneId, name: head.zoneName, charge: head.zoneCharge }
+          : null,
+      createdByName: head.createdByName,
       items,
-      statusHistory,
-    };
+      history,
+      phoneStatusCounts,
+    });
+  }
+
+  /** Admin/courier notes only; no status history row (notes are not a status change). */
+  async updateOrderNotes(orderId: string, notes: AdminOrderNotes) {
+    const [updated] = await db
+      .update(orders)
+      .set({ ...notes, updatedAt: new Date() })
+      .where(eq(orders.id, orderId))
+      .returning({
+        id: orders.id,
+        adminNotes: orders.adminNotes,
+        courierNotes: orders.courierNotes,
+      });
+
+    if (!updated) {
+      throw new NotFoundException(`Order not found: ${orderId}`);
+    }
+    return updated;
   }
 
   async transitionOrderStatusAtomic(

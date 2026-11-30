@@ -1,6 +1,7 @@
 import {
   OrderSourceEnum,
   OrderStatusEnum,
+  type AdminOrderDetail,
   type AdminOrderItemSummary,
   type AdminOrderListItem,
   type AdminOrderStatusCounts,
@@ -100,4 +101,120 @@ export function dhakaDayRange(
     endExclusive.setUTCDate(endExclusive.getUTCDate() + 1);
   }
   return { start, endExclusive };
+}
+
+/** Raw rows that make up one admin order detail. */
+export interface AdminOrderDetailRows {
+  order: {
+    id: string;
+    orderNumber: string;
+    customerName: string;
+    customerEmail: string | null;
+    customerPhone: string;
+    deliveryAddress: string;
+    deliveryCity: string;
+    deliveryZoneId: string | null;
+    deliveryCharge: string;
+    subtotalAmount: string;
+    discountAmount: string;
+    totalAmount: string;
+    paymentMethod: string;
+    status: string;
+    source: string;
+    createdByAdminId: string | null;
+    cancelReason: string | null;
+    adminNotes: string | null;
+    courierNotes: string | null;
+    ipAddress: string | null;
+    turnstileVerified: boolean;
+    createdAt: Date;
+    updatedAt: Date;
+  };
+  zone: { id: string; name: string; charge: string } | null;
+  createdByName: string | null;
+  items: ReadonlyArray<{
+    id: string;
+    variantId: string;
+    productName: string;
+    variantLabel: string | null;
+    variantVolumeMl: number;
+    sku: string;
+    unitPrice: string;
+    originalUnitPrice: string | null;
+    quantity: number;
+    totalPrice: string;
+  }>;
+  history: ReadonlyArray<{
+    id: string;
+    fromStatus: string;
+    toStatus: string;
+    note: string | null;
+    changedByAdminId: string | null;
+    changedByName: string | null;
+    createdAt: Date;
+  }>;
+  /** Orders on the same phone, grouped by status (includes this order). */
+  phoneStatusCounts: ReadonlyArray<{ status: string; count: number }>;
+}
+
+export function toAdminOrderDetail(rows: AdminOrderDetailRows): AdminOrderDetail {
+  const { order } = rows;
+  const items = rows.items.map((item) => ({
+    id: item.id,
+    variantId: item.variantId,
+    productName: item.productName,
+    variantLabel: item.variantLabel ?? `${item.variantVolumeMl} ml`,
+    sku: item.sku,
+    volumeMl: item.variantVolumeMl,
+    unitPrice: toMoney(item.unitPrice),
+    originalUnitPrice: item.originalUnitPrice === null ? null : toMoney(item.originalUnitPrice),
+    quantity: item.quantity,
+    totalPrice: toMoney(item.totalPrice),
+  }));
+  const itemDiscount = items.reduce(
+    (sum, item) =>
+      item.originalUnitPrice === null
+        ? sum
+        : sum + Math.max(0, item.originalUnitPrice - item.unitPrice) * item.quantity,
+    0,
+  );
+  const { items: _summary, ...summary } = toAdminOrderListItem({
+    ...order,
+    shippingMethod: rows.zone?.name ?? null,
+    items: [],
+    totalQuantity: items.reduce((sum, item) => sum + item.quantity, 0),
+    itemDiscount,
+  });
+  const phone = buildStatusCounts(rows.phoneStatusCounts);
+
+  return {
+    ...summary,
+    itemCount: items.length,
+    deliveryAddress: order.deliveryAddress,
+    deliveryCity: order.deliveryCity,
+    zone: rows.zone
+      ? { id: rows.zone.id, name: rows.zone.name, charge: toMoney(rows.zone.charge) }
+      : null,
+    paymentMethod: 'COD',
+    cancelReason: order.cancelReason,
+    adminNotes: order.adminNotes,
+    courierNotes: order.courierNotes,
+    ipAddress: order.ipAddress,
+    turnstileVerified: order.turnstileVerified,
+    createdBy: order.createdByAdminId
+      ? { id: order.createdByAdminId, name: rows.createdByName }
+      : null,
+    updatedAt: order.updatedAt.toISOString(),
+    items,
+    statusHistory: rows.history.map((entry) => ({
+      ...entry,
+      createdAt: entry.createdAt.toISOString(),
+    })),
+    phoneHistory: {
+      total: phone.all,
+      delivered: phone.delivered,
+      returned: phone.returned,
+      cancelled: phone.cancelled,
+    },
+  };
 }

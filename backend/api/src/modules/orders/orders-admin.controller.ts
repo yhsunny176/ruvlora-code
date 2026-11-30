@@ -17,8 +17,10 @@ import { Roles, type AuthenticatedUser } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
   AdminOrderListQuerySchema,
+  AdminOrderNotesSchema,
   UpdateOrderStatusDtoSchema,
   type AdminOrderListQuery,
+  type AdminOrderNotes,
   type UpdateOrderStatusDto,
 } from '@ruvlora/shared';
 
@@ -38,6 +40,14 @@ export class OrdersAdminController {
   @Get(':id')
   async getOrderById(@Param('id', ParseUUIDPipe) id: string) {
     return this.ordersService.getOrderById(id);
+  }
+
+  @Patch(':id/notes')
+  async updateOrderNotes(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(AdminOrderNotesSchema)) notes: AdminOrderNotes,
+  ) {
+    return this.ordersService.updateOrderNotes(id, notes);
   }
 
   @Patch(':id/status')

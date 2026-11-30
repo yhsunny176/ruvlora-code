@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { OrdersService } from '../src/modules/orders/orders.service';
 import { OrdersRepository } from '../src/modules/orders/orders.repository';
 import { db } from '../src/database';
@@ -19,7 +19,7 @@ describe('OrdersService (Order Lifecycle & Stock Restoration)', () => {
 
   beforeEach(() => {
     mockOrdersRepository = {
-      findOrderById: jest.fn(),
+      getAdminOrderDetail: jest.fn(),
       listAdminOrders: jest.fn(),
       transitionOrderStatusAtomic: jest.fn(),
     } as any;
@@ -92,7 +92,7 @@ describe('OrdersService (Order Lifecycle & Stock Restoration)', () => {
       expect(result.restockedItemsCount).toBe(1);
     });
 
-    it('rejects invalid state jump (delivered -> pending) with BadRequestException', async () => {
+    it('rejects invalid state jump (delivered -> pending) with 409 ConflictException', async () => {
       expect(service.isValidTransition('delivered', 'pending')).toBe(false);
       expect(service.isValidTransition('cancelled', 'confirmed')).toBe(false);
       expect(service.isValidTransition('pending', 'delivered')).toBe(false);
@@ -111,7 +111,7 @@ describe('OrdersService (Order Lifecycle & Stock Restoration)', () => {
           { status: 'pending', note: 'Attempt invalid rollback' },
           adminId,
         ),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ConflictException);
     });
 
     it('propagates NotFoundException when order does not exist', async () => {

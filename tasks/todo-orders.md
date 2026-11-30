@@ -45,7 +45,7 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 **Files:** `orders-admin.controller.ts`, `orders.service.ts`, `orders.repository.ts`, `backend/api/test/orders-admin.spec.ts`
 **Scope:** M
 
-### Task O-3: API — order detail, notes and transition hardening
+### Task O-3: API — order detail, notes and transition hardening ✅ (2026-11-30)
 
 **Description:**
 
@@ -56,9 +56,9 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 **Acceptance criteria:**
 
-- [ ] Cancel then cancel again: second call 409, stock restored once, one `inventory_logs` row per item.
-- [ ] Every transition writes `order_status_history` with actor and note.
-- [ ] Notes endpoint works for all roles and writes no history.
+- [x] Cancel then cancel again: second call 409, stock restored once, one `inventory_logs` row per item.
+- [x] Every transition writes `order_status_history` with actor and note.
+- [x] Notes endpoint works for all roles and writes no history.
 
 **Verification:** `pnpm --filter @ruvlora/api test -- orders`.
 **Dependencies:** O-1
@@ -87,11 +87,11 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 **Files:** `schema/orders.ts`, `migrations/0010_*.sql` (+ meta), `orders.repository.ts`, `backend/api/test/orders-repository.spec.ts`
 **Scope:** M
 
-## Checkpoint A: Backend foundation
+## Checkpoint A: Backend foundation ✅ (2026-11-30)
 
-- [ ] `pnpm --filter @ruvlora/api test`, shared tests, typecheck green.
-- [ ] Real storefront order on dev returns correctly from list and detail (checked with curl + admin token).
-- [ ] Owner answered plan questions 1–5.
+- [x] `pnpm --filter @ruvlora/api test`, shared tests, typecheck green.
+- [x] Real storefront order on dev returns correctly from list and detail (checked with curl + admin token).
+- [x] Owner answered plan questions 1–5.
 
 ---
 
