@@ -2293,6 +2293,8 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 #### Sub-Phase 5.7.3: Admin Sidebar — Sales Submenus
 
+> **Superseded 2026-11-30:** 5.7.3a–b are replaced by `tasks/todo-orders.md` (O-5, O-11, O-12). 5.7.3c Carts and 5.7.3d Wishlist stay here as later work.
+
 **Target Sales menu (final, owner delegated extras to Claude 2026-11-28):** All Orders · Pending Confirmation · Add Manual Order · Carts · Wishlist · Returns & Cancellations, with Customers and Blocklist joining the group when Phase 5.5 lands. **Call Queue is removed** from the nav (see call-tracking decision).
 
 **Extras decision:** include Pending Confirmation and Returns & Cancellations now (cheap saved filters on All Orders); Customers and Blocklist move under Sales in 5.5; the rest stay in the v1.1 backlog.
@@ -2401,6 +2403,8 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 ---
 
 ### Phase 5.3: Order Operations
+
+> **Superseded 2026-11-30:** 5.3a–5.3h are replaced by `tasks/todo-orders.md` (plan `tasks/plan-orders.md`). 5.3d call status and 5.3f realtime notice are not scheduled there; pick them up after Checkpoint B if still wanted.
 
 ### Task 5.3a: API — order search/filters, notes endpoint & per-phone history
 

@@ -22,8 +22,8 @@
 
 ## Next Task
 
-1. **[ ] Next:** owner tries a real CSV upload on the dev DB (fill the example CSV, upload, add images, publish with the row switch) and the publish switch on a real product. Then Checkpoint C (converter, ~20 real photos), the 5.7.1 checkpoint and `tasks/todo.md` **5.7.2a** (line ~2144).
-2. Dev DB has 3 published products (`rayhaan-lion`, `french-avenue-liquid-brun-edp-for-men` out of stock, a Lattafa Khamrah Qahwa); brand categories not set.
+1. **[ ] Next: Sales / Order Management** — plan `tasks/plan-orders.md`, tasks `tasks/todo-orders.md` (O-1…O-16: All Orders, detail + status, minimal print invoice, Manual Order, Returns, Coupons, Sales Report). Replaces todo.md 5.3a–h and 5.7.3a–b. **Owner must answer plan "Open questions" 1–5 first** (migration O-4 needs approval); then start **O-1**.
+2. Still open for the owner: real CSV upload + publish switch on dev DB; converter Checkpoint C (~20 real photos). Dev DB has 3 published products (`rayhaan-lion`, `french-avenue-liquid-brun-edp-for-men` out of stock, a Lattafa Khamrah Qahwa); brand categories not set.
 
 - **Skills to Use:** `ruvlora-workflow`, `test-driven-development`, `frontend-ui-engineering`
 

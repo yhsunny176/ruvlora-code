@@ -1,0 +1,355 @@
+# Task List: Sales — Order Management, Invoice, Manual Order & Sales Pages
+
+Plan: [tasks/plan-orders.md](plan-orders.md). Slices are 5 files or fewer. Logic is test-first. Every task ends with typecheck + tests + lint for the touched packages, then HANDOFF, commit and push to `dev` (`ruvlora-workflow`).
+
+Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-development`, `api-and-interface-design` (Phase 1), `frontend-ui-engineering` (Phases 2–5).
+
+---
+
+## Phase 1: Backend foundation
+
+### Task O-1: Shared admin order contracts
+
+**Description:** Add `packages/shared/src/schemas/order-admin.ts` with these schemas:
+
+- `AdminOrderListQuerySchema`: `q`, `status` (one or comma list), `from`, `to`, `zoneId`, `source`, `page`, `limit` ≤ 100, `sort`.
+- `AdminOrderListItemSchema`: id, orderNumber, customer name/email/phone, `items[]` (productName, variantLabel, quantity), `totalQuantity`, `itemCount`, subtotal, `discountTotal`, deliveryCharge, total, `shippingMethod` (zone name), status, source, createdAt.
+- `AdminOrderListResponseSchema`: items, meta and `statusCounts`.
+- `AdminOrderDetailSchema`.
+- `ORDER_TRANSITIONS` + `nextOrderStatuses(status)`, moved here from `orders.service.ts` so admin can use them.
+- `OrderSourceEnum`: `web | phone | whatsapp | facebook | instagram | walk_in | other`.
+
+**Acceptance criteria:**
+
+- [ ] Query schema coerces strings from the URL (page, limit, status list) and rejects bad dates/UUIDs.
+- [ ] `nextOrderStatuses` returns exactly the current map (state machine unchanged).
+- [ ] Exported from the package index; `pnpm --filter @ruvlora/shared build` passes.
+
+**Verification:** `pnpm --filter @ruvlora/shared exec vitest run`, typecheck.
+**Dependencies:** None
+**Files:** `packages/shared/src/schemas/order-admin.ts`, `packages/shared/src/index.ts`, `packages/shared/test/order-admin.spec.ts`
+**Scope:** S
+
+### Task O-2: API — All Orders list (search, filters, counts, items summary)
+
+**Description:** Replace `GET /admin/orders` with a Zod-parsed query (`ZodValidationPipe(AdminOrderListQuerySchema)`). Return list items in the O-1 shape from one SQL query: zone name via join, items aggregated with `json_agg` ordered by item id, `discountTotal` = order discount + Σ(original − unit) × qty where known. Add `statusCounts` for the current filters, ignoring the status filter itself. Search covers order number, phone (with or without +88), name and email.
+
+**Acceptance criteria:**
+
+- [ ] Filters combine (status list + date range + zone + source + q) and paginate; counts match.
+- [ ] No N+1 (one list query + one count query + one counts query).
+- [ ] Response parses with `AdminOrderListResponseSchema` in the spec.
+
+**Verification:** `pnpm --filter @ruvlora/api test -- orders-admin`.
+**Dependencies:** O-1
+**Files:** `orders-admin.controller.ts`, `orders.service.ts`, `orders.repository.ts`, `backend/api/test/orders-admin.spec.ts`
+**Scope:** M
+
+### Task O-3: API — order detail, notes and transition hardening
+
+**Description:**
+
+- `GET /admin/orders/:id` adds zone name and charge, history with the admin's display name, and the phone's history (delivered/returned/cancelled counts).
+- New `PATCH /admin/orders/:id/notes` takes `adminNotes`/`courierNotes` (Zod, max 500).
+- Transitions use the shared `nextOrderStatuses`. An invalid transition returns **409**. Restock on cancel/return happens once only: the row lock already makes a repeat a 409, and a test proves it.
+- Role limit per open question 4 (default: staff cannot cancel/return).
+
+**Acceptance criteria:**
+
+- [ ] Cancel then cancel again: second call 409, stock restored once, one `inventory_logs` row per item.
+- [ ] Every transition writes `order_status_history` with actor and note.
+- [ ] Notes endpoint works for all roles and writes no history.
+
+**Verification:** `pnpm --filter @ruvlora/api test -- orders`.
+**Dependencies:** O-1
+**Files:** `orders-admin.controller.ts`, `orders.service.ts`, `orders.repository.ts`, `backend/api/test/order-transitions.spec.ts`
+**Scope:** M
+
+### Task O-4: DB — order source & item snapshots (**owner approval needed: plan Q1**)
+
+**Description:** Drizzle migration `0010`:
+
+- `orders.source varchar(20) not null default 'web'`
+- `orders.created_by_admin_id uuid null`
+- `order_items.variant_label varchar(60) null`
+- `order_items.original_unit_price numeric(10,2) null`
+
+`createAtomicOrder` writes the label (volume + format) and the pre-discount price. Apply to the dev DB.
+
+**Acceptance criteria:**
+
+- [ ] `pnpm db:generate` + `pnpm db:migrate` clean on dev; `db:check` passes.
+- [ ] A new storefront order stores the label and original price; old rows stay valid (nulls).
+- [ ] O-2 list shows `variantLabel` (falls back to `"{volume} ml"`) and the exact discount.
+
+**Verification:** API tests + one real checkout on dev, then inspect the row.
+**Dependencies:** O-2 (can land before it; O-2 then reads the new columns)
+**Files:** `schema/orders.ts`, `migrations/0010_*.sql` (+ meta), `orders.repository.ts`, `backend/api/test/orders-repository.spec.ts`
+**Scope:** M
+
+## Checkpoint A: Backend foundation
+
+- [ ] `pnpm --filter @ruvlora/api test`, shared tests, typecheck green.
+- [ ] Real storefront order on dev returns correctly from list and detail (checked with curl + admin token).
+- [ ] Owner answered plan questions 1–5.
+
+---
+
+## Phase 2: All Orders and order detail (admin)
+
+### Task O-5: Sidebar Sales menu + admin orders client
+
+**Description:** Change the `nav-config.ts` Sales children to: All Orders, Manual Order, Pending Confirmation (`/orders?status=pending`), Returns & Cancellations, Coupons, Sales Report (owner/manager). Remove Call Queue. Items whose page doesn't exist yet stay hidden behind a `ready` flag, so no link 404s. Add `lib/admin-orders-client.ts` (list, detail, transition, notes) parsed with the shared schemas, plus TanStack Query keys.
+
+**Acceptance criteria:**
+
+- [ ] Active state is right for the query-string item (Pending vs All Orders).
+- [ ] Role filtering unchanged; nav spec updated.
+- [ ] Client rejects malformed API data (schema parse) with a readable error.
+
+**Verification:** `pnpm --filter @ruvlora/admin exec vitest run`, typecheck.
+**Dependencies:** O-1
+**Files:** `components/layout/nav-config.ts`, `components/layout/sidebar*.tsx` (active match), `lib/admin-orders-client.ts`, `test/nav-config.spec.ts`, `test/admin-orders-client.spec.ts`
+**Scope:** M
+
+### Task O-6: All Orders page (`/orders`)
+
+**Description:** Table matching `all-products.jpg` and reusing the All Products components.
+
+- Columns: Order ID, Customer, Email, Phone (`tel:`), Product, Variant, Qty, Total (৳), Discount, Shipping, Status badge, Actions.
+- Actions: **eye → `/orders/[id]`**, **receipt → `/orders/[id]/invoice`** (new tab).
+- Multi-item rows show the first item plus a "+N more" chip that expands.
+- Stats cards per status (from `statusCounts`), filter panel (status, date, zone, source), search, pagination, all state in the URL (nuqs or the pattern All Products uses).
+- States: skeleton, empty, no results, error.
+
+**Acceptance criteria:**
+
+- [ ] All 12 columns present; money formatted as BDT; no horizontal overflow at 1440.
+- [ ] Filters/search/page survive reload and back/forward.
+- [ ] Clicking Pending Confirmation in the sidebar shows only pending orders.
+
+**Verification:** Vitest for row formatting (`lib/order-list-format.ts`). Headless Edge check with mocked API (scratch `pw/`), then against real dev data.
+**Dependencies:** O-2, O-5
+**Files:** `app/(dashboard)/orders/page.tsx`, `components/orders/orders-table.tsx`, `components/orders/order-status-badge.tsx`, `components/orders/order-filter-panel.tsx`, `lib/order-list-format.ts` (+ spec)
+**Scope:** M
+
+### Task O-7: Order detail page (`/orders/[id]`) + status dialog
+
+**Description:** Full page with these blocks:
+
+- customer (tap-to-call, phone history counts)
+- delivery (address, district, zone, charge)
+- items table with label, unit, original price and discount
+- BDT totals ("Collect ৳X on delivery")
+- status timeline from history
+- admin/courier notes (save via O-3)
+- source badge + created-by
+
+"Change status" opens `ui/modal` offering only `nextOrderStatuses`. A reason is required for cancel/return, and the dialog warns that stock will be restored. Header buttons: Print invoice, Back to orders.
+
+**Acceptance criteria:**
+
+- [ ] pending → confirmed → shipped → delivered works and the timeline updates without a reload.
+- [ ] Cancel shows the restock warning; stock visibly restored in All Products.
+- [ ] 409 shows a toast and refetches.
+
+**Verification:** Vitest for the dialog's option logic; manual run on a real dev order.
+**Dependencies:** O-3, O-6
+**Files:** `app/(dashboard)/orders/[id]/page.tsx`, `components/orders/order-detail.tsx`, `components/orders/order-status-dialog.tsx`, `components/orders/order-timeline.tsx`, `test/order-status-dialog.spec.tsx`
+**Scope:** M
+
+### Task O-8: Orders responsive pass (list + detail)
+
+**Description:** 1024/1280/1440, plus a card list under 768 (stacked fields, actions as buttons), usable at 360. Same pattern as the All Products 1440 fit.
+
+**Acceptance criteria:** No overflow at 320/375/768/1024/1280/1440; 24px+ hit targets; detail blocks stack.
+**Verification:** Headless Edge sweep screenshots.
+**Dependencies:** O-7
+**Files:** `orders-table.tsx`, `components/orders/order-card-list.tsx`, `order-detail.tsx`
+**Scope:** S
+
+## Checkpoint B: Orders operable
+
+- [ ] Real storefront order → visible in All Orders → confirmed → shipped → delivered; a second order cancelled with stock back and history rows correct.
+- [ ] Admin build + tests green. Review with the owner.
+
+---
+
+## Phase 3: Invoice
+
+### Task O-9: Invoice design proposal (approval gate)
+
+**Description:** Static HTML mock of a minimal A4 invoice using the `DESIGN.md` tokens.
+
+- Header: logo top-left; "Invoice", number and date top-right.
+- Store block, Bill to / Ship to.
+- Items table: product, variant, qty, unit, discount, amount.
+- Totals: subtotal, discount, delivery (zone), **Total due on delivery**.
+- Payment: Cash on Delivery; status; thank-you line.
+- Footer: hotline, website.
+- One accent colour, plenty of white space, prints in black and white.
+
+Show it to the owner (screenshot) and collect the store details (plan Q6).
+
+**Acceptance criteria:** Owner approves or gives changes; the approved image is saved to `ruvlora-design/admin-panel/invoice.jpg`.
+**Dependencies:** None (can run in parallel with Phase 2)
+**Files:** `ruvlora-design/admin-panel/invoice.jpg` (mock HTML stays in scratch)
+**Scope:** XS
+
+### Task O-10: Invoice page (`/orders/[id]/invoice`, A4)
+
+**Description:** Route in a `(print)` group (no sidebar) that renders `InvoiceDocument` from the order detail. "Print / Save as PDF" calls `window.print()`. `print-invoice.css` sets `@page A4`, mm-based widths and no breaks inside rows. Store details come from `NEXT_PUBLIC_STORE_*` env vars (dummy values in `.env.example`) until Settings 5.6c. Invoice number = order number.
+
+**Acceptance criteria:**
+
+- [ ] Matches the approved mock; 1 item and 15 items both print cleanly (15 can flow to page 2 with a repeated table header).
+- [ ] Logo is crisp (SVG) in print; amounts in ৳ with 2 decimals; no app chrome printed.
+
+**Verification:** Vitest for `lib/invoice-format.ts` (totals, discount lines, labels). Edge print-to-PDF check.
+**Dependencies:** O-7, O-9
+**Files:** `app/(print)/orders/[id]/invoice/page.tsx`, `app/(print)/layout.tsx`, `components/orders/invoice/invoice-document.tsx`, `styles/print-invoice.css`, `lib/invoice-format.ts` (+ spec)
+**Scope:** M
+
+### Task O-10b: Bulk invoices + 80mm thermal layout
+
+**Description:** Bulk select in All Orders → "Print invoices" → `/orders/invoices?ids=` (max 50, page break between orders). Layout toggle A4 / 80mm thermal, remembered in localStorage.
+
+**Acceptance criteria:** 10 orders print as 10 pages; thermal fits 72mm printable width with no overflow.
+**Dependencies:** O-10
+**Files:** `app/(print)/orders/invoices/page.tsx`, `components/orders/invoice/invoice-layout-toggle.tsx`, `print-invoice.css`, `orders-table.tsx` (bulk action)
+**Scope:** S–M
+
+## Checkpoint C: Invoice
+
+- [ ] Owner prints a real order invoice from the eye/receipt actions and from bulk.
+
+---
+
+## Phase 4: Manual Order
+
+### Task O-11: API — manual order + lookups (test-first)
+
+**Description:**
+
+- First add specs that pin current checkout behaviour.
+- Extract `placeOrderInTx` from `createAtomicOrder`; checkout keeps its behaviour.
+- Add `POST /admin/orders/manual` (`AdminManualOrderSchema`): customer (name, BD phone, email?), address, district, city/thana, zoneId, items (variantId, qty), `source`, `note`, `initialStatus` (`pending|confirmed`, plan Q3), and owner/manager-only `discount` {type, value} and `deliveryChargeOverride`.
+- No Turnstile. Blocklist per plan Q5. Sets `created_by_admin_id`. History: "Created manually by {admin}".
+- Lookups: `GET /admin/orders/lookup/customer?phone=` (name/email/address/order counts) and `GET /admin/orders/lookup/variants?q=` (product, label, net price, stock, image).
+
+**Acceptance criteria:**
+
+- [ ] Stock decremented under row lock; oversell returns 409 with "only N left"; prices are server-side.
+- [ ] Staff sending a discount gets 403; the order appears in All Orders with source + creator.
+- [ ] Existing checkout specs still pass unchanged.
+
+**Verification:** `pnpm --filter @ruvlora/api test`.
+**Dependencies:** O-3, O-4
+**Files:** `orders.repository.ts`, `orders-admin.controller.ts`, `orders.service.ts`, `packages/shared/src/schemas/order-admin.ts`, `backend/api/test/manual-order.spec.ts`
+**Scope:** M
+
+### Task O-12: Manual Order page (`/orders/new`)
+
+**Description:** Form in product-editor style cards:
+
+1. **Customer:** phone first; on a valid BD number, look up and offer to autofill.
+2. **Delivery:** district → zone auto-selected (shared `zoneSlugForDistrict`), city/thana, address.
+3. **Items:** variant combobox like `related-products-multi-select` (image, stock, price), qty stepper capped at stock, remove.
+4. **Source & status, note.**
+5. **Sticky summary:** subtotal, discount (owner/manager), delivery, total.
+
+Submit has a double-click guard; on success go to `/orders/[id]` with a toast. Field errors come from Zod and the server.
+
+**Acceptance criteria:**
+
+- [ ] Summary total equals the server's stored total for the same input (shared `pricing.ts`).
+- [ ] Out-of-stock variants can't be added; a 409 marks the line.
+- [ ] Unsaved-changes guard on leave.
+
+**Verification:** Vitest for `lib/manual-order.ts` (totals, payload build). Manual order placed on dev, then checked in the list and stock.
+**Dependencies:** O-11, O-5
+**Files:** `app/(dashboard)/orders/new/page.tsx`, `components/orders/manual/manual-order-form.tsx`, `components/orders/manual/variant-picker.tsx`, `components/orders/manual/order-summary-panel.tsx`, `lib/manual-order.ts` (+ spec)
+**Scope:** M
+
+### Task O-12r: Manual Order responsive pass
+
+**Acceptance criteria:** Usable at 360 (summary becomes a bottom bar), no overflow at 320–1440.
+**Dependencies:** O-12
+**Files:** the O-12 components
+**Scope:** S
+
+## Checkpoint D: Manual Order
+
+- [ ] Staff takes a phone order end to end: create → appears in All Orders → invoice prints → confirm/ship.
+
+---
+
+## Phase 5: More Sales pages
+
+### Task O-13: Returns & Cancellations (`/orders/returns`)
+
+**Description:** API `GET /admin/orders/returns-summary?from&to`: counts, rate vs delivered+returned, top reasons (from history notes / `cancel_reason`), units restocked. Page: summary cards + the O-6 table pre-filtered to `cancelled,returned` with a Reason column.
+
+**Acceptance criteria:** Numbers match a hand count on dev; date range in URL.
+**Dependencies:** O-6
+**Files:** `orders-admin.controller.ts`, `orders.repository.ts`, `app/(dashboard)/orders/returns/page.tsx`, `components/orders/returns-summary-cards.tsx`, `backend/api/test/returns-summary.spec.ts`
+**Scope:** M
+
+### Task O-14a: API — coupons CRUD
+
+**Description:** `admin/coupons` list/create/update/toggle/delete (owner/manager), using the existing `CouponSchema`. A used coupon can't be deleted (deactivate instead). Code is uppercase and unique. Also check that checkout applies coupons server-side (min order, max discount, validity, usage limit, increment under lock); fix gaps.
+
+**Acceptance criteria:** CRUD + checkout coupon specs pass; usage count can't exceed the limit under concurrency.
+**Dependencies:** Checkpoint A
+**Files:** `backend/api/src/modules/coupons/*` (module, controller, service), `backend/api/test/coupons.spec.ts`
+**Scope:** M
+
+### Task O-14b: Coupons page (`/sales/coupons`)
+
+**Description:** All-Products-style table (code, type, value, min order, usage x/limit, validity, active switch) + create/edit modal.
+
+**Acceptance criteria:** Created coupon works at storefront checkout; expired/inactive shown clearly.
+**Dependencies:** O-14a
+**Files:** `app/(dashboard)/sales/coupons/page.tsx`, `components/coupons/coupons-table.tsx`, `components/coupons/coupon-form-dialog.tsx`, `lib/admin-coupons-client.ts`
+**Scope:** M
+
+### Task O-15a: API — sales report
+
+**Description:** `GET /admin/reports/sales?from&to&groupBy=day|product|brand|zone` (owner/manager): delivered revenue, orders, units, AOV, discount given, RTO rate; plus CSV export of the same rows. Counts only `delivered` as revenue and also shows a "booked" figure (confirmed+shipped).
+
+**Acceptance criteria:** Totals reconcile with All Orders filters for the same range; Dhaka timezone day bucketing.
+**Dependencies:** Checkpoint B
+**Files:** `backend/api/src/modules/reports/*`, `packages/shared/src/schemas/report.ts`, `backend/api/test/sales-report.spec.ts`
+**Scope:** M
+
+### Task O-15b: Sales Report page (`/sales/reports`)
+
+**Description:** KPI tiles, revenue-by-day chart (Recharts is in the approved stack; confirm it is installed, otherwise ask), grouped table, CSV download. Read `dataviz` skill first.
+
+**Acceptance criteria:** Range picker in URL; hidden for staff; numbers match O-15a.
+**Dependencies:** O-15a
+**Files:** `app/(dashboard)/sales/reports/page.tsx`, `components/reports/*` (≤ 3 files), `lib/admin-reports-client.ts`
+**Scope:** M
+
+## Checkpoint E: Sales menu complete
+
+- [ ] Every Sales item is visible, role-filtered, with no 404s; `nav-config` `ready` flags removed.
+
+---
+
+## Phase 6: Wrap-up
+
+### Task O-16: E2E + docs
+
+**Description:** Playwright: storefront COD order → admin list → detail confirm → invoice page renders → manual order → cancel restores stock. Update `SPEC-admin-pages.md` (Sales IA, sidebar table) and add an ADR for "one placement transaction for checkout and manual orders".
+
+**Acceptance criteria:** Spec passes against seeded dev DB; docs match the shipped menu.
+**Dependencies:** Checkpoints B–E
+**Files:** `frontend/web/e2e/order-admin-journey.spec.ts`, `spec/SPEC-admin-pages.md`, `docs/decisions/ADR-004-shared-order-placement.md`
+**Scope:** S
+
+## Parallel work
+
+- O-9 (invoice mock) runs any time.
+- O-14a/b and O-15a/b are independent of each other after Checkpoint B.
+- O-4 and O-11 touch `orders.repository.ts`: keep them sequential.
