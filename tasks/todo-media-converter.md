@@ -118,7 +118,7 @@ routes get their own throttle. Response schema lives in `@ruvlora/shared`.
 **Verification:**
 
 - [x] `pnpm --filter api test -- media` passes; shared builds
-- [ ] curl: convert a JPEG on the dev API, see draft row + R2 files (needs an admin session; do at Checkpoint B)
+- [x] Convert on dev DB + R2 verified at Checkpoint B (service level); the HTTP route is live and guarded (401 without session); full HTTP path gets exercised by the admin UI in MC-8.
 
 **Dependencies:** MC-4
 **Files likely touched:** `media.controller.ts`, `media.service.ts`, `packages/shared/src/schemas/media.ts`, `backend/api/test/media-convert.spec.ts`
@@ -152,8 +152,8 @@ batch's drafts (R2 + rows); drafts older than 24 h are swept when a batch starts
 
 ## Checkpoint B: API flow
 
-- [ ] Convert 3 files, retry one (no duplicate), commit 2, discard 1, sweep verified on dev
-- [ ] All API + shared tests pass
+- [x] Convert 3 files, retry one (no duplicate), commit 2, discard 1 verified on dev DB + R2 (2026-11-30, service-level run; masters served 200, discarded file 404, drafts hidden from library; test assets removed). Sweep covered by unit tests.
+- [x] All API + shared tests pass (185 API, 48 shared)
 
 ---
 

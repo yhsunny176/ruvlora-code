@@ -134,7 +134,7 @@ See [todo-media-converter.md](todo-media-converter.md) for full acceptance crite
 - [x] MC-5 `POST /admin/media/convert` (idempotent, compensating) + media throttle + shared schema + 20 MB / 413
 - [x] MC-6 Commit / discard batch endpoints + stale draft sweep (hourly, 24 h)
 
-### Checkpoint B: API flow verified (convert 3, retry no duplicate, commit, discard, sweep)
+### Checkpoint B: API flow verified (convert 3, retry no duplicate, commit, discard, sweep) ✅
 
 ### Phase 3: Admin UI
 

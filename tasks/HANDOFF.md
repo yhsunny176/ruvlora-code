@@ -22,7 +22,7 @@
 
 ## Next Task
 
-1. **[ ] Next:** Checkpoint B needs an admin session (convert/retry/commit/discard on dev), then **MC-7** (admin client + conversion queue). 5.7.1 checkpoint and 5.7.2a remain queued after the converter.
+1. **[ ] Next:** `tasks/todo-media-converter.md` **MC-7** (admin client with XHR progress + conversion queue reducer/hook). Checkpoint B passed on dev DB + R2. 5.7.1 checkpoint and 5.7.2a remain queued after the converter.
 2. Dev DB has 3 published products (`rayhaan-lion`, `french-avenue-liquid-brun-edp-for-men` out of stock, a Lattafa Khamrah Qahwa); brand categories not set.
 
 - **Skills to Use:** `ruvlora-workflow`, `test-driven-development`, `frontend-ui-engineering`
