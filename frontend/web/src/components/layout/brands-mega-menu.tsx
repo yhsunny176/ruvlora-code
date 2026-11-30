@@ -27,34 +27,14 @@ export interface BrandOfTheMonthConfig {
   readonly ctaLabel: string;
 }
 
-export const FEATURED_BRANDS_LIST: readonly BrandDirectoryLink[] = [
-  { id: 'armaf', name: 'Armaf', slug: 'armaf', href: '/shop?brand=armaf' },
-  {
-    id: 'french-avenue',
-    name: 'French Avenue',
-    slug: 'french-avenue',
-    href: '/shop?brand=french-avenue',
-  },
-  { id: 'lattafa', name: 'Lattafa', slug: 'lattafa', href: '/shop?brand=lattafa' },
-  { id: 'rasasi', name: 'Rasasi', slug: 'rasasi', href: '/shop?brand=rasasi' },
-  { id: 'rayhaan', name: 'Rayhaan', slug: 'rayhaan', href: '/shop?brand=rayhaan' },
-] as const;
-
-export const BRAND_OF_THE_MONTH: BrandOfTheMonthConfig = {
-  name: 'French Avenue',
-  slug: 'french-avenue',
-  href: '/shop?brand=french-avenue',
-  imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-  imageAlt: 'French Avenue — Brand of the Month',
-  ctaLabel: 'Explore Now',
-};
-
 export interface BrandsMegaMenuProps {
   id?: string;
   isOpen: boolean;
   brandsAZHref?: string;
+  /** Live featured brands; the column is hidden when empty. */
   featuredBrands?: readonly BrandDirectoryLink[];
-  brandOfTheMonth?: BrandOfTheMonthConfig;
+  /** Live spotlight; the column is hidden when null. */
+  brandOfTheMonth?: BrandOfTheMonthConfig | null;
   onPointerEnter?: (event: React.PointerEvent<HTMLDivElement>) => void;
   onPointerLeave?: (event: React.PointerEvent<HTMLDivElement>) => void;
   onLinkClick?: () => void;
@@ -70,8 +50,8 @@ export function BrandsMegaMenu({
   id = BRANDS_MEGA_MENU_ID,
   isOpen,
   brandsAZHref = '/shop?view=brands',
-  featuredBrands = FEATURED_BRANDS_LIST,
-  brandOfTheMonth = BRAND_OF_THE_MONTH,
+  featuredBrands = [],
+  brandOfTheMonth = null,
   onPointerEnter,
   onPointerLeave,
   onLinkClick,
@@ -148,64 +128,68 @@ export function BrandsMegaMenu({
           </div>
 
           {/* Column 2: Featured */}
-          <div data-brands-mega-col="true" className="min-w-0">
-            <p
-              id="brands-featured-heading"
-              className="text-primary mb-4 text-[14px] leading-snug font-semibold lg:mb-5 lg:text-[15px] xl:text-[16px]"
-            >
-              Featured
-            </p>
-            <ul
-              aria-labelledby="brands-featured-heading"
-              className="flex flex-col gap-3 lg:gap-3.5"
-            >
-              {featuredBrands.map((brand) => (
-                <li key={brand.id}>
-                  <Link
-                    href={brand.href}
-                    onClick={handleLinkClick}
-                    className="text-primary ease-editorial hover:text-accent-gold focus-visible:text-brand focus-visible:ring-focus inline-block text-[14px] leading-snug font-normal transition-colors duration-[250ms] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none lg:text-[15px] xl:text-[16px]"
-                  >
-                    {brand.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {featuredBrands.length > 0 ? (
+            <div data-brands-mega-col="true" className="min-w-0">
+              <p
+                id="brands-featured-heading"
+                className="text-primary mb-4 text-[14px] leading-snug font-semibold lg:mb-5 lg:text-[15px] xl:text-[16px]"
+              >
+                Featured
+              </p>
+              <ul
+                aria-labelledby="brands-featured-heading"
+                className="flex flex-col gap-3 lg:gap-3.5"
+              >
+                {featuredBrands.map((brand) => (
+                  <li key={brand.id}>
+                    <Link
+                      href={brand.href}
+                      onClick={handleLinkClick}
+                      className="text-primary ease-editorial hover:text-accent-gold focus-visible:text-brand focus-visible:ring-focus inline-block text-[14px] leading-snug font-normal transition-colors duration-[250ms] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none lg:text-[15px] xl:text-[16px]"
+                    >
+                      {brand.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
           {/* Column 3: Brand of the Month */}
-          <div data-brands-mega-col="true" className="min-w-0">
-            <p
-              id="brands-spotlight-heading"
-              className="text-primary mb-4 text-[14px] leading-snug font-semibold lg:mb-5 lg:text-[15px] xl:text-[16px]"
-            >
-              Brand of the Month
-            </p>
-            <p className="text-primary mb-3.5 text-[14px] leading-snug font-normal lg:mb-4 lg:text-[15px] xl:text-[16px]">
-              {brandOfTheMonth.name}
-            </p>
-            <Link
-              href={brandOfTheMonth.href}
-              onClick={handleLinkClick}
-              className="group focus-visible:ring-focus block w-full max-w-[200px] overflow-hidden rounded-[2px] bg-[#F0F0F4] focus-visible:ring-2 focus-visible:outline-none lg:max-w-[240px] xl:max-w-[268px]"
-            >
-              <div className="aspect-[16/10] w-full overflow-hidden">
-                <img
-                  src={brandOfTheMonth.imageSrc}
-                  alt={brandOfTheMonth.imageAlt}
-                  loading="lazy"
-                  className="ease-editorial h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
-                />
-              </div>
-            </Link>
-            <Link
-              href={brandOfTheMonth.href}
-              onClick={handleLinkClick}
-              className="text-primary decoration-primary/60 ease-editorial hover:text-brand hover:decoration-accent-gold focus-visible:ring-focus mt-3.5 inline-block text-[13px] leading-snug font-normal underline underline-offset-4 transition-colors duration-[250ms] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none lg:mt-4 lg:text-[14px] xl:text-[15px]"
-            >
-              {brandOfTheMonth.ctaLabel}
-            </Link>
-          </div>
+          {brandOfTheMonth ? (
+            <div data-brands-mega-col="true" className="min-w-0">
+              <p
+                id="brands-spotlight-heading"
+                className="text-primary mb-4 text-[14px] leading-snug font-semibold lg:mb-5 lg:text-[15px] xl:text-[16px]"
+              >
+                Brand of the Month
+              </p>
+              <p className="text-primary mb-3.5 text-[14px] leading-snug font-normal lg:mb-4 lg:text-[15px] xl:text-[16px]">
+                {brandOfTheMonth.name}
+              </p>
+              <Link
+                href={brandOfTheMonth.href}
+                onClick={handleLinkClick}
+                className="group focus-visible:ring-focus block w-full max-w-[200px] overflow-hidden rounded-[2px] bg-[#F0F0F4] focus-visible:ring-2 focus-visible:outline-none lg:max-w-[240px] xl:max-w-[268px]"
+              >
+                <div className="aspect-[16/10] w-full overflow-hidden">
+                  <img
+                    src={brandOfTheMonth.imageSrc}
+                    alt={brandOfTheMonth.imageAlt}
+                    loading="lazy"
+                    className="ease-editorial h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
+                  />
+                </div>
+              </Link>
+              <Link
+                href={brandOfTheMonth.href}
+                onClick={handleLinkClick}
+                className="text-primary decoration-primary/60 ease-editorial hover:text-brand hover:decoration-accent-gold focus-visible:ring-focus mt-3.5 inline-block text-[13px] leading-snug font-normal underline underline-offset-4 transition-colors duration-[250ms] focus-visible:rounded-[2px] focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none lg:mt-4 lg:text-[14px] xl:text-[15px]"
+              >
+                {brandOfTheMonth.ctaLabel}
+              </Link>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

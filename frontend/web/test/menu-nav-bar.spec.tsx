@@ -9,6 +9,22 @@ import {
   MenuNavBar,
   resolveActiveNavId,
 } from '@/components/layout/menu-nav-bar';
+import type { BrandsMenuData } from '@/lib/brands-menu';
+
+const BRANDS_MENU: BrandsMenuData = {
+  featured: ['Armaf', 'French Avenue', 'Lattafa', 'Rasasi', 'Rayhaan'].map((name) => {
+    const slug = name.toLowerCase().replace(' ', '-');
+    return { id: slug, name, slug, href: `/shop?brand=${slug}` };
+  }),
+  brandOfTheMonth: {
+    name: 'French Avenue',
+    slug: 'french-avenue',
+    href: '/shop?brand=french-avenue',
+    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
+    imageAlt: 'French Avenue — Brand of the Month',
+    ctaLabel: 'Explore Now',
+  },
+};
 
 describe('MenuNavBar (navbar.jpg reference)', () => {
   it('renders an accessible Primary navigation landmark with all 7 items in exact order', () => {
@@ -120,7 +136,12 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
 
   it('renders the accessible expandable Brands accordion inside MobileNavDrawer when opened', () => {
     const html = renderToStaticMarkup(
-      <MenuNavBar defaultMobileMenuOpen defaultMobileBrandsOpen activeId="brands" />,
+      <MenuNavBar
+        defaultMobileMenuOpen
+        defaultMobileBrandsOpen
+        activeId="brands"
+        brandsMenu={BRANDS_MENU}
+      />,
     );
 
     expect(html).toContain(`id="${MOBILE_BRANDS_SUBMENU_ID}"`);
@@ -158,7 +179,9 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
   });
 
   it('renders the 3-column Brands mega-menu matching expanded-navbar.jpg when open', () => {
-    const html = renderToStaticMarkup(<MenuNavBar defaultBrandsMenuOpen />);
+    const html = renderToStaticMarkup(
+      <MenuNavBar defaultBrandsMenuOpen brandsMenu={BRANDS_MENU} />,
+    );
 
     expect(html).toContain('aria-expanded="true"');
     expect(html).toContain(`id="${BRANDS_MEGA_MENU_ID}"`);
@@ -205,5 +228,19 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
     expect(spotlightSlice).toContain('/products/product-luquid-brun-french-avenue.webp');
     expect(spotlightSlice).toContain('Explore Now');
     expect(spotlightSlice).toContain('href="/shop?brand=french-avenue"');
+  });
+
+  it('shows only Brands A-Z, no invented brands, when there is no live brand data', () => {
+    const desktop = renderToStaticMarkup(<MenuNavBar defaultBrandsMenuOpen />);
+    const mobile = renderToStaticMarkup(
+      <MenuNavBar defaultMobileMenuOpen defaultMobileBrandsOpen activeId="brands" />,
+    );
+    for (const html of [desktop, mobile]) {
+      expect(html).toContain('Brands A-Z');
+      expect(html).not.toContain('Featured</p>');
+      expect(html).not.toContain('Brand of the Month');
+      expect(html).not.toContain('Armaf');
+      expect(html).not.toContain('/products/product-luquid-brun-french-avenue.webp');
+    }
   });
 });

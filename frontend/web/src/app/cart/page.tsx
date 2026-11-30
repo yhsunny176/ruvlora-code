@@ -3,6 +3,7 @@ import { CartPageClient } from '@/components/cart/cart-page-client';
 import { StorefrontFooter } from '@/components/layout/footer';
 import { StorefrontHeader } from '@/components/layout/header';
 import { MenuNavBar } from '@/components/layout/menu-nav-bar';
+import { fetchBrandsMenu } from '@/lib/brands-menu';
 import { fetchCartRecommendationPool } from '@/lib/cart-recommendations';
 
 export const metadata: Metadata = {
@@ -16,12 +17,15 @@ export const metadata: Metadata = {
 };
 
 export default async function CartPage(): Promise<React.JSX.Element> {
-  const recommendationPool = await fetchCartRecommendationPool();
+  const [recommendationPool, brandsMenu] = await Promise.all([
+    fetchCartRecommendationPool(),
+    fetchBrandsMenu(),
+  ]);
 
   return (
     <div className="bg-surface flex min-h-screen flex-col overflow-x-clip">
       <StorefrontHeader />
-      <MenuNavBar />
+      <MenuNavBar brandsMenu={brandsMenu} />
       <main className="w-full flex-1">
         <CartPageClient recommendationPool={recommendationPool} />
       </main>

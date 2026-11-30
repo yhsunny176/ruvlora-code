@@ -43,8 +43,8 @@ describe('Storefront /profile page & Header Account Menu (Task A5e)', () => {
     expect(profileMetadata.robots).toEqual({ index: false, follow: false });
   });
 
-  it('renders /profile page shell with personal information form and security actions', () => {
-    const html = renderToStaticMarkup(<CustomerProfilePage />);
+  it('renders /profile page shell with personal information form and security actions', async () => {
+    const html = renderToStaticMarkup(await CustomerProfilePage());
 
     expect(html).toContain('My Profile');
     expect(html).toContain('Personal Information');
@@ -80,8 +80,8 @@ describe('Storefront /profile page & Header Account Menu (Task A5e)', () => {
     expect(openMenuHtml).toContain('Sign out');
   });
 
-  it('enforces responsive 320px-1440px layout, zero horizontal overflow, and >= 44px touch targets (Task A5e-r)', () => {
-    const pageHtml = renderToStaticMarkup(withAuth(<CustomerProfilePage />));
+  it('enforces responsive 320px-1440px layout, zero horizontal overflow, and >= 44px touch targets (Task A5e-r)', async () => {
+    const pageHtml = renderToStaticMarkup(withAuth(await CustomerProfilePage()));
 
     expect(pageHtml).toContain('overflow-x-clip');
     expect(pageHtml).toContain('grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]');
@@ -104,8 +104,8 @@ describe('Storefront /profile page & Header Account Menu (Task A5e)', () => {
     expect(openMenuHtml).toContain('w-[min(16rem,calc(100vw-1.5rem))]');
   });
 
-  it('uses Manrope font exclusively on /profile main content and ProfileForm', () => {
-    const pageHtml = renderToStaticMarkup(withAuth(<CustomerProfilePage />));
+  it('uses Manrope font exclusively on /profile main content and ProfileForm', async () => {
+    const pageHtml = renderToStaticMarkup(withAuth(await CustomerProfilePage()));
     const mainMatch = pageHtml.match(/<main[^>]*>[\s\S]*<\/main>/);
 
     expect(mainMatch).not.toBeNull();

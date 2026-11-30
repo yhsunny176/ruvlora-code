@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-react';
 import { StorefrontFooter } from '@/components/layout/footer';
 import { StorefrontHeader } from '@/components/layout/header';
 import { MenuNavBar } from '@/components/layout/menu-nav-bar';
+import { fetchBrandsMenu } from '@/lib/brands-menu';
 import { ImageGallery } from '@/components/product/image-gallery';
 import { NotePyramid } from '@/components/product/note-pyramid';
 import { ProductDetailAnimator } from '@/components/product/product-detail-animator';
@@ -63,7 +64,7 @@ export default async function ProductDetailPage({
   params,
 }: ProductDetailPageProps): Promise<React.JSX.Element> {
   const { slug } = await params;
-  const live = await loadProduct(slug);
+  const [live, brandsMenu] = await Promise.all([loadProduct(slug), fetchBrandsMenu()]);
 
   if (!live) {
     notFound();
@@ -77,7 +78,7 @@ export default async function ProductDetailPage({
   return (
     <div className="bg-surface flex min-h-screen flex-col overflow-x-clip">
       <StorefrontHeader />
-      <MenuNavBar activeId="all-perfumes" />
+      <MenuNavBar activeId="all-perfumes" brandsMenu={brandsMenu} />
 
       <main className="w-full flex-1">
         <ProductDetailAnimator>

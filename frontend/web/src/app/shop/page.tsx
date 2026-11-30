@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { createLoader, type SearchParams } from 'nuqs/server';
 import { StorefrontHeader } from '@/components/layout/header';
 import { MenuNavBar } from '@/components/layout/menu-nav-bar';
+import { fetchBrandsMenu } from '@/lib/brands-menu';
 import { StorefrontFooter } from '@/components/layout/footer';
 import { ShopCatalogClient } from '@/components/shop/shop-catalog-client';
 import { fetchCatalogProducts, fetchPublishedBrands } from '@/lib/catalog-api';
@@ -25,9 +26,10 @@ export default async function ShopPage({
   searchParams,
 }: ShopPageProps): Promise<React.JSX.Element> {
   const state = await loadShopSearchParams(searchParams);
-  const [catalog, brandsResult] = await Promise.all([
+  const [catalog, brandsResult, brandsMenu] = await Promise.all([
     fetchCatalogProducts(toCatalogListQuery(state)),
     fetchPublishedBrands(),
+    fetchBrandsMenu(),
   ]);
   // A brand-list failure only hides the Brands filter; the product grid reports its own errors.
   const brands = brandsResult.ok ? toShopBrandOptions(brandsResult.data) : [];
@@ -35,7 +37,7 @@ export default async function ShopPage({
   return (
     <div className="bg-surface flex min-h-screen flex-col overflow-x-clip">
       <StorefrontHeader hideMobileSearch />
-      <MenuNavBar activeId="all-perfumes" />
+      <MenuNavBar activeId="all-perfumes" brandsMenu={brandsMenu} />
       <main className="w-full flex-1">
         <ShopCatalogClient catalog={catalog} brands={brands} />
       </main>
