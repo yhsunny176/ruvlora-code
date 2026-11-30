@@ -1,11 +1,16 @@
 import * as React from 'react';
 import { INVOICE_STORE } from '@/components/orders/invoice/invoice-document';
 import type { InvoiceView } from '@/lib/invoice-format';
+import { INVOICE_IMAGE_ATTRIBUTE } from '@/lib/invoice-image';
 
 /** 80mm thermal receipt with the same content as the A4 invoice, in one narrow column. */
 export function ThermalReceipt({ view }: { view: InvoiceView }): React.JSX.Element {
   return (
-    <article className="receipt" aria-label={`Receipt ${view.invoiceNumber}`}>
+    <article
+      className="receipt"
+      aria-label={`Receipt ${view.invoiceNumber}`}
+      {...{ [INVOICE_IMAGE_ATTRIBUTE]: view.orderNumber }}
+    >
       <header className="receipt-center">
         <img
           className="receipt-logo"

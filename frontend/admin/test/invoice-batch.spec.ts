@@ -8,6 +8,7 @@ import {
   readInvoiceLayout,
   writeInvoiceLayout,
 } from '@/lib/invoice-batch';
+import { invoiceImageFileName } from '@/lib/invoice-image';
 
 const id = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStart(2, '0')}`;
 
@@ -39,6 +40,17 @@ describe('invoiceFileName', () => {
   it('keeps only file-safe characters and has a fallback', () => {
     expect(invoiceFileName(['RL 1/2'], 'a4')).toBe('Ruvlora-Invoice-RL-1-2');
     expect(invoiceFileName([], 'a4')).toBe('Ruvlora-Invoices');
+  });
+});
+
+describe('invoiceImageFileName', () => {
+  it('names each JPG after its order', () => {
+    expect(invoiceImageFileName('RL-20261130-ZA7G', 'a4')).toBe(
+      'Ruvlora-Invoice-RL-20261130-ZA7G.jpg',
+    );
+    expect(invoiceImageFileName('RL-20261130-ZA7G', 'thermal')).toBe(
+      'Ruvlora-Receipt-RL-20261130-ZA7G.jpg',
+    );
   });
 });
 

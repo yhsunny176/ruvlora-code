@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { InvoiceView } from '@/lib/invoice-format';
+import { INVOICE_IMAGE_ATTRIBUTE } from '@/lib/invoice-image';
 
 /** Store details printed on invoices (Settings page will replace the env var later). */
 export const INVOICE_STORE = {
@@ -10,7 +11,11 @@ export const INVOICE_STORE = {
 /** The A4 invoice; styles live in `src/styles/print-invoice.css`. */
 export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Element {
   return (
-    <article className="invoice" aria-label={`Invoice ${view.invoiceNumber}`}>
+    <article
+      className="invoice"
+      aria-label={`Invoice ${view.invoiceNumber}`}
+      {...{ [INVOICE_IMAGE_ATTRIBUTE]: view.orderNumber }}
+    >
       <header className="invoice-top">
         <div>
           <img

@@ -2,7 +2,8 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { toast } from 'sonner';
+import { ArrowLeft, ImageDown, Loader2, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { InvoiceDocument } from '@/components/orders/invoice/invoice-document';
 import { ThermalReceipt } from '@/components/orders/invoice/thermal-receipt';
@@ -13,6 +14,7 @@ import {
   type InvoiceLayout,
 } from '@/lib/invoice-batch';
 import type { InvoiceView } from '@/lib/invoice-format';
+import { saveInvoicesAsJpeg } from '@/lib/invoice-image';
 import { cn } from '@/lib/utils';
 
 /** A4 vs 80mm, remembered per device. Starts as A4 so server and client markup match. */
@@ -55,6 +57,22 @@ export function InvoiceToolbar({
     document.title = fileName;
     window.print();
   };
+  const [savingImage, setSavingImage] = React.useState(false);
+  const saveImage = async (): Promise<void> => {
+    setSavingImage(true);
+    try {
+      const saved = await saveInvoicesAsJpeg(layout);
+      toast.success(saved === 1 ? 'Saved the JPG.' : `Saved ${saved} JPG files.`);
+    } catch (error) {
+      toast.error(
+        error instanceof Error && error.message
+          ? `Could not save the JPG: ${error.message}`
+          : 'Could not save the JPG. Try again.',
+      );
+    } finally {
+      setSavingImage(false);
+    }
+  };
 
   return (
     <div className="invoice-toolbar">
@@ -90,6 +108,19 @@ export function InvoiceToolbar({
             </button>
           ))}
         </div>
+        <Button
+          variant="outline"
+          size="lg"
+          disabled={!canPrint || savingImage}
+          onClick={() => void saveImage()}
+        >
+          {savingImage ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <ImageDown className="h-4 w-4" aria-hidden="true" />
+          )}
+          Save as JPG
+        </Button>
         <Button variant="save" size="lg" disabled={!canPrint} onClick={print}>
           <Printer className="h-4 w-4" aria-hidden="true" />
           Print / Save as PDF
