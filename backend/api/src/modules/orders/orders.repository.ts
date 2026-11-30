@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { eq, and, sql, inArray, desc, ilike, or } from 'drizzle-orm';
+import { eq, and, sql, inArray, desc, asc, ilike, or, gte, lt, type SQL } from 'drizzle-orm';
 import { db } from '../../database';
 import {
   orders,
@@ -23,7 +23,19 @@ import {
   computeNetVariantPrice,
   deliveryZoneMatchesDistrict,
 } from '@ruvlora/shared';
-import type { CreateOrderDto, UpdateOrderStatusDto } from '@ruvlora/shared';
+import type {
+  AdminOrderListQuery,
+  AdminOrderListResponse,
+  CreateOrderDto,
+  UpdateOrderStatusDto,
+} from '@ruvlora/shared';
+import {
+  buildStatusCounts,
+  dhakaDayRange,
+  phoneSearchDigits,
+  toAdminOrderListItem,
+  type AdminOrderListRow,
+} from './orders-admin.mappers';
 
 /**
  * The zone must be the one the district belongs to (Dhaka -> Inside Dhaka, else Outside
@@ -306,57 +318,100 @@ export class OrdersRepository {
     });
   }
 
-  async listOrders(filters: {
-    status?: string | undefined;
-    search?: string | undefined;
-    page?: number | undefined;
-    limit?: number | undefined;
-  }) {
-    const page = Math.max(1, Number(filters.page) || 1);
-    const limit = Math.min(100, Math.max(1, Number(filters.limit) || 20));
-    const offset = (page - 1) * limit;
+  async listAdminOrders(query: AdminOrderListQuery): Promise<AdminOrderListResponse> {
+    const page = query.page;
+    const limit = query.limit;
 
-    const conditions = [];
-    if (filters.status) {
-      conditions.push(eq(orders.status, filters.status));
+    // Filters shared by the list and the per-status counts (everything except status).
+    const base: SQL[] = [];
+    if (query.q) {
+      const pattern = `%${query.q}%`;
+      const digits = phoneSearchDigits(query.q);
+      const searches = [
+        ilike(orders.orderNumber, pattern),
+        ilike(orders.customerName, pattern),
+        ilike(orders.customerEmail, pattern),
+        ilike(orders.customerPhone, pattern),
+      ];
+      if (digits) searches.push(ilike(orders.customerPhone, `%${digits}%`));
+      base.push(or(...searches)!);
     }
-    if (filters.search) {
-      const pattern = `%${filters.search.trim()}%`;
-      conditions.push(
-        or(
-          ilike(orders.orderNumber, pattern),
-          ilike(orders.customerPhone, pattern),
-          ilike(orders.customerName, pattern),
-        ),
-      );
-    }
+    const { start, endExclusive } = dhakaDayRange(query.from, query.to);
+    if (start) base.push(gte(orders.createdAt, start));
+    if (endExclusive) base.push(lt(orders.createdAt, endExclusive));
+    if (query.zoneId) base.push(eq(orders.deliveryZoneId, query.zoneId));
+    if (query.source) base.push(eq(orders.source, query.source));
 
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const filtered = query.status?.length ? [...base, inArray(orders.status, query.status)] : base;
+    const where = filtered.length ? and(...filtered) : undefined;
+    const baseWhere = base.length ? and(...base) : undefined;
 
-    const [items, countRows] = await Promise.all([
+    const sortOrder = {
+      newest: [desc(orders.createdAt)],
+      oldest: [asc(orders.createdAt)],
+      total_desc: [desc(orders.totalAmount), desc(orders.createdAt)],
+      total_asc: [asc(orders.totalAmount), desc(orders.createdAt)],
+    }[query.sort];
+
+    // Items are aggregated per order in SQL so the list is one query (no N+1).
+    const itemsJson = sql<AdminOrderListRow['items']>`coalesce((
+      select json_agg(json_build_object(
+        'productName', oi.product_name,
+        'variantLabel', coalesce(oi.variant_label, oi.variant_volume_ml || ' ml'),
+        'quantity', oi.quantity
+      ) order by oi.product_name, oi.id)
+      from ${orderItems} oi where oi.order_id = ${orders.id}
+    ), '[]'::json)`;
+    const totalQuantity = sql<number>`(
+      select coalesce(sum(oi.quantity), 0)::int from ${orderItems} oi where oi.order_id = ${orders.id}
+    )`;
+    const itemDiscount = sql<string>`(
+      select coalesce(sum(greatest(oi.original_unit_price - oi.unit_price, 0) * oi.quantity), 0)
+      from ${orderItems} oi where oi.order_id = ${orders.id}
+    )`;
+
+    const [rows, countRows, statusRows] = await Promise.all([
       db
-        .select()
+        .select({
+          id: orders.id,
+          orderNumber: orders.orderNumber,
+          customerName: orders.customerName,
+          customerEmail: orders.customerEmail,
+          customerPhone: orders.customerPhone,
+          subtotalAmount: orders.subtotalAmount,
+          discountAmount: orders.discountAmount,
+          deliveryCharge: orders.deliveryCharge,
+          totalAmount: orders.totalAmount,
+          status: orders.status,
+          source: orders.source,
+          createdAt: orders.createdAt,
+          shippingMethod: deliveryZones.name,
+          items: itemsJson,
+          totalQuantity,
+          itemDiscount,
+        })
         .from(orders)
-        .where(whereClause)
-        .orderBy(desc(orders.createdAt))
+        .leftJoin(deliveryZones, eq(orders.deliveryZoneId, deliveryZones.id))
+        .where(where)
+        .orderBy(...sortOrder)
         .limit(limit)
-        .offset(offset),
+        .offset((page - 1) * limit),
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(orders)
-        .where(whereClause),
+        .where(where),
+      db
+        .select({ status: orders.status, count: sql<number>`count(*)::int` })
+        .from(orders)
+        .where(baseWhere)
+        .groupBy(orders.status),
     ]);
 
     const total = countRows[0]?.count ?? 0;
-
     return {
-      items,
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
+      items: (rows as AdminOrderListRow[]).map(toAdminOrderListItem),
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      statusCounts: buildStatusCounts(statusRows),
     };
   }
 

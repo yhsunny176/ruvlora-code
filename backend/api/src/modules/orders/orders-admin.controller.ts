@@ -15,7 +15,12 @@ import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, type AuthenticatedUser } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { UpdateOrderStatusDtoSchema, type UpdateOrderStatusDto } from '@ruvlora/shared';
+import {
+  AdminOrderListQuerySchema,
+  UpdateOrderStatusDtoSchema,
+  type AdminOrderListQuery,
+  type UpdateOrderStatusDto,
+} from '@ruvlora/shared';
 
 @Controller('admin/orders')
 @UseGuards(AuthGuard, RolesGuard)
@@ -25,12 +30,9 @@ export class OrdersAdminController {
 
   @Get()
   async listOrders(
-    @Query('status') status?: string,
-    @Query('search') search?: string,
-    @Query('page') page?: number,
-    @Query('limit') limit?: number,
+    @Query(new ZodValidationPipe(AdminOrderListQuerySchema)) query: AdminOrderListQuery,
   ) {
-    return this.ordersService.listOrders({ status, search, page, limit });
+    return this.ordersService.listAdminOrders(query);
   }
 
   @Get(':id')

@@ -30,15 +30,15 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 **Files:** `packages/shared/src/schemas/order-admin.ts`, `packages/shared/src/index.ts`, `packages/shared/test/order-admin.spec.ts`
 **Scope:** S
 
-### Task O-2: API — All Orders list (search, filters, counts, items summary)
+### Task O-2: API — All Orders list (search, filters, counts, items summary) ✅ (2026-11-30)
 
 **Description:** Replace `GET /admin/orders` with a Zod-parsed query (`ZodValidationPipe(AdminOrderListQuerySchema)`). Return list items in the O-1 shape from one SQL query: zone name via join, items aggregated with `json_agg` ordered by item id, `discountTotal` = order discount + Σ(original − unit) × qty where known. Add `statusCounts` for the current filters, ignoring the status filter itself. Search covers order number, phone (with or without +88), name and email.
 
 **Acceptance criteria:**
 
-- [ ] Filters combine (status list + date range + zone + source + q) and paginate; counts match.
-- [ ] No N+1 (one list query + one count query + one counts query).
-- [ ] Response parses with `AdminOrderListResponseSchema` in the spec.
+- [x] Filters combine (status list + date range + zone + source + q) and paginate; counts match.
+- [x] No N+1 (one list query + one count query + one counts query).
+- [x] Response parses with `AdminOrderListResponseSchema` in the spec.
 
 **Verification:** `pnpm --filter @ruvlora/api test -- orders-admin`.
 **Dependencies:** O-1

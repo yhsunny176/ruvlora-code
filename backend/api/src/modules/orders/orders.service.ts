@@ -1,6 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { OrdersRepository } from './orders.repository';
-import type { UpdateOrderStatusDto } from '@ruvlora/shared';
+import type { AdminOrderListQuery, UpdateOrderStatusDto } from '@ruvlora/shared';
 
 const ALLOWED_ORDER_TRANSITIONS: Record<string, readonly string[]> = {
   pending: ['confirmed', 'cancelled'],
@@ -31,13 +31,8 @@ export class OrdersService {
     }
   }
 
-  async listOrders(filters: {
-    status?: string | undefined;
-    search?: string | undefined;
-    page?: number | undefined;
-    limit?: number | undefined;
-  }) {
-    return this.ordersRepository.listOrders(filters);
+  async listAdminOrders(query: AdminOrderListQuery) {
+    return this.ordersRepository.listAdminOrders(query);
   }
 
   async getOrderById(orderId: string) {

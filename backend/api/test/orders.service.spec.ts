@@ -20,7 +20,7 @@ describe('OrdersService (Order Lifecycle & Stock Restoration)', () => {
   beforeEach(() => {
     mockOrdersRepository = {
       findOrderById: jest.fn(),
-      listOrders: jest.fn(),
+      listAdminOrders: jest.fn(),
       transitionOrderStatusAtomic: jest.fn(),
     } as any;
 
