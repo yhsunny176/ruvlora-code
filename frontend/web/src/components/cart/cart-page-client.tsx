@@ -13,7 +13,8 @@ import {
   type CheckoutDeliveryZone,
   type DeliveryZoneSlug,
 } from '@/lib/checkout-client';
-import { SHOP_CATALOG_PRODUCTS, type ShopProduct } from '@/lib/shop-catalog';
+import { pickCartRecommendations } from '@/lib/cart-recommendations';
+import type { CatalogListItem } from '@/lib/catalog-mappers';
 import { cn, formatCartItemsLabel } from '@/lib/utils';
 import {
   buildCardCartItemInput,
@@ -56,7 +57,12 @@ function CartPageSkeleton(): React.JSX.Element {
  * sticky warm-stone COD delivery estimator folio, non-destructive undo removal,
  * empty state, and curated "You May Also Like" fragrance recommendations.
  */
-export function CartPageClient(): React.JSX.Element {
+export interface CartPageClientProps {
+  /** Popular live products; the row is hidden when none are left to suggest. */
+  readonly recommendationPool: readonly CatalogListItem[];
+}
+
+export function CartPageClient({ recommendationPool }: CartPageClientProps): React.JSX.Element {
   const items = useCartStore((state) => state.items);
   const addItem = useCartStore((state) => state.addItem);
   const removeItem = useCartStore((state) => state.removeItem);
@@ -93,12 +99,14 @@ export function CartPageClient(): React.JSX.Element {
   const activeZone = zones.find((zone) => zone.slug === selectedZoneSlug) ?? zones[0]!;
   const estimatedTotalBdt = subtotalBdt + activeZone.charge;
 
-  const recommendedProducts = React.useMemo(() => {
-    const inCartIds = new Set(items.map((item) => item.productId));
-    const sorted = [...SHOP_CATALOG_PRODUCTS].sort((a, b) => b.popularityScore - a.popularityScore);
-    const filtered = sorted.filter((product) => !inCartIds.has(product.id));
-    return (filtered.length >= 4 ? filtered : sorted).slice(0, 4);
-  }, [items]);
+  const recommendedProducts = React.useMemo(
+    () =>
+      pickCartRecommendations(
+        recommendationPool,
+        items.map((item) => item.productId),
+      ),
+    [recommendationPool, items],
+  );
 
   const handleUndoRemove = (restored: CartItem): void => {
     addItem(
@@ -138,7 +146,7 @@ export function CartPageClient(): React.JSX.Element {
     toast.success('Cleared all items from your bag.');
   };
 
-  const handleToggleFavorite = (product: ShopProduct): void => {
+  const handleToggleFavorite = (product: CatalogListItem): void => {
     setFavoriteIds((prev) => {
       const next = new Set(prev);
       if (next.has(product.id)) {
@@ -150,7 +158,8 @@ export function CartPageClient(): React.JSX.Element {
     });
   };
 
-  const handleAddRecommendationToCart = (product: ShopProduct): void => {
+  const handleAddRecommendationToCart = (product: CatalogListItem): void => {
+    if (!product.inStock) return;
     addItem(buildCardCartItemInput(product), { openSidebar: false });
     setConfirmClearOpen(false);
     toast.success(`Added ${product.name} (${product.defaultSizeMl} ml) to your bag.`);
@@ -328,43 +337,45 @@ export function CartPageClient(): React.JSX.Element {
       )}
 
       {/* Curated "You May Also Like" Fragrance Strip */}
-      <section
-        data-cart-recommendations="true"
-        aria-labelledby="cart-recommendations-heading"
-        className={cn(
-          'border-hairline border-t pt-10 pb-14 sm:pt-12 sm:pb-16',
-          items.length > 0 ? 'mt-12 sm:mt-16' : 'mt-0',
-        )}
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-4">
-          <h2
-            id="cart-recommendations-heading"
-            className="text-brand font-serif text-[26px] leading-[1.15] font-normal sm:text-[30px]"
-          >
-            You May Also Like
-          </h2>
+      {recommendedProducts.length > 0 ? (
+        <section
+          data-cart-recommendations="true"
+          aria-labelledby="cart-recommendations-heading"
+          className={cn(
+            'border-hairline border-t pt-10 pb-14 sm:pt-12 sm:pb-16',
+            items.length > 0 ? 'mt-12 sm:mt-16' : 'mt-0',
+          )}
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <h2
+              id="cart-recommendations-heading"
+              className="text-brand font-serif text-[26px] leading-[1.15] font-normal sm:text-[30px]"
+            >
+              You May Also Like
+            </h2>
 
-          <Link
-            href="/shop"
-            className="text-brand hover:text-accent-gold focus-visible:outline-focus font-sans text-[13.5px] font-medium underline underline-offset-4 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            View All Fragrances
-          </Link>
-        </div>
+            <Link
+              href="/shop"
+              className="text-brand hover:text-accent-gold focus-visible:outline-focus font-sans text-[13.5px] font-medium underline underline-offset-4 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              View All Fragrances
+            </Link>
+          </div>
 
-        <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-4">
-          {recommendedProducts.map((product) => (
-            <div key={product.id} data-cart-recommendation-card="true">
-              <ShopProductCard
-                product={product}
-                isFavorite={favoriteIds.has(product.id)}
-                onToggleFavorite={handleToggleFavorite}
-                onAddToCart={handleAddRecommendationToCart}
-              />
-            </div>
-          ))}
-        </div>
-      </section>
+          <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-4">
+            {recommendedProducts.map((product) => (
+              <div key={product.id} data-cart-recommendation-card="true">
+                <ShopProductCard
+                  product={product}
+                  isFavorite={favoriteIds.has(product.id)}
+                  onToggleFavorite={handleToggleFavorite}
+                  onAddToCart={handleAddRecommendationToCart}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {/* Mobile Sticky Bottom Checkout Bar */}
       {items.length > 0 ? (
