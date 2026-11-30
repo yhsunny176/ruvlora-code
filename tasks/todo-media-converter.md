@@ -255,8 +255,8 @@ pipeline, runbook note on limits and the Vercel body cap.
 
 **Acceptance criteria:**
 
-- [ ] Existing product images served from new encodes, links unchanged on the storefront.
-- [ ] ADR and `.env.example` updated.
+- [x] Decided not to re-encode existing images (3 product WebPs ≤ 696 px, ~33 KB; 11 SVG logos): no originals were kept, so re-compressing lossy WebP adds loss for little gain and no master can be made. Owner re-uploads originals through the converter when convenient (ADR-003).
+- [x] ADR-003 written; `.env.example` (MC-3) and the runbook (20 MB, VPS encode memory/concurrency) updated.
 
 **Dependencies:** Checkpoint C
 **Estimated scope:** S

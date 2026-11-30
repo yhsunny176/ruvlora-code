@@ -149,7 +149,7 @@ See [todo-media-converter.md](todo-media-converter.md) for full acceptance crite
 
 ### Phase 4: Wrap-up
 
-- [ ] MC-10 Re-encode existing product images; ADR + `.env.example` + runbook note
+- [x] MC-10 Existing images left as-is (no originals; see ADR-003); ADR-003 + `.env.example` + runbook note
 
 ## Risks and Mitigations
 
