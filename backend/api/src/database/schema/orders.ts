@@ -35,7 +35,7 @@ export const customers = pgTable(
   ],
 );
 
-// Delivery Zones (3 Tiers: Inside Dhaka, Sub-Dhaka, Outside Dhaka)
+// Delivery Zones (Inside Dhaka = Dhaka district, Outside Dhaka = all other districts)
 export const deliveryZones = pgTable('delivery_zones', {
   id: uuid('id').defaultRandom().primaryKey(),
   name: varchar('name', { length: 100 }).notNull(),

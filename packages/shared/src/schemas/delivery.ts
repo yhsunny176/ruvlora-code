@@ -13,15 +13,8 @@ export const DEFAULT_DELIVERY_ZONES = [
   {
     name: 'Inside Dhaka',
     charge: 80.0,
-    coverageAreas: 'Dhaka North & South City Corporation',
+    coverageAreas: 'Dhaka district',
     estimatedDeliveryDays: '1-2 Days',
-    isActive: true,
-  },
-  {
-    name: 'Sub-Dhaka / Suburban Metro',
-    charge: 120.0,
-    coverageAreas: 'Savar, Gazipur, Keraniganj, Narayanganj',
-    estimatedDeliveryDays: '2-3 Days',
     isActive: true,
   },
   {

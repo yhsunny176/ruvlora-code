@@ -131,6 +131,14 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
     expect(html.match(/<dt/g)).toHaveLength(2);
   });
 
+  it('quotes only the two real delivery zones in the store FAQ', () => {
+    const product = getProductDetailBySlug('rayhaan-lion')!;
+    const html = renderToStaticMarkup(<ProductDetailsAccordion product={product} faqs={[]} />);
+    expect(html).toContain('Inside Dhaka (Dhaka district) ৳80');
+    expect(html).toContain('Outside Dhaka (all other districts) ৳150');
+    expect(html).not.toContain('Sub-Dhaka');
+  });
+
   it('renders pure RSC Features/Description/FAQ accordions, prominent Reviews, and SimilarProducts', () => {
     const product = getProductDetailBySlug('rayhaan-lion')!;
     const similar = getSimilarProducts(product, 4);

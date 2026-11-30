@@ -7,6 +7,7 @@ import {
   ProductInformationCreateSchema,
   ProductInformationUpdateSchema,
   ProductWorkspaceSaveSchema,
+  zoneKindForZoneName,
 } from '../src';
 
 describe('Shared Zod Contracts & Validation', () => {
@@ -26,16 +27,15 @@ describe('Shared Zod Contracts & Validation', () => {
     });
   });
 
-  describe('Default Delivery Zones (3 Tiers)', () => {
-    it('should provide the 3 required zones with proper charges', () => {
-      expect(DEFAULT_DELIVERY_ZONES).toHaveLength(3);
-      const insideDhaka = DEFAULT_DELIVERY_ZONES.find((z) => z.name === 'Inside Dhaka');
-      const subDhaka = DEFAULT_DELIVERY_ZONES.find((z) => z.name === 'Sub-Dhaka / Suburban Metro');
-      const outsideDhaka = DEFAULT_DELIVERY_ZONES.find((z) => z.name === 'Outside Dhaka');
-
-      expect(insideDhaka?.charge).toBe(80.0);
-      expect(subDhaka?.charge).toBe(120.0);
-      expect(outsideDhaka?.charge).toBe(150.0);
+  describe('Default Delivery Zones (2 zones)', () => {
+    it('provides Inside Dhaka and Outside Dhaka, the only zones the district rule accepts', () => {
+      expect(DEFAULT_DELIVERY_ZONES.map((z) => [z.name, z.charge])).toEqual([
+        ['Inside Dhaka', 80.0],
+        ['Outside Dhaka', 150.0],
+      ]);
+      for (const zone of DEFAULT_DELIVERY_ZONES) {
+        expect(zoneKindForZoneName(zone.name)).not.toBeNull();
+      }
     });
   });
 
