@@ -8,7 +8,7 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 ## Phase 1: Backend foundation
 
-### Task O-1: Shared admin order contracts
+### Task O-1: Shared admin order contracts ✅ (2026-11-30)
 
 **Description:** Add `packages/shared/src/schemas/order-admin.ts` with these schemas:
 
@@ -21,9 +21,9 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 **Acceptance criteria:**
 
-- [ ] Query schema coerces strings from the URL (page, limit, status list) and rejects bad dates/UUIDs.
-- [ ] `nextOrderStatuses` returns exactly the current map (state machine unchanged).
-- [ ] Exported from the package index; `pnpm --filter @ruvlora/shared build` passes.
+- [x] Query schema coerces strings from the URL (page, limit, status list) and rejects bad dates/UUIDs.
+- [x] `nextOrderStatuses` returns exactly the current map (state machine unchanged).
+- [x] Exported from the package index; `pnpm --filter @ruvlora/shared build` passes.
 
 **Verification:** `pnpm --filter @ruvlora/shared exec vitest run`, typecheck.
 **Dependencies:** None

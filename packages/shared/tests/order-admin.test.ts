@@ -1,0 +1,196 @@
+import { describe, it, expect } from 'vitest';
+import {
+  AdminOrderDetailSchema,
+  AdminOrderListQuerySchema,
+  AdminOrderListResponseSchema,
+  AdminOrderNotesSchema,
+  OrderSourceEnum,
+  isValidOrderTransition,
+  nextOrderStatuses,
+} from '../src';
+
+const uuid = '123e4567-e89b-12d3-a456-426614174000';
+
+describe('order status transitions', () => {
+  it('keeps the existing state machine exactly', () => {
+    expect(nextOrderStatuses('pending')).toEqual(['confirmed', 'cancelled']);
+    expect(nextOrderStatuses('confirmed')).toEqual(['shipped', 'cancelled']);
+    expect(nextOrderStatuses('shipped')).toEqual(['delivered', 'returned', 'cancelled']);
+    expect(nextOrderStatuses('delivered')).toEqual(['returned']);
+    expect(nextOrderStatuses('returned')).toEqual([]);
+    expect(nextOrderStatuses('cancelled')).toEqual([]);
+  });
+
+  it('returns no next states for an unknown status', () => {
+    expect(nextOrderStatuses('lost')).toEqual([]);
+  });
+
+  it('validates a transition', () => {
+    expect(isValidOrderTransition('pending', 'confirmed')).toBe(true);
+    expect(isValidOrderTransition('pending', 'delivered')).toBe(false);
+    expect(isValidOrderTransition('cancelled', 'pending')).toBe(false);
+    expect(isValidOrderTransition('nope', 'pending')).toBe(false);
+  });
+});
+
+describe('OrderSourceEnum', () => {
+  it('accepts storefront and manual sources', () => {
+    for (const s of ['web', 'phone', 'whatsapp', 'facebook', 'instagram', 'walk_in', 'other']) {
+      expect(OrderSourceEnum.safeParse(s).success).toBe(true);
+    }
+    expect(OrderSourceEnum.safeParse('email').success).toBe(false);
+  });
+});
+
+describe('AdminOrderListQuerySchema', () => {
+  it('applies defaults for an empty query', () => {
+    expect(AdminOrderListQuerySchema.parse({})).toEqual({
+      page: 1,
+      limit: 20,
+      sort: 'newest',
+    });
+  });
+
+  it('coerces URL strings and drops a blank search', () => {
+    const parsed = AdminOrderListQuerySchema.parse({ page: '3', limit: '50', q: '   ' });
+    expect(parsed.page).toBe(3);
+    expect(parsed.limit).toBe(50);
+    expect(parsed.q).toBeUndefined();
+  });
+
+  it('accepts a comma-separated or repeated status list and removes duplicates', () => {
+    expect(AdminOrderListQuerySchema.parse({ status: 'cancelled,returned' }).status).toEqual([
+      'cancelled',
+      'returned',
+    ]);
+    expect(
+      AdminOrderListQuerySchema.parse({ status: ['pending', 'pending', 'confirmed'] }).status,
+    ).toEqual(['pending', 'confirmed']);
+  });
+
+  it('rejects an unknown status', () => {
+    expect(AdminOrderListQuerySchema.safeParse({ status: 'pending,lost' }).success).toBe(false);
+  });
+
+  it('accepts a date range and rejects from after to', () => {
+    expect(
+      AdminOrderListQuerySchema.safeParse({ from: '2026-11-01', to: '2026-11-30' }).success,
+    ).toBe(true);
+    expect(
+      AdminOrderListQuerySchema.safeParse({ from: '2026-12-01', to: '2026-11-30' }).success,
+    ).toBe(false);
+    expect(AdminOrderListQuerySchema.safeParse({ from: '30/11/2026' }).success).toBe(false);
+  });
+
+  it('rejects a bad zone id, a limit over 100 and an unknown sort', () => {
+    expect(AdminOrderListQuerySchema.safeParse({ zoneId: 'x' }).success).toBe(false);
+    expect(AdminOrderListQuerySchema.safeParse({ limit: '101' }).success).toBe(false);
+    expect(AdminOrderListQuerySchema.safeParse({ sort: 'random' }).success).toBe(false);
+  });
+});
+
+const listItem = {
+  id: uuid,
+  orderNumber: 'RV-20261130-0001',
+  customerName: 'Rahim Uddin',
+  customerEmail: null,
+  customerPhone: '01712345678',
+  items: [{ productName: 'Rayhaan Lion', variantLabel: '100 ml', quantity: 2 }],
+  itemCount: 1,
+  totalQuantity: 2,
+  subtotalAmount: 5000,
+  discountTotal: 250,
+  deliveryCharge: 70,
+  totalAmount: 4820,
+  shippingMethod: 'Inside Dhaka',
+  status: 'pending',
+  source: 'web',
+  createdAt: '2026-11-30T10:00:00.000Z',
+};
+
+describe('AdminOrderListResponseSchema', () => {
+  it('parses a list response with status counts', () => {
+    const parsed = AdminOrderListResponseSchema.parse({
+      items: [listItem],
+      meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+      statusCounts: {
+        all: 1,
+        pending: 1,
+        confirmed: 0,
+        shipped: 0,
+        delivered: 0,
+        returned: 0,
+        cancelled: 0,
+      },
+    });
+    expect(parsed.items[0]?.shippingMethod).toBe('Inside Dhaka');
+  });
+
+  it('allows an order without a zone (shipping method null)', () => {
+    const parsed = AdminOrderListResponseSchema.shape.items.element.parse({
+      ...listItem,
+      shippingMethod: null,
+    });
+    expect(parsed.shippingMethod).toBeNull();
+  });
+});
+
+describe('AdminOrderDetailSchema', () => {
+  it('parses a full order detail', () => {
+    const { items: _summary, ...rest } = listItem;
+    const parsed = AdminOrderDetailSchema.parse({
+      ...rest,
+      deliveryAddress: 'House 1, Road 2, Dhanmondi',
+      deliveryCity: 'Dhanmondi',
+      zone: { id: uuid, name: 'Inside Dhaka', charge: 70 },
+      paymentMethod: 'COD',
+      cancelReason: null,
+      adminNotes: null,
+      courierNotes: null,
+      ipAddress: '127.0.0.1',
+      turnstileVerified: true,
+      createdBy: null,
+      updatedAt: '2026-11-30T10:00:00.000Z',
+      items: [
+        {
+          id: uuid,
+          variantId: uuid,
+          productName: 'Rayhaan Lion',
+          variantLabel: '100 ml',
+          sku: 'RL-100',
+          volumeMl: 100,
+          unitPrice: 2375,
+          originalUnitPrice: 2500,
+          quantity: 2,
+          totalPrice: 4750,
+        },
+      ],
+      statusHistory: [
+        {
+          id: uuid,
+          fromStatus: 'pending',
+          toStatus: 'pending',
+          note: 'Order placed',
+          changedByAdminId: null,
+          changedByName: null,
+          createdAt: '2026-11-30T10:00:00.000Z',
+        },
+      ],
+      phoneHistory: { total: 1, delivered: 0, returned: 0, cancelled: 0 },
+    });
+    expect(parsed.items[0]?.originalUnitPrice).toBe(2500);
+  });
+});
+
+describe('AdminOrderNotesSchema', () => {
+  it('trims notes and turns blank notes into null', () => {
+    expect(
+      AdminOrderNotesSchema.parse({ adminNotes: '  call after 6pm ', courierNotes: ' ' }),
+    ).toEqual({ adminNotes: 'call after 6pm', courierNotes: null });
+  });
+
+  it('requires at least one field and caps length at 500', () => {
+    expect(AdminOrderNotesSchema.safeParse({}).success).toBe(false);
+    expect(AdminOrderNotesSchema.safeParse({ adminNotes: 'x'.repeat(501) }).success).toBe(false);
+  });
+});

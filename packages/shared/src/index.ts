@@ -5,6 +5,7 @@ export * from './schemas/catalog';
 export * from './schemas/delivery';
 export * from './schemas/env';
 export * from './schemas/order';
+export * from './schemas/order-admin';
 export * from './schemas/media';
 export * from './pricing';
 
@@ -56,6 +57,20 @@ import type {
   UpdateOrderStatusDtoSchema,
   CouponSchema,
 } from './schemas/order';
+import type {
+  AdminOrderDetailItemSchema,
+  AdminOrderDetailSchema,
+  AdminOrderHistoryEntrySchema,
+  AdminOrderItemSummarySchema,
+  AdminOrderListItemSchema,
+  AdminOrderListQuerySchema,
+  AdminOrderListResponseSchema,
+  AdminOrderNotesSchema,
+  AdminOrderSortEnum,
+  AdminOrderStatusCountsSchema,
+  OrderSourceEnum,
+} from './schemas/order-admin';
+import type { OrderStatusEnum } from './schemas/order';
 
 export type CustomerLoginInput = z.infer<typeof CustomerLoginSchema>;
 export type CustomerRegisterInput = z.infer<typeof CustomerRegisterSchema>;
@@ -98,3 +113,15 @@ export type DeliveryZone = z.infer<typeof DeliveryZoneSchema>;
 export type CreateOrderDto = z.infer<typeof CreateOrderDtoSchema>;
 export type UpdateOrderStatusDto = z.infer<typeof UpdateOrderStatusDtoSchema>;
 export type Coupon = z.infer<typeof CouponSchema>;
+export type OrderStatus = z.infer<typeof OrderStatusEnum>;
+export type OrderSource = z.infer<typeof OrderSourceEnum>;
+export type AdminOrderSort = z.infer<typeof AdminOrderSortEnum>;
+export type AdminOrderListQuery = z.infer<typeof AdminOrderListQuerySchema>;
+export type AdminOrderItemSummary = z.infer<typeof AdminOrderItemSummarySchema>;
+export type AdminOrderListItem = z.infer<typeof AdminOrderListItemSchema>;
+export type AdminOrderStatusCounts = z.infer<typeof AdminOrderStatusCountsSchema>;
+export type AdminOrderListResponse = z.infer<typeof AdminOrderListResponseSchema>;
+export type AdminOrderDetailItem = z.infer<typeof AdminOrderDetailItemSchema>;
+export type AdminOrderHistoryEntry = z.infer<typeof AdminOrderHistoryEntrySchema>;
+export type AdminOrderDetail = z.infer<typeof AdminOrderDetailSchema>;
+export type AdminOrderNotes = z.infer<typeof AdminOrderNotesSchema>;
