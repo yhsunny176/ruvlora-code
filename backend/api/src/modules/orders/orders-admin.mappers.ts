@@ -21,6 +21,7 @@ export interface AdminOrderListRow {
   status: string;
   source: string;
   createdAt: Date;
+  deletedAt?: Date | null;
   shippingMethod: string | null;
   items: AdminOrderItemSummary[] | null;
   totalQuantity: number | string | null;
@@ -54,6 +55,7 @@ export function toAdminOrderListItem(row: AdminOrderListRow): AdminOrderListItem
     status: status.success ? status.data : 'pending',
     source: source.success ? source.data : 'web',
     createdAt: row.createdAt.toISOString(),
+    deletedAt: row.deletedAt ? row.deletedAt.toISOString() : null,
   };
 }
 
@@ -129,9 +131,12 @@ export interface AdminOrderDetailRows {
     turnstileVerified: boolean;
     createdAt: Date;
     updatedAt: Date;
+    deletedAt?: Date | null;
+    deletedByAdminId?: string | null;
   };
   zone: { id: string; name: string; charge: string } | null;
   createdByName: string | null;
+  deletedByName?: string | null;
   items: ReadonlyArray<{
     id: string;
     variantId: string;
@@ -205,6 +210,9 @@ export function toAdminOrderDetail(rows: AdminOrderDetailRows): AdminOrderDetail
       ? { id: order.createdByAdminId, name: rows.createdByName }
       : null,
     updatedAt: order.updatedAt.toISOString(),
+    deletedBy: order.deletedByAdminId
+      ? { id: order.deletedByAdminId, name: rows.deletedByName ?? null }
+      : null,
     items,
     statusHistory: rows.history.map((entry) => ({
       ...entry,

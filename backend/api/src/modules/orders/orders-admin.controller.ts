@@ -20,6 +20,8 @@ import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { z } from 'zod';
 import {
   AdminManualOrderSchema,
+  AdminOrderIdsSchema,
+  type AdminOrderIds,
   BangladeshPhoneRegex,
   toLocalBdPhone,
   type AdminManualOrder,
@@ -60,6 +62,34 @@ export class OrdersAdminController {
   @Get('lookup/variants')
   async searchVariants(@Query('q') q?: string) {
     return this.ordersService.searchVariants((q ?? '').slice(0, 120));
+  }
+
+  @Post('trash')
+  async trashOrders(
+    @Body(new ZodValidationPipe(AdminOrderIdsSchema)) body: AdminOrderIds,
+    @Req() req: FastifyRequest & { user: AuthenticatedUser },
+  ) {
+    return this.ordersService.trashOrders(body.ids, req.user.id);
+  }
+
+  @Post('trash/empty')
+  async emptyTrash() {
+    return this.ordersService.emptyTrash();
+  }
+
+  @Post('restore')
+  async restoreOrders(
+    @Body(new ZodValidationPipe(AdminOrderIdsSchema)) body: AdminOrderIds,
+    @Req() req: FastifyRequest & { user: AuthenticatedUser },
+  ) {
+    return this.ordersService.restoreOrders(body.ids, req.user.id);
+  }
+
+  @Post('delete-permanently')
+  async deleteOrdersPermanently(
+    @Body(new ZodValidationPipe(AdminOrderIdsSchema)) body: AdminOrderIds,
+  ) {
+    return this.ordersService.deleteOrdersPermanently(body.ids);
   }
 
   @Post('manual')

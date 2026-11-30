@@ -86,6 +86,24 @@ export class OrdersService {
     return this.ordersRepository.createManualOrder(input, { adminId: admin.id, historyNote });
   }
 
+  /** Move to trash (active orders are cancelled and restocked first). */
+  async trashOrders(ids: readonly string[], adminId: string) {
+    return this.ordersRepository.trashOrders(ids, adminId);
+  }
+
+  async restoreOrders(ids: readonly string[], adminId: string) {
+    return this.ordersRepository.restoreOrders(ids, adminId);
+  }
+
+  /** Only orders already in the trash can be deleted for good. */
+  async deleteOrdersPermanently(ids: readonly string[]) {
+    return this.ordersRepository.deleteOrdersPermanently(ids);
+  }
+
+  async emptyTrash() {
+    return this.ordersRepository.emptyTrash();
+  }
+
   async lookupCustomer(phone: string) {
     const [lookup, blocked] = await Promise.all([
       this.ordersRepository.lookupCustomer(phone),

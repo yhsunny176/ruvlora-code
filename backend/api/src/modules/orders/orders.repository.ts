@@ -5,7 +5,22 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { eq, and, sql, inArray, desc, asc, ilike, or, gte, lt, type SQL } from 'drizzle-orm';
+import {
+  eq,
+  and,
+  sql,
+  inArray,
+  desc,
+  asc,
+  ilike,
+  or,
+  gte,
+  lt,
+  isNull,
+  isNotNull,
+  type SQL,
+} from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { db } from '../../database';
 import {
   orders,
@@ -29,6 +44,7 @@ import {
 import { loadPrimaryImageUrls } from '../catalog/products.service';
 import type {
   AdminManualOrder,
+  AdminOrderBulkResult,
   AdminOrderDetail,
   AdminOrderListQuery,
   AdminOrderListResponse,
@@ -58,6 +74,15 @@ export function assertZoneMatchesDistrict(zoneName: string, district: string): v
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Orders whose items are still taken from stock (cancelled when moved to trash). */
+const ACTIVE_STOCK_STATUSES: ReadonlySet<string> = new Set(['pending', 'confirmed', 'shipped']);
+const TRASH_NOTE = 'Moved to trash';
+
+/** Second admin_users join (who moved the order to trash). */
+const deletedBy = alias(adminUsers, 'deleted_by_admin');
+
+type BulkOutcome = { done: string } | { skipped: string };
 
 /** Customer, delivery and items for one order (shared by checkout and manual orders). */
 interface PlaceOrderInput {
@@ -432,7 +457,7 @@ export class OrdersRepository {
       db
         .select({ status: orders.status, count: sql<number>`count(*)::int` })
         .from(orders)
-        .where(inArray(orders.customerPhone, spellings))
+        .where(and(inArray(orders.customerPhone, spellings), isNull(orders.deletedAt)))
         .groupBy(orders.status),
     ]);
     const counts = buildStatusCounts(statusRows);
@@ -515,7 +540,9 @@ export class OrdersRepository {
     const limit = query.limit;
 
     // Filters shared by the list and the per-status counts (everything except status).
-    const base: SQL[] = [];
+    const base: SQL[] = [
+      query.view === 'trash' ? isNotNull(orders.deletedAt) : isNull(orders.deletedAt),
+    ];
     if (query.q) {
       const pattern = `%${query.q}%`;
       const digits = phoneSearchDigits(query.q);
@@ -577,6 +604,7 @@ export class OrdersRepository {
           status: orders.status,
           source: orders.source,
           createdAt: orders.createdAt,
+          deletedAt: orders.deletedAt,
           shippingMethod: deliveryZones.name,
           items: itemsJson,
           totalQuantity,
@@ -615,10 +643,12 @@ export class OrdersRepository {
         zoneName: deliveryZones.name,
         zoneCharge: deliveryZones.charge,
         createdByName: adminUsers.fullName,
+        deletedByName: deletedBy.fullName,
       })
       .from(orders)
       .leftJoin(deliveryZones, eq(orders.deliveryZoneId, deliveryZones.id))
       .leftJoin(adminUsers, eq(orders.createdByAdminId, adminUsers.id))
+      .leftJoin(deletedBy, eq(orders.deletedByAdminId, deletedBy.id))
       .where(eq(orders.id, orderId))
       .limit(1);
 
@@ -649,7 +679,7 @@ export class OrdersRepository {
       db
         .select({ status: orders.status, count: sql<number>`count(*)::int` })
         .from(orders)
-        .where(eq(orders.customerPhone, head.order.customerPhone))
+        .where(and(eq(orders.customerPhone, head.order.customerPhone), isNull(orders.deletedAt)))
         .groupBy(orders.status),
     ]);
 
@@ -660,6 +690,7 @@ export class OrdersRepository {
           ? { id: head.zoneId, name: head.zoneName, charge: head.zoneCharge }
           : null,
       createdByName: head.createdByName,
+      deletedByName: head.deletedByName,
       items,
       history,
       phoneStatusCounts,
@@ -696,76 +727,20 @@ export class OrdersRepository {
       if (!order) {
         throw new NotFoundException(`Order not found: ${orderId}`);
       }
+      if (order.deletedAt) {
+        throw new ConflictException('This order is in the trash. Restore it before changing it.');
+      }
 
       validateTransition(order.status, dto.status);
 
-      let restockedItemsCount = 0;
-
-      if (dto.status === 'cancelled' || dto.status === 'returned') {
-        const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, order.id));
-
-        if (items.length > 0) {
-          const variantIds = items.map((item) => item.variantId);
-          const lockedVariants = await tx
-            .select()
-            .from(productVariants)
-            .where(inArray(productVariants.id, variantIds))
-            .for('update');
-
-          const variantMap = new Map(lockedVariants.map((v) => [v.id, v]));
-          const changeType =
-            dto.status === 'cancelled' ? 'order_cancelled_restock' : 'order_returned_restock';
-
-          for (const item of items) {
-            const variant = variantMap.get(item.variantId);
-            if (!variant) {
-              continue;
-            }
-
-            const previousStock = variant.stockQuantity;
-            const newStock = previousStock + item.quantity;
-            variant.stockQuantity = newStock;
-
-            await tx
-              .update(productVariants)
-              .set({
-                stockQuantity: newStock,
-                updatedAt: new Date(),
-              })
-              .where(eq(productVariants.id, variant.id));
-
-            await tx.insert(inventoryLogs).values({
-              variantId: variant.id,
-              changeType,
-              quantityChange: item.quantity,
-              previousStock,
-              newStock,
-              referenceId: order.id,
-              note: `Order ${order.orderNumber} ${dto.status}: ${dto.note}`,
-            });
-
-            restockedItemsCount += 1;
-          }
-        }
-      }
-
-      await tx
-        .update(orders)
-        .set({
-          status: dto.status,
-          ...(dto.status === 'cancelled' ? { cancelReason: dto.note } : {}),
-          ...(dto.courierNotes !== undefined ? { courierNotes: dto.courierNotes } : {}),
-          updatedAt: new Date(),
-        })
-        .where(eq(orders.id, order.id));
-
-      await tx.insert(orderStatusHistory).values({
-        orderId: order.id,
-        fromStatus: order.status,
-        toStatus: dto.status,
-        changedByAdminId: adminUserId,
-        note: dto.note,
-      });
+      const restockedItemsCount = await this.applyStatusChangeInTx(
+        tx,
+        order,
+        dto.status,
+        dto.note,
+        adminUserId,
+        dto.courierNotes,
+      );
 
       this.logger.log(
         `Order ${order.orderNumber} transitioned ${order.status} -> ${dto.status} by admin ${adminUserId} (restocked: ${restockedItemsCount})`,
@@ -779,5 +754,181 @@ export class OrdersRepository {
         restockedItemsCount,
       };
     });
+  }
+
+  /**
+   * Sets the status, writes history and, for cancel/return, puts every item back in stock
+   * (variants locked FOR UPDATE, one inventory log per item). Caller holds the order lock.
+   */
+  private async applyStatusChangeInTx(
+    tx: Tx,
+    order: { id: string; orderNumber: string; status: string },
+    toStatus: string,
+    note: string,
+    adminUserId: string,
+    courierNotes?: string | null,
+  ): Promise<number> {
+    let restockedItemsCount = 0;
+
+    if (toStatus === 'cancelled' || toStatus === 'returned') {
+      const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, order.id));
+
+      if (items.length > 0) {
+        const variantIds = items.map((item) => item.variantId);
+        const lockedVariants = await tx
+          .select()
+          .from(productVariants)
+          .where(inArray(productVariants.id, variantIds))
+          .for('update');
+
+        const variantMap = new Map(lockedVariants.map((v) => [v.id, v]));
+        const changeType =
+          toStatus === 'cancelled' ? 'order_cancelled_restock' : 'order_returned_restock';
+
+        for (const item of items) {
+          const variant = variantMap.get(item.variantId);
+          if (!variant) {
+            continue;
+          }
+
+          const previousStock = variant.stockQuantity;
+          const newStock = previousStock + item.quantity;
+          variant.stockQuantity = newStock;
+
+          await tx
+            .update(productVariants)
+            .set({ stockQuantity: newStock, updatedAt: new Date() })
+            .where(eq(productVariants.id, variant.id));
+
+          await tx.insert(inventoryLogs).values({
+            variantId: variant.id,
+            changeType,
+            quantityChange: item.quantity,
+            previousStock,
+            newStock,
+            referenceId: order.id,
+            note: `Order ${order.orderNumber} ${toStatus}: ${note}`,
+          });
+
+          restockedItemsCount += 1;
+        }
+      }
+    }
+
+    await tx
+      .update(orders)
+      .set({
+        status: toStatus,
+        ...(toStatus === 'cancelled' ? { cancelReason: note } : {}),
+        ...(courierNotes !== undefined ? { courierNotes } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(orders.id, order.id));
+
+    await tx.insert(orderStatusHistory).values({
+      orderId: order.id,
+      fromStatus: order.status,
+      toStatus,
+      changedByAdminId: adminUserId,
+      note,
+    });
+
+    return restockedItemsCount;
+  }
+
+  /**
+   * Move orders to the trash (owner decision 2026-12-01): an order still holding stock
+   * (pending/confirmed/shipped) is cancelled and restocked first. Each order is its own
+   * transaction, so one failure does not block the others.
+   */
+  async trashOrders(ids: readonly string[], adminUserId: string): Promise<AdminOrderBulkResult> {
+    const result: AdminOrderBulkResult = { done: [], skipped: [] };
+    for (const orderId of ids) {
+      const outcome = await db.transaction(async (tx): Promise<BulkOutcome> => {
+        const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update');
+        if (!order) return { skipped: 'Order not found' };
+        if (order.deletedAt) return { skipped: 'Already in trash' };
+
+        let status = order.status;
+        if (ACTIVE_STOCK_STATUSES.has(order.status)) {
+          await this.applyStatusChangeInTx(tx, order, 'cancelled', TRASH_NOTE, adminUserId);
+          status = 'cancelled';
+        }
+
+        await tx
+          .update(orders)
+          .set({ deletedAt: new Date(), deletedByAdminId: adminUserId, updatedAt: new Date() })
+          .where(eq(orders.id, order.id));
+        await tx.insert(orderStatusHistory).values({
+          orderId: order.id,
+          fromStatus: status,
+          toStatus: status,
+          changedByAdminId: adminUserId,
+          note: TRASH_NOTE,
+        });
+        return { done: order.orderNumber };
+      });
+      if ('done' in outcome) result.done.push({ id: orderId, orderNumber: outcome.done });
+      else result.skipped.push({ id: orderId, reason: outcome.skipped });
+    }
+    this.logger.log(`Moved ${result.done.length} order(s) to trash by admin ${adminUserId}`);
+    return result;
+  }
+
+  /** Take orders out of the trash. Their status is kept (trashed active orders are Cancelled). */
+  async restoreOrders(ids: readonly string[], adminUserId: string): Promise<AdminOrderBulkResult> {
+    const result: AdminOrderBulkResult = { done: [], skipped: [] };
+    for (const orderId of ids) {
+      const outcome = await db.transaction(async (tx): Promise<BulkOutcome> => {
+        const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update');
+        if (!order) return { skipped: 'Order not found' };
+        if (!order.deletedAt) return { skipped: 'Not in trash' };
+        await tx
+          .update(orders)
+          .set({ deletedAt: null, deletedByAdminId: null, updatedAt: new Date() })
+          .where(eq(orders.id, order.id));
+        await tx.insert(orderStatusHistory).values({
+          orderId: order.id,
+          fromStatus: order.status,
+          toStatus: order.status,
+          changedByAdminId: adminUserId,
+          note: 'Restored from trash',
+        });
+        return { done: order.orderNumber };
+      });
+      if ('done' in outcome) result.done.push({ id: orderId, orderNumber: outcome.done });
+      else result.skipped.push({ id: orderId, reason: outcome.skipped });
+    }
+    return result;
+  }
+
+  /**
+   * Permanently delete orders that are already in the trash (items and history cascade;
+   * inventory logs stay as the stock audit trail). Others are skipped.
+   */
+  async deleteOrdersPermanently(ids: readonly string[]): Promise<AdminOrderBulkResult> {
+    if (ids.length === 0) return { done: [], skipped: [] };
+    const removed = await db
+      .delete(orders)
+      .where(and(inArray(orders.id, [...ids]), isNotNull(orders.deletedAt)))
+      .returning({ id: orders.id, orderNumber: orders.orderNumber });
+    const removedIds = new Set(removed.map((r) => r.id));
+    this.logger.warn(`Permanently deleted ${removed.length} order(s) from trash`);
+    return {
+      done: removed,
+      skipped: ids
+        .filter((orderId) => !removedIds.has(orderId))
+        .map((orderId) => ({ id: orderId, reason: 'Move it to trash first' })),
+    };
+  }
+
+  /** Permanently delete everything in the trash. */
+  async emptyTrash(): Promise<{ deleted: number }> {
+    const removed = await db
+      .delete(orders)
+      .where(isNotNull(orders.deletedAt))
+      .returning({ id: orders.id });
+    this.logger.warn(`Emptied trash: ${removed.length} order(s) permanently deleted`);
+    return { deleted: removed.length };
   }
 }

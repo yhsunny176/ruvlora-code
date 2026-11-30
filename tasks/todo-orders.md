@@ -306,15 +306,15 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 **Files:** `schema/orders.ts`, migration, `packages/shared/src/schemas/order-admin.ts`, shared tests
 **Scope:** S
 
-### Task O-E2: API — trash, restore, permanent delete
+### Task O-E2: API — trash, restore, permanent delete ✅ (2026-12-01)
 
-**Description:** `POST /admin/orders/trash` (`ids`): per order in a transaction, `FOR UPDATE`; if Pending/Confirmed/Shipped -> cancel via the existing transition (restock + inventory logs + history "Cancelled: moved to trash"); set `deleted_at`/`deleted_by`; history "Moved to trash". `POST /admin/orders/restore` (`ids`): clear `deleted_at`, history "Restored from trash". `DELETE /admin/orders/:id` and `POST /admin/orders/trash/empty`: only orders already in trash; deletes order (items + history cascade; inventory logs keep the audit). All list/count/lookup queries exclude trashed orders unless `view=trash`; detail of a trashed order still loads (read-only).
+**Description:** `POST /admin/orders/trash` (`ids`): per order in a transaction, `FOR UPDATE`; if Pending/Confirmed/Shipped -> cancel via the existing transition (restock + inventory logs + history "Cancelled: moved to trash"); set `deleted_at`/`deleted_by`; history "Moved to trash". `POST /admin/orders/restore` (`ids`): clear `deleted_at`, history "Restored from trash". `POST /admin/orders/delete-permanently` (`ids`) and `POST /admin/orders/trash/empty`: only orders already in trash; deletes order (items + history cascade; inventory logs keep the audit). All list/count/lookup queries exclude trashed orders unless `view=trash`; detail of a trashed order still loads (read-only).
 
 **Acceptance criteria:**
 
-- [ ] Trashing a confirmed order restocks exactly once; trashing twice is a no-op 409 per id.
-- [ ] Permanent delete of a non-trashed order is refused (409).
-- [ ] All Orders counts and phone history ignore trashed orders.
+- [x] Trashing a confirmed order restocks exactly once; trashing twice is a no-op 409 per id.
+- [x] Permanent delete of a non-trashed order is refused (409).
+- [x] All Orders counts and phone history ignore trashed orders.
 
 **Files:** `orders.repository.ts`, `orders.service.ts`, `orders-admin.controller.ts`, `orders-admin.mappers.ts`, `test/order-trash.spec.ts`
 **Scope:** M
