@@ -13,6 +13,7 @@ describe('CheckoutService', () => {
     customerName: 'Rahim Khan',
     customerPhone: '01712345678',
     deliveryAddress: 'House 5, Road 2, Dhanmondi',
+    deliveryDistrict: 'Dhaka',
     deliveryCity: 'Dhaka',
     deliveryZoneId: '123e4567-e89b-12d3-a456-426614174000',
     items: [{ variantId: '123e4567-e89b-12d3-a456-426614174001', quantity: 1 }],

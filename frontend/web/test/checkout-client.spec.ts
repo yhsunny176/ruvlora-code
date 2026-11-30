@@ -51,6 +51,29 @@ describe('submitCodCheckout', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it('sends the district so the API can check it against the delivery zone', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
+    const fetchSpy = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ orderNumber: 'RL-1', breakdown: {} }), {
+          status: 201,
+          headers: { 'content-type': 'application/json' },
+        }),
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+
+    await submitCodCheckout({
+      ...submission,
+      deliveryZone: { ...FALLBACK_CHECKOUT_ZONES[0]!, id: '123e4567-e89b-12d3-a456-426614174000' },
+      items: [{ ...dummyItem, variantId: '123e4567-e89b-12d3-a456-426614174001' }],
+    });
+
+    const init = (fetchSpy.mock.calls[0] as unknown[])[1] as RequestInit;
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    expect(body['deliveryDistrict']).toBe('Dhaka');
+    expect(body['deliveryCity']).toBe('Gulshan');
+  });
+
   it('still returns a local preview receipt when no API is configured', async () => {
     vi.stubEnv('NEXT_PUBLIC_API_URL', '');
     const receipt = await submitCodCheckout(submission);

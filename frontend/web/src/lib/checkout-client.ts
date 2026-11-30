@@ -1,4 +1,4 @@
-import { CreateOrderDtoSchema } from '@ruvlora/shared';
+import { CreateOrderDtoSchema, zoneKindForDistrict } from '@ruvlora/shared';
 import { isAuthApiConfigured, resolveAuthApiUrl, type ApiFieldIssue } from '@/lib/auth-client';
 import { normalizeBangladeshPhone } from '@/lib/bangladesh-locations';
 import type { CartItem } from '@/stores/cart-store';
@@ -10,9 +10,8 @@ export type DeliveryZoneSlug = 'inside-dhaka' | 'outside-dhaka';
  * district is Outside Dhaka. No district yet means no zone (and no delivery charge).
  */
 export function zoneSlugForDistrict(district: string): DeliveryZoneSlug | null {
-  const trimmed = district.trim();
-  if (!trimmed) return null;
-  return trimmed === 'Dhaka' ? 'inside-dhaka' : 'outside-dhaka';
+  // Same rule the API enforces when the order is created.
+  return zoneKindForDistrict(district);
 }
 
 export interface CheckoutDeliveryZone {
@@ -280,6 +279,7 @@ export async function submitCodCheckout(
     customerPhone: normalizedPhone,
     customerEmail: submission.customerEmail?.trim() ? submission.customerEmail.trim() : null,
     deliveryAddress: combinedAddress,
+    deliveryDistrict: submission.deliveryDistrict.trim(),
     deliveryCity: submission.deliveryCity.trim(),
     deliveryZoneId: submission.deliveryZone.id,
     couponCode: submission.couponCode?.trim() ? submission.couponCode.trim().toUpperCase() : null,

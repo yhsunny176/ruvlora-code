@@ -28,21 +28,19 @@ export const CreateOrderDtoSchema = z.object({
   customerName: z.string().min(2, 'Name must be at least 2 characters').max(150),
   customerPhone: z
     .string()
-    .regex(BangladeshPhoneRegex, 'Invalid Bangladesh phone number. Use 01XXXXXXXXX or +8801XXXXXXXXX'),
+    .regex(
+      BangladeshPhoneRegex,
+      'Invalid Bangladesh phone number. Use 01XXXXXXXXX or +8801XXXXXXXXX',
+    ),
   customerEmail: z.string().email('Invalid email address').optional().nullable(),
   deliveryAddress: z
     .string()
     .min(10, 'Please provide complete delivery address with house/road/area')
     .max(500),
+  deliveryDistrict: z.string().trim().min(2, 'District is required').max(100),
   deliveryCity: z.string().min(2, 'City is required').max(100),
   deliveryZoneId: z.string().uuid('Valid delivery zone required'),
-  couponCode: z
-    .string()
-    .min(3)
-    .max(50)
-    .toUpperCase()
-    .optional()
-    .nullable(),
+  couponCode: z.string().min(3).max(50).toUpperCase().optional().nullable(),
   orderNotes: z.string().max(500).optional().nullable(),
   items: z.array(OrderItemDtoSchema).min(1, 'Order must contain at least one item'),
   turnstileToken: z.string().min(10, 'Security verification token required'),

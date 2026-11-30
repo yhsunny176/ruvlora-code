@@ -55,6 +55,7 @@ describe('Shared Zod Contracts & Validation', () => {
         customerPhone: '01712345678',
         customerEmail: 'tanvir@example.com',
         deliveryAddress: 'House 12, Road 4, Sector 7, Uttara',
+        deliveryDistrict: 'Dhaka',
         deliveryCity: 'Dhaka',
         deliveryZoneId: '123e4567-e89b-12d3-a456-426614174000',
         items: [
@@ -75,6 +76,7 @@ describe('Shared Zod Contracts & Validation', () => {
         customerName: 'Tanvir Ahmed',
         customerPhone: '01712345678',
         deliveryAddress: 'House 12, Road 4, Sector 7, Uttara',
+        deliveryDistrict: 'Dhaka',
         deliveryCity: 'Dhaka',
         deliveryZoneId: '123e4567-e89b-12d3-a456-426614174000',
         items: [

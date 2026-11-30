@@ -32,3 +32,26 @@ export const DEFAULT_DELIVERY_ZONES = [
     isActive: true,
   },
 ] as const;
+
+/** The two delivery zones the store runs: Dhaka district, and every other district. */
+export type DeliveryZoneKind = 'inside-dhaka' | 'outside-dhaka';
+
+/** Dhaka is Inside Dhaka, every other district is Outside Dhaka; no district has no zone. */
+export function zoneKindForDistrict(district: string): DeliveryZoneKind | null {
+  const trimmed = district.trim();
+  if (!trimmed) return null;
+  return trimmed === 'Dhaka' ? 'inside-dhaka' : 'outside-dhaka';
+}
+
+/** Which of the two zones a delivery-zone record is, by its admin-set name. */
+export function zoneKindForZoneName(name: string): DeliveryZoneKind | null {
+  if (/^\s*inside\s+dhaka\s*$/i.test(name)) return 'inside-dhaka';
+  if (/^\s*outside\s+dhaka\s*$/i.test(name)) return 'outside-dhaka';
+  return null;
+}
+
+/** True when the chosen zone is the one the district belongs to. */
+export function deliveryZoneMatchesDistrict(zoneName: string, district: string): boolean {
+  const expected = zoneKindForDistrict(district);
+  return expected !== null && zoneKindForZoneName(zoneName) === expected;
+}
