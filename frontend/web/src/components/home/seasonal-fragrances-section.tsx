@@ -13,133 +13,11 @@ import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-export const WINTER_FRAGRANCES: readonly StorefrontProduct[] = [
-  {
-    id: 'winter-french-avenue-liquid-brun',
-    name: 'French Avenue Liquid Brun',
-    slug: 'french-avenue-liquid-brun',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3200,
-    priceBdt: 2750,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Liquid Brun eau de parfum bottle on studio pedestal',
-  },
-  {
-    id: 'winter-rayhaan-lion',
-    name: 'Rayhaan Lion',
-    slug: 'rayhaan-lion',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 3600,
-    priceBdt: 3150,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Lion black and gold medallion perfume bottle',
-  },
-  {
-    id: 'winter-french-avenue-liquid-brun-elixir',
-    name: 'French Avenue Liquid Brun Elixir',
-    slug: 'french-avenue-liquid-brun-elixir',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3450,
-    priceBdt: 2950,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Liquid Brun Elixir warm spiced perfume bottle',
-  },
-  {
-    id: 'winter-rayhaan-nocturne-gold',
-    name: 'Rayhaan Nocturne Gold',
-    slug: 'rayhaan-nocturne-gold',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 3900,
-    priceBdt: 3390,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Nocturne Gold eau de parfum bottle',
-  },
-  {
-    id: 'winter-french-avenue-amber-brun',
-    name: 'French Avenue Amber Brun',
-    slug: 'french-avenue-amber-brun',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3300,
-    priceBdt: 2850,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Amber Brun warm spiced fragrance bottle',
-  },
-  {
-    id: 'winter-rayhaan-lion-intense',
-    name: 'Rayhaan Lion Intense',
-    slug: 'rayhaan-lion-intense',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 3800,
-    priceBdt: 3290,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Lion Intense perfume bottle with gold crest',
-  },
-  {
-    id: 'winter-french-avenue-bourbon-brun',
-    name: 'French Avenue Bourbon Brun',
-    slug: 'french-avenue-bourbon-brun',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3250,
-    priceBdt: 2790,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Bourbon Brun bottle in warm amber finish',
-  },
-  {
-    id: 'winter-rayhaan-imperium-lion',
-    name: 'Rayhaan Imperium Lion',
-    slug: 'rayhaan-imperium-lion',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 3750,
-    priceBdt: 3250,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Imperium Lion luxury perfume bottle',
-  },
-  {
-    id: 'winter-french-avenue-spiced-vanilla-reserve',
-    name: 'French Avenue Spiced Vanilla Reserve',
-    slug: 'french-avenue-spiced-vanilla-reserve',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3550,
-    priceBdt: 3050,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Spiced Vanilla Reserve winter perfume bottle',
-  },
-  {
-    id: 'winter-rayhaan-velvet-oud',
-    name: 'Rayhaan Velvet Oud',
-    slug: 'rayhaan-velvet-oud',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 4100,
-    priceBdt: 3550,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Velvet Oud eau de parfum bottle',
-  },
-  {
-    id: 'winter-french-avenue-smoked-praline',
-    name: 'French Avenue Smoked Praline',
-    slug: 'french-avenue-smoked-praline',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3400,
-    priceBdt: 2890,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Smoked Praline winter fragrance bottle',
-  },
-  {
-    id: 'winter-rayhaan-royal-ambergris',
-    name: 'Rayhaan Royal Ambergris',
-    slug: 'rayhaan-royal-ambergris',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 4200,
-    priceBdt: 3650,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Royal Ambergris luxury perfume bottle',
-  },
-] as const;
-
 export interface SeasonalFragrancesSectionProps {
   season?: string;
   title?: string;
-  products?: readonly StorefrontProduct[];
+  /** Live catalog products; the page hides the section when there are none. */
+  products: readonly StorefrontProduct[];
   ctaLabel?: string;
   ctaHref?: string;
   onAddToCart?: (product: StorefrontProduct) => void;
@@ -155,7 +33,7 @@ export interface SeasonalFragrancesSectionProps {
 export function SeasonalFragrancesSection({
   season = 'winter',
   title = 'Winter’s Most Wanted Scents',
-  products = WINTER_FRAGRANCES,
+  products,
   ctaLabel = 'View All Winter Collection',
   ctaHref = '/shop?season=winter',
   onAddToCart,

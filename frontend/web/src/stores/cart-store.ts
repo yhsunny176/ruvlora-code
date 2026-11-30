@@ -45,6 +45,25 @@ export interface CartState {
 
 export const CART_STORAGE_KEY = 'ruvlora-cart-storage';
 
+/** v1 drops saved items without a live variant UUID (the old dummy catalog). */
+export const CART_STORE_VERSION = 1;
+
+const VARIANT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/** Keeps only saved items checkout can order; anything malformed becomes an empty cart. */
+export function migrateCartState(persisted: unknown, _version: number): { items: CartItem[] } {
+  const raw = (persisted as { items?: unknown } | null | undefined)?.items;
+  if (!Array.isArray(raw)) return { items: [] };
+  const items = raw.filter(
+    (item): item is CartItem =>
+      typeof item === 'object' &&
+      item !== null &&
+      typeof (item as { variantId?: unknown }).variantId === 'string' &&
+      VARIANT_UUID.test((item as { variantId: string }).variantId),
+  );
+  return { items };
+}
+
 const noopStorage: StateStorage = {
   getItem: () => null,
   setItem: () => {},
@@ -251,6 +270,8 @@ export const useCartStore = create<CartState>()(
       name: CART_STORAGE_KEY,
       storage: createJSONStorage(getSafeStorage),
       partialize: (state) => ({ items: state.items }),
+      version: CART_STORE_VERSION,
+      migrate: migrateCartState,
     },
   ),
 );

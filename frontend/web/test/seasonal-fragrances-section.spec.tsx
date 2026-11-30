@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
-import {
-  SeasonalFragrancesSection,
-  WINTER_FRAGRANCES,
-} from '@/components/home/seasonal-fragrances-section';
+import { SeasonalFragrancesSection } from '@/components/home/seasonal-fragrances-section';
+import { WINTER_FRAGRANCES } from './fixtures/home-products';
 
 describe('SeasonalFragrancesSection (Section 6 — Winter’s Most Wanted Scents)', () => {
   it('defines at least 12 winter-demanded fragrances using real studio .webp assets and BDT pricing', () => {
@@ -17,7 +15,7 @@ describe('SeasonalFragrancesSection (Section 6 — Winter’s Most Wanted Scents
   });
 
   it('renders warm ivory #FEF9EF section background, engaging Winter title, 1-col mobile (capped to 4) / 2-col sm / 4-col lg grid, and View All CTA', () => {
-    const html = renderToStaticMarkup(<SeasonalFragrancesSection />);
+    const html = renderToStaticMarkup(<SeasonalFragrancesSection products={WINTER_FRAGRANCES} />);
 
     expect(html).toContain('<section');
     expect(html).toContain('bg-surface-warm');
@@ -72,6 +70,7 @@ describe('SeasonalFragrancesSection (Section 6 — Winter’s Most Wanted Scents
   it('supports overriding season, title, and CTA props cleanly', () => {
     const html = renderToStaticMarkup(
       <SeasonalFragrancesSection
+        products={WINTER_FRAGRANCES}
         season="summer"
         title="Summer’s Signature Scents"
         ctaLabel="View All Summer Collection"

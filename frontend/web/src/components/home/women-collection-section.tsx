@@ -32,108 +32,10 @@ export interface WomenCollectionProduct extends StorefrontProduct {
   readonly noteSummary?: string;
 }
 
-export const WOMEN_COLLECTION_PRODUCTS: readonly WomenCollectionProduct[] = [
-  {
-    id: 'women-french-avenue-velvet-rose',
-    name: 'French Avenue Velvet Rose',
-    slug: 'french-avenue-velvet-rose',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3400,
-    priceBdt: 2890,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Velvet Rose eau de parfum bottle on studio pedestal',
-    family: 'floral-musk',
-    noteSummary: 'Damask Rose · White Musk · Pink Peony',
-  },
-  {
-    id: 'women-rayhaan-blush-vanilla',
-    name: 'Rayhaan Blush Vanilla',
-    slug: 'rayhaan-blush-vanilla',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 3200,
-    priceBdt: 2750,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Blush Vanilla signature perfume bottle',
-    family: 'sweet-gourmand',
-    noteSummary: 'Madagascar Vanilla · Praline · Tonka Bean',
-  },
-  {
-    id: 'women-french-avenue-amber-silk',
-    name: 'French Avenue Amber Silk',
-    slug: 'french-avenue-amber-silk',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3750,
-    priceBdt: 3250,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Amber Silk luminous perfume bottle',
-    family: 'warm-amber',
-    noteSummary: 'Golden Amber · Jasmine Sambac · Cashmere Wood',
-  },
-  {
-    id: 'women-rayhaan-iris-nocturne',
-    name: 'Rayhaan Iris Nocturne',
-    slug: 'rayhaan-iris-nocturne',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 3500,
-    priceBdt: 2990,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Iris Nocturne eau de parfum bottle',
-    family: 'floral-musk',
-    noteSummary: 'Orris Butter · Bergamot · Powdery Musk',
-  },
-  {
-    id: 'women-french-avenue-caramel-suede',
-    name: 'French Avenue Caramel Suede',
-    slug: 'french-avenue-caramel-suede',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3600,
-    priceBdt: 3100,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Caramel Suede warm gourmand perfume bottle',
-    family: 'sweet-gourmand',
-    noteSummary: 'Salted Caramel · Almond Blossom · Sandalwood',
-  },
-  {
-    id: 'women-rayhaan-saffron-veil',
-    name: 'Rayhaan Saffron Veil',
-    slug: 'rayhaan-saffron-veil',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 4050,
-    priceBdt: 3490,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Saffron Veil extrait de parfum bottle',
-    family: 'warm-amber',
-    noteSummary: 'Red Saffron · Turkish Rose · Ambergris',
-  },
-  {
-    id: 'women-french-avenue-peony-lumiere',
-    name: 'French Avenue Peony Lumière',
-    slug: 'french-avenue-peony-lumiere',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3150,
-    priceBdt: 2690,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Peony Lumière floral perfume bottle on pedestal',
-    family: 'floral-musk',
-    noteSummary: 'Lychee · Pink Peony · Sheer Cedar',
-  },
-  {
-    id: 'women-rayhaan-honeyed-oud',
-    name: 'Rayhaan Honeyed Oud',
-    slug: 'rayhaan-honeyed-oud',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 3900,
-    priceBdt: 3350,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Honeyed Oud golden amber perfume bottle',
-    family: 'warm-amber',
-    noteSummary: 'Wild Honey · Orange Blossom · Soft Oud',
-  },
-] as const;
-
 export interface WomenCollectionSectionProps {
   title?: string;
-  products?: readonly WomenCollectionProduct[];
+  /** Live catalog products; the page hides the section when there are none. */
+  products: readonly WomenCollectionProduct[];
   ctaLabel?: string;
   ctaHref?: string;
   onAddToCart?: (product: WomenCollectionProduct) => void;
@@ -149,7 +51,7 @@ export interface WomenCollectionSectionProps {
  */
 export function WomenCollectionSection({
   title = 'Her Signature Scent',
-  products = WOMEN_COLLECTION_PRODUCTS,
+  products,
   ctaLabel = "Explore All Women's",
   ctaHref = '/shop?gender=female',
   onAddToCart,

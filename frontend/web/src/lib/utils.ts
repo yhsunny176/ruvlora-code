@@ -12,3 +12,11 @@ export function formatCartItemsLabel(count: number): string {
   const safeCount = Number.isFinite(count) && count >= 0 ? Math.floor(count) : 0;
   return `${safeCount} ${safeCount === 1 ? 'Item' : 'Items'}`;
 }
+
+/** Whole-number % off the compare-at price; 0 when there is no real discount. */
+export function getDiscountPercent(priceBdt: number, compareAtPriceBdt?: number): number {
+  if (!compareAtPriceBdt || compareAtPriceBdt <= priceBdt) {
+    return 0;
+  }
+  return Math.round(((compareAtPriceBdt - priceBdt) / compareAtPriceBdt) * 100);
+}

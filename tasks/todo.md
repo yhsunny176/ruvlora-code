@@ -2118,12 +2118,12 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 **Acceptance criteria:**
 
-- [ ] `grep` for the removed constants returns nothing; build passes.
-- [ ] Old persisted carts migrate cleanly (dropped, no crash).
+- [x] `grep` for the removed constants returns nothing; build passes.
+- [x] Old persisted carts migrate cleanly (dropped, no crash).
 
 **Verification:**
 
-- [ ] `pnpm --filter web build && pnpm --filter web test`.
+- [x] `pnpm --filter web build && pnpm --filter web test`.
 
 **Dependencies:** Tasks 5.7.1c–5.7.1e  
 **Files likely touched:** `frontend/web/src/lib/shop-catalog.ts`, `lib/product-details.ts`, `stores/cart-store.ts`, `frontend/web/test/no-dummy-catalog.spec.ts`
@@ -2134,7 +2134,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Checkpoint: Live Catalog (5.7.1)
 
-- [ ] Every product the storefront shows comes from the backend; no static product data remains.
+- [x] Every product the storefront shows comes from the backend; no static product data remains.
 - [ ] Create → publish → visible, unpublish → hidden verified manually; web build, typecheck and tests pass.
 
 ---

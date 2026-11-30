@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   buildCardCartItemInput,
   buildCartItemId,
+  CART_STORE_VERSION,
+  migrateCartState,
   selectCartItemCount,
   selectCartSavingsBdt,
   selectCartSubtotalBdt,
@@ -185,5 +187,25 @@ describe('buildCardCartItemInput', () => {
 
   it('keeps a non-UUID placeholder for dummy cards without a variant ID', () => {
     expect(buildCardCartItemInput(card).variantId).toBe(`${card.id}-100`);
+  });
+});
+
+describe('migrateCartState', () => {
+  const live = {
+    ...LIQUID_BRUN_100ML,
+    id: 'live:100',
+    variantId: 'b62a83a4-d06d-4c33-88a1-ad3bffd01065',
+    quantity: 1,
+  };
+  const dummy = { ...RAYHAAN_LION_100ML, id: 'rayhaan-lion:100', quantity: 2 };
+
+  it(`drops saved dummy items from carts older than version ${CART_STORE_VERSION}`, () => {
+    expect(migrateCartState({ items: [live, dummy] }, 0)).toEqual({ items: [live] });
+  });
+
+  it('survives missing or malformed saved state without crashing', () => {
+    expect(migrateCartState(undefined, 0)).toEqual({ items: [] });
+    expect(migrateCartState({ items: 'nope' }, 0)).toEqual({ items: [] });
+    expect(migrateCartState({ items: [null, 3, { variantId: 7 }] }, 0)).toEqual({ items: [] });
   });
 });

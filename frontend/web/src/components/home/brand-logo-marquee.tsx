@@ -23,75 +23,9 @@ export interface BrandMarqueeItem {
   readonly href: string;
 }
 
-export const BRAND_MARQUEE_ITEMS: readonly BrandMarqueeItem[] = [
-  {
-    id: 'al-haramain',
-    name: 'Al Haramain',
-    slug: 'al-haramain',
-    logoSrc: '/brand-logos/al-haramain-perfumes-logo.svg',
-    href: '/shop?brand=al-haramain',
-  },
-  {
-    id: 'french-avenue',
-    name: 'French Avenue',
-    slug: 'french-avenue',
-    logoSrc: '/brand-logos/french-avenue-perfumes-logo.svg',
-    href: '/shop?brand=french-avenue',
-  },
-  {
-    id: 'afnan',
-    name: 'Afnan',
-    slug: 'afnan',
-    logoSrc: '/brand-logos/afnan-perfumes-logo.svg',
-    href: '/shop?brand=afnan',
-  },
-  {
-    id: 'ahmed-al-maghribi',
-    name: 'Ahmed Al Maghribi',
-    slug: 'ahmed-al-maghribi',
-    logoSrc: '/brand-logos/ahmed-perfumes-logo.svg',
-    href: '/shop?brand=ahmed-al-maghribi',
-  },
-  {
-    id: 'rayhaan',
-    name: 'Rayhaan',
-    slug: 'rayhaan',
-    logoSrc: '/brand-logos/rayhaan-perfumes-logo.svg',
-    href: '/shop?brand=rayhaan',
-  },
-  {
-    id: 'rasasi',
-    name: 'Rasasi',
-    slug: 'rasasi',
-    logoSrc: '/brand-logos/rasasi-perfumes-logo.svg',
-    href: '/shop?brand=rasasi',
-  },
-  {
-    id: 'lattafa',
-    name: 'Lattafa',
-    slug: 'lattafa',
-    logoSrc: '/brand-logos/lattafa-perfumes-logo.svg',
-    href: '/shop?brand=lattafa',
-  },
-  {
-    id: 'khadlaj',
-    name: 'Khadlaj',
-    slug: 'khadlaj',
-    logoSrc: '/brand-logos/khadla-perfumes-logo.svg',
-    href: '/shop?brand=khadlaj',
-  },
-  {
-    id: 'armaf',
-    name: 'Armaf',
-    slug: 'armaf',
-    logoSrc: '/brand-logos/armaf-perfumes-logo.svg',
-    href: '/shop?brand=armaf',
-  },
-] as const;
-
 export interface BrandLogoMarqueeProps {
-  /** Override partner fragrance houses (defaults to BRAND_MARQUEE_ITEMS) */
-  brands?: readonly BrandMarqueeItem[];
+  /** Live brands with logos; the page hides the marquee when there are none. */
+  brands: readonly BrandMarqueeItem[];
   /** Loop duration in seconds for one track cycle */
   durationSeconds?: number;
   className?: string;
@@ -171,7 +105,7 @@ function BrandLogoTrack({ brands, isClone }: BrandLogoTrackProps): React.JSX.Ele
  * and falls back to an accessible horizontal scroll strip when reduced motion is preferred.
  */
 export function BrandLogoMarquee({
-  brands = BRAND_MARQUEE_ITEMS,
+  brands,
   durationSeconds = MARQUEE_LOOP_DURATION_SECONDS,
   className,
 }: BrandLogoMarqueeProps): React.JSX.Element {

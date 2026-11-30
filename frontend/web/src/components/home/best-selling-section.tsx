@@ -16,89 +16,6 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 export type BestSellingProduct = StorefrontProduct;
 
-export const BEST_SELLING_PRODUCTS: readonly BestSellingProduct[] = [
-  {
-    id: 'french-avenue-liquid-brun',
-    name: 'French Avenue Liquid Brun',
-    slug: 'french-avenue-liquid-brun',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3200,
-    priceBdt: 2750,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Liquid Brun eau de parfum bottle on studio pedestal',
-  },
-  {
-    id: 'rayhaan-lion',
-    name: 'Rayhaan Lion',
-    slug: 'rayhaan-lion',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 3600,
-    priceBdt: 3150,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Lion black and gold medallion perfume bottle',
-  },
-  {
-    id: 'french-avenue-liquid-brun-reserve',
-    name: 'French Avenue Liquid Brun Elixir',
-    slug: 'french-avenue-liquid-brun-elixir',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3450,
-    priceBdt: 2950,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Liquid Brun Elixir fragrance bottle',
-  },
-  {
-    id: 'rayhaan-lion-intense',
-    name: 'Rayhaan Lion Intense',
-    slug: 'rayhaan-lion-intense',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 3800,
-    priceBdt: 3290,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Lion Intense perfume bottle with gold crest',
-  },
-  {
-    id: 'french-avenue-amber-oud',
-    name: 'French Avenue Amber Brun',
-    slug: 'french-avenue-amber-brun',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3300,
-    priceBdt: 2850,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Amber Brun warm spiced fragrance bottle',
-  },
-  {
-    id: 'rayhaan-crimson-crest',
-    name: 'Rayhaan Imperium Lion',
-    slug: 'rayhaan-imperium-lion',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 3750,
-    priceBdt: 3250,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Imperium Lion luxury perfume bottle',
-  },
-  {
-    id: 'french-avenue-spiced-vanilla',
-    name: 'French Avenue Bourbon Brun',
-    slug: 'french-avenue-bourbon-brun',
-    brand: 'French Avenue',
-    compareAtPriceBdt: 3250,
-    priceBdt: 2790,
-    imageSrc: '/products/product-luquid-brun-french-avenue.webp',
-    imageAlt: 'French Avenue Bourbon Brun bottle in warm amber finish',
-  },
-  {
-    id: 'rayhaan-nocturne-gold',
-    name: 'Rayhaan Nocturne Gold',
-    slug: 'rayhaan-nocturne-gold',
-    brand: 'Rayhaan',
-    compareAtPriceBdt: 3900,
-    priceBdt: 3390,
-    imageSrc: '/products/product-rayhaan-lion.webp',
-    imageAlt: 'Rayhaan Nocturne Gold eau de parfum bottle',
-  },
-] as const;
-
 export const CONCAVE_CAROUSEL_CONFIG = {
   perspectivePx: 1400,
   radiusPx: 1220,
@@ -201,7 +118,8 @@ interface PointerDragState {
 }
 
 export interface BestSellingSectionProps {
-  products?: readonly BestSellingProduct[];
+  /** Live catalog products; the page hides the section when there are none. */
+  products: readonly BestSellingProduct[];
   autoplayIntervalMs?: number;
   onAddToCart?: (product: BestSellingProduct) => void;
   onToggleFavorite?: (product: BestSellingProduct) => void;
@@ -213,7 +131,7 @@ export interface BestSellingSectionProps {
  * `ruvlora-design/best-selling.jpg` showcased in a GSAP 3D concave gallery-wall carousel).
  */
 export function BestSellingSection({
-  products = BEST_SELLING_PRODUCTS,
+  products,
   autoplayIntervalMs = CONCAVE_CAROUSEL_CONFIG.autoplayIntervalMs,
   onAddToCart,
   onToggleFavorite,
