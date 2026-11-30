@@ -1,3 +1,4 @@
+import type { AntiFraudService } from '../src/modules/orders/anti-fraud.service';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { OrdersService } from '../src/modules/orders/orders.service';
 import { OrdersRepository } from '../src/modules/orders/orders.repository';
@@ -24,7 +25,7 @@ describe('OrdersService (Order Lifecycle & Stock Restoration)', () => {
       transitionOrderStatusAtomic: jest.fn(),
     } as any;
 
-    service = new OrdersService(mockOrdersRepository);
+    service = new OrdersService(mockOrdersRepository, {} as AntiFraudService);
   });
 
   describe('updateOrderStatus state machine', () => {
@@ -193,7 +194,7 @@ describe('OrdersRepository.transitionOrderStatusAtomic', () => {
     jest.spyOn(db, 'transaction').mockImplementation(async (cb: any) => cb(txMock));
 
     const repository = new OrdersRepository();
-    const ordersService = new OrdersService(repository);
+    const ordersService = new OrdersService(repository, {} as AntiFraudService);
 
     const result = await ordersService.updateOrderStatus(
       orderId,

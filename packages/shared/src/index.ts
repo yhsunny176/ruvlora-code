@@ -58,6 +58,12 @@ import type {
   CouponSchema,
 } from './schemas/order';
 import type {
+  AdminCustomerLookupSchema,
+  AdminManualOrderResultSchema,
+  AdminManualOrderSchema,
+  AdminVariantSearchItemSchema,
+  AdminVariantSearchResponseSchema,
+  ManualOrderSourceEnum,
   AdminOrderDetailItemSchema,
   AdminOrderDetailSchema,
   AdminOrderHistoryEntrySchema,
@@ -125,3 +131,12 @@ export type AdminOrderDetailItem = z.infer<typeof AdminOrderDetailItemSchema>;
 export type AdminOrderHistoryEntry = z.infer<typeof AdminOrderHistoryEntrySchema>;
 export type AdminOrderDetail = z.infer<typeof AdminOrderDetailSchema>;
 export type AdminOrderNotes = z.infer<typeof AdminOrderNotesSchema>;
+/** Parsed manual order (API side). */
+export type AdminManualOrder = z.infer<typeof AdminManualOrderSchema>;
+/** What the admin form sends (before defaults/normalising). */
+export type AdminManualOrderInput = z.input<typeof AdminManualOrderSchema>;
+export type AdminManualOrderResult = z.infer<typeof AdminManualOrderResultSchema>;
+export type ManualOrderSource = z.infer<typeof ManualOrderSourceEnum>;
+export type AdminCustomerLookup = z.infer<typeof AdminCustomerLookupSchema>;
+export type AdminVariantSearchItem = z.infer<typeof AdminVariantSearchItemSchema>;
+export type AdminVariantSearchResponse = z.infer<typeof AdminVariantSearchResponseSchema>;

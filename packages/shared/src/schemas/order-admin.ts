@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OrderStatusEnum } from './order';
+import { BangladeshPhoneRegex, OrderItemDtoSchema, OrderStatusEnum } from './order';
 
 type OrderStatus = z.infer<typeof OrderStatusEnum>;
 
@@ -218,3 +218,128 @@ export function buildOrderVariantLabel(variant: {
   const format = variant.variantType ? VARIANT_FORMAT_LABELS[variant.variantType] : undefined;
   return format ? `${volume} · ${format}` : volume;
 }
+
+/** "+8801712345678" / "8801712345678" / "017 1234-5678" -> "01712345678", the local form orders store. (Auth uses `normalizeBdPhone`, which returns +880….) */
+export function toLocalBdPhone(phone: string): string {
+  const compact = phone.replace(/[\s-]/g, '');
+  return compact.replace(/^\+?880/, '0');
+}
+
+/** Sources an admin can pick for a manual order (the storefront is always 'web'). */
+export const ManualOrderSourceEnum = OrderSourceEnum.exclude(['web']);
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullable()
+    .optional()
+    .transform((value) => (value ? value : null));
+
+/** POST /admin/orders/manual — an order taken by phone, WhatsApp, Facebook, in person… */
+export const AdminManualOrderSchema = z.object({
+  customerName: z.string().trim().min(2, 'Name must be at least 2 characters').max(150),
+  customerPhone: z
+    .string()
+    .transform(toLocalBdPhone)
+    .pipe(z.string().regex(BangladeshPhoneRegex, 'Enter a Bangladesh mobile number (01XXXXXXXXX)')),
+  customerEmail: z
+    .string()
+    .trim()
+    .max(255)
+    .nullable()
+    .optional()
+    .transform((value) => (value ? value : null))
+    .pipe(z.string().email('Invalid email address').nullable()),
+  deliveryAddress: z.string().trim().min(5, 'Enter the delivery address').max(500),
+  deliveryDistrict: z.string().trim().min(2, 'District is required').max(100),
+  deliveryCity: z.string().trim().min(2, 'Area / thana is required').max(100),
+  deliveryZoneId: z.string().uuid('Choose a delivery zone'),
+  items: z
+    .array(OrderItemDtoSchema.extend({ quantity: z.number().int().min(1).max(50) }))
+    .min(1, 'Add at least one product')
+    .max(30, 'At most 30 different products per order')
+    .refine(
+      (items) => new Set(items.map((item) => item.variantId)).size === items.length,
+      'Each product variant can be added only once; change its quantity instead',
+    ),
+  source: ManualOrderSourceEnum,
+  initialStatus: z.enum(['pending', 'confirmed']).default('confirmed'),
+  /** Extra discount on the subtotal (after product discounts). */
+  discount: z
+    .object({
+      type: z.enum(['percentage', 'fixed_amount']),
+      value: z.number().positive('Discount must be more than 0'),
+    })
+    .refine((d) => d.type !== 'percentage' || d.value <= 100, {
+      message: 'A percentage discount cannot be more than 100%',
+      path: ['value'],
+    })
+    .nullable()
+    .optional()
+    .transform((value) => value ?? null),
+  /** Replaces the zone's delivery charge (e.g. free delivery). */
+  deliveryChargeOverride: z
+    .number()
+    .min(0)
+    .max(100000)
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null),
+  /** Order note: printed on the invoice. */
+  note: optionalText(500),
+  /** Owner only: place the order even though the phone is blocklisted. */
+  blocklistOverrideReason: optionalText(300),
+});
+
+export const AdminManualOrderResultSchema = z.object({
+  orderId: z.string().uuid(),
+  orderNumber: z.string(),
+  status: OrderStatusEnum,
+  totalAmount: z.number(),
+});
+
+/** GET /admin/orders/lookup/customer?phone= */
+export const AdminCustomerLookupSchema = z.object({
+  found: z.boolean(),
+  phone: z.string(),
+  customer: z
+    .object({
+      name: z.string(),
+      email: z.string().nullable(),
+      defaultAddress: z.string().nullable(),
+      defaultCity: z.string().nullable(),
+    })
+    .nullable(),
+  orders: z.object({
+    total: z.number().int(),
+    delivered: z.number().int(),
+    returned: z.number().int(),
+    cancelled: z.number().int(),
+  }),
+  /** Blocklist reason when the phone is blocked, else null. */
+  blockedReason: z.string().nullable(),
+});
+
+/** GET /admin/orders/lookup/variants?q= */
+export const AdminVariantSearchItemSchema = z.object({
+  variantId: z.string().uuid(),
+  productId: z.string().uuid(),
+  productName: z.string(),
+  brandName: z.string().nullable(),
+  variantLabel: z.string(),
+  sku: z.string(),
+  /** Price the customer pays (after the product discount). */
+  unitPrice: z.number(),
+  /** Pre-discount selling price. */
+  originalUnitPrice: z.number(),
+  stock: z.number().int(),
+  /** False for unpublished products (can still be sold by phone). */
+  productPublished: z.boolean(),
+  image: z.string().nullable(),
+});
+
+export const AdminVariantSearchResponseSchema = z.object({
+  items: z.array(AdminVariantSearchItemSchema),
+});

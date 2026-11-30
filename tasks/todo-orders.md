@@ -231,7 +231,7 @@ Store block shows only the company name **Ruvlora** and **ruvlora.official@gmail
 
 ## Phase 4: Manual Order
 
-### Task O-11: API — manual order + lookups (test-first)
+### Task O-11: API — manual order + lookups (test-first) ✅ (2026-12-01)
 
 **Description:**
 
@@ -243,11 +243,13 @@ Store block shows only the company name **Ruvlora** and **ruvlora.official@gmail
 
 **Acceptance criteria:**
 
-- [ ] Stock decremented under row lock; oversell returns 409 with "only N left"; prices are server-side.
-- [ ] Blocklisted phone: 403 for non-owners, accepted for the owner with a reason; the order appears in All Orders with source + creator.
-- [ ] Existing checkout specs still pass unchanged.
+- [x] Stock decremented under row lock; oversell returns 409 with "only N left"; prices are server-side.
+- [x] Blocklisted phone: 403 for non-owners, accepted for the owner with a reason; the order appears in All Orders with source + creator.
+- [x] Existing checkout specs still pass unchanged.
 
-**Verification:** `pnpm --filter @ruvlora/api test`.
+**Verification:** `pnpm --filter @ruvlora/api test` (212 pass). Live on dev: WhatsApp order `RL-20261130-2AG0` confirmed, stock 8 -> 7, then cancelled (restored to 8).
+
+**Notes:** no role limit on discounts (owner decision 4); blocklist override owner-only. `toLocalBdPhone` (orders) vs auth `normalizeBdPhone` (+880). Pre-existing: order number date is UTC (`RL-20261130-…` created on 1 Dec in Dhaka); small follow-up.
 **Dependencies:** O-3, O-4
 **Files:** `orders.repository.ts`, `orders-admin.controller.ts`, `orders.service.ts`, `packages/shared/src/schemas/order-admin.ts`, `backend/api/test/manual-order.spec.ts`
 **Scope:** M

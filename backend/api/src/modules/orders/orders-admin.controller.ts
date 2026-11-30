@@ -1,6 +1,8 @@
 import {
+  BadRequestException,
   Controller,
   Get,
+  Post,
   Patch,
   Param,
   Query,
@@ -15,7 +17,12 @@ import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, type AuthenticatedUser } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
+import { z } from 'zod';
 import {
+  AdminManualOrderSchema,
+  BangladeshPhoneRegex,
+  toLocalBdPhone,
+  type AdminManualOrder,
   AdminOrderListQuerySchema,
   AdminOrderNotesSchema,
   UpdateOrderStatusDtoSchema,
@@ -35,6 +42,32 @@ export class OrdersAdminController {
     @Query(new ZodValidationPipe(AdminOrderListQuerySchema)) query: AdminOrderListQuery,
   ) {
     return this.ordersService.listAdminOrders(query);
+  }
+
+  @Get('lookup/customer')
+  async lookupCustomer(@Query('phone') phone?: string) {
+    const parsed = z
+      .string()
+      .transform(toLocalBdPhone)
+      .pipe(z.string().regex(BangladeshPhoneRegex))
+      .safeParse(phone ?? '');
+    if (!parsed.success) {
+      throw new BadRequestException('Enter a Bangladesh mobile number (01XXXXXXXXX)');
+    }
+    return this.ordersService.lookupCustomer(parsed.data);
+  }
+
+  @Get('lookup/variants')
+  async searchVariants(@Query('q') q?: string) {
+    return this.ordersService.searchVariants((q ?? '').slice(0, 120));
+  }
+
+  @Post('manual')
+  async createManualOrder(
+    @Body(new ZodValidationPipe(AdminManualOrderSchema)) input: AdminManualOrder,
+    @Req() req: FastifyRequest & { user: AuthenticatedUser },
+  ) {
+    return this.ordersService.createManualOrder(input, { id: req.user.id, role: req.user.role });
   }
 
   @Get(':id')
