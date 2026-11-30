@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { InvoiceDocument } from '@/components/orders/invoice/invoice-document';
+import { ThermalReceipt } from '@/components/orders/invoice/thermal-receipt';
 import type { InvoiceView } from '@/lib/invoice-format';
 
 const view: InvoiceView = {
@@ -62,5 +63,23 @@ describe('InvoiceDocument', () => {
   it('omits the note block when there is no note and has no signature line', () => {
     expect(t).not.toContain('Note ');
     expect(t).not.toMatch(/signature/i);
+  });
+});
+
+describe('ThermalReceipt', () => {
+  const t = text(
+    renderToStaticMarkup(<ThermalReceipt view={{ ...view, note: 'Call after 6pm' }} />),
+  );
+
+  it('has the same essentials as the A4 invoice in one column', () => {
+    expect(t).toContain('No. RL-20261130-ZA7G');
+    expect(t).toContain('2 × ৳4,500 ৳4,200 ৳8,400');
+    expect(t).toContain('Total due ৳7,880');
+    expect(t).toContain('Please pay ৳7,880 to the delivery person.');
+    expect(t).toContain(
+      'The return delivery fee must be paid to the courier service or to Ruvlora.',
+    );
+    expect(t).toContain('Note Call after 6pm');
+    expect(t).not.toMatch(/order status|signature/i);
   });
 });

@@ -19,12 +19,34 @@ const td = 'px-1.5 py-3 align-top';
 /** Expanded rows: every item gets two lines so product, variant and qty stay aligned. */
 const itemLine = 'min-h-10';
 
+const checkboxClass =
+  'accent-btn-blue border-strong h-4 w-4 cursor-pointer rounded-sm align-middle';
+
 export interface OrdersTableProps {
   items: AdminOrderListItem[];
+  /** Pass to show tick boxes (bulk invoice printing). */
+  selectedIds?: ReadonlySet<string> | undefined;
+  onToggle?: ((id: string) => void) | undefined;
+  onTogglePage?: ((selectAll: boolean) => void) | undefined;
 }
 
-export function OrdersTable({ items }: OrdersTableProps): React.JSX.Element {
+export function OrdersTable({
+  items,
+  selectedIds,
+  onToggle,
+  onTogglePage,
+}: OrdersTableProps): React.JSX.Element {
   const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
+  const selectable = Boolean(selectedIds && onToggle && onTogglePage);
+  const headerRef = React.useRef<HTMLInputElement>(null);
+  const selectedOnPage = selectedIds ? items.filter((o) => selectedIds.has(o.id)).length : 0;
+  const allSelected = items.length > 0 && selectedOnPage === items.length;
+
+  React.useEffect(() => {
+    if (headerRef.current) {
+      headerRef.current.indeterminate = selectedOnPage > 0 && !allSelected;
+    }
+  }, [selectedOnPage, allSelected]);
 
   const toggleExpanded = (id: string): void => {
     setExpanded((prev) => {
@@ -40,7 +62,19 @@ export function OrdersTable({ items }: OrdersTableProps): React.JSX.Element {
       <table className="w-full min-w-[960px] border-collapse text-left text-sm">
         <thead>
           <tr className="border-ledger text-espresso border-b text-sm">
-            <th scope="col" className={cn(th, 'pl-4')}>
+            {selectable ? (
+              <th scope="col" className="w-9 py-3.5 pr-1 pl-4">
+                <input
+                  ref={headerRef}
+                  type="checkbox"
+                  className={checkboxClass}
+                  checked={allSelected}
+                  onChange={() => onTogglePage?.(!allSelected)}
+                  aria-label={allSelected ? 'Deselect all on this page' : 'Select all on this page'}
+                />
+              </th>
+            ) : null}
+            <th scope="col" className={cn(th, selectable ? 'pl-1.5' : 'pl-4')}>
               Order ID
             </th>
             <th scope="col" className={th}>
@@ -84,8 +118,25 @@ export function OrdersTable({ items }: OrdersTableProps): React.JSX.Element {
             const shownItems = isOpen ? order.items : order.items.slice(0, 1);
             const hiddenCount = order.itemCount - 1;
             return (
-              <tr key={order.id} className="hover:bg-linen/60 transition-colors duration-150">
-                <td className={cn(td, 'pl-4')}>
+              <tr
+                key={order.id}
+                className={cn(
+                  'transition-colors duration-150',
+                  selectedIds?.has(order.id) ? 'bg-linen' : 'hover:bg-linen/60',
+                )}
+              >
+                {selectable ? (
+                  <td className="py-3 pr-1 pl-4 align-top">
+                    <input
+                      type="checkbox"
+                      className={checkboxClass}
+                      checked={selectedIds?.has(order.id) ?? false}
+                      onChange={() => onToggle?.(order.id)}
+                      aria-label={`Select order ${order.orderNumber}`}
+                    />
+                  </td>
+                ) : null}
+                <td className={cn(td, selectable ? 'pl-1.5' : 'pl-4')}>
                   <Link
                     href={`/orders/${order.id}`}
                     className="text-espresso hover:text-amber font-medium whitespace-nowrap underline underline-offset-2"

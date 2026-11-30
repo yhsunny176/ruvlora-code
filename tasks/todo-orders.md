@@ -212,11 +212,13 @@ Store block shows only the company name **Ruvlora** and **ruvlora.official@gmail
 **Files:** `app/(print)/orders/[id]/invoice/page.tsx`, `app/(print)/layout.tsx`, `components/orders/invoice/invoice-document.tsx`, `styles/print-invoice.css`, `lib/invoice-format.ts` (+ spec)
 **Scope:** M
 
-### Task O-10b: Bulk invoices + 80mm thermal layout
+### Task O-10b: Bulk invoices + 80mm thermal layout ✅ (2026-12-01)
 
 **Description:** Bulk select in All Orders → "Print invoices" → `/orders/invoices?ids=` (max 50, page break between orders). Layout toggle A4 / 80mm thermal, remembered in localStorage.
 
-**Acceptance criteria:** 10 orders print as 10 pages; thermal fits 72mm printable width with no overflow.
+**Done:** tick boxes on table rows/cards (selection kept across pages, in pick order), `orders-bulk-bar.tsx` -> `/orders/invoices?ids=` (≤ 50, failed loads listed, not printed). A4 / 80mm switch on both invoice pages (`invoice-print-shell.tsx`, localStorage `ruvlora.admin.invoice-layout`). Receipt = named `@page thermal` 80×297mm (Chromium ignores `80mm auto`); print hides every top-level element except the invoice (`body:has(.invoice-screen)`), else the toaster forced an extra A4 page.
+
+**Acceptance criteria:** ✅ 10 orders print as 10 pages; thermal fits 72mm printable width with no overflow.
 **Dependencies:** O-10
 **Files:** `app/(print)/orders/invoices/page.tsx`, `components/orders/invoice/invoice-layout-toggle.tsx`, `print-invoice.css`, `orders-table.tsx` (bulk action)
 **Scope:** S–M

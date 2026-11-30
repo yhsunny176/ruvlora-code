@@ -20,6 +20,7 @@ import {
   type OrderPanelFilters,
 } from '@/components/orders/order-filter-panel';
 import { OrderStatsCards } from '@/components/orders/order-stats-cards';
+import { OrdersBulkBar } from '@/components/orders/orders-bulk-bar';
 import { OrderCardList } from '@/components/orders/order-card-list';
 import { OrdersTable } from '@/components/orders/orders-table';
 import {
@@ -54,6 +55,11 @@ function OrdersPageContent(): React.JSX.Element {
 
   const [search, setSearch] = React.useState(filters.q ?? '');
   const [filtersOpen, setFiltersOpen] = React.useState(false);
+  /** Selected order ids, kept across pages and filters (in the order they were picked). */
+  const [selected, setSelected] = React.useState<readonly string[]>([]);
+  const selectedSet = React.useMemo(() => new Set(selected), [selected]);
+  const toggleOne = (id: string): void =>
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   /** Replace the URL with new filters; any change except paging goes back to page 1. */
   const navigate = React.useCallback(
@@ -99,6 +105,14 @@ function OrdersPageContent(): React.JSX.Element {
   };
   const panelCount = countPanelFilters(panelFilters);
   const hasNarrowing = Boolean(filters.q || statuses.length || panelCount);
+
+  const togglePage = (selectAll: boolean): void =>
+    setSelected((prev) => {
+      const pageIds = items.map((o) => o.id);
+      return selectAll
+        ? [...prev, ...pageIds.filter((id) => !prev.includes(id))]
+        : prev.filter((id) => !pageIds.includes(id));
+    });
 
   const setStatuses = (next: readonly OrderStatus[]): void =>
     navigate({ ...filters, status: next.length ? [...next] : undefined, page: undefined });
@@ -240,10 +254,15 @@ function OrdersPageContent(): React.JSX.Element {
         ) : (
           <>
             <div className="hidden min-[1360px]:block">
-              <OrdersTable items={items} />
+              <OrdersTable
+                items={items}
+                selectedIds={selectedSet}
+                onToggle={toggleOne}
+                onTogglePage={togglePage}
+              />
             </div>
             <div className="min-[1360px]:hidden">
-              <OrderCardList items={items} />
+              <OrderCardList items={items} selectedIds={selectedSet} onToggle={toggleOne} />
             </div>
             {meta && meta.totalPages > 1 ? (
               <div className="border-ledger text-walnut flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
@@ -279,6 +298,9 @@ function OrdersPageContent(): React.JSX.Element {
           </>
         )}
       </div>
+      {selected.length > 0 ? (
+        <OrdersBulkBar selectedIds={selected} onClear={() => setSelected([])} />
+      ) : null}
     </div>
   );
 }

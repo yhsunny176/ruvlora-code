@@ -1,12 +1,15 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Printer, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { InvoiceDocument } from '@/components/orders/invoice/invoice-document';
+import {
+  InvoiceStack,
+  InvoiceToolbar,
+  useInvoiceLayout,
+} from '@/components/orders/invoice/invoice-print-shell';
 import { adminOrderKeys, getAdminOrder } from '@/lib/admin-orders-client';
 import { buildInvoiceView } from '@/lib/invoice-format';
 import { ApiError } from '@/lib/query-client';
@@ -14,6 +17,7 @@ import { ApiError } from '@/lib/query-client';
 export default function OrderInvoicePage(): React.JSX.Element {
   const params = useParams<{ id: string }>();
   const id = params?.id ?? '';
+  const [layout, setLayout] = useInvoiceLayout();
   const orderQuery = useQuery({
     queryKey: adminOrderKeys.detail(id),
     queryFn: () => getAdminOrder(id),
@@ -32,22 +36,16 @@ export default function OrderInvoicePage(): React.JSX.Element {
 
   return (
     <div className="invoice-screen">
-      <div className="invoice-toolbar">
-        <Link
-          href={id ? `/orders/${id}` : '/orders'}
-          className="text-walnut hover:text-espresso inline-flex items-center gap-1.5 text-sm"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back to order
-        </Link>
-        <Button variant="save" size="lg" disabled={!view} onClick={() => window.print()}>
-          <Printer className="h-4 w-4" aria-hidden="true" />
-          Print / Save as PDF
-        </Button>
-      </div>
+      <InvoiceToolbar
+        backHref={id ? `/orders/${id}` : '/orders'}
+        backLabel="Back to order"
+        layout={layout}
+        onLayoutChange={setLayout}
+        canPrint={Boolean(view)}
+      />
 
       {view ? (
-        <InvoiceDocument view={view} />
+        <InvoiceStack views={[view]} layout={layout} />
       ) : orderQuery.isError ? (
         <div className="bg-paper mx-auto flex max-w-md flex-col items-center gap-3 rounded-lg p-8 text-center">
           <p className="text-espresso text-sm font-semibold">

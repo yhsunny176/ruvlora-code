@@ -13,7 +13,15 @@ const actionClass =
   'border-strong text-espresso hover:bg-btn-gray focus-visible:ring-focus-ring inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md border text-sm focus-visible:ring-2 focus-visible:outline-none';
 
 /** Orders as cards below 1360px (the 12-column table needs more room beside the sidebar). */
-export function OrderCardList({ items }: { items: AdminOrderListItem[] }): React.JSX.Element {
+export function OrderCardList({
+  items,
+  selectedIds,
+  onToggle,
+}: {
+  items: AdminOrderListItem[];
+  selectedIds?: ReadonlySet<string> | undefined;
+  onToggle?: ((id: string) => void) | undefined;
+}): React.JSX.Element {
   return (
     <ul className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4">
       {items.map((order) => (
@@ -30,7 +38,20 @@ export function OrderCardList({ items }: { items: AdminOrderListItem[] }): React
                 {formatOrderDateTime(order.createdAt)}
               </p>
             </div>
-            <OrderStatusBadge status={order.status} />
+            <div className="flex items-center gap-2">
+              <OrderStatusBadge status={order.status} />
+              {selectedIds && onToggle ? (
+                <label className="-m-2 inline-flex cursor-pointer p-2">
+                  <input
+                    type="checkbox"
+                    className="accent-btn-blue h-5 w-5 cursor-pointer"
+                    checked={selectedIds.has(order.id)}
+                    onChange={() => onToggle(order.id)}
+                    aria-label={`Select order ${order.orderNumber}`}
+                  />
+                </label>
+              ) : null}
+            </div>
           </div>
 
           <div className="mt-3">
