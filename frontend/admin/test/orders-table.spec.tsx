@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { AdminOrderListItem } from '@ruvlora/shared';
+import { OrdersTable } from '@/components/orders/orders-table';
+import { OrderStatsCards } from '@/components/orders/order-stats-cards';
+
+const order: AdminOrderListItem = {
+  id: '123e4567-e89b-12d3-a456-426614174000',
+  orderNumber: 'RL-20261130-AB12',
+  customerName: 'Rahim Uddin',
+  customerEmail: null,
+  customerPhone: '01712345678',
+  items: [
+    { productName: 'Rayhaan Lion', variantLabel: '100 ml · Tester', quantity: 2 },
+    { productName: 'Khamrah Qahwa', variantLabel: '100 ml', quantity: 1 },
+  ],
+  itemCount: 2,
+  totalQuantity: 3,
+  subtotalAmount: 7000,
+  discountTotal: 600,
+  deliveryCharge: 80,
+  totalAmount: 6480,
+  shippingMethod: 'Inside Dhaka',
+  status: 'pending',
+  source: 'phone',
+  createdAt: '2026-11-30T04:00:00.000Z',
+};
+
+const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+describe('OrdersTable', () => {
+  const html = renderToStaticMarkup(<OrdersTable items={[order]} />);
+
+  it('has the twelve requested columns in order', () => {
+    const headers = [...html.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]);
+    expect(headers).toEqual([
+      'Order ID',
+      'Customer',
+      'Email',
+      'Phone',
+      'Product',
+      'Variant',
+      'Qty',
+      'Total',
+      'Discount',
+      'Shipping',
+      'Status',
+      'Actions',
+    ]);
+  });
+
+  it('shows the first item with a "+N more" toggle and total units', () => {
+    const t = text(html);
+    expect(t).toContain('Rayhaan Lion');
+    expect(t).toContain('100 ml · Tester');
+    expect(t).not.toContain('Khamrah Qahwa');
+    expect(t).toContain('+1 more');
+    expect(html).toContain('title="3 units in total"');
+  });
+
+  it('shows money in taka, discount, shipping, status, source and call link', () => {
+    const t = text(html);
+    expect(t).toContain('৳6,480');
+    expect(t).toContain('৳600');
+    expect(t).toContain('Inside Dhaka');
+    expect(t).toContain('Pending');
+    expect(t).toContain('Phone');
+    expect(html).toContain('href="tel:01712345678"');
+  });
+
+  it('links the view action to the order page', () => {
+    expect(html).toContain(`href="/orders/${order.id}"`);
+    expect(html).toContain(`aria-label="View order ${order.orderNumber}"`);
+  });
+
+  it('shows "None" when there is no discount and a dash when there is no email', () => {
+    const t = text(renderToStaticMarkup(<OrdersTable items={[{ ...order, discountTotal: 0 }]} />));
+    expect(t).toContain('None');
+    expect(t).toContain('—');
+  });
+});
+
+describe('OrderStatsCards', () => {
+  it('shows counts and marks the matching card pressed', () => {
+    const html = renderToStaticMarkup(
+      <OrderStatsCards
+        counts={{
+          all: 9,
+          pending: 3,
+          confirmed: 1,
+          shipped: 1,
+          delivered: 2,
+          returned: 1,
+          cancelled: 1,
+        }}
+        isLoading={false}
+        activeStatuses={['returned', 'cancelled']}
+        onSelect={() => undefined}
+      />,
+    );
+    const t = text(html);
+    expect(t).toContain('Total Orders 9');
+    expect(t).toContain('Cancelled &amp; Returned 2');
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+  });
+});

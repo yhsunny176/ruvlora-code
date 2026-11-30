@@ -2,9 +2,10 @@ import {
   AdminOrderDetailSchema,
   AdminOrderListResponseSchema,
   type AdminOrderDetail,
-  type AdminOrderListQuery,
   type AdminOrderListResponse,
   type AdminOrderNotes,
+  type AdminOrderSort,
+  type OrderSource,
   type OrderStatus,
 } from '@ruvlora/shared';
 import { adminApiFetch } from './query-client';
@@ -38,9 +39,17 @@ function parseOrThrow<T>(
 }
 
 /** Admin order list filters as the page keeps them (all optional, like the URL). */
-export type AdminOrderListParams = Partial<
-  Omit<AdminOrderListQuery, 'status'> & { status: readonly OrderStatus[] }
->;
+export interface AdminOrderListParams {
+  q?: string | undefined;
+  status?: readonly OrderStatus[] | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+  zoneId?: string | undefined;
+  source?: OrderSource | undefined;
+  page?: number | undefined;
+  limit?: number | undefined;
+  sort?: AdminOrderSort | undefined;
+}
 
 export function buildOrderListSearch(params: AdminOrderListParams): string {
   const qs = new URLSearchParams();
@@ -101,4 +110,15 @@ export async function updateAdminOrderNotes(
     method: 'PATCH',
     body: JSON.stringify(notes),
   });
+}
+
+export interface AdminDeliveryZoneOption {
+  id: string;
+  name: string;
+  isActive: boolean;
+}
+
+/** All delivery zones (incl. inactive, so old orders stay filterable). */
+export async function listAdminDeliveryZones(): Promise<AdminDeliveryZoneOption[]> {
+  return adminApiFetch<AdminDeliveryZoneOption[]>('/settings/admin/delivery-zones');
 }

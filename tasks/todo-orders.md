@@ -112,7 +112,7 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 **Files:** `components/layout/nav-config.ts`, `components/layout/sidebar*.tsx` (active match), `lib/admin-orders-client.ts`, `test/nav-config.spec.ts`, `test/admin-orders-client.spec.ts`
 **Scope:** M
 
-### Task O-6: All Orders page (`/orders`)
+### Task O-6: All Orders page (`/orders`) ✅ (2026-11-30)
 
 **Description:** Table matching `all-products.jpg` and reusing the All Products components.
 
@@ -124,11 +124,11 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 **Acceptance criteria:**
 
-- [ ] All 12 columns present; money formatted as BDT; no horizontal overflow at 1440.
-- [ ] Filters/search/page survive reload and back/forward.
-- [ ] Clicking Pending Confirmation in the sidebar shows only pending orders.
+- [x] All 12 columns present; money formatted as BDT; no horizontal overflow at 1440.
+- [x] Filters/search/page survive reload and back/forward.
+- [x] Clicking Pending Confirmation in the sidebar shows only pending orders.
 
-**Verification:** Vitest for row formatting (`lib/order-list-format.ts`). Headless Edge check with mocked API (scratch `pw/`), then against real dev data.
+**Verification:** Vitest for row formatting (`lib/order-list-format.ts`). Headless Edge check with mocked API (scratch `pw/`), then against real dev data. (Done with mocked API in headless Edge: 1440 fits with 0 overflow, 1280/1024 scroll inside the table only, left for O-8. Real-data check needs an admin login; do it at Checkpoint B.)
 **Dependencies:** O-2, O-5
 **Files:** `app/(dashboard)/orders/page.tsx`, `components/orders/orders-table.tsx`, `components/orders/order-status-badge.tsx`, `components/orders/order-filter-panel.tsx`, `lib/order-list-format.ts` (+ spec)
 **Scope:** M
