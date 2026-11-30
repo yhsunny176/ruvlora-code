@@ -6,11 +6,13 @@ import {
   type UploadMediaOptions,
 } from './admin-media-client';
 import type {
+  AdminProductBulkImportResult,
   AdminStockState,
   Brand,
   ProductInformationCreate,
   ProductInformationUpdate,
   ProductVariantType,
+  ProductWorkspaceDraft,
   ProductWorkspaceSave,
   BrandCategory,
 } from '@ruvlora/shared';
@@ -227,6 +229,16 @@ export async function bulkSetAdminProductStatus(
   return adminApiFetch<AdminProductBulkStatusResult>('/admin/products/bulk-status', {
     method: 'PATCH',
     body: JSON.stringify({ ids, isActive }),
+  });
+}
+
+/** Creates up to 50 draft products in one request (CSV bulk import). */
+export async function bulkImportAdminProducts(
+  products: ProductWorkspaceDraft[],
+): Promise<AdminProductBulkImportResult> {
+  return adminApiFetch<AdminProductBulkImportResult>('/admin/products/bulk-import', {
+    method: 'POST',
+    body: JSON.stringify({ products }),
   });
 }
 
