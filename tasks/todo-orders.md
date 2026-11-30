@@ -133,7 +133,7 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 **Files:** `app/(dashboard)/orders/page.tsx`, `components/orders/orders-table.tsx`, `components/orders/order-status-badge.tsx`, `components/orders/order-filter-panel.tsx`, `lib/order-list-format.ts` (+ spec)
 **Scope:** M
 
-### Task O-7: Order detail page (`/orders/[id]`) + status dialog
+### Task O-7: Order detail page (`/orders/[id]`) + status dialog ✅ (2026-11-30, layout = existing admin cards, owner OK)
 
 **Description:** Full page with these blocks:
 
@@ -149,9 +149,9 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 **Acceptance criteria:**
 
-- [ ] pending → confirmed → shipped → delivered works and the timeline updates without a reload.
-- [ ] Cancel shows the restock warning; stock visibly restored in All Products.
-- [ ] 409 shows a toast and refetches.
+- [x] pending → confirmed → shipped → delivered works and the timeline updates without a reload.
+- [x] Cancel shows the restock warning; stock visibly restored in All Products.
+- [x] 409 shows a toast and refetches.
 
 **Verification:** Vitest for the dialog's option logic; manual run on a real dev order.
 **Dependencies:** O-3, O-6
