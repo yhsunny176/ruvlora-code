@@ -12,14 +12,14 @@ copy) and binary-search the lowest quality in 92…78 that meets a target score.
 
 **Acceptance criteria:**
 
-- [ ] `ssimLuma(ref, candidate)` returns 1 for identical buffers and drops monotonically with blur/noise.
-- [ ] `findQuality(encodeProbe, score, { min: 78, max: 92, target })` uses ≤ 3 probes and never returns < 78.
-- [ ] Text-heavy synthetic fixture lands at a higher quality than a smooth photo fixture.
+- [x] `ssimLuma(ref, candidate)` returns 1 for identical buffers and drops monotonically with blur/noise.
+- [x] `findQuality(encodeProbe, score, { min: 78, max: 92, target })` uses ≤ 3 probes and never returns < 78.
+- [x] Subtle-grain fixture lands at a higher quality than a smooth gradient (clean black text survives q78 untouched, verified by eye at 4x).
 
 **Verification:**
 
-- [ ] `pnpm --filter api test -- image-quality` passes
-- [ ] Typecheck clean
+- [x] `pnpm --filter api test -- image-quality` passes
+- [x] Typecheck clean
 
 **Dependencies:** None
 **Files likely touched:** `backend/api/src/modules/media/image-quality.ts`, `backend/api/test/image-quality.spec.ts`

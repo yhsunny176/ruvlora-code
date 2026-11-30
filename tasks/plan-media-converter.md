@@ -37,7 +37,7 @@ adds no dependencies.
    starts and on a 1-hour timer in the API process (no new scheduler dependency).
 4. **Perceptual quality search, with a floor.** Decode once, `.rotate()` (EXIF), sRGB, strip metadata.
    On the largest tier, probe qualities by binary search over 92…78 at `effort: 4`, scoring each probe
-   with SSIM on a ≤600 px luma copy; take the lowest quality meeting the target (calibrated with the
+   with SSIM on a ≤600 px luma copy, counting only detailed 8×8 windows so blank backgrounds cannot hide damage; take the lowest quality meeting the target (calibrated with the
    owner, starting at 0.985). Encode all tiers once at `effort: 6, smartSubsample` with that quality.
    Never below q78. Images with alpha or few colours (logos, cut-outs) also try lossless and keep the
    smaller result. Brand SVGs keep the existing SVG path.
@@ -122,7 +122,7 @@ See [todo-media-converter.md](todo-media-converter.md) for full acceptance crite
 
 ### Phase 1: Encoder foundation (API, highest risk first)
 
-- [ ] MC-1 SSIM scorer + quality search (pure)
+- [x] MC-1 SSIM scorer + quality search (pure)
 - [ ] MC-2 Encoder: rotation, presets, adaptive quality, lossless-if-smaller; existing upload uses it
 - [ ] MC-3 Encode concurrency guard, timeouts, sharp tuning
 
@@ -151,16 +151,17 @@ See [todo-media-converter.md](todo-media-converter.md) for full acceptance crite
 
 ## Risks and Mitigations
 
-| Risk                                                    | Impact            | Mitigation                                                                                                                                  |
-| ------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Quality search makes each upload slow (several encodes) | Med               | Probe at effort 4 on one tier only, ≤3 probes; final effort-6 encode once; measure p95 per image in MC-2 (budget ≤ 2 s at 12 MP on the VPS) |
-| SSIM misjudges text/labels as fine                      | High              | Hard floor q78; calibrate target on real bottle-label photos with owner at Checkpoint A                                                     |
-| Bulk uploads exhaust API memory                         | High              | Semaphore + `limitInputPixels` + `sharp.cache(false)`; 413/422 early                                                                        |
-| Upload bandwidth dominates (BD connections)             | Med               | Pool of 3, per-file progress, resumable by retrying failed only; no client re-encode                                                        |
-| Abandoned drafts fill R2                                | Low               | Discard on leave prompt, 24 h sweep                                                                                                         |
-| Vercel staging caps bodies at ~4.5 MB                   | Low (prod is VPS) | Documented; optional later: presigned direct-to-R2 upload                                                                                   |
-| Throttler blocks bulk                                   | Med               | Media-route throttle override in MC-5                                                                                                       |
-| sharp binary missing on Vercel staging (503)            | Low               | Existing behaviour; UI shows the reason per file                                                                                            |
+| Risk                                                                                       | Impact            | Mitigation                                                                                                                                  |
+| ------------------------------------------------------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Quality search makes each upload slow (several encodes)                                    | Med               | Probe at effort 4 on one tier only, ≤3 probes; final effort-6 encode once; measure p95 per image in MC-2 (budget ≤ 2 s at 12 MP on the VPS) |
+| SSIM is luma-only: colour bleeding on fine coloured text is not scored (finding from MC-1) | Med               | `smartSubsample` on every encode; owner checks coloured labels at Checkpoint A                                                              |
+| SSIM misjudges text/labels as fine                                                         | High              | Hard floor q78; calibrate target on real bottle-label photos with owner at Checkpoint A                                                     |
+| Bulk uploads exhaust API memory                                                            | High              | Semaphore + `limitInputPixels` + `sharp.cache(false)`; 413/422 early                                                                        |
+| Upload bandwidth dominates (BD connections)                                                | Med               | Pool of 3, per-file progress, resumable by retrying failed only; no client re-encode                                                        |
+| Abandoned drafts fill R2                                                                   | Low               | Discard on leave prompt, 24 h sweep                                                                                                         |
+| Vercel staging caps bodies at ~4.5 MB                                                      | Low (prod is VPS) | Documented; optional later: presigned direct-to-R2 upload                                                                                   |
+| Throttler blocks bulk                                                                      | Med               | Media-route throttle override in MC-5                                                                                                       |
+| sharp binary missing on Vercel staging (503)                                               | Low               | Existing behaviour; UI shows the reason per file                                                                                            |
 
 ## Owner Decisions (2026-11-30)
 
