@@ -18,6 +18,10 @@ export interface OrderSummaryPanelProps {
   errors: { discount?: string | undefined; deliveryChargeOverride?: string | undefined };
   submitting: boolean;
   formId: string;
+  /** Discount and delivery charge are read-only (order shipped or later). */
+  locked?: boolean | undefined;
+  /** Button text; defaults to "Place confirmed/pending order". */
+  submitLabel?: string | undefined;
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -38,6 +42,8 @@ export function OrderSummaryPanel({
   errors,
   submitting,
   formId,
+  locked = false,
+  submitLabel,
 }: OrderSummaryPanelProps): React.JSX.Element {
   return (
     <Card>
@@ -53,6 +59,7 @@ export function OrderSummaryPanel({
             <Label htmlFor="manual-discount-type">Extra discount</Label>
             <Select
               id="manual-discount-type"
+              disabled={locked}
               value={draft.discountType}
               onChange={(e) =>
                 onChange({
@@ -71,7 +78,7 @@ export function OrderSummaryPanel({
             <Input
               id="manual-discount-value"
               inputMode="decimal"
-              disabled={draft.discountType === 'none'}
+              disabled={locked || draft.discountType === 'none'}
               value={draft.discountValue}
               onChange={(e) => onChange({ discountValue: e.target.value })}
               aria-invalid={errors.discount ? true : undefined}
@@ -90,6 +97,7 @@ export function OrderSummaryPanel({
           <Label htmlFor="manual-delivery-override">Delivery charge (optional)</Label>
           <Input
             id="manual-delivery-override"
+            disabled={locked}
             inputMode="decimal"
             value={draft.deliveryOverride}
             onChange={(e) => onChange({ deliveryOverride: e.target.value })}
@@ -136,7 +144,8 @@ export function OrderSummaryPanel({
           disabled={submitting}
         >
           {submitting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-          {draft.initialStatus === 'confirmed' ? 'Place confirmed order' : 'Place pending order'}
+          {submitLabel ??
+            (draft.initialStatus === 'confirmed' ? 'Place confirmed order' : 'Place pending order')}
         </Button>
       </CardBody>
     </Card>

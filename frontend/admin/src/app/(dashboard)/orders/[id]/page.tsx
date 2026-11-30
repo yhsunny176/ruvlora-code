@@ -4,7 +4,15 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, ArrowLeft, ReceiptText, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Pencil,
+  ReceiptText,
+  RefreshCw,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { OrderDetail } from '@/components/orders/order-detail';
 import { OrderStatusBadge } from '@/components/orders/order-status-badge';
@@ -99,6 +107,15 @@ export default function OrderDetailPage(): React.JSX.Element {
                   Print invoice
                 </Button>
               )}
+              {!inTrash ? (
+                <Link
+                  href={`/orders/${order.id}/edit`}
+                  className="border-strong bg-paper text-walnut hover:bg-btn-gray hover:text-espresso inline-flex h-10 items-center gap-2 rounded-md border px-5 text-sm"
+                >
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                  Edit order
+                </Link>
+              ) : null}
               {!inTrash ? (
                 <Button
                   variant="outline"

@@ -486,6 +486,26 @@ export class OrdersRepository {
     const term = q.trim();
     if (term.length < 2) return { items: [] };
     const pattern = `%${term}%`;
+    return this.loadOrderVariants(
+      and(
+        eq(productVariants.isActive, true),
+        or(
+          ilike(products.name, pattern),
+          ilike(brands.name, pattern),
+          ilike(productVariants.sku, pattern),
+        ),
+      )!,
+      20,
+    );
+  }
+
+  /** Specific variants (even inactive) with current stock: used to edit an existing order. */
+  async variantsForOrderByIds(ids: readonly string[]) {
+    if (ids.length === 0) return { items: [] };
+    return this.loadOrderVariants(inArray(productVariants.id, [...ids]), ids.length);
+  }
+
+  private async loadOrderVariants(where: SQL, limit: number) {
     const rows = await db
       .select({
         variantId: productVariants.id,
@@ -504,18 +524,9 @@ export class OrdersRepository {
       .from(productVariants)
       .innerJoin(products, eq(productVariants.productId, products.id))
       .leftJoin(brands, eq(products.brandId, brands.id))
-      .where(
-        and(
-          eq(productVariants.isActive, true),
-          or(
-            ilike(products.name, pattern),
-            ilike(brands.name, pattern),
-            ilike(productVariants.sku, pattern),
-          ),
-        ),
-      )
+      .where(where)
       .orderBy(asc(products.name), asc(productVariants.volumeMl))
-      .limit(20);
+      .limit(limit);
 
     const images = await loadPrimaryImageUrls([...new Set(rows.map((r) => r.productId))]);
     return {

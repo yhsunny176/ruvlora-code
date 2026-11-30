@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Eye, ReceiptText, RotateCcw, Trash2 } from 'lucide-react';
+import { Eye, Pencil, ReceiptText, RotateCcw, Trash2 } from 'lucide-react';
 import type { AdminOrderListItem } from '@ruvlora/shared';
 import { OrderRowMenu } from '@/components/orders/order-row-menu';
 import { OrderStatusBadge } from '@/components/orders/order-status-badge';
@@ -22,6 +22,7 @@ export function orderMenuItems(
   onAction: (action: OrderTrashAction, order: AdminOrderListItem) => void,
 ) {
   return [
+    { label: 'Edit order', icon: Pencil, to: `/orders/${order.id}/edit` },
     {
       label: 'Move to trash',
       icon: Trash2,

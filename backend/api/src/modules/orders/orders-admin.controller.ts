@@ -64,8 +64,14 @@ export class OrdersAdminController {
     return this.ordersService.lookupCustomer(parsed.data);
   }
 
+  /** `?q=` search (2+ characters) or `?ids=a,b` for specific variants (order editing). */
   @Get('lookup/variants')
-  async searchVariants(@Query('q') q?: string) {
+  async searchVariants(@Query('q') q?: string, @Query('ids') ids?: string) {
+    if (ids !== undefined) {
+      const parsed = z.array(z.string().uuid()).max(50).safeParse(ids.split(',').filter(Boolean));
+      if (!parsed.success) throw new BadRequestException('ids must be up to 50 variant ids');
+      return this.ordersService.variantsByIds(parsed.data);
+    }
     return this.ordersService.searchVariants((q ?? '').slice(0, 120));
   }
 

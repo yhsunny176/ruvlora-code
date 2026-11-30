@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { createPortal } from 'react-dom';
+import Link from 'next/link';
 import { MoreHorizontal, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -10,6 +11,8 @@ export interface OrderMenuItem {
   icon: LucideIcon;
   /** Opens in a new tab when set; otherwise `onSelect` runs. */
   href?: string | undefined;
+  /** Admin page to open in the same tab (e.g. the edit page). */
+  to?: string | undefined;
   onSelect?: (() => void) | undefined;
   danger?: boolean | undefined;
 }
@@ -119,7 +122,18 @@ export function OrderRowMenu({
             >
               {items.map((item) => {
                 const Icon = item.icon;
-                return item.href ? (
+                return item.to ? (
+                  <Link
+                    key={item.label}
+                    role="menuitem"
+                    href={item.to}
+                    onClick={() => close()}
+                    className={itemClass(item.danger)}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {item.label}
+                  </Link>
+                ) : item.href ? (
                   <a
                     key={item.label}
                     role="menuitem"

@@ -22,6 +22,7 @@ import {
   ManualOrderSourceEnum,
   getUpazilasForDistrict,
   toLocalBdPhone,
+  type AdminOrderDetail,
   type AdminVariantSearchItem,
   type ManualOrderSource,
 } from '@ruvlora/shared';
@@ -36,6 +37,8 @@ import { VariantPicker } from '@/components/orders/manual/variant-picker';
 import {
   adminOrderKeys,
   createManualOrder,
+  editAdminOrderDetails,
+  editAdminOrderItems,
   listAdminDeliveryZones,
   lookupOrderCustomer,
   manualOrderKeys,
@@ -45,10 +48,15 @@ import {
   computeManualOrderSummary,
   emptyManualOrderDraft,
   zoneForDistrict,
-  type ManualOrderDraft,
   type ManualOrderFieldErrors,
 } from '@/lib/manual-order';
 import { ORDER_SOURCE_LABELS } from '@/lib/order-list-format';
+import {
+  ITEM_EDITABLE_STATUSES,
+  buildOrderEditRequests,
+  type OrderEditDraft,
+  type OrderEditFieldErrors,
+} from '@/lib/order-edit';
 import { ApiError } from '@/lib/query-client';
 import { useAdminSession } from '@/lib/use-admin-session';
 import { cn, formatBdt } from '@/lib/utils';
@@ -56,10 +64,8 @@ import { cn, formatBdt } from '@/lib/utils';
 const FORM_ID = 'manual-order-form';
 
 /** Which error(s) each draft field owns. */
-const FIELD_ERROR_KEYS: Record<
-  keyof ManualOrderDraft,
-  ReadonlyArray<keyof ManualOrderFieldErrors>
-> = {
+const FIELD_ERROR_KEYS: Record<keyof OrderEditDraft, ReadonlyArray<keyof OrderEditFieldErrors>> = {
+  courierNote: ['courierNote'],
   customerName: ['customerName'],
   customerPhone: ['customerPhone', 'blocklistOverrideReason'],
   customerEmail: ['customerEmail'],
@@ -96,21 +102,31 @@ function apiFieldErrors(error: unknown): ManualOrderFieldErrors {
   return result;
 }
 
-export function ManualOrderForm(): React.JSX.Element {
+export interface ManualOrderFormProps {
+  /** Edit an existing order instead of creating one. */
+  editing?: { order: AdminOrderDetail; initial: OrderEditDraft } | undefined;
+}
+
+export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.JSX.Element {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { role } = useAdminSession();
-  const [draft, setDraft] = React.useState<ManualOrderDraft>(emptyManualOrderDraft);
-  const [errors, setErrors] = React.useState<ManualOrderFieldErrors>({});
+  const isEdit = Boolean(editing);
+  /** Shipped or later: products, discount and delivery charge are read-only. */
+  const itemsLocked = Boolean(editing && !ITEM_EDITABLE_STATUSES.has(editing.order.status));
+  const [draft, setDraft] = React.useState<OrderEditDraft>(
+    () => editing?.initial ?? { ...emptyManualOrderDraft(), courierNote: '' },
+  );
+  const [errors, setErrors] = React.useState<OrderEditFieldErrors>({});
   const [dirty, setDirty] = React.useState(false);
   const leavingRef = React.useRef(false);
 
-  const update = React.useCallback((patch: Partial<ManualOrderDraft>) => {
+  const update = React.useCallback((patch: Partial<OrderEditDraft>) => {
     setDraft((prev) => ({ ...prev, ...patch }));
     setDirty(true);
     // Editing a field clears its error; the rest stay until the next submit.
     const cleared = Object.keys(patch).flatMap(
-      (key) => FIELD_ERROR_KEYS[key as keyof ManualOrderDraft],
+      (key) => FIELD_ERROR_KEYS[key as keyof OrderEditDraft],
     );
     setErrors((prev) => {
       if (!cleared.some((key) => prev[key])) return prev;
@@ -138,6 +154,12 @@ export function ManualOrderForm(): React.JSX.Element {
   });
   const zones = zonesQuery.data ?? [];
   const zone = zoneForDistrict(draft.deliveryDistrict, zones);
+  /** Zone shown in the Delivery header: the chosen district's, else the order's current one. */
+  const headerZone =
+    zone ??
+    (editing?.order.zone && !draft.deliveryDistrict
+      ? { ...editing.order.zone, isActive: true }
+      : null);
   const summary = computeManualOrderSummary(draft, zones);
 
   const localPhone = toLocalBdPhone(draft.customerPhone);
@@ -145,10 +167,10 @@ export function ManualOrderForm(): React.JSX.Element {
   const lookupQuery = useQuery({
     queryKey: manualOrderKeys.customer(localPhone),
     queryFn: () => lookupOrderCustomer(localPhone),
-    enabled: phoneValid,
+    enabled: phoneValid && !isEdit,
     staleTime: 30_000,
   });
-  const lookup = phoneValid ? lookupQuery.data : undefined;
+  const lookup = phoneValid && !isEdit ? lookupQuery.data : undefined;
   const blockedReason = lookup?.blockedReason ?? null;
 
   const upazilas = getUpazilasForDistrict(draft.deliveryDistrict);
@@ -192,25 +214,63 @@ export function ManualOrderForm(): React.JSX.Element {
       ]);
       router.push(`/orders/${result.orderId}`);
     },
-    onError: async (error) => {
-      const fieldErrors = apiFieldErrors(error);
-      if (Object.keys(fieldErrors).length > 0) {
-        setErrors(fieldErrors);
-        toast.error('Please fix the highlighted fields.');
-        return;
-      }
-      if (error instanceof ApiError && (error.status === 409 || error.status === 404)) {
-        // Stock or availability changed since the product was added.
-        setErrors({ items: error.message });
-        await queryClient.invalidateQueries({ queryKey: ['admin-orders', 'lookup', 'variants'] });
-      }
-      toast.error(error instanceof Error ? error.message : 'Could not place the order.');
-    },
+    onError: (error) => handleApiError(error, 'Could not place the order.'),
   });
+
+  const editMutation = useMutation({
+    mutationFn: async (requests: { details?: unknown; items?: unknown }) => {
+      const id = editing!.order.id;
+      if (requests.details) await editAdminOrderDetails(id, requests.details as never);
+      if (requests.items) await editAdminOrderItems(id, requests.items as never);
+    },
+    onSuccess: async () => {
+      leavingRef.current = true;
+      toast.success(`Order ${editing!.order.orderNumber} updated.`);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminOrderKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'products'] }),
+      ]);
+      router.push(`/orders/${editing!.order.id}`);
+    },
+    onError: (error) => handleApiError(error, 'Could not save the changes.'),
+  });
+
+  async function handleApiError(error: unknown, fallback: string): Promise<void> {
+    const fieldErrors = apiFieldErrors(error);
+    if (Object.keys(fieldErrors).length > 0) {
+      setErrors(fieldErrors);
+      toast.error('Please fix the highlighted fields.');
+      return;
+    }
+    if (error instanceof ApiError && (error.status === 409 || error.status === 404)) {
+      // Stock, availability or status changed since the form was opened.
+      setErrors({ items: error.message });
+      await queryClient.invalidateQueries({ queryKey: ['admin-orders', 'lookup', 'variants'] });
+    }
+    toast.error(error instanceof Error ? error.message : fallback);
+  }
+
+  const pending = mutation.isPending || editMutation.isPending;
 
   const submit = (event: React.FormEvent): void => {
     event.preventDefault();
-    if (mutation.isPending) return;
+    if (pending) return;
+    if (editing) {
+      const requests = buildOrderEditRequests(draft, editing.initial, editing.order, zones);
+      if (!requests.ok) {
+        setErrors(requests.errors);
+        toast.error('Please fix the highlighted fields.');
+        document.getElementById('manual-order-errors')?.focus();
+        return;
+      }
+      if (!requests.details && !requests.items) {
+        toast.info('No changes to save.');
+        return;
+      }
+      setErrors({});
+      editMutation.mutate({ details: requests.details, items: requests.items });
+      return;
+    }
     const result = buildManualOrderPayload(draft, zones);
     if (!result.ok) {
       setErrors(result.errors);
@@ -232,17 +292,22 @@ export function ManualOrderForm(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-[1440px] flex-1 space-y-5 px-4 py-6 pb-40 sm:px-8 sm:py-7 lg:pb-12">
       <Link
-        href="/orders"
+        href={editing ? `/orders/${editing.order.id}` : '/orders'}
         className="text-walnut hover:text-espresso inline-flex items-center gap-1.5 text-sm"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        All orders
+        {editing ? 'Back to order' : 'All orders'}
       </Link>
       <div>
-        <h1 className="text-espresso text-2xl font-bold tracking-tight">Manual Order</h1>
+        <h1 className="text-espresso text-2xl font-bold tracking-tight">
+          {editing ? `Edit order ${editing.order.orderNumber}` : 'Manual Order'}
+        </h1>
         <p className="text-walnut mt-1 text-sm">
-          Take an order by phone, WhatsApp, Facebook or in person. Stock is reserved when you place
-          it.
+          {editing
+            ? itemsLocked
+              ? 'This order has left the warehouse, so only customer, delivery and notes can change.'
+              : 'Change any detail. Stock moves by the difference when you save; existing products keep the price they were sold at.'
+            : 'Take an order by phone, WhatsApp, Facebook or in person. Stock is reserved when you place it.'}
         </p>
       </div>
 
@@ -388,9 +453,9 @@ export function ManualOrderForm(): React.JSX.Element {
           <Card>
             <CardHeader>
               <CardTitle>Delivery</CardTitle>
-              {zone ? (
+              {headerZone ? (
                 <span className="text-walnut text-sm">
-                  {zone.name} · {formatBdt(Number(zone.charge))}
+                  {headerZone.name} · {formatBdt(Number(headerZone.charge))}
                 </span>
               ) : null}
             </CardHeader>
@@ -401,13 +466,33 @@ export function ManualOrderForm(): React.JSX.Element {
                   <Select
                     id="manual-district"
                     value={draft.deliveryDistrict}
-                    onChange={(e) => update({ deliveryDistrict: e.target.value, deliveryCity: '' })}
+                    onChange={(e) =>
+                      update(
+                        editing
+                          ? {
+                              deliveryDistrict: e.target.value,
+                              // A new zone brings its own charge (the API re-prices it).
+                              ...(itemsLocked
+                                ? {}
+                                : {
+                                    deliveryOverride: e.target.value
+                                      ? ''
+                                      : editing.initial.deliveryOverride,
+                                  }),
+                            }
+                          : { deliveryDistrict: e.target.value, deliveryCity: '' },
+                      )
+                    }
                     aria-invalid={
                       errors.deliveryDistrict || errors.deliveryZoneId ? true : undefined
                     }
                     aria-describedby="manual-district-error"
                   >
-                    <option value="">Select a district</option>
+                    <option value="">
+                      {editing
+                        ? `Keep current zone${editing.order.zone ? ` (${editing.order.zone.name})` : ''}`
+                        : 'Select a district'}
+                    </option>
                     {BANGLADESH_DISTRICTS.map((district) => (
                       <option key={district} value={district}>
                         {district}
@@ -425,9 +510,11 @@ export function ManualOrderForm(): React.JSX.Element {
                     id="manual-city"
                     list="manual-city-options"
                     autoComplete="off"
-                    disabled={!draft.deliveryDistrict}
+                    disabled={!draft.deliveryDistrict && !isEdit}
                     placeholder={
-                      draft.deliveryDistrict ? 'Type or pick an area' : 'Pick a district first'
+                      draft.deliveryDistrict || isEdit
+                        ? 'Type or pick an area'
+                        : 'Pick a district first'
                     }
                     value={draft.deliveryCity}
                     onChange={(e) => update({ deliveryCity: e.target.value })}
@@ -465,12 +552,18 @@ export function ManualOrderForm(): React.JSX.Element {
               <CardTitle>Products</CardTitle>
             </CardHeader>
             <CardBody className="space-y-3">
-              <VariantPicker
-                addedIds={addedIds}
-                onAdd={addVariant}
-                invalid={Boolean(errors.items)}
-                describedBy="manual-items-error"
-              />
+              {itemsLocked ? (
+                <p className="bg-linen text-walnut rounded-md p-3 text-sm">
+                  Products and prices can only change while the order is Pending or Confirmed.
+                </p>
+              ) : (
+                <VariantPicker
+                  addedIds={addedIds}
+                  onAdd={addVariant}
+                  invalid={Boolean(errors.items)}
+                  describedBy="manual-items-error"
+                />
+              )}
               <FieldError id="manual-items-error" message={errors.items} />
               {draft.items.length === 0 ? (
                 <p className="text-walnut border-ledger rounded-md border border-dashed p-6 text-center text-sm">
@@ -506,54 +599,60 @@ export function ManualOrderForm(): React.JSX.Element {
                           <span className="text-espresso">{formatBdt(variant.unitPrice)} each</span>
                         </span>
                       </span>
-                      <span className="flex items-center gap-1">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-9 w-9 px-0"
-                          disabled={quantity <= 1}
-                          onClick={() => setQuantity(variant.variantId, quantity - 1)}
-                          aria-label={`Decrease quantity of ${variant.productName}`}
-                        >
-                          <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Button>
-                        <Input
-                          type="number"
-                          min={1}
-                          max={Math.min(variant.stock, 50)}
-                          value={quantity}
-                          onChange={(e) =>
-                            setQuantity(variant.variantId, Number(e.target.value) || 1)
-                          }
-                          aria-label={`Quantity of ${variant.productName}`}
-                          className="h-9 w-14 text-center tabular-nums"
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-9 w-9 px-0"
-                          disabled={quantity >= Math.min(variant.stock, 50)}
-                          onClick={() => setQuantity(variant.variantId, quantity + 1)}
-                          aria-label={`Increase quantity of ${variant.productName}`}
-                        >
-                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Button>
-                      </span>
+                      {itemsLocked ? (
+                        <span className="text-espresso tabular-nums">× {quantity}</span>
+                      ) : (
+                        <span className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-9 w-9 px-0"
+                            disabled={quantity <= 1}
+                            onClick={() => setQuantity(variant.variantId, quantity - 1)}
+                            aria-label={`Decrease quantity of ${variant.productName}`}
+                          >
+                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Button>
+                          <Input
+                            type="number"
+                            min={1}
+                            max={Math.min(variant.stock, 50)}
+                            value={quantity}
+                            onChange={(e) =>
+                              setQuantity(variant.variantId, Number(e.target.value) || 1)
+                            }
+                            aria-label={`Quantity of ${variant.productName}`}
+                            className="h-9 w-14 text-center tabular-nums"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-9 w-9 px-0"
+                            disabled={quantity >= Math.min(variant.stock, 50)}
+                            onClick={() => setQuantity(variant.variantId, quantity + 1)}
+                            aria-label={`Increase quantity of ${variant.productName}`}
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Button>
+                        </span>
+                      )}
                       <span className="text-espresso w-24 text-right font-medium tabular-nums">
                         {formatBdt(variant.unitPrice * quantity)}
                       </span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-9 w-9 px-0"
-                        onClick={() => removeLine(variant.variantId)}
-                        aria-label={`Remove ${variant.productName}`}
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      </Button>
+                      {itemsLocked ? null : (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-9 w-9 px-0"
+                          onClick={() => removeLine(variant.variantId)}
+                          aria-label={`Remove ${variant.productName}`}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -567,63 +666,69 @@ export function ManualOrderForm(): React.JSX.Element {
               <CardTitle>Order details</CardTitle>
             </CardHeader>
             <CardBody className="space-y-4">
-              <fieldset>
-                <legend className="text-espresso mb-2 text-sm font-medium">Order came from</legend>
-                <div className="flex flex-wrap gap-2">
-                  {ManualOrderSourceEnum.options.map((source: ManualOrderSource) => (
-                    <label
-                      key={source}
-                      className={cn(
-                        'focus-within:ring-focus-ring flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm focus-within:ring-2',
-                        draft.source === source
-                          ? 'border-espresso bg-linen text-espresso font-medium'
-                          : 'border-strong text-walnut hover:border-walnut',
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="source"
-                        value={source}
-                        checked={draft.source === source}
-                        onChange={() => update({ source })}
-                        className="accent-btn-blue"
-                      />
-                      {ORDER_SOURCE_LABELS[source]}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset>
-                <legend className="text-espresso mb-2 text-sm font-medium">Start as</legend>
-                <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      ['confirmed', 'Confirmed (already agreed with the customer)'],
-                      ['pending', 'Pending (call to confirm later)'],
-                    ] as const
-                  ).map(([status, label]) => (
-                    <label
-                      key={status}
-                      className={cn(
-                        'focus-within:ring-focus-ring flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm focus-within:ring-2',
-                        draft.initialStatus === status
-                          ? 'border-espresso bg-linen text-espresso font-medium'
-                          : 'border-strong text-walnut hover:border-walnut',
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="initialStatus"
-                        value={status}
-                        checked={draft.initialStatus === status}
-                        onChange={() => update({ initialStatus: status })}
-                        className="accent-btn-blue"
-                      />
-                      {label}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+              {isEdit ? null : (
+                <>
+                  <fieldset>
+                    <legend className="text-espresso mb-2 text-sm font-medium">
+                      Order came from
+                    </legend>
+                    <div className="flex flex-wrap gap-2">
+                      {ManualOrderSourceEnum.options.map((source: ManualOrderSource) => (
+                        <label
+                          key={source}
+                          className={cn(
+                            'focus-within:ring-focus-ring flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm focus-within:ring-2',
+                            draft.source === source
+                              ? 'border-espresso bg-linen text-espresso font-medium'
+                              : 'border-strong text-walnut hover:border-walnut',
+                          )}
+                        >
+                          <input
+                            type="radio"
+                            name="source"
+                            value={source}
+                            checked={draft.source === source}
+                            onChange={() => update({ source })}
+                            className="accent-btn-blue"
+                          />
+                          {ORDER_SOURCE_LABELS[source]}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <fieldset>
+                    <legend className="text-espresso mb-2 text-sm font-medium">Start as</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {(
+                        [
+                          ['confirmed', 'Confirmed (already agreed with the customer)'],
+                          ['pending', 'Pending (call to confirm later)'],
+                        ] as const
+                      ).map(([status, label]) => (
+                        <label
+                          key={status}
+                          className={cn(
+                            'focus-within:ring-focus-ring flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm focus-within:ring-2',
+                            draft.initialStatus === status
+                              ? 'border-espresso bg-linen text-espresso font-medium'
+                              : 'border-strong text-walnut hover:border-walnut',
+                          )}
+                        >
+                          <input
+                            type="radio"
+                            name="initialStatus"
+                            value={status}
+                            checked={draft.initialStatus === status}
+                            onChange={() => update({ initialStatus: status })}
+                            className="accent-btn-blue"
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                </>
+              )}
               <div className="space-y-1.5">
                 <Label htmlFor="manual-note">Order note (printed on the invoice)</Label>
                 <Textarea
@@ -635,6 +740,18 @@ export function ManualOrderForm(): React.JSX.Element {
                   onChange={(e) => update({ note: e.target.value })}
                 />
               </div>
+              {isEdit ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="manual-courier-note">Courier note (internal, not printed)</Label>
+                  <Textarea
+                    id="manual-courier-note"
+                    rows={2}
+                    maxLength={500}
+                    value={draft.courierNote}
+                    onChange={(e) => update({ courierNote: e.target.value })}
+                  />
+                </div>
+              ) : null}
             </CardBody>
           </Card>
         </div>
@@ -643,14 +760,16 @@ export function ManualOrderForm(): React.JSX.Element {
           <OrderSummaryPanel
             draft={draft}
             summary={summary}
-            zoneLabel={zone ? formatBdt(Number(zone.charge)) : null}
+            zoneLabel={headerZone ? formatBdt(Number(headerZone.charge)) : null}
             onChange={update}
             errors={{
               discount: errors.discount,
               deliveryChargeOverride: errors.deliveryChargeOverride,
             }}
-            submitting={mutation.isPending}
+            submitting={pending}
             formId={FORM_ID}
+            locked={itemsLocked}
+            submitLabel={editing ? 'Save changes' : undefined}
           />
         </aside>
       </form>
@@ -668,12 +787,10 @@ export function ManualOrderForm(): React.JSX.Element {
           form={FORM_ID}
           variant="save"
           size="lg"
-          disabled={mutation.isPending || blockedForMe}
+          disabled={pending || blockedForMe}
         >
-          {mutation.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : null}
-          Place order
+          {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+          {editing ? 'Save changes' : 'Place order'}
         </Button>
       </div>
     </div>

@@ -345,14 +345,14 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 **Files:** `orders.repository.ts`, `orders.service.ts`, `orders-admin.controller.ts`, `test/order-edit.spec.ts`
 **Scope:** M–L
 
-### Task O-E5: Admin — Edit order page
+### Task O-E5: Admin — Edit order page ✅ (2026-12-01)
 
 **Description:** `/orders/[id]/edit` reuses the Manual Order form in edit mode (prefilled; product section and pricing disabled with an explanation when Shipped or later). "Edit" buttons on the table row, card and order page.
 
 **Acceptance criteria:**
 
-- [ ] Saving shows the updated order; unchanged sections send nothing.
-- [ ] Usable at 375px.
+- [x] Saving shows the updated order; unchanged sections send nothing.
+- [x] Usable at 375px.
 
 **Files:** `app/(dashboard)/orders/[id]/edit/page.tsx`, `manual-order-form.tsx` (edit mode), `lib/manual-order.ts`, `orders-table.tsx`, `order-card-list.tsx`
 **Scope:** M

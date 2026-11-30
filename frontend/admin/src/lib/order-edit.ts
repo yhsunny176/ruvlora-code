@@ -1,0 +1,200 @@
+import {
+  AdminOrderEditDetailsSchema,
+  AdminOrderEditItemsSchema,
+  toLocalBdPhone,
+  type AdminOrderDetail,
+  type AdminOrderEditDetailsInput,
+  type AdminOrderEditItemsInput,
+  type AdminVariantSearchItem,
+} from '@ruvlora/shared';
+import {
+  emptyManualOrderDraft,
+  type ManualOrderDraft,
+  type ManualOrderFieldErrors,
+  type ManualOrderZone,
+} from './manual-order';
+
+/** Statuses in which products, discount and delivery charge can still change (API rule). */
+export const ITEM_EDITABLE_STATUSES: ReadonlySet<string> = new Set(['pending', 'confirmed']);
+
+/** Manual order form state plus the courier note (only shown when editing). */
+export type OrderEditDraft = ManualOrderDraft & { courierNote: string };
+
+export type OrderEditFieldErrors = ManualOrderFieldErrors & { courierNote?: string | undefined };
+
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+/**
+ * Form state for an existing order. Lines keep the price they were sold at; each line may go
+ * up to current stock plus what the order already holds.
+ */
+export function draftFromOrder(
+  order: AdminOrderDetail,
+  currentVariants: readonly AdminVariantSearchItem[],
+): OrderEditDraft {
+  const byId = new Map(currentVariants.map((v) => [v.variantId, v]));
+  const productDiscount = order.items.reduce(
+    (sum, item) =>
+      item.originalUnitPrice === null
+        ? sum
+        : sum + Math.max(0, item.originalUnitPrice - item.unitPrice) * item.quantity,
+    0,
+  );
+  const extraDiscount = round2(Math.max(0, order.discountTotal - productDiscount));
+
+  return {
+    ...emptyManualOrderDraft(),
+    customerName: order.customerName,
+    customerPhone: order.customerPhone,
+    customerEmail: order.customerEmail ?? '',
+    deliveryAddress: order.deliveryAddress,
+    deliveryDistrict: '',
+    deliveryCity: order.deliveryCity,
+    items: order.items.map((item) => {
+      const now = byId.get(item.variantId);
+      return {
+        quantity: item.quantity,
+        variant: {
+          variantId: item.variantId,
+          productId: now?.productId ?? item.variantId,
+          productName: item.productName,
+          brandName: now?.brandName ?? null,
+          variantLabel: item.variantLabel,
+          sku: item.sku,
+          unitPrice: item.unitPrice,
+          originalUnitPrice: item.originalUnitPrice ?? item.unitPrice,
+          stock: (now?.stock ?? 0) + item.quantity,
+          productPublished: now?.productPublished ?? false,
+          image: now?.image ?? null,
+        },
+      };
+    }),
+    source: order.source === 'web' ? 'other' : order.source,
+    initialStatus: order.status === 'pending' ? 'pending' : 'confirmed',
+    discountType: extraDiscount > 0 ? 'fixed_amount' : 'none',
+    discountValue: extraDiscount > 0 ? String(extraDiscount) : '',
+    deliveryOverride: String(order.deliveryCharge),
+    note: order.adminNotes ?? '',
+    courierNote: order.courierNotes ?? '',
+  };
+}
+
+export type OrderEditRequests =
+  | {
+      ok: true;
+      /** PATCH /admin/orders/:id when details changed. */
+      details?: AdminOrderEditDetailsInput;
+      /** PUT /admin/orders/:id/items when products, discount or charge changed. */
+      items?: AdminOrderEditItemsInput;
+    }
+  | { ok: false; errors: OrderEditFieldErrors };
+
+const sameItems = (a: OrderEditDraft['items'], b: OrderEditDraft['items']): boolean =>
+  a.length === b.length &&
+  a.every(
+    (line, i) =>
+      line.variant.variantId === b[i]?.variant.variantId && line.quantity === b[i]?.quantity,
+  );
+
+const parseAmount = (value: string): number | null => {
+  if (!value.trim()) return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+};
+
+/** Works out what changed and validates it with the shared schemas. */
+export function buildOrderEditRequests(
+  draft: OrderEditDraft,
+  initial: OrderEditDraft,
+  order: AdminOrderDetail,
+  zones: readonly ManualOrderZone[],
+): OrderEditRequests {
+  void zones; // zone is resolved by the API from the district
+  const errors: OrderEditFieldErrors = {};
+
+  // --- Details ---------------------------------------------------------------------------
+  const details: Record<string, unknown> = {};
+  const changedText = (key: keyof OrderEditDraft): boolean =>
+    String(draft[key]).trim() !== String(initial[key]).trim();
+  if (changedText('customerName')) details.customerName = draft.customerName;
+  if (toLocalBdPhone(draft.customerPhone.trim()) !== toLocalBdPhone(initial.customerPhone.trim())) {
+    details.customerPhone = draft.customerPhone;
+  }
+  if (changedText('customerEmail')) details.customerEmail = draft.customerEmail;
+  if (changedText('deliveryAddress')) details.deliveryAddress = draft.deliveryAddress;
+  if (changedText('deliveryCity')) details.deliveryCity = draft.deliveryCity;
+  if (draft.deliveryDistrict) details.deliveryDistrict = draft.deliveryDistrict;
+  if (changedText('note')) details.adminNotes = draft.note;
+  if (changedText('courierNote')) details.courierNotes = draft.courierNote;
+
+  let detailsPayload: AdminOrderEditDetailsInput | undefined;
+  if (Object.keys(details).length > 0) {
+    const parsed = AdminOrderEditDetailsSchema.safeParse(details);
+    if (parsed.success) {
+      detailsPayload = details as AdminOrderEditDetailsInput;
+    } else {
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? '');
+        const field = (
+          key === 'adminNotes' ? 'note' : key === 'courierNotes' ? 'courierNote' : key
+        ) as keyof OrderEditFieldErrors;
+        if (field && !errors[field]) errors[field] = issue.message;
+      }
+    }
+  }
+
+  // --- Items, discount, delivery charge ---------------------------------------------------
+  const itemsChanged = !sameItems(draft.items, initial.items);
+  const discountChanged =
+    draft.discountType !== initial.discountType ||
+    (draft.discountType !== 'none' && draft.discountValue.trim() !== initial.discountValue.trim());
+  const override = parseAmount(draft.deliveryOverride);
+  const chargeChanged =
+    draft.deliveryOverride.trim() !== '' &&
+    draft.deliveryOverride.trim() !== initial.deliveryOverride.trim();
+
+  let itemsPayload: AdminOrderEditItemsInput | undefined;
+  if (itemsChanged || discountChanged || chargeChanged) {
+    if (!ITEM_EDITABLE_STATUSES.has(order.status)) {
+      errors.items = `Products and prices can only change while the order is Pending or Confirmed (it is ${order.status}).`;
+    } else {
+      const discountValue = parseAmount(draft.discountValue);
+      if (draft.discountType !== 'none' && (discountValue === null || discountValue <= 0)) {
+        errors.discount = 'Enter a discount above 0, or choose no discount';
+      }
+      if (chargeChanged && (override === null || override < 0)) {
+        errors.deliveryChargeOverride = 'Enter 0 or more';
+      }
+      const candidate: AdminOrderEditItemsInput = {
+        items: draft.items.map(({ variant, quantity }) => ({
+          variantId: variant.variantId,
+          quantity,
+        })),
+        discount:
+          draft.discountType === 'none' || discountValue === null
+            ? null
+            : { type: draft.discountType, value: discountValue },
+        ...(chargeChanged && override !== null ? { deliveryCharge: override } : {}),
+      };
+      const parsed = AdminOrderEditItemsSchema.safeParse(candidate);
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) {
+          const key = String(issue.path[0] ?? '') as keyof OrderEditFieldErrors;
+          if (key && !errors[key]) errors[key] = issue.message;
+        }
+      }
+      const overStock = draft.items.find(({ variant, quantity }) => quantity > variant.stock);
+      if (overStock && !errors.items) {
+        errors.items = `${overStock.variant.productName} (${overStock.variant.variantLabel}): only ${overStock.variant.stock} in stock`;
+      }
+      itemsPayload = candidate;
+    }
+  }
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return {
+    ok: true,
+    ...(detailsPayload ? { details: detailsPayload } : {}),
+    ...(itemsPayload ? { items: itemsPayload } : {}),
+  };
+}

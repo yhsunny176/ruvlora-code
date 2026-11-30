@@ -127,4 +127,8 @@ export class OrdersService {
   async searchVariants(q: string) {
     return this.ordersRepository.searchVariantsForOrder(q);
   }
+
+  async variantsByIds(ids: readonly string[]) {
+    return this.ordersRepository.variantsForOrderByIds(ids);
+  }
 }

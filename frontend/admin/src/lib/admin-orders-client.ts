@@ -6,6 +6,8 @@ import {
   AdminVariantSearchResponseSchema,
   type AdminCustomerLookup,
   type AdminManualOrderInput,
+  type AdminOrderEditDetailsInput,
+  type AdminOrderEditItemsInput,
   type AdminManualOrderResult,
   type AdminVariantSearchItem,
   AdminOrderDetailSchema,
@@ -194,4 +196,37 @@ export function deleteAdminOrdersPermanently(
 
 export async function emptyAdminOrderTrash(): Promise<{ deleted: number }> {
   return adminApiFetch<{ deleted: number }>('/admin/orders/trash/empty', { method: 'POST' });
+}
+
+/** Current stock and prices for specific variants (to prefill an order edit). */
+export async function getOrderVariantsByIds(
+  ids: readonly string[],
+): Promise<AdminVariantSearchItem[]> {
+  if (ids.length === 0) return [];
+  const data = await adminApiFetch<unknown>(
+    `/admin/orders/lookup/variants?ids=${ids.map(encodeURIComponent).join(',')}`,
+  );
+  return parseOrThrow(AdminVariantSearchResponseSchema, data, 'the order products').items;
+}
+
+/** Customer, delivery and notes; send only changed fields. */
+export async function editAdminOrderDetails(
+  id: string,
+  details: AdminOrderEditDetailsInput,
+): Promise<{ orderId: string; changed: string[] }> {
+  return adminApiFetch(`/admin/orders/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(details),
+  });
+}
+
+/** Products, extra discount and delivery charge (Pending/Confirmed only). */
+export async function editAdminOrderItems(
+  id: string,
+  items: AdminOrderEditItemsInput,
+): Promise<{ orderId: string; totalAmount: number }> {
+  return adminApiFetch(`/admin/orders/${encodeURIComponent(id)}/items`, {
+    method: 'PUT',
+    body: JSON.stringify(items),
+  });
 }
