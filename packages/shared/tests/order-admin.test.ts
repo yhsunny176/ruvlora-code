@@ -49,7 +49,10 @@ describe('AdminOrderListQuerySchema', () => {
       page: 1,
       limit: 20,
       sort: 'newest',
+      view: 'active',
     });
+    expect(AdminOrderListQuerySchema.parse({ view: 'trash' }).view).toBe('trash');
+    expect(AdminOrderListQuerySchema.safeParse({ view: 'deleted' }).success).toBe(false);
   });
 
   it('coerces URL strings and drops a blank search', () => {

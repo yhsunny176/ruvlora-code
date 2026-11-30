@@ -290,6 +290,77 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 
 ---
 
+## Phase 4b: Edit and delete orders (owner request 2026-12-01)
+
+**Owner decisions (2026-12-01):** migration approved (`orders.deleted_at`, `orders.deleted_by_admin_id`); edit = details at any status, items/discount/delivery only while Pending or Confirmed; moving an order that still holds stock (Pending/Confirmed/Shipped) to trash **cancels it and restocks** first, restore brings it back as Cancelled; trash is never emptied automatically. No role limits (Roles & Permissions page comes later).
+
+### Task O-E1: DB + shared — soft delete and edit contracts ✅ (2026-12-01, migration `0011_supreme_morph` applied to dev)
+
+**Description:** Migration: `orders.deleted_at timestamptz null`, `orders.deleted_by_admin_id uuid null`, index on `deleted_at`. Shared: list query `view: 'active' | 'trash'` (default active), list item gains `deletedAt`, detail gains `deletedAt`/`deletedBy`; `AdminOrderTrashSchema` (`ids` 1–100, optional `reason`), `AdminOrderEditDetailsSchema`, `AdminOrderEditItemsSchema`.
+
+**Acceptance criteria:**
+
+- [x] Migration applies on dev; old rows have `deleted_at` null.
+- [x] Schemas reject empty edits and bad ids; shared tests pass.
+
+**Files:** `schema/orders.ts`, migration, `packages/shared/src/schemas/order-admin.ts`, shared tests
+**Scope:** S
+
+### Task O-E2: API — trash, restore, permanent delete
+
+**Description:** `POST /admin/orders/trash` (`ids`): per order in a transaction, `FOR UPDATE`; if Pending/Confirmed/Shipped -> cancel via the existing transition (restock + inventory logs + history "Cancelled: moved to trash"); set `deleted_at`/`deleted_by`; history "Moved to trash". `POST /admin/orders/restore` (`ids`): clear `deleted_at`, history "Restored from trash". `DELETE /admin/orders/:id` and `POST /admin/orders/trash/empty`: only orders already in trash; deletes order (items + history cascade; inventory logs keep the audit). All list/count/lookup queries exclude trashed orders unless `view=trash`; detail of a trashed order still loads (read-only).
+
+**Acceptance criteria:**
+
+- [ ] Trashing a confirmed order restocks exactly once; trashing twice is a no-op 409 per id.
+- [ ] Permanent delete of a non-trashed order is refused (409).
+- [ ] All Orders counts and phone history ignore trashed orders.
+
+**Files:** `orders.repository.ts`, `orders.service.ts`, `orders-admin.controller.ts`, `orders-admin.mappers.ts`, `test/order-trash.spec.ts`
+**Scope:** M
+
+### Task O-E3: Admin — delete with confirmation, Trash page
+
+**Description:** Trash icon on table rows, cards and the order page opens a `ui/modal` confirmation ("Move RL-… to trash? It will be cancelled and its stock returned." when active). Bulk bar gains "Move to trash". New sidebar item **Trash** (`/orders/trash`): same table style, Restore and Delete permanently per row and in bulk, "Empty trash"; permanent delete needs a typed confirmation ("DELETE"). Trashed order page shows a banner with Restore.
+
+**Acceptance criteria:**
+
+- [ ] Nothing is deleted without a confirmation dialog; permanent delete names the orders.
+- [ ] Restore puts the order back in All Orders as Cancelled (if it was cancelled by trashing).
+
+**Files:** `components/orders/order-delete-dialog.tsx`, `app/(dashboard)/orders/trash/page.tsx`, `orders-table.tsx`, `orders-bulk-bar.tsx`, `nav-config.ts` (+ tests)
+**Scope:** M
+
+### Task O-E4: API — edit order details and items
+
+**Description:** `PATCH /admin/orders/:id` (details: name, phone, email, address, district, area, zone (from district), order note, courier note) for any non-trashed order; history row "Edited: name, address…". `PUT /admin/orders/:id/items` only Pending/Confirmed: lock order + all involved variants, return removed/reduced quantities to stock and take added ones (409 with "only N left"), keep the original unit price for lines already in the order and use the current net price for new lines, recompute subtotal/extra discount/delivery/total, inventory logs `order_edit_adjust`, history row summarising the change.
+
+**Acceptance criteria:**
+
+- [ ] Stock moves by the exact difference; concurrent oversell refused.
+- [ ] Shipped/Delivered orders refuse item edits (409); details still editable.
+
+**Files:** `orders.repository.ts`, `orders.service.ts`, `orders-admin.controller.ts`, `test/order-edit.spec.ts`
+**Scope:** M–L
+
+### Task O-E5: Admin — Edit order page
+
+**Description:** `/orders/[id]/edit` reuses the Manual Order form in edit mode (prefilled; product section and pricing disabled with an explanation when Shipped or later). "Edit" buttons on the table row, card and order page.
+
+**Acceptance criteria:**
+
+- [ ] Saving shows the updated order; unchanged sections send nothing.
+- [ ] Usable at 375px.
+
+**Files:** `app/(dashboard)/orders/[id]/edit/page.tsx`, `manual-order-form.tsx` (edit mode), `lib/manual-order.ts`, `orders-table.tsx`, `order-card-list.tsx`
+**Scope:** M
+
+## Checkpoint E: Edit and delete
+
+- [ ] Owner edits a real order, trashes it, restores it, and permanently deletes a test order.
+
+---
+
 ## Phase 5: More Sales pages
 
 ### Task O-13: Returns & Cancellations (`/orders/returns`)

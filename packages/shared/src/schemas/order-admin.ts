@@ -70,6 +70,8 @@ export const AdminOrderListQuerySchema = z
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),
     sort: AdminOrderSortEnum.default('newest'),
+    /** `trash` lists orders moved to trash; everything else ignores them. */
+    view: z.enum(['active', 'trash']).default('active'),
   })
   .refine((query) => !query.from || !query.to || query.from <= query.to, {
     message: 'Start date must be on or before the end date',
@@ -111,6 +113,8 @@ export const AdminOrderListItemSchema = z.object({
   status: OrderStatusEnum,
   source: OrderSourceEnum,
   createdAt: isoDateTime,
+  /** Set when the order is in the trash. */
+  deletedAt: isoDateTime.nullable().optional(),
 });
 
 export const AdminOrderStatusCountsSchema = z.object({
@@ -171,6 +175,7 @@ export const AdminOrderDetailSchema = AdminOrderListItemSchema.omit({ items: tru
   turnstileVerified: z.boolean(),
   createdBy: z.object({ id: z.string().uuid(), name: z.string().nullable() }).nullable(),
   updatedAt: isoDateTime,
+  deletedBy: z.object({ id: z.string().uuid(), name: z.string().nullable() }).nullable().optional(),
   items: z.array(AdminOrderDetailItemSchema),
   statusHistory: z.array(AdminOrderHistoryEntrySchema),
   /** Past orders on the same phone number, including this one. */
@@ -342,4 +347,63 @@ export const AdminVariantSearchItemSchema = z.object({
 
 export const AdminVariantSearchResponseSchema = z.object({
   items: z.array(AdminVariantSearchItemSchema),
+});
+
+/** Body for trash / restore / permanent delete of several orders. */
+export const AdminOrderIdsSchema = z.object({
+  ids: z
+    .array(z.string().uuid())
+    .min(1, 'Select at least one order')
+    .max(100, 'Select at most 100 orders')
+    .transform((ids) => [...new Set(ids)]),
+});
+
+/** Per-order outcome of a bulk trash / restore / delete. */
+export const AdminOrderBulkResultSchema = z.object({
+  done: z.array(z.object({ id: z.string().uuid(), orderNumber: z.string() })),
+  skipped: z.array(z.object({ id: z.string().uuid(), reason: z.string() })),
+});
+
+const editText = (min: number, max: number, message: string) =>
+  z.string().trim().min(min, message).max(max).optional();
+
+/** PATCH /admin/orders/:id — customer, delivery and notes (any status). Send only changed fields. */
+export const AdminOrderEditDetailsSchema = z
+  .object({
+    customerName: editText(2, 150, 'Name must be at least 2 characters'),
+    customerPhone: z
+      .string()
+      .transform(toLocalBdPhone)
+      .pipe(
+        z.string().regex(BangladeshPhoneRegex, 'Enter a Bangladesh mobile number (01XXXXXXXXX)'),
+      )
+      .optional(),
+    customerEmail: z
+      .string()
+      .trim()
+      .max(255)
+      .nullable()
+      .optional()
+      .transform((v) => (v === undefined ? undefined : v ? v : null))
+      .pipe(z.string().email('Invalid email address').nullable().optional()),
+    deliveryAddress: editText(5, 500, 'Enter the delivery address'),
+    /** Changing the district also moves the order to that district's zone. */
+    deliveryDistrict: editText(2, 100, 'District is required'),
+    deliveryCity: editText(2, 100, 'Area / thana is required'),
+    adminNotes: noteField,
+    courierNotes: noteField,
+  })
+  .transform(
+    (value) =>
+      Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as typeof value,
+  )
+  .refine((value) => Object.keys(value).length > 0, { message: 'Nothing to update' });
+
+/** PUT /admin/orders/:id/items — products, extra discount and delivery (Pending/Confirmed only). */
+export const AdminOrderEditItemsSchema = z.object({
+  items: AdminManualOrderSchema.shape.items,
+  /** Order-level discount after editing (replaces any coupon or earlier discount). */
+  discount: AdminManualOrderSchema.shape.discount,
+  /** New delivery charge; omit to keep the order's current charge. */
+  deliveryCharge: z.number().min(0).max(100000).optional(),
 });

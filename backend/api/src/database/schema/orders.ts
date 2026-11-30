@@ -96,6 +96,9 @@ export const orders = pgTable(
     source: varchar('source', { length: 20 }).default('web').notNull(),
     // Admin who created a manual order (null for storefront orders)
     createdByAdminId: uuid('created_by_admin_id'),
+    // Soft delete (Trash): set when an admin moves the order to trash; null = active
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    deletedByAdminId: uuid('deleted_by_admin_id'),
     cancelReason: text('cancel_reason'),
     adminNotes: text('admin_notes'),
     courierNotes: text('courier_notes'),
@@ -109,6 +112,7 @@ export const orders = pgTable(
     index('idx_orders_order_number').on(table.orderNumber),
     index('idx_orders_customer_phone').on(table.customerPhone),
     index('idx_orders_status_created').on(table.status, table.createdAt),
+    index('idx_orders_deleted_at').on(table.deletedAt),
   ],
 );
 

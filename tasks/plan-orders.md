@@ -78,6 +78,10 @@ Checkpoints come after each phase (see todo).
 6. **Invoice store details:** company name **Ruvlora** and email **ruvlora.official@gmail.com** only. Nothing else (no address, hotline, BIN) until it exists. Set via admin env `NEXT_PUBLIC_STORE_NAME` / `NEXT_PUBLIC_STORE_EMAIL`, dummy values in `.env.example`.
 7. **Still open:** invoice design approval at O-9 (mock shown before building).
 
+## Owner decisions (2026-12-01): edit and delete
+
+Approved migration `orders.deleted_at` + `orders.deleted_by_admin_id` (soft delete / trash). Edit: details anytime, items/discount/delivery only Pending/Confirmed. Trashing an active order cancels + restocks; restore = Cancelled. No automatic trash emptying. Tasks O-E1…O-E5 in the todo.
+
 ## Backlog added
 
 - **Roles & Permissions page** (owner request): manage roles and per-feature permissions. Not scheduled; when it lands, add permission checks to the Sales endpoints built here.
