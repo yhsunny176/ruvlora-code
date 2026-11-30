@@ -333,14 +333,14 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 **Files:** `components/orders/order-delete-dialog.tsx`, `app/(dashboard)/orders/trash/page.tsx`, `orders-table.tsx`, `orders-bulk-bar.tsx`, `nav-config.ts` (+ tests)
 **Scope:** M
 
-### Task O-E4: API — edit order details and items
+### Task O-E4: API — edit order details and items ✅ (2026-12-01)
 
 **Description:** `PATCH /admin/orders/:id` (details: name, phone, email, address, district, area, zone (from district), order note, courier note) for any non-trashed order; history row "Edited: name, address…". `PUT /admin/orders/:id/items` only Pending/Confirmed: lock order + all involved variants, return removed/reduced quantities to stock and take added ones (409 with "only N left"), keep the original unit price for lines already in the order and use the current net price for new lines, recompute subtotal/extra discount/delivery/total, inventory logs `order_edit_adjust`, history row summarising the change.
 
 **Acceptance criteria:**
 
-- [ ] Stock moves by the exact difference; concurrent oversell refused.
-- [ ] Shipped/Delivered orders refuse item edits (409); details still editable.
+- [x] Stock moves by the exact difference; concurrent oversell refused.
+- [x] Shipped/Delivered orders refuse item edits (409); details still editable.
 
 **Files:** `orders.repository.ts`, `orders.service.ts`, `orders-admin.controller.ts`, `test/order-edit.spec.ts`
 **Scope:** M–L

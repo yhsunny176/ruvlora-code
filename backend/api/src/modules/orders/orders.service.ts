@@ -4,6 +4,8 @@ import { AntiFraudService } from './anti-fraud.service';
 import { isValidOrderTransition } from '@ruvlora/shared';
 import type {
   AdminManualOrder,
+  AdminOrderEditDetails,
+  AdminOrderEditItems,
   AdminOrderListQuery,
   AdminOrderNotes,
   ManualOrderSource,
@@ -84,6 +86,16 @@ export class OrdersService {
     }
 
     return this.ordersRepository.createManualOrder(input, { adminId: admin.id, historyNote });
+  }
+
+  /** Customer, delivery and notes (any status, not in trash). */
+  async editOrderDetails(orderId: string, input: AdminOrderEditDetails, adminId: string) {
+    return this.ordersRepository.editOrderDetails(orderId, input, adminId);
+  }
+
+  /** Products, extra discount and delivery charge (Pending/Confirmed only). */
+  async editOrderItems(orderId: string, input: AdminOrderEditItems, adminId: string) {
+    return this.ordersRepository.editOrderItems(orderId, input, adminId);
   }
 
   /** Move to trash (active orders are cancelled and restocked first). */

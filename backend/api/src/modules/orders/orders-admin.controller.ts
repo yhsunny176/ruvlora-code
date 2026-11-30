@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Patch,
   Param,
   Query,
@@ -21,6 +22,10 @@ import { z } from 'zod';
 import {
   AdminManualOrderSchema,
   AdminOrderIdsSchema,
+  AdminOrderEditDetailsSchema,
+  AdminOrderEditItemsSchema,
+  type AdminOrderEditDetails,
+  type AdminOrderEditItems,
   type AdminOrderIds,
   BangladeshPhoneRegex,
   toLocalBdPhone,
@@ -103,6 +108,24 @@ export class OrdersAdminController {
   @Get(':id')
   async getOrderById(@Param('id', ParseUUIDPipe) id: string) {
     return this.ordersService.getOrderById(id);
+  }
+
+  @Patch(':id')
+  async editOrderDetails(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(AdminOrderEditDetailsSchema)) input: AdminOrderEditDetails,
+    @Req() req: FastifyRequest & { user: AuthenticatedUser },
+  ) {
+    return this.ordersService.editOrderDetails(id, input, req.user.id);
+  }
+
+  @Put(':id/items')
+  async editOrderItems(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(AdminOrderEditItemsSchema)) input: AdminOrderEditItems,
+    @Req() req: FastifyRequest & { user: AuthenticatedUser },
+  ) {
+    return this.ordersService.editOrderItems(id, input, req.user.id);
   }
 
   @Patch(':id/notes')
