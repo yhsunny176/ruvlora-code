@@ -1,10 +1,18 @@
-import { Injectable, BadRequestException, NotFoundException, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { db } from '../../database';
 import { mediaAssets, productImages } from '../../database/schema';
 import { R2StorageClient } from './r2-storage.client';
 import { loadSharp } from './sharp-loader';
+import { MAX_INPUT_PIXELS, encodeImage, type EncodeResult } from './image-encoder';
 
 export type MediaFolder = 'products' | 'brands' | 'banners';
 export type MediaAssetRole = 'thumbnail' | 'gallery' | 'general';
@@ -150,40 +158,21 @@ export class MediaService {
     }
 
     const sharp = await loadSharp();
-    const image = sharp(buffer);
-    const metadata = await image.metadata();
-
-    if (!metadata.width || !metadata.height) {
-      throw new BadRequestException('Invalid or corrupt image file');
-    }
+    // Master copies are stored once media_assets has columns for them (MC-4).
+    const encoded = await this.encodeOrReject(() =>
+      encodeImage(sharp, buffer, folder, { includeMaster: false }),
+    );
+    const metadata = { width: encoded.width, height: encoded.height };
+    const thumbBuffer = encoded.tiers.thumb.buffer;
+    const cardBuffer = encoded.tiers.card.buffer;
+    const fullBuffer = encoded.tiers.full.buffer;
 
     const fileId = randomUUID();
     const thumbnailKey = `${folder}/${fileId}-thumb.webp`;
     const cardKey = `${folder}/${fileId}-card.webp`;
     const fullKey = `${folder}/${fileId}-full.webp`;
 
-    // 1. Generate 3 responsive tiers in WebP with optimal compression
-    const [thumbBuffer, cardBuffer, fullBuffer] = await Promise.all([
-      // Thumbnail: 150px width
-      sharp(buffer)
-        .resize(150, null, { withoutEnlargement: true, fit: 'inside' })
-        .webp({ quality: 80, effort: 4 })
-        .toBuffer(),
-
-      // Card / Listing: 600px width
-      sharp(buffer)
-        .resize(600, null, { withoutEnlargement: true, fit: 'inside' })
-        .webp({ quality: 85, effort: 4 })
-        .toBuffer(),
-
-      // Full Product Page & Zoom: 1200px width
-      sharp(buffer)
-        .resize(1200, null, { withoutEnlargement: true, fit: 'inside' })
-        .webp({ quality: 90, effort: 4 })
-        .toBuffer(),
-    ]);
-
-    // 2. Upload all 3 sizes to Cloudflare R2 in parallel
+    // Upload the 3 copies to Cloudflare R2 in parallel
     const [thumbnailUrl, cardUrl, fullUrl] = await Promise.all([
       this.r2Client.upload(thumbnailKey, thumbBuffer, 'image/webp'),
       this.r2Client.upload(cardKey, cardBuffer, 'image/webp'),
@@ -224,7 +213,9 @@ export class MediaService {
       })
       .returning();
 
-    this.logger.log(`Successfully processed and uploaded responsive images for ID: ${fileId}`);
+    this.logger.log(
+      `Media ${fileId}: ${encoded.originalBytes} B -> ${fullBuffer.length} B full, q${encoded.quality}${encoded.lossless ? ' lossless' : ''}, ${Math.round(encoded.durationMs)} ms`,
+    );
 
     if (inserted) {
       return mapMediaRow(inserted, 0);
@@ -250,6 +241,23 @@ export class MediaService {
       createdAt: nowIso,
       updatedAt: nowIso,
     };
+  }
+
+  /** Runs the encoder and turns image problems into 400/422 instead of a 500. */
+  private async encodeOrReject(run: () => Promise<EncodeResult>): Promise<EncodeResult> {
+    try {
+      return await run();
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      const message = error instanceof Error ? error.message : String(error);
+      if (/pixel limit/i.test(message)) {
+        throw new UnprocessableEntityException(
+          `Image is too large: the limit is ${Math.round(MAX_INPUT_PIXELS / 1_000_000)} megapixels`,
+        );
+      }
+      this.logger.warn(`Image could not be decoded: ${message}`);
+      throw new BadRequestException('Invalid or corrupt image file');
+    }
   }
 
   async listMedia(filters: ListMediaFilters): Promise<ListMediaResponse> {

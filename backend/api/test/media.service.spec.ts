@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import sharp from 'sharp';
 import { MediaService, formatDisplayName } from '../src/modules/media/media.service';
 import { R2StorageClient } from '../src/modules/media/r2-storage.client';
@@ -46,6 +50,25 @@ describe('MediaService', () => {
       BadRequestException,
     );
   });
+
+  it('rejects a corrupt image with 400 and uploads nothing', async () => {
+    await expect(
+      service.processAndUploadImage(Buffer.from('definitely not a jpeg'), 'image/jpeg'),
+    ).rejects.toThrow(BadRequestException);
+    expect(mockR2Client.upload).not.toHaveBeenCalled();
+  });
+
+  it('rejects an image over the pixel limit with 422', async () => {
+    const huge = await sharp({
+      create: { width: 8000, height: 6000, channels: 3, background: '#ffffff' },
+    })
+      .png({ compressionLevel: 1 })
+      .toBuffer();
+    await expect(service.processAndUploadImage(huge, 'image/png')).rejects.toThrow(
+      UnprocessableEntityException,
+    );
+    expect(mockR2Client.upload).not.toHaveBeenCalled();
+  }, 30_000);
 
   it('should process a valid image into 3 responsive sizes, upload to R2, and persist metadata', async () => {
     const now = new Date('2026-11-28T10:00:00Z');

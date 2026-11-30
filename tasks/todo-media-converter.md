@@ -35,15 +35,15 @@ lossless for alpha/flat images keeping the smaller. `MediaService.processAndUplo
 
 **Acceptance criteria:**
 
-- [ ] A portrait JPEG with EXIF orientation 6 comes out upright.
-- [ ] A master WebP keeps the exact uploaded width/height; banner copies are 640/1280/2560 and product copies 150/600/1200; nothing is upscaled.
-- [ ] On the benchmark set, full-tier output is ≥ 25 % smaller than today's q90 with SSIM ≥ target.
-- [ ] Result reports quality, lossless flag, original and per-tier bytes.
+- [x] A portrait JPEG with EXIF orientation 6 comes out upright.
+- [x] A master WebP keeps the exact uploaded width/height; banner copies are 640/1280/2560 and product copies 150/600/1200; nothing is upscaled.
+- [ ] On the benchmark set, full-tier output is ≥ 25 % smaller than today's q90 with SSIM ≥ target. **Depends on QUALITY_TARGET (Checkpoint A):** at 0.985 → q88, −17 %; 0.98 → q85, −31 %; 0.975 → q80, −47 % (1600 px photo). Test currently guards "never bigger than q90".
+- [x] Result reports quality, lossless flag, original and per-tier bytes.
 
 **Verification:**
 
-- [ ] `pnpm --filter api test -- image-encoder media` passes
-- [ ] Timing log: p95 ≤ 2 s for a 12 MP photo on the dev machine
+- [x] `pnpm --filter api test -- image-encoder media` passes
+- [x] Timing log: p95 ≤ 2 s for a 12 MP photo on the dev machine (1.82–1.87 s on 16 cores; master uses effort 4, copies effort 6)
 - [ ] Manual: side-by-side PNG of 3 real product photos for owner review
 
 **Dependencies:** MC-1

@@ -123,7 +123,7 @@ See [todo-media-converter.md](todo-media-converter.md) for full acceptance crite
 ### Phase 1: Encoder foundation (API, highest risk first)
 
 - [x] MC-1 SSIM scorer + quality search (pure)
-- [ ] MC-2 Encoder: rotation, presets, adaptive quality, lossless-if-smaller; existing upload uses it
+- [x] MC-2 Encoder: rotation, presets, adaptive quality, lossless-if-smaller; existing upload uses it (master stored from MC-4)
 - [ ] MC-3 Encode concurrency guard, timeouts, sharp tuning
 
 ### Checkpoint A: owner approves before/after of real product photos; SSIM target fixed
