@@ -13,6 +13,7 @@ import { mediaAssets, productImages } from '../../database/schema';
 import { R2StorageClient } from './r2-storage.client';
 import { loadSharp } from './sharp-loader';
 import { MAX_INPUT_PIXELS, encodeImage, type EncodeResult } from './image-encoder';
+import { mediaEncodeLimiter } from './encode-limiter';
 
 export type MediaFolder = 'products' | 'brands' | 'banners';
 export type MediaAssetRole = 'thumbnail' | 'gallery' | 'general';
@@ -160,7 +161,7 @@ export class MediaService {
     const sharp = await loadSharp();
     // Master copies are stored once media_assets has columns for them (MC-4).
     const encoded = await this.encodeOrReject(() =>
-      encodeImage(sharp, buffer, folder, { includeMaster: false }),
+      mediaEncodeLimiter.run(() => encodeImage(sharp, buffer, folder, { includeMaster: false })),
     );
     const metadata = { width: encoded.width, height: encoded.height };
     const thumbBuffer = encoded.tiers.thumb.buffer;

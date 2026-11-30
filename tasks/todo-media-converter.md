@@ -59,14 +59,14 @@ lossless for alpha/flat images keeping the smaller. `MediaService.processAndUplo
 
 **Acceptance criteria:**
 
-- [ ] With concurrency 2, a third encode waits until one finishes (test with fake encoder).
-- [ ] An oversized-pixel image is rejected with 422 before full decode.
-- [ ] A timed-out encode releases its slot and returns 503.
+- [x] With concurrency 2, a third encode waits until one finishes (test with fake encoder).
+- [x] An oversized-pixel image is rejected with 422 before full decode (done in MC-2).
+- [x] A timed-out request returns 503; a queued one is dropped, a running one keeps its slot until sharp finishes (sharp cannot be cancelled, so freeing early would oversubscribe the CPU).
 
 **Verification:**
 
-- [ ] `pnpm --filter api test -- encode-limiter` passes
-- [ ] `.env.example` documents `MEDIA_ENCODE_CONCURRENCY`
+- [x] `pnpm --filter api test -- encode-limiter` passes
+- [x] `.env.example` documents `MEDIA_ENCODE_CONCURRENCY`
 
 **Dependencies:** MC-2
 **Files likely touched:** `backend/api/src/modules/media/encode-limiter.ts`, `media.service.ts`, `backend/api/test/encode-limiter.spec.ts`, `backend/api/.env.example`
