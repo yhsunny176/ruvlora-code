@@ -200,3 +200,21 @@ export const AdminOrderNotesSchema = z
       Object.entries(notes).filter(([, value]) => value !== undefined),
     ) as typeof notes;
   });
+
+const VARIANT_FORMAT_LABELS: Readonly<Record<string, string>> = {
+  tester_unit: 'Tester',
+  decant: 'Travel Decant',
+};
+
+/**
+ * Label snapshotted on an order item and shown in admin/invoices, e.g. "100 ml · Tester".
+ * The default full bottle shows just the volume.
+ */
+export function buildOrderVariantLabel(variant: {
+  volumeMl: number;
+  variantType: string | null | undefined;
+}): string {
+  const volume = `${variant.volumeMl} ml`;
+  const format = variant.variantType ? VARIANT_FORMAT_LABELS[variant.variantType] : undefined;
+  return format ? `${volume} · ${format}` : volume;
+}

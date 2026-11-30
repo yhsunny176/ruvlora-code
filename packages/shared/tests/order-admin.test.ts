@@ -5,6 +5,7 @@ import {
   AdminOrderListResponseSchema,
   AdminOrderNotesSchema,
   OrderSourceEnum,
+  buildOrderVariantLabel,
   isValidOrderTransition,
   nextOrderStatuses,
 } from '../src';
@@ -192,5 +193,24 @@ describe('AdminOrderNotesSchema', () => {
   it('requires at least one field and caps length at 500', () => {
     expect(AdminOrderNotesSchema.safeParse({}).success).toBe(false);
     expect(AdminOrderNotesSchema.safeParse({ adminNotes: 'x'.repeat(501) }).success).toBe(false);
+  });
+});
+
+describe('buildOrderVariantLabel', () => {
+  it('names the volume and the format, leaving out the default full bottle', () => {
+    expect(buildOrderVariantLabel({ volumeMl: 100, variantType: 'full_presentation' })).toBe(
+      '100 ml',
+    );
+    expect(buildOrderVariantLabel({ volumeMl: 100, variantType: 'tester_unit' })).toBe(
+      '100 ml · Tester',
+    );
+    expect(buildOrderVariantLabel({ volumeMl: 10, variantType: 'decant' })).toBe(
+      '10 ml · Travel Decant',
+    );
+  });
+
+  it('falls back to the volume for an unknown or missing type', () => {
+    expect(buildOrderVariantLabel({ volumeMl: 50, variantType: null })).toBe('50 ml');
+    expect(buildOrderVariantLabel({ volumeMl: 50, variantType: 'gift' })).toBe('50 ml');
   });
 });

@@ -18,7 +18,11 @@ import {
   deliveryZones,
   coupons,
 } from '../../database/schema';
-import { computeNetVariantPrice, deliveryZoneMatchesDistrict } from '@ruvlora/shared';
+import {
+  buildOrderVariantLabel,
+  computeNetVariantPrice,
+  deliveryZoneMatchesDistrict,
+} from '@ruvlora/shared';
 import type { CreateOrderDto, UpdateOrderStatusDto } from '@ruvlora/shared';
 
 /**
@@ -48,6 +52,7 @@ export class OrdersRepository {
           productId: productVariants.productId,
           sku: productVariants.sku,
           volumeMl: productVariants.volumeMl,
+          variantType: productVariants.variantType,
           price: productVariants.price,
           discountType: productVariants.discountType,
           discountValue: productVariants.discountValue,
@@ -74,8 +79,10 @@ export class OrdersRepository {
         variantId: string;
         productName: string;
         variantVolumeMl: number;
+        variantLabel: string;
         sku: string;
         unitPrice: string;
+        originalUnitPrice: string;
         quantity: number;
         totalPrice: string;
       }> = [];
@@ -105,8 +112,10 @@ export class OrdersRepository {
           variantId: variant.id,
           productName: variant.productName,
           variantVolumeMl: variant.volumeMl,
+          variantLabel: buildOrderVariantLabel(variant),
           sku: variant.sku,
           unitPrice: unitPriceNum.toFixed(2),
+          originalUnitPrice: Number(variant.price).toFixed(2),
           quantity: item.quantity,
           totalPrice: itemTotal.toFixed(2),
         });
@@ -228,6 +237,8 @@ export class OrdersRepository {
           totalAmount: totalAmount.toFixed(2),
           paymentMethod: 'COD',
           status: 'pending',
+          source: 'web',
+          createdByAdminId: null,
           adminNotes: dto.orderNotes,
           ipAddress: clientIp,
           userAgent: userAgent || null,
@@ -246,8 +257,10 @@ export class OrdersRepository {
           variantId: item.variantId,
           productName: item.productName,
           variantVolumeMl: item.variantVolumeMl,
+          variantLabel: item.variantLabel,
           sku: item.sku,
           unitPrice: item.unitPrice,
+          originalUnitPrice: item.originalUnitPrice,
           quantity: item.quantity,
           totalPrice: item.totalPrice,
         });

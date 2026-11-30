@@ -65,7 +65,7 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 **Files:** `orders-admin.controller.ts`, `orders.service.ts`, `orders.repository.ts`, `backend/api/test/order-transitions.spec.ts`
 **Scope:** M
 
-### Task O-4: DB — order source & item snapshots (**approved 2026-11-30**)
+### Task O-4: DB — order source & item snapshots (**approved 2026-11-30**) ✅ (2026-11-30, migration `0010_hesitant_chronomancer` applied to dev)
 
 **Description:** Drizzle migration `0010`:
 
@@ -78,8 +78,8 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 **Acceptance criteria:**
 
-- [ ] `pnpm db:generate` + `pnpm db:migrate` clean on dev; `db:check` passes.
-- [ ] A new storefront order stores the label and original price; old rows stay valid (nulls).
+- [x] `pnpm db:generate` + `pnpm db:migrate` clean on dev; `db:check` passes.
+- [x] A new storefront order stores the label and original price; old rows stay valid (nulls).
 - [ ] O-2 list shows `variantLabel` (falls back to `"{volume} ml"`) and the exact discount.
 
 **Verification:** API tests + one real checkout on dev, then inspect the row.
