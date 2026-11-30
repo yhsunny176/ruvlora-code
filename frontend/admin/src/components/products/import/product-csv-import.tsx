@@ -18,6 +18,7 @@ import { Modal } from '@/components/ui/modal';
 import { bulkImportAdminProducts, listBrands } from '@/lib/admin-products-client';
 import {
   buildProductImportPlan,
+  EXAMPLE_ROW_SKU,
   PRODUCT_CSV_COLUMN_GUIDE,
   PRODUCT_CSV_TEMPLATE_PATH,
   type ProductImportPlan,
@@ -105,6 +106,10 @@ function ColumnGuide(): React.JSX.Element {
           <code className="text-espresso">product_name</code> on each row; product details are read
           from the first row that has them. Images are not part of the CSV: products are saved as{' '}
           <strong>drafts</strong>, then you add images in the editor and publish.
+        </p>
+        <p>
+          The example CSV has one filled sample row to show the format. You can leave it in: rows
+          with SKU <code className="text-espresso">{EXAMPLE_ROW_SKU}</code> are never imported.
         </p>
         <p>In Excel, save with “CSV UTF-8” so Bangla text and ৳ stay intact.</p>
         <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-[auto_1fr]">
@@ -267,6 +272,13 @@ function ImportDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
             </div>
           ))}
         </dl>
+        {plan.exampleRowsSkipped > 0 ? (
+          <p className="bg-status-info-bg text-status-info-ink rounded-md px-3 py-2 text-xs">
+            {plan.totalProducts === 0
+              ? 'This file only has the example row. Replace it with your own products and upload again.'
+              : `The example row (SKU ${EXAMPLE_ROW_SKU}) was skipped. It is never imported.`}
+          </p>
+        ) : null}
         {plan.unknownColumns.length > 0 ? (
           <p className="bg-status-warning-bg text-status-warning-ink flex gap-2 rounded-md px-3 py-2 text-xs">
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />

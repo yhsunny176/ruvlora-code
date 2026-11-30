@@ -67,6 +67,62 @@ export const PRODUCT_CSV_COLUMNS = [
 
 export type ProductCsvColumn = (typeof PRODUCT_CSV_COLUMNS)[number];
 
+/** SKU of the template's example row; rows with it are never imported. */
+export const EXAMPLE_ROW_SKU = 'EXAMPLE-100';
+
+/** The filled example row in the downloadable template (shows the expected format). */
+export const PRODUCT_CSV_EXAMPLE_ROW: Record<ProductCsvColumn, string> = {
+  product_name: 'Example Perfume EDP',
+  slug: 'example-perfume-edp',
+  brand: 'Lattafa',
+  concentration: 'EDP',
+  gender: 'unisex',
+  scent_family: 'Gourmand',
+  longevity: 'long_lasting',
+  seasons: 'Fall|Winter',
+  occasions: 'Evening / Formal|Date Night',
+  sku_prefix: 'EXAMPLE',
+  short_description: 'Warm coffee, cinnamon and vanilla. Replace this row with your own products.',
+  description: 'A rich gourmand fragrance that opens with coffee and settles into soft vanilla.',
+  highlights: '100% authentic|Long lasting',
+  tags: 'coffee|gourmand|winter',
+  top_notes: 'Cinnamon|Cardamom',
+  heart_notes: 'Coffee|Praline',
+  base_notes: 'Vanilla|Tonka Bean',
+  stock_status: 'in_stock',
+  is_featured: 'no',
+  is_new_arrival: 'yes',
+  base_purchase_price: '3200',
+  base_selling_price: '4500',
+  discount_type: 'percentage',
+  discount_value: '10',
+  meta_title: 'Example Perfume EDP | Ruvlora',
+  meta_description: 'Buy Example Perfume EDP in Bangladesh with Cash on Delivery.',
+  variant_type: 'full_presentation',
+  variant_name: '100ml Bottle',
+  variant_sku: EXAMPLE_ROW_SKU,
+  volume_ml: '100',
+  variant_purchase_price: '3200',
+  variant_selling_price: '4500',
+  variant_discount_type: 'percentage',
+  variant_discount_value: '10',
+  stock_quantity: '12',
+  low_stock_threshold: '5',
+  is_main_variant: 'yes',
+};
+
+const CRLF = '\r\n';
+
+const csvCell = (value: string): string =>
+  /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+
+/** Contents of `public/templates/ruvlora-product-import-template.csv` (header + example row). */
+export function buildTemplateCsv(): string {
+  const header = PRODUCT_CSV_COLUMNS.join(',');
+  const example = PRODUCT_CSV_COLUMNS.map((c) => csvCell(PRODUCT_CSV_EXAMPLE_ROW[c])).join(',');
+  return [header, example, ''].join(CRLF);
+}
+
 const VARIANT_COLUMNS: readonly ProductCsvColumn[] = [
   'variant_type',
   'variant_name',
@@ -131,6 +187,8 @@ export interface ProductImportPlan {
   variantCount: number;
   totalProducts: number;
   unknownColumns: string[];
+  /** Template example rows (SKU EXAMPLE-100) that were left in the file and skipped. */
+  exampleRowsSkipped: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -329,6 +387,7 @@ const emptyPlan = (fatal: string | null): ProductImportPlan => ({
   variantCount: 0,
   totalProducts: 0,
   unknownColumns: [],
+  exampleRowsSkipped: 0,
 });
 
 /**
@@ -352,6 +411,7 @@ export function buildProductImportPlan(
   const unknownColumns = columns.filter((c) => c && !known.has(c));
   const issues: ImportIssue[] = [];
   const groups = new Map<string, Group>();
+  let exampleRowsSkipped = 0;
 
   body.forEach((cells, index) => {
     const line = index + 2;
@@ -359,6 +419,10 @@ export function buildProductImportPlan(
     columns.forEach((column, i) => {
       if (known.has(column)) row[column as ProductCsvColumn] = cells[i] ?? '';
     });
+    if (row.variant_sku?.trim().toUpperCase() === EXAMPLE_ROW_SKU) {
+      exampleRowsSkipped += 1;
+      return;
+    }
     const name = row.product_name?.trim() ?? '';
     if (!name) {
       issues.push({ row: line, product: '(no name)', message: 'product_name is required' });
@@ -511,5 +575,6 @@ export function buildProductImportPlan(
     variantCount,
     totalProducts: groups.size,
     unknownColumns,
+    exampleRowsSkipped,
   };
 }
