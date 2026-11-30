@@ -241,18 +241,18 @@ function NotesCard({ order }: { order: AdminOrderDetail }) {
       </CardHeader>
       <CardBody className="space-y-3">
         <div className="space-y-1.5">
-          <Label htmlFor="admin-notes">Order notes</Label>
+          <Label htmlFor="admin-notes">Order note (printed on the invoice)</Label>
           <Textarea
             id="admin-notes"
             rows={3}
             maxLength={500}
             value={adminNotes}
             onChange={(e) => setAdminNotes(e.target.value)}
-            placeholder="Customer notes from checkout and internal remarks"
+            placeholder="Customer note from checkout; shown to the customer on the invoice"
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="courier-notes">Courier notes</Label>
+          <Label htmlFor="courier-notes">Courier notes (internal, not printed)</Label>
           <Textarea
             id="courier-notes"
             rows={2}

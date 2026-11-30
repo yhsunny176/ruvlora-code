@@ -177,7 +177,7 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 ## Phase 3: Invoice
 
-### Task O-9: Invoice design proposal (approval gate)
+### Task O-9: Invoice design proposal (approval gate) ✅ (2026-11-30, approved)
 
 **Description:** Static HTML mock of a minimal A4 invoice using the `DESIGN.md` tokens.
 
@@ -191,19 +191,21 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 Store block shows only the company name **Ruvlora** and **ruvlora.official@gmail.com** (owner decision 6). Show the mock to the owner (screenshot).
 
-**Acceptance criteria:** Owner approves or gives changes; the approved image is saved to `ruvlora-design/admin-panel/invoice.jpg`.
+**Owner changes applied:** no "Ruvlora" text under the logo (email only), no order status, no "check the parcel" line; instead: "Returning the parcel? The return delivery fee must be paid to the courier service or to Ruvlora." No signature line. Footer shows no page count (HTML can't number pages reliably).
+
+**Acceptance criteria:** ✅ Owner approves or gives changes; the approved image is saved to `ruvlora-design/admin-panel/invoice.jpg`.
 **Dependencies:** None (can run in parallel with Phase 2)
 **Files:** `ruvlora-design/admin-panel/invoice.jpg` (mock HTML stays in scratch)
 **Scope:** XS
 
-### Task O-10: Invoice page (`/orders/[id]/invoice`, A4)
+### Task O-10: Invoice page (`/orders/[id]/invoice`, A4) ✅ (2026-11-30)
 
 **Description:** Route in a `(print)` group (no sidebar) that renders `InvoiceDocument` from the order detail. "Print / Save as PDF" calls `window.print()`. `print-invoice.css` sets `@page A4`, mm-based widths and no breaks inside rows. Store block = `NEXT_PUBLIC_STORE_NAME` (Ruvlora) + `NEXT_PUBLIC_STORE_EMAIL` only (dummy values in `.env.example`) until Settings 5.6c. Invoice number = order number.
 
 **Acceptance criteria:**
 
-- [ ] Matches the approved mock; 1 item and 15 items both print cleanly (15 can flow to page 2 with a repeated table header).
-- [ ] Logo is crisp (SVG) in print; amounts in ৳ with 2 decimals; no app chrome printed.
+- [x] Matches the approved mock; 1 item and 15 items both print cleanly (15 can flow to page 2 with a repeated table header).
+- [x] Logo is crisp (SVG) in print; amounts in ৳ with 2 decimals; no app chrome printed.
 
 **Verification:** Vitest for `lib/invoice-format.ts` (totals, discount lines, labels). Edge print-to-PDF check.
 **Dependencies:** O-7, O-9

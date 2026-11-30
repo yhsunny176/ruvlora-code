@@ -8,8 +8,8 @@ import { OrderStatusBadge } from '@/components/orders/order-status-badge';
 import { ORDER_SOURCE_LABELS, formatOrderDateTime } from '@/lib/order-list-format';
 import { cn, formatBdt } from '@/lib/utils';
 
-/** Flip to true when the invoice page (`/orders/[id]/invoice`, task O-10) ships. */
-export const INVOICE_PAGE_READY = false;
+/** The invoice page (`/orders/[id]/invoice`) is live; set false to hide invoice links. */
+export const INVOICE_PAGE_READY = true;
 
 const iconButtonClass =
   'text-walnut hover:bg-btn-gray hover:text-espresso focus-visible:ring-focus-ring inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none';
