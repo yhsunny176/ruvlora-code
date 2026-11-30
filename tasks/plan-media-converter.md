@@ -38,7 +38,7 @@ adds no dependencies.
 4. **Perceptual quality search, with a floor.** Decode once, `.rotate()` (EXIF), sRGB, strip metadata.
    On the largest tier, probe qualities by binary search over 92…78 at `effort: 4`, scoring each probe
    with SSIM on a ≤600 px luma copy, counting only detailed 8×8 windows so blank backgrounds cannot hide damage; take the lowest quality meeting the target (calibrated with the
-   owner, starting at 0.985). Encode all tiers once at `effort: 6, smartSubsample` with that quality.
+   owner: **0.98**, option B, chosen 2026-11-30). Encode all tiers once at `effort: 6, smartSubsample` with that quality.
    Never below q78. Images with alpha or few colours (logos, cut-outs) also try lossless and keep the
    smaller result. Brand SVGs keep the existing SVG path.
 5. **Original dimensions are kept (owner decision 4).** Every upload stores a compressed **master**
@@ -126,7 +126,7 @@ See [todo-media-converter.md](todo-media-converter.md) for full acceptance crite
 - [x] MC-2 Encoder: rotation, presets, adaptive quality, lossless-if-smaller; existing upload uses it (master stored from MC-4)
 - [ ] MC-3 Encode concurrency guard, timeouts, sharp tuning
 
-### Checkpoint A: owner approves before/after of real product photos; SSIM target fixed
+### Checkpoint A: owner approves before/after of real product photos; SSIM target fixed ✅ (0.98, option B)
 
 ### Phase 2: Draft → commit API
 

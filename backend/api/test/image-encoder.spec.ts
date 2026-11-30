@@ -74,9 +74,7 @@ describe('encodeImage', () => {
     }
   });
 
-  // The savings target (-25 % or more) depends on QUALITY_TARGET, which the owner sets at
-  // Checkpoint A after a visual review; this test only guards "never worse than before".
-  it('is never bigger than the old fixed q90 encode and meets the quality target', async () => {
+  it('is at least 25 % smaller than the old fixed q90 encode while meeting the quality target', async () => {
     const input = await sharp(PHOTO).resize(1600).jpeg({ quality: 95 }).toBuffer();
     const result = await encodeImage(sharp, input, 'products');
     const oldFull = await sharp(input)
@@ -86,7 +84,7 @@ describe('encodeImage', () => {
 
     expect(QUALITY_LADDER).toContain(result.quality);
     expect(result.passed).toBe(true);
-    expect(result.tiers.full.bytes).toBeLessThan(oldFull.length);
+    expect(result.tiers.full.bytes).toBeLessThanOrEqual(oldFull.length * 0.75);
   });
 
   it('uses lossless for flat graphics with transparency when that is smaller', async () => {

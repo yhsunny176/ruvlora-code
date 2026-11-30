@@ -11,8 +11,11 @@ export const SIZE_PRESETS: Record<EncoderFolder, { thumb: number; card: number; 
   banners: { thumb: 640, card: 1280, full: 2560 },
 };
 
-/** Detail-window SSIM an encode must reach to count as "looks the same" (calibrated with the owner). */
-export const QUALITY_TARGET = 0.985;
+/**
+ * Detail-window SSIM an encode must reach to count as "looks the same". Owner chose option B at
+ * Checkpoint A (2026-11-30): ~30-40 % smaller than the old fixed q90 with no visible change at 2x.
+ */
+export const QUALITY_TARGET = 0.98;
 
 /** Decompression-bomb guard: ~40 MP (e.g. 7300 x 5480). Larger inputs are rejected by sharp. */
 export const MAX_INPUT_PIXELS = 40_000_000;

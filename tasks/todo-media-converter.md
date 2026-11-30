@@ -37,14 +37,14 @@ lossless for alpha/flat images keeping the smaller. `MediaService.processAndUplo
 
 - [x] A portrait JPEG with EXIF orientation 6 comes out upright.
 - [x] A master WebP keeps the exact uploaded width/height; banner copies are 640/1280/2560 and product copies 150/600/1200; nothing is upscaled.
-- [ ] On the benchmark set, full-tier output is ≥ 25 % smaller than today's q90 with SSIM ≥ target. **Depends on QUALITY_TARGET (Checkpoint A):** at 0.985 → q88, −17 %; 0.98 → q85, −31 %; 0.975 → q80, −47 % (1600 px photo). Test currently guards "never bigger than q90".
+- [x] On the benchmark set, full-tier output is ≥ 25 % smaller than today's q90 with SSIM ≥ target (target 0.98, owner option B: q82–q85, −30 to −40 %).
 - [x] Result reports quality, lossless flag, original and per-tier bytes.
 
 **Verification:**
 
 - [x] `pnpm --filter api test -- image-encoder media` passes
 - [x] Timing log: p95 ≤ 2 s for a 12 MP photo on the dev machine (1.82–1.87 s on 16 cores; master uses effort 4, copies effort 6)
-- [ ] Manual: side-by-side PNG of 3 real product photos for owner review
+- [x] Manual: side-by-side PNG of 3 images reviewed by owner (chose B)
 
 **Dependencies:** MC-1
 **Files likely touched:** `backend/api/src/modules/media/image-encoder.ts`, `media.service.ts`, `backend/api/test/image-encoder.spec.ts`, `backend/api/test/media.service.spec.ts`
@@ -76,8 +76,8 @@ lossless for alpha/flat images keeping the smaller. `MediaService.processAndUplo
 
 ## Checkpoint A: Encoder approved
 
-- [ ] API tests and typecheck pass
-- [ ] Owner approves before/after of real product photos; SSIM target recorded in the plan
+- [x] API tests and typecheck pass
+- [x] Owner approved option B (2026-11-30): `QUALITY_TARGET = 0.98`
 
 ---
 
