@@ -130,10 +130,10 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
               <span>Add Product</span>
             </Button>
           </Link>
-          <Link href="/orders/queue">
+          <Link href="/orders?status=pending">
             <Button variant="primary" size="md">
               <PhoneCall className="h-4 w-4" />
-              <span>Start Call Queue (3)</span>
+              <span>Pending Confirmation (3)</span>
             </Button>
           </Link>
         </div>
@@ -174,8 +174,11 @@ export default function AdminShellOverviewPage(): React.JSX.Element {
                 <span className="text-espresso font-mono font-medium">
                   Collect: {formatBdt(38880)}
                 </span>
-                <Link href="/orders/queue" className="text-amber font-semibold hover:underline">
-                  Open Call Queue →
+                <Link
+                  href="/orders?status=pending"
+                  className="text-amber font-semibold hover:underline"
+                >
+                  Open Pending Confirmation →
                 </Link>
               </div>
             </div>

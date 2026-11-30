@@ -20,7 +20,13 @@ import {
 import { cn } from '@/lib/utils';
 import { isAdminAuthApiConfigured, logoutAdmin } from '@/lib/auth-client';
 import { useAdminSession } from '@/lib/use-admin-session';
-import { getVisibleSidebarItems, type SidebarNavItem } from './nav-config';
+import {
+  NAV_GROUP_PREFIXES,
+  getVisibleSidebarItems,
+  isInNavGroup,
+  isNavHrefActive,
+  type SidebarNavItem,
+} from './nav-config';
 
 function SidebarIcon({
   icon,
@@ -48,43 +54,20 @@ function SidebarIcon({
   }
 }
 
-function isHrefActive(href: string, pathname: string, searchStatus: string | null): boolean {
-  if (href === '/') {
-    return pathname === '/';
-  }
-  if (href === '/products?status=draft') {
-    return pathname === '/products' && searchStatus === 'draft';
-  }
-  if (href === '/products') {
-    return pathname === '/products' && searchStatus !== 'draft';
-  }
-  if (href === '/products/new') {
-    return pathname === '/products/new';
-  }
-  if (href === '/media') {
-    // The converter lives under /media but has its own nav item.
-    return pathname === '/media';
-  }
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
-
 function isGroupActive(
   item: SidebarNavItem,
   pathname: string,
   searchStatus: string | null,
 ): boolean {
   if (item.href) {
-    return isHrefActive(item.href, pathname, searchStatus);
+    return isNavHrefActive(item.href, pathname, searchStatus);
   }
-  if (item.id === 'product-management') {
-    return (
-      pathname.startsWith('/products') ||
-      pathname.startsWith('/media') ||
-      pathname.startsWith('/catalog') ||
-      pathname.startsWith('/inventory')
-    );
+  if (NAV_GROUP_PREFIXES[item.id]) {
+    return isInNavGroup(item.id, pathname);
   }
-  return Boolean(item.children?.some((child) => isHrefActive(child.href, pathname, searchStatus)));
+  return Boolean(
+    item.children?.some((child) => isNavHrefActive(child.href, pathname, searchStatus)),
+  );
 }
 
 interface SidebarContentProps {
@@ -100,27 +83,17 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
   const visibleItems = React.useMemo(() => getVisibleSidebarItems(role), [role]);
 
   const [expandedGroups, setExpandedGroups] = React.useState<Record<string, boolean>>(() => ({
-    'product-management':
-      pathname === '/' ||
-      pathname.startsWith('/products') ||
-      pathname.startsWith('/media') ||
-      pathname.startsWith('/catalog') ||
-      pathname.startsWith('/inventory'),
-    sales: pathname.startsWith('/orders'),
+    'product-management': pathname === '/' || isInNavGroup('product-management', pathname),
+    sales: isInNavGroup('sales', pathname),
   }));
 
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
 
   React.useEffect(() => {
-    if (
-      pathname.startsWith('/products') ||
-      pathname.startsWith('/media') ||
-      pathname.startsWith('/catalog') ||
-      pathname.startsWith('/inventory')
-    ) {
-      setExpandedGroups((prev) => ({ ...prev, 'product-management': true }));
-    } else if (pathname.startsWith('/orders')) {
-      setExpandedGroups((prev) => ({ ...prev, sales: true }));
+    for (const groupId of Object.keys(NAV_GROUP_PREFIXES)) {
+      if (isInNavGroup(groupId, pathname)) {
+        setExpandedGroups((prev) => ({ ...prev, [groupId]: true }));
+      }
     }
   }, [pathname]);
 
@@ -166,7 +139,7 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
       <nav aria-label="Admin primary navigation" className="flex-1 space-y-1 overflow-y-auto px-4">
         {visibleItems.map((item) => {
           if (!item.children) {
-            const active = item.href ? isHrefActive(item.href, pathname, searchStatus) : false;
+            const active = item.href ? isNavHrefActive(item.href, pathname, searchStatus) : false;
             return (
               <Link
                 key={item.id}
@@ -218,7 +191,7 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
               {isOpen ? (
                 <div className="space-y-1 pt-1 pb-2 pl-9">
                   {item.children.map((child) => {
-                    const childActive = isHrefActive(child.href, pathname, searchStatus);
+                    const childActive = isNavHrefActive(child.href, pathname, searchStatus);
                     return (
                       <Link
                         key={child.id}
@@ -278,6 +251,9 @@ export function AdminDashboardShell({
 }): React.JSX.Element {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const pathname = usePathname() || '/';
+  const searchStatus = useSearchParams()?.get('status') ?? null;
+  const ordersActive = isNavHrefActive('/orders', pathname, searchStatus);
+  const pendingActive = isNavHrefActive('/orders?status=pending', pathname, searchStatus);
 
   React.useEffect(() => {
     setMobileOpen(false);
@@ -383,27 +359,25 @@ export function AdminDashboardShell({
         </Link>
         <Link
           href="/orders"
-          aria-current={pathname === '/orders' ? 'page' : undefined}
+          aria-current={ordersActive ? 'page' : undefined}
           className={cn(
             'flex flex-col items-center gap-0.5 px-3 py-1 text-xs',
-            pathname === '/orders' ? 'text-espresso font-semibold' : 'text-walnut font-medium',
+            ordersActive ? 'text-espresso font-semibold' : 'text-walnut font-medium',
           )}
         >
           <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
           <span>Orders</span>
         </Link>
         <Link
-          href="/orders/queue"
-          aria-current={pathname.startsWith('/orders/queue') ? 'page' : undefined}
+          href="/orders?status=pending"
+          aria-current={pendingActive ? 'page' : undefined}
           className={cn(
             'flex flex-col items-center gap-0.5 px-3 py-1 text-xs',
-            pathname.startsWith('/orders/queue')
-              ? 'text-espresso font-semibold'
-              : 'text-walnut font-medium',
+            pendingActive ? 'text-espresso font-semibold' : 'text-walnut font-medium',
           )}
         >
           <PhoneCall className="h-4 w-4" aria-hidden="true" />
-          <span>Queue</span>
+          <span>Pending</span>
         </Link>
         <Link
           href="/products"

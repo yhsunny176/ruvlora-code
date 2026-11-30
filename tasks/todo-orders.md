@@ -97,15 +97,15 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 ## Phase 2: All Orders and order detail (admin)
 
-### Task O-5: Sidebar Sales menu + admin orders client
+### Task O-5: Sidebar Sales menu + admin orders client ✅ (2026-11-30)
 
 **Description:** Change the `nav-config.ts` Sales children to: All Orders, Manual Order, Pending Confirmation (`/orders?status=pending`), Returns & Cancellations, Coupons, Sales Report. Remove Call Queue. Items whose page doesn't exist yet stay hidden behind a `ready` flag, so no link 404s. Add `lib/admin-orders-client.ts` (list, detail, transition, notes) parsed with the shared schemas, plus TanStack Query keys.
 
 **Acceptance criteria:**
 
-- [ ] Active state is right for the query-string item (Pending vs All Orders).
-- [ ] Role filtering unchanged; nav spec updated.
-- [ ] Client rejects malformed API data (schema parse) with a readable error.
+- [x] Active state is right for the query-string item (Pending vs All Orders).
+- [x] Role filtering unchanged; nav spec updated.
+- [x] Client rejects malformed API data (schema parse) with a readable error.
 
 **Verification:** `pnpm --filter @ruvlora/admin exec vitest run`, typecheck.
 **Dependencies:** O-1
