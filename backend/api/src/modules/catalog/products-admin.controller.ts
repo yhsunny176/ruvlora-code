@@ -16,6 +16,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
+  AdminProductBulkImportSchema,
+  type AdminProductBulkImport,
   AdminProductBulkStatusSchema,
   AdminProductListQuerySchema,
   type AdminProductBulkStatus,
@@ -52,6 +54,14 @@ export class ProductsAdminController {
     @Body(new ZodValidationPipe(AdminProductBulkStatusSchema)) dto: AdminProductBulkStatus,
   ) {
     return this.productsService.bulkSetAdminProductStatus(dto);
+  }
+
+  @Post('bulk-import')
+  @Roles('owner', 'manager')
+  async bulkImport(
+    @Body(new ZodValidationPipe(AdminProductBulkImportSchema)) dto: AdminProductBulkImport,
+  ) {
+    return this.productsService.bulkImportAdminProducts(dto);
   }
 
   @Get(':id')

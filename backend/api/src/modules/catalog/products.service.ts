@@ -1,4 +1,10 @@
-import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  HttpException,
+  Logger,
+} from '@nestjs/common';
 import { eq, and, or, ilike, sql, desc, asc, inArray, type SQL } from 'drizzle-orm';
 import { db } from '../../database';
 import {
@@ -18,6 +24,8 @@ import type {
   PublicProductListQuery,
   PublicProductListResponse,
   PublicProductSummary,
+  AdminProductBulkImport,
+  AdminProductBulkImportResult,
   AdminProductBulkStatus,
   AdminProductListQuery,
   AdminStockState,
@@ -632,7 +640,11 @@ export class ProductsService {
     return base.length >= 2 ? base : `draft-product-${Date.now().toString(36)}`;
   }
 
-  async saveAdminProductWorkspace(dto: ProductWorkspaceSave, existingId?: string) {
+  async saveAdminProductWorkspace(
+    dto: ProductWorkspaceSave,
+    existingId?: string,
+    options: { revalidate?: boolean } = {},
+  ) {
     let existingRecord: { id: string; slug: string } | undefined;
     if (existingId) {
       const [found] = await db
@@ -872,8 +884,60 @@ export class ProductsService {
       return targetId;
     });
 
-    this.triggerRevalidation('products');
+    if (options.revalidate !== false) this.triggerRevalidation('products');
     return this.getAdminProductById(productId);
+  }
+
+  /**
+   * CSV bulk import: saves each product as a draft, one transaction per product, so one bad
+   * product never blocks the rest. Drafts are not on the storefront, so nothing is revalidated.
+   */
+  async bulkImportAdminProducts(
+    dto: AdminProductBulkImport,
+  ): Promise<AdminProductBulkImportResult> {
+    const result: AdminProductBulkImportResult = { created: [], failed: [] };
+
+    for (const [index, product] of dto.products.entries()) {
+      try {
+        await this.assertImportSkusFree(product.variants?.map((v) => v.sku) ?? []);
+        const saved = await this.saveAdminProductWorkspace(product, undefined, {
+          revalidate: false,
+        });
+        result.created.push({ index, id: saved.id, name: saved.name, slug: saved.slug });
+      } catch (error) {
+        if (error instanceof HttpException && error.getStatus() < 500) {
+          result.failed.push({ index, name: product.name, error: error.message });
+        } else {
+          this.logger.error(`Bulk import failed for "${product.name}"`, error as Error);
+          result.failed.push({
+            index,
+            name: product.name,
+            error: 'Could not save this product. Please try again.',
+          });
+        }
+      }
+    }
+
+    return result;
+  }
+
+  /** SKUs are unique across the catalog; check before insert so the owner gets a clear reason. */
+  private async assertImportSkusFree(skus: string[]): Promise<void> {
+    const seen = new Set<string>();
+    for (const sku of skus) {
+      const key = sku.toLowerCase();
+      if (seen.has(key)) throw new ConflictException(`SKU used twice in this product: ${sku}`);
+      seen.add(key);
+    }
+    if (skus.length === 0) return;
+
+    const taken = await db
+      .select({ sku: productVariants.sku })
+      .from(productVariants)
+      .where(inArray(productVariants.sku, skus));
+    if (taken.length > 0) {
+      throw new ConflictException(`SKU already exists: ${taken.map((t) => t.sku).join(', ')}`);
+    }
   }
 
   /**
