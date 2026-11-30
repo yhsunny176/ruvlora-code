@@ -1,4 +1,6 @@
 import {
+  AdminOrderBulkResultSchema,
+  type AdminOrderBulkResult,
   AdminCustomerLookupSchema,
   AdminManualOrderResultSchema,
   AdminVariantSearchResponseSchema,
@@ -56,6 +58,8 @@ export interface AdminOrderListParams {
   page?: number | undefined;
   limit?: number | undefined;
   sort?: AdminOrderSort | undefined;
+  /** `trash` lists orders in the trash. */
+  view?: 'active' | 'trash' | undefined;
 }
 
 export function buildOrderListSearch(params: AdminOrderListParams): string {
@@ -69,6 +73,7 @@ export function buildOrderListSearch(params: AdminOrderListParams): string {
   if (params.page && params.page > 1) qs.set('page', String(params.page));
   if (params.limit) qs.set('limit', String(params.limit));
   if (params.sort && params.sort !== 'newest') qs.set('sort', params.sort);
+  if (params.view === 'trash') qs.set('view', 'trash');
   const search = qs.toString();
   return search ? `?${search}` : '';
 }
@@ -161,4 +166,32 @@ export async function createManualOrder(
     body: JSON.stringify(payload),
   });
   return parseOrThrow(AdminManualOrderResultSchema, data, 'the new order');
+}
+
+const postIds = async (path: string, ids: readonly string[], what: string) => {
+  const data = await adminApiFetch<unknown>(path, {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  });
+  return parseOrThrow(AdminOrderBulkResultSchema, data, what);
+};
+
+/** Move to trash; active orders are cancelled and their stock returned. */
+export function trashAdminOrders(ids: readonly string[]): Promise<AdminOrderBulkResult> {
+  return postIds('/admin/orders/trash', ids, 'the trash result');
+}
+
+export function restoreAdminOrders(ids: readonly string[]): Promise<AdminOrderBulkResult> {
+  return postIds('/admin/orders/restore', ids, 'the restore result');
+}
+
+/** Only works for orders already in the trash. */
+export function deleteAdminOrdersPermanently(
+  ids: readonly string[],
+): Promise<AdminOrderBulkResult> {
+  return postIds('/admin/orders/delete-permanently', ids, 'the delete result');
+}
+
+export async function emptyAdminOrderTrash(): Promise<{ deleted: number }> {
+  return adminApiFetch<{ deleted: number }>('/admin/orders/trash/empty', { method: 'POST' });
 }

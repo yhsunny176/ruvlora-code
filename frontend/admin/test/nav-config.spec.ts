@@ -10,6 +10,8 @@ describe('Sales menu', () => {
   it('lists the Sales pages that exist, in order, without the old Call Queue', () => {
     const ids = salesChildren('owner');
     expect(ids.slice(0, 2)).toEqual(['all-orders', 'pending-confirmation']);
+    expect(ids).toContain('manual-order');
+    expect(ids).toContain('orders-trash');
     expect(ids).not.toContain('call-queue');
     // Pages that are not built yet stay hidden so no link 404s.
     expect(ids).not.toContain('sales-report');
@@ -44,6 +46,11 @@ describe('isNavHrefActive', () => {
     expect(isNavHrefActive('/orders', '/orders/new', null)).toBe(false);
     expect(isNavHrefActive('/orders/new', '/orders/new', null)).toBe(true);
     expect(isNavHrefActive('/orders', '/orders/returns', null)).toBe(false);
+  });
+
+  it('lights up Trash on its own page, not All Orders', () => {
+    expect(isNavHrefActive('/orders/trash', '/orders/trash', null)).toBe(true);
+    expect(isNavHrefActive('/orders', '/orders/trash', null)).toBe(false);
   });
 
   it('keeps the existing product rules', () => {

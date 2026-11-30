@@ -2,9 +2,11 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Eye, ReceiptText } from 'lucide-react';
+import { Eye, ReceiptText, RotateCcw, Trash2 } from 'lucide-react';
 import type { AdminOrderListItem } from '@ruvlora/shared';
+import { OrderRowMenu } from '@/components/orders/order-row-menu';
 import { OrderStatusBadge } from '@/components/orders/order-status-badge';
+import type { OrderTrashAction } from '@/components/orders/order-trash-dialog';
 import { ORDER_SOURCE_LABELS, formatOrderDateTime } from '@/lib/order-list-format';
 import { cn, formatBdt } from '@/lib/utils';
 
@@ -13,6 +15,21 @@ export const INVOICE_PAGE_READY = true;
 
 const iconButtonClass =
   'text-walnut hover:bg-btn-gray hover:text-espresso focus-visible:ring-focus-ring inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none';
+
+/** Items of the "⋯" menu on an active order (Edit is added with the edit page). */
+export function orderMenuItems(
+  order: AdminOrderListItem,
+  onAction: (action: OrderTrashAction, order: AdminOrderListItem) => void,
+) {
+  return [
+    {
+      label: 'Move to trash',
+      icon: Trash2,
+      danger: true,
+      onSelect: () => onAction('trash', order),
+    },
+  ];
+}
 
 const th = 'px-1.5 py-3.5 font-semibold whitespace-nowrap';
 const td = 'px-1.5 py-3 align-top';
@@ -28,6 +45,10 @@ export interface OrdersTableProps {
   selectedIds?: ReadonlySet<string> | undefined;
   onToggle?: ((id: string) => void) | undefined;
   onTogglePage?: ((selectAll: boolean) => void) | undefined;
+  /** `trash`: restore / delete permanently instead of the usual actions. */
+  mode?: 'active' | 'trash' | undefined;
+  /** Opens the confirmation dialog for one order. */
+  onAction?: ((action: OrderTrashAction, order: AdminOrderListItem) => void) | undefined;
 }
 
 export function OrdersTable({
@@ -35,6 +56,8 @@ export function OrdersTable({
   selectedIds,
   onToggle,
   onTogglePage,
+  mode = 'active',
+  onAction,
 }: OrdersTableProps): React.JSX.Element {
   const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
   const selectable = Boolean(selectedIds && onToggle && onTogglePage);
@@ -144,7 +167,9 @@ export function OrdersTable({
                     {order.orderNumber}
                   </Link>
                   <span className="text-muted mt-0.5 block text-xs whitespace-nowrap tabular-nums">
-                    {formatOrderDateTime(order.createdAt)}
+                    {mode === 'trash' && order.deletedAt
+                      ? `Trashed ${formatOrderDateTime(order.deletedAt)}`
+                      : formatOrderDateTime(order.createdAt)}
                   </span>
                 </td>
                 <td className={td}>
@@ -276,24 +301,51 @@ export function OrdersTable({
                     >
                       <Eye className="h-4 w-4" aria-hidden="true" />
                     </Link>
-                    {INVOICE_PAGE_READY ? (
-                      <a
-                        href={`/orders/${order.id}/invoice`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={iconButtonClass}
-                        aria-label={`Open the invoice for ${order.orderNumber} (new tab)`}
-                        title="Invoice"
-                      >
-                        <ReceiptText className="h-4 w-4" aria-hidden="true" />
-                      </a>
+                    {mode === 'trash' ? (
+                      <>
+                        <button
+                          type="button"
+                          className={iconButtonClass}
+                          onClick={() => onAction?.('restore', order)}
+                          aria-label={`Restore order ${order.orderNumber}`}
+                          title="Restore"
+                        >
+                          <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className={cn(
+                            iconButtonClass,
+                            'hover:bg-status-danger-bg hover:text-status-danger-ink',
+                          )}
+                          onClick={() => onAction?.('delete', order)}
+                          aria-label={`Delete order ${order.orderNumber} permanently`}
+                          title="Delete permanently"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </>
                     ) : (
-                      <span
-                        className="text-muted inline-flex h-8 w-8 items-center justify-center opacity-40"
-                        title="Invoice coming soon"
-                      >
-                        <ReceiptText className="h-4 w-4" aria-hidden="true" />
-                      </span>
+                      <>
+                        {INVOICE_PAGE_READY ? (
+                          <a
+                            href={`/orders/${order.id}/invoice`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={iconButtonClass}
+                            aria-label={`Open the invoice for ${order.orderNumber} (new tab)`}
+                            title="Invoice"
+                          >
+                            <ReceiptText className="h-4 w-4" aria-hidden="true" />
+                          </a>
+                        ) : null}
+                        {onAction ? (
+                          <OrderRowMenu
+                            label={`More actions for ${order.orderNumber}`}
+                            items={orderMenuItems(order, onAction)}
+                          />
+                        ) : null}
+                      </>
                     )}
                   </div>
                 </td>

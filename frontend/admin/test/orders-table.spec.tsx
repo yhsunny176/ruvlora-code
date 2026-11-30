@@ -81,6 +81,30 @@ describe('OrdersTable', () => {
   });
 });
 
+describe('OrdersTable actions', () => {
+  it('shows View, Invoice and a ⋯ menu on active orders', () => {
+    const html = renderToStaticMarkup(<OrdersTable items={[order]} onAction={() => undefined} />);
+    expect(html).toContain(`aria-label="More actions for ${order.orderNumber}"`);
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain(`/orders/${order.id}/invoice`);
+  });
+
+  it('shows Restore and Delete permanently with the trash date in trash mode', () => {
+    const html = renderToStaticMarkup(
+      <OrdersTable
+        items={[{ ...order, deletedAt: '2026-12-01T06:00:00.000Z' }]}
+        mode="trash"
+        onAction={() => undefined}
+      />,
+    );
+    const t = text(html);
+    expect(html).toContain(`aria-label="Restore order ${order.orderNumber}"`);
+    expect(html).toContain(`aria-label="Delete order ${order.orderNumber} permanently"`);
+    expect(t).toContain('Trashed 01/12/26, 12:00 pm');
+    expect(html).not.toContain('/invoice');
+  });
+});
+
 describe('OrderStatsCards', () => {
   it('shows counts and marks the matching card pressed', () => {
     const html = renderToStaticMarkup(

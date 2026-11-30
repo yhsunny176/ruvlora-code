@@ -2,10 +2,12 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Eye, Phone, ReceiptText } from 'lucide-react';
+import { Eye, Phone, ReceiptText, RotateCcw, Trash2 } from 'lucide-react';
 import type { AdminOrderListItem } from '@ruvlora/shared';
 import { OrderStatusBadge } from '@/components/orders/order-status-badge';
-import { INVOICE_PAGE_READY } from '@/components/orders/orders-table';
+import { OrderRowMenu } from '@/components/orders/order-row-menu';
+import type { OrderTrashAction } from '@/components/orders/order-trash-dialog';
+import { INVOICE_PAGE_READY, orderMenuItems } from '@/components/orders/orders-table';
 import { ORDER_SOURCE_LABELS, formatOrderDateTime } from '@/lib/order-list-format';
 import { formatBdt } from '@/lib/utils';
 
@@ -17,10 +19,14 @@ export function OrderCardList({
   items,
   selectedIds,
   onToggle,
+  mode = 'active',
+  onAction,
 }: {
   items: AdminOrderListItem[];
   selectedIds?: ReadonlySet<string> | undefined;
   onToggle?: ((id: string) => void) | undefined;
+  mode?: 'active' | 'trash' | undefined;
+  onAction?: ((action: OrderTrashAction, order: AdminOrderListItem) => void) | undefined;
 }): React.JSX.Element {
   return (
     <ul className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4">
@@ -35,7 +41,9 @@ export function OrderCardList({
                 {order.orderNumber}
               </Link>
               <p className="text-muted text-xs tabular-nums">
-                {formatOrderDateTime(order.createdAt)}
+                {mode === 'trash' && order.deletedAt
+                  ? `Trashed ${formatOrderDateTime(order.deletedAt)}`
+                  : formatOrderDateTime(order.createdAt)}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -116,17 +124,47 @@ export function OrderCardList({
               <Eye className="h-4 w-4" aria-hidden="true" />
               View
             </Link>
-            {INVOICE_PAGE_READY ? (
-              <a
-                href={`/orders/${order.id}/invoice`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${actionClass} max-w-12`}
-                aria-label={`Open the invoice for ${order.orderNumber} (new tab)`}
-              >
-                <ReceiptText className="h-4 w-4" aria-hidden="true" />
-              </a>
-            ) : null}
+            {mode === 'trash' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onAction?.('restore', order)}
+                  className={`${actionClass} max-w-12`}
+                  aria-label={`Restore order ${order.orderNumber}`}
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onAction?.('delete', order)}
+                  className={`${actionClass} text-status-danger-ink max-w-12`}
+                  aria-label={`Delete order ${order.orderNumber} permanently`}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </>
+            ) : (
+              <>
+                {INVOICE_PAGE_READY ? (
+                  <a
+                    href={`/orders/${order.id}/invoice`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${actionClass} max-w-12`}
+                    aria-label={`Open the invoice for ${order.orderNumber} (new tab)`}
+                  >
+                    <ReceiptText className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                ) : null}
+                {onAction ? (
+                  <OrderRowMenu
+                    label={`More actions for ${order.orderNumber}`}
+                    items={orderMenuItems(order, onAction)}
+                    className="border-strong h-10 w-12 shrink-0 border"
+                  />
+                ) : null}
+              </>
+            )}
           </div>
         </li>
       ))}

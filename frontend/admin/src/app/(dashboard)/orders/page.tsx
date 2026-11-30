@@ -12,7 +12,7 @@ import {
   Search,
   ShoppingBag,
 } from 'lucide-react';
-import type { OrderStatus } from '@ruvlora/shared';
+import type { AdminOrderListItem, OrderStatus } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
 import {
   OrderFilterPanel,
@@ -21,6 +21,11 @@ import {
 } from '@/components/orders/order-filter-panel';
 import { OrderStatsCards } from '@/components/orders/order-stats-cards';
 import { OrdersBulkBar } from '@/components/orders/orders-bulk-bar';
+import {
+  OrderTrashDialog,
+  type OrderTrashAction,
+  type OrderTrashTarget,
+} from '@/components/orders/order-trash-dialog';
 import { OrderCardList } from '@/components/orders/order-card-list';
 import { OrdersTable } from '@/components/orders/orders-table';
 import {
@@ -55,11 +60,15 @@ function OrdersPageContent(): React.JSX.Element {
 
   const [search, setSearch] = React.useState(filters.q ?? '');
   const [filtersOpen, setFiltersOpen] = React.useState(false);
-  /** Selected order ids, kept across pages and filters (in the order they were picked). */
-  const [selected, setSelected] = React.useState<readonly string[]>([]);
-  const selectedSet = React.useMemo(() => new Set(selected), [selected]);
-  const toggleOne = (id: string): void =>
-    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  /** Selected orders, kept across pages and filters (in the order they were picked). */
+  const [selected, setSelected] = React.useState<readonly OrderTrashTarget[]>([]);
+  const selectedIds = React.useMemo(() => selected.map((o) => o.id), [selected]);
+  const selectedSet = React.useMemo(() => new Set(selectedIds), [selectedIds]);
+  /** Open confirmation dialog (trash one order or the selection). */
+  const [dialog, setDialog] = React.useState<{
+    action: OrderTrashAction;
+    orders: readonly OrderTrashTarget[];
+  } | null>(null);
 
   /** Replace the URL with new filters; any change except paging goes back to page 1. */
   const navigate = React.useCallback(
@@ -106,13 +115,26 @@ function OrdersPageContent(): React.JSX.Element {
   const panelCount = countPanelFilters(panelFilters);
   const hasNarrowing = Boolean(filters.q || statuses.length || panelCount);
 
+  const toTarget = (o: AdminOrderListItem): OrderTrashTarget => ({
+    id: o.id,
+    orderNumber: o.orderNumber,
+    status: o.status,
+  });
+  const toggleOne = (id: string): void =>
+    setSelected((prev) => {
+      if (prev.some((o) => o.id === id)) return prev.filter((o) => o.id !== id);
+      const order = items.find((o) => o.id === id);
+      return order ? [...prev, toTarget(order)] : prev;
+    });
   const togglePage = (selectAll: boolean): void =>
     setSelected((prev) => {
-      const pageIds = items.map((o) => o.id);
-      return selectAll
-        ? [...prev, ...pageIds.filter((id) => !prev.includes(id))]
-        : prev.filter((id) => !pageIds.includes(id));
+      const pageIds = new Set(items.map((o) => o.id));
+      if (!selectAll) return prev.filter((o) => !pageIds.has(o.id));
+      const have = new Set(prev.map((o) => o.id));
+      return [...prev, ...items.filter((o) => !have.has(o.id)).map(toTarget)];
     });
+  const openAction = (action: OrderTrashAction, order: AdminOrderListItem): void =>
+    setDialog({ action, orders: [toTarget(order)] });
 
   const setStatuses = (next: readonly OrderStatus[]): void =>
     navigate({ ...filters, status: next.length ? [...next] : undefined, page: undefined });
@@ -259,10 +281,16 @@ function OrdersPageContent(): React.JSX.Element {
                 selectedIds={selectedSet}
                 onToggle={toggleOne}
                 onTogglePage={togglePage}
+                onAction={openAction}
               />
             </div>
             <div className="min-[1360px]:hidden">
-              <OrderCardList items={items} selectedIds={selectedSet} onToggle={toggleOne} />
+              <OrderCardList
+                items={items}
+                selectedIds={selectedSet}
+                onToggle={toggleOne}
+                onAction={openAction}
+              />
             </div>
             {meta && meta.totalPages > 1 ? (
               <div className="border-ledger text-walnut flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
@@ -299,7 +327,19 @@ function OrdersPageContent(): React.JSX.Element {
         )}
       </div>
       {selected.length > 0 ? (
-        <OrdersBulkBar selectedIds={selected} onClear={() => setSelected([])} />
+        <OrdersBulkBar
+          selectedIds={selectedIds}
+          onClear={() => setSelected([])}
+          onTrash={() => setDialog({ action: 'trash', orders: selected })}
+        />
+      ) : null}
+      {dialog ? (
+        <OrderTrashDialog
+          action={dialog.action}
+          orders={dialog.orders}
+          onClose={() => setDialog(null)}
+          onDone={(doneIds) => setSelected((prev) => prev.filter((o) => !doneIds.includes(o.id)))}
+        />
       ) : null}
     </div>
   );

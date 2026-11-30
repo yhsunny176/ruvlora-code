@@ -319,14 +319,16 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 **Files:** `orders.repository.ts`, `orders.service.ts`, `orders-admin.controller.ts`, `orders-admin.mappers.ts`, `test/order-trash.spec.ts`
 **Scope:** M
 
-### Task O-E3: Admin — delete with confirmation, Trash page
+### Task O-E3: Admin — delete with confirmation, Trash page ✅ (2026-12-01)
 
-**Description:** Trash icon on table rows, cards and the order page opens a `ui/modal` confirmation ("Move RL-… to trash? It will be cancelled and its stock returned." when active). Bulk bar gains "Move to trash". New sidebar item **Trash** (`/orders/trash`): same table style, Restore and Delete permanently per row and in bulk, "Empty trash"; permanent delete needs a typed confirmation ("DELETE"). Trashed order page shows a banner with Restore.
+**Done as:** View + Invoice stay visible; a ⋯ menu (`order-row-menu.tsx`, portal, keyboard) holds Move to trash (Edit joins in O-E5). `order-trash-dialog.tsx` covers trash / restore / delete / empty (typed DELETE for the last two). Headless Edge flow with a stateful mock (scratch `pw/trash-check.mjs`): all actions, 1440 table still fits, 375 no overflow.
+
+**Original description:** Trash icon on table rows, cards and the order page opens a `ui/modal` confirmation ("Move RL-… to trash? It will be cancelled and its stock returned." when active). Bulk bar gains "Move to trash". New sidebar item **Trash** (`/orders/trash`): same table style, Restore and Delete permanently per row and in bulk, "Empty trash"; permanent delete needs a typed confirmation ("DELETE"). Trashed order page shows a banner with Restore.
 
 **Acceptance criteria:**
 
-- [ ] Nothing is deleted without a confirmation dialog; permanent delete names the orders.
-- [ ] Restore puts the order back in All Orders as Cancelled (if it was cancelled by trashing).
+- [x] Nothing is deleted without a confirmation dialog; permanent delete names the orders.
+- [x] Restore puts the order back in All Orders as Cancelled (if it was cancelled by trashing).
 
 **Files:** `components/orders/order-delete-dialog.tsx`, `app/(dashboard)/orders/trash/page.tsx`, `orders-table.tsx`, `orders-bulk-bar.tsx`, `nav-config.ts` (+ tests)
 **Scope:** M

@@ -99,6 +99,12 @@ export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
         roles: ALL_ROLES,
       },
       {
+        id: 'orders-trash',
+        label: 'Trash',
+        href: '/orders/trash',
+        roles: ALL_ROLES,
+      },
+      {
         id: 'returns',
         label: 'Returns & Cancellations',
         href: '/orders/returns',
@@ -166,7 +172,7 @@ export function getVisibleSidebarItems(role: AdminRole): SidebarNavItem[] {
 }
 
 /** Order routes that are their own nav items (not an order detail page). */
-const ORDER_SUBPAGES = new Set(['new', 'returns', 'invoices']);
+const ORDER_SUBPAGES = new Set(['new', 'returns', 'invoices', 'trash']);
 
 /** Whether a nav link is the current page. `searchStatus` is the `?status=` value. */
 export function isNavHrefActive(

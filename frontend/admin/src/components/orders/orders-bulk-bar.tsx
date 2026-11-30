@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Printer, X } from 'lucide-react';
+import { Printer, RotateCcw, Trash2, X } from 'lucide-react';
 import { MAX_BULK_INVOICES, bulkInvoicesHref } from '@/lib/invoice-batch';
 import { cn } from '@/lib/utils';
 
@@ -11,12 +11,24 @@ const barButton =
 export interface OrdersBulkBarProps {
   selectedIds: readonly string[];
   onClear: () => void;
+  /** `trash` shows Restore / Delete permanently instead of Print / Move to trash. */
+  mode?: 'active' | 'trash' | undefined;
+  onTrash?: (() => void) | undefined;
+  onRestore?: (() => void) | undefined;
+  onDelete?: (() => void) | undefined;
 }
 
 /** Floating bar for selected orders (same look as the All Products bulk bar). */
-export function OrdersBulkBar({ selectedIds, onClear }: OrdersBulkBarProps): React.JSX.Element {
+export function OrdersBulkBar({
+  selectedIds,
+  onClear,
+  mode = 'active',
+  onTrash,
+  onRestore,
+  onDelete,
+}: OrdersBulkBarProps): React.JSX.Element {
   const count = selectedIds.length;
-  const tooMany = count > MAX_BULK_INVOICES;
+  const tooManyToPrint = count > MAX_BULK_INVOICES;
   return (
     <div
       role="region"
@@ -26,29 +38,48 @@ export function OrdersBulkBar({ selectedIds, onClear }: OrdersBulkBarProps): Rea
       <span className="text-sidebar-ink px-2 text-sm font-semibold tabular-nums" aria-live="polite">
         {count} selected
       </span>
-      {tooMany ? (
-        <span className="text-sidebar-muted px-1 text-xs">
-          Print up to {MAX_BULK_INVOICES} at a time
-        </span>
+      {mode === 'trash' ? (
+        <>
+          <button type="button" className={barButton} onClick={onRestore}>
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            Restore
+          </button>
+          <button type="button" className={cn(barButton, 'hover:bg-btn-red')} onClick={onDelete}>
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Delete permanently
+          </button>
+        </>
       ) : (
-        <a
-          href={bulkInvoicesHref(selectedIds)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={barButton}
-          aria-label={`Print ${count} ${count === 1 ? 'invoice' : 'invoices'} (opens a new tab)`}
-        >
-          <Printer className="h-4 w-4" aria-hidden="true" />
-          Print invoices
-        </a>
+        <>
+          {tooManyToPrint ? (
+            <span className="text-sidebar-muted px-1 text-xs">
+              Print up to {MAX_BULK_INVOICES} at a time
+            </span>
+          ) : (
+            <a
+              href={bulkInvoicesHref(selectedIds)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={barButton}
+              aria-label={`Print ${count} ${count === 1 ? 'invoice' : 'invoices'} (opens a new tab)`}
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              Print invoices
+            </a>
+          )}
+          {onTrash ? (
+            <button type="button" className={cn(barButton, 'hover:bg-btn-red')} onClick={onTrash}>
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              Move to trash
+            </button>
+          ) : null}
+        </>
       )}
       <button
         type="button"
         onClick={onClear}
         aria-label="Clear selection"
-        className={cn(
-          'text-sidebar-muted hover:text-sidebar-ink focus-visible:ring-focus-ring ml-1 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none',
-        )}
+        className="text-sidebar-muted hover:text-sidebar-ink focus-visible:ring-focus-ring ml-1 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none"
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>

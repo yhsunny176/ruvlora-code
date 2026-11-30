@@ -2,13 +2,14 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, ArrowLeft, ReceiptText, RefreshCw } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ReceiptText, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { OrderDetail } from '@/components/orders/order-detail';
 import { OrderStatusBadge } from '@/components/orders/order-status-badge';
 import { OrderStatusDialog } from '@/components/orders/order-status-dialog';
+import { OrderTrashDialog, type OrderTrashAction } from '@/components/orders/order-trash-dialog';
 import { INVOICE_PAGE_READY } from '@/components/orders/orders-table';
 import { adminOrderKeys, getAdminOrder } from '@/lib/admin-orders-client';
 import { ORDER_SOURCE_LABELS, formatOrderDateTime } from '@/lib/order-list-format';
@@ -18,7 +19,9 @@ import { ApiError } from '@/lib/query-client';
 export default function OrderDetailPage(): React.JSX.Element {
   const params = useParams<{ id: string }>();
   const id = params?.id ?? '';
+  const router = useRouter();
   const [changingStatus, setChangingStatus] = React.useState(false);
+  const [trashAction, setTrashAction] = React.useState<OrderTrashAction | null>(null);
 
   const orderQuery = useQuery({
     queryKey: adminOrderKeys.detail(id),
@@ -27,7 +30,8 @@ export default function OrderDetailPage(): React.JSX.Element {
     retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
   });
   const order = orderQuery.data;
-  const canChange = order ? statusChangeOptions(order.status).length > 0 : false;
+  const inTrash = Boolean(order?.deletedAt);
+  const canChange = order && !inTrash ? statusChangeOptions(order.status).length > 0 : false;
 
   return (
     <div className="mx-auto w-full max-w-[1440px] flex-1 space-y-5 px-4 py-6 pb-28 sm:px-8 sm:py-7">
@@ -95,6 +99,17 @@ export default function OrderDetailPage(): React.JSX.Element {
                   Print invoice
                 </Button>
               )}
+              {!inTrash ? (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="text-status-danger-ink"
+                  onClick={() => setTrashAction('trash')}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  Move to trash
+                </Button>
+              ) : null}
               {canChange ? (
                 <Button variant="save" size="lg" onClick={() => setChangingStatus(true)}>
                   Change status
@@ -103,10 +118,47 @@ export default function OrderDetailPage(): React.JSX.Element {
             </div>
           </div>
 
+          {inTrash ? (
+            <div
+              role="status"
+              className="bg-status-danger-bg text-status-danger-ink flex flex-wrap items-center justify-between gap-3 rounded-lg p-4 text-sm"
+            >
+              <p>
+                <span className="font-semibold">This order is in the trash</span>
+                {order.deletedAt ? ` since ${formatOrderDateTime(order.deletedAt)}` : ''}
+                {order.deletedBy?.name ? `, moved by ${order.deletedBy.name}` : ''}. It is hidden
+                from All Orders and can’t change status until restored.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="save" size="md" onClick={() => setTrashAction('restore')}>
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  Restore
+                </Button>
+                <Button variant="danger" size="md" onClick={() => setTrashAction('delete')}>
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  Delete permanently
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
           <OrderDetail order={order} />
 
           {changingStatus ? (
             <OrderStatusDialog order={order} onClose={() => setChangingStatus(false)} />
+          ) : null}
+          {trashAction ? (
+            <OrderTrashDialog
+              action={trashAction}
+              orders={[{ id: order.id, orderNumber: order.orderNumber, status: order.status }]}
+              onClose={() => setTrashAction(null)}
+              onDone={(doneIds) => {
+                // A permanently deleted order has no page any more.
+                if (trashAction === 'delete' && doneIds.includes(order.id)) {
+                  router.push('/orders/trash');
+                }
+              }}
+            />
           ) : null}
         </>
       )}

@@ -81,6 +81,13 @@ export function parseOrderListUrl(search: URLSearchParams): AdminOrderListParams
   return result;
 }
 
+/** Statuses whose items are still taken from stock (trashing them cancels and restocks). */
+export const STOCK_HOLDING_STATUSES: ReadonlySet<OrderStatus> = new Set([
+  'pending',
+  'confirmed',
+  'shipped',
+]);
+
 /** `/orders?…` for the given filters (page size is not kept in the URL). */
 export function orderListHref(params: AdminOrderListParams): string {
   const { limit: _limit, ...rest } = params;
