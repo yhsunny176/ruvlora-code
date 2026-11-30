@@ -59,14 +59,15 @@ describe('OrdersTable', () => {
     expect(html).toContain('title="3 units in total"');
   });
 
-  it('shows money in taka, discount, shipping, status, source and call link', () => {
+  it('shows money in taka, discount, shipping, status, source and the phone as plain text', () => {
     const t = text(html);
     expect(t).toContain('৳6,480');
     expect(t).toContain('৳600');
     expect(t).toContain('Inside Dhaka');
     expect(t).toContain('Pending');
     expect(t).toContain('Phone');
-    expect(html).toContain('href="tel:01712345678"');
+    expect(t).toContain('01712345678');
+    expect(html).not.toContain('tel:');
   });
 
   it('links the view action to the order page', () => {

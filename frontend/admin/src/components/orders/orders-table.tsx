@@ -207,13 +207,10 @@ export function OrdersTable({
                   )}
                 </td>
                 <td className={td}>
-                  <a
-                    href={`tel:${order.customerPhone}`}
-                    className="text-espresso hover:text-amber whitespace-nowrap tabular-nums"
-                    aria-label={`Call ${order.customerName} on ${order.customerPhone}`}
-                  >
+                  {/* Plain text on purpose (owner request): no tel: link. */}
+                  <span className="text-espresso whitespace-nowrap tabular-nums">
                     {order.customerPhone}
-                  </a>
+                  </span>
                 </td>
                 <td className={td}>
                   <ul className="space-y-1">

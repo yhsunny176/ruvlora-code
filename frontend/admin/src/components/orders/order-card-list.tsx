@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Eye, Phone, ReceiptText, RotateCcw, Trash2 } from 'lucide-react';
+import { Eye, ReceiptText, RotateCcw, Trash2 } from 'lucide-react';
 import type { AdminOrderListItem } from '@ruvlora/shared';
 import { OrderStatusBadge } from '@/components/orders/order-status-badge';
 import { OrderRowMenu } from '@/components/orders/order-row-menu';
@@ -71,6 +71,8 @@ export function OrderCardList({
                 </span>
               ) : null}
             </p>
+            {/* Plain text on purpose (owner request): no tel: link. */}
+            <p className="text-espresso text-sm tabular-nums">{order.customerPhone}</p>
             {order.customerEmail ? (
               <p className="text-walnut truncate text-sm">{order.customerEmail}</p>
             ) : null}
@@ -108,14 +110,6 @@ export function OrderCardList({
           </dl>
 
           <div className="mt-auto flex gap-2 pt-4">
-            <a
-              href={`tel:${order.customerPhone}`}
-              className={actionClass}
-              aria-label={`Call ${order.customerName} on ${order.customerPhone}`}
-            >
-              <Phone className="h-4 w-4" aria-hidden="true" />
-              <span className="tabular-nums">{order.customerPhone}</span>
-            </a>
             <Link
               href={`/orders/${order.id}`}
               className={actionClass}
