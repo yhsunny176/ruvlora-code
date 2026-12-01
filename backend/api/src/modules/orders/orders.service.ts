@@ -51,6 +51,11 @@ export class OrdersService {
     return this.ordersRepository.getReturnsSummary(query);
   }
 
+  /** Storefront orders since the admin's last look; `since` is an ISO timestamp. */
+  async countNewOrders(since: string | undefined) {
+    return this.ordersRepository.countNewOrders(since ? new Date(since) : undefined);
+  }
+
   async getOrderById(orderId: string) {
     return this.ordersRepository.getAdminOrderDetail(orderId);
   }

@@ -14,6 +14,7 @@ import {
   asc,
   ilike,
   or,
+  gt,
   gte,
   lt,
   isNull,
@@ -56,6 +57,7 @@ import type {
   AdminOrderListQuery,
   AdminOrderListResponse,
   AdminOrderNotes,
+  AdminNewOrders,
   AdminReturnsSummary,
   AdminReturnsSummaryQuery,
   CreateOrderDto,
@@ -732,6 +734,41 @@ export class OrdersRepository {
     ]);
 
     return buildReturnsSummary(rows as ReturnsSummaryRow[], Number(deliveredRows[0]?.count ?? 0));
+  }
+
+  /**
+   * Storefront orders placed after `since` (trash excluded). Without `since` it only returns
+   * the server time, which the admin keeps as its baseline. Times are compared at millisecond
+   * precision because that is all a JS Date (and so `latestAt`) carries: otherwise an order
+   * stamped at .123456 would stay "new" forever after the admin marks .123 as seen.
+   */
+  async countNewOrders(since: Date | undefined, now: Date = new Date()): Promise<AdminNewOrders> {
+    const serverTime = now.toISOString();
+    if (!since) return { count: 0, latestAt: null, serverTime };
+
+    const [row] = await db
+      .select({
+        count: sql<number | string>`count(*)::int`,
+        latestAt: sql<Date | string | null>`max(${orders.createdAt})`,
+      })
+      .from(orders)
+      .where(
+        and(
+          isNull(orders.deletedAt),
+          eq(orders.source, 'web'),
+          gt(orders.createdAt, since),
+          sql`date_trunc('milliseconds', ${orders.createdAt}) > ${since.toISOString()}::timestamptz`,
+        ),
+      );
+
+    const count = Number(row?.count ?? 0);
+    const latest = row?.latestAt ? new Date(row.latestAt) : null;
+    return {
+      count,
+      latestAt:
+        count > 0 && latest && !Number.isNaN(latest.getTime()) ? latest.toISOString() : null,
+      serverTime,
+    };
   }
 
   async getAdminOrderDetail(orderId: string): Promise<AdminOrderDetail> {

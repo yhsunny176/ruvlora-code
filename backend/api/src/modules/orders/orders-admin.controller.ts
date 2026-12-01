@@ -30,6 +30,8 @@ import {
   BangladeshPhoneRegex,
   toLocalBdPhone,
   type AdminManualOrder,
+  AdminNewOrdersQuerySchema,
+  type AdminNewOrdersQuery,
   AdminOrderListQuerySchema,
   AdminOrderNotesSchema,
   AdminReturnsSummaryQuerySchema,
@@ -59,6 +61,14 @@ export class OrdersAdminController {
     @Query(new ZodValidationPipe(AdminReturnsSummaryQuerySchema)) query: AdminReturnsSummaryQuery,
   ) {
     return this.ordersService.getReturnsSummary(query);
+  }
+
+  /** Polled by the admin for the "new orders" notice. Must stay above `:id`. */
+  @Get('new-count')
+  async countNewOrders(
+    @Query(new ZodValidationPipe(AdminNewOrdersQuerySchema)) query: AdminNewOrdersQuery,
+  ) {
+    return this.ordersService.countNewOrders(query.since);
   }
 
   @Get('lookup/customer')

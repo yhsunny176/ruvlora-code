@@ -443,3 +443,19 @@ export const AdminReturnsSummarySchema = z.object({
   /** Most common reasons first (at most 5). */
   topReasons: z.array(AdminReturnReasonSchema),
 });
+
+/**
+ * `GET /admin/orders/new-count`: storefront orders placed after `since` (the time the admin
+ * last looked at the Orders list). No `since` = first poll; the answer only sets a baseline.
+ */
+export const AdminNewOrdersQuerySchema = z.object({
+  since: z.iso.datetime({ offset: true }).optional(),
+});
+
+export const AdminNewOrdersSchema = z.object({
+  count: z.number().int().nonnegative(),
+  /** When the newest counted order was placed; null when nothing is new. */
+  latestAt: z.iso.datetime({ offset: true }).nullable(),
+  /** The API's clock, so the baseline never depends on the admin's device clock. */
+  serverTime: z.iso.datetime({ offset: true }),
+});
