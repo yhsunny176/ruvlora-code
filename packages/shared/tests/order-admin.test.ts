@@ -146,6 +146,7 @@ describe('AdminOrderDetailSchema', () => {
       ...rest,
       deliveryAddress: 'House 1, Road 2, Dhanmondi',
       deliveryCity: 'Dhanmondi',
+      deliveryDistrict: 'Dhaka',
       zone: { id: uuid, name: 'Inside Dhaka', charge: 70 },
       paymentMethod: 'COD',
       cancelReason: null,
