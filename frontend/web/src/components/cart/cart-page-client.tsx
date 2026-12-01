@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { Skeleton, SkeletonRegion } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { ArrowRight, ChevronRight, ShoppingBag } from 'lucide-react';
@@ -34,21 +35,20 @@ const EMPTY_DISCOVERY_LINKS = [
 
 function CartPageSkeleton(): React.JSX.Element {
   return (
-    <div
-      aria-busy="true"
-      aria-label="Loading your shopping bag"
+    <SkeletonRegion
+      label="Loading your shopping bag"
       className="mx-auto w-full max-w-[1440px] px-3 pt-6 pb-16 sm:px-6 sm:pt-8 md:px-8 lg:px-12 lg:pt-10 xl:px-20"
     >
-      <div className="bg-surface-subtle h-4 w-40 animate-pulse rounded-[2px]" />
-      <div className="bg-surface-subtle mt-4 h-10 w-52 animate-pulse rounded-[2px]" />
+      <Skeleton className="h-4 w-40 rounded-[2px]" />
+      <Skeleton className="mt-4 h-10 w-52 rounded-[2px]" />
       <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)] lg:gap-10 xl:gap-14">
         <div className="border-hairline space-y-4 border-t pt-4">
-          <div className="bg-surface-subtle h-32 animate-pulse rounded-[4px]" />
-          <div className="bg-surface-subtle h-32 animate-pulse rounded-[4px]" />
+          <Skeleton className="h-32 rounded-[4px]" />
+          <Skeleton className="h-32 rounded-[4px]" />
         </div>
-        <div className="bg-surface-subtle border-hairline h-[420px] animate-pulse rounded-[4px] border" />
+        <Skeleton className="border-hairline h-[420px] rounded-[4px] border" />
       </div>
-    </div>
+    </SkeletonRegion>
   );
 }
 

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { Skeleton, SkeletonRegion } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -68,23 +69,22 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function CheckoutSkeleton(): React.JSX.Element {
   return (
-    <div
-      aria-busy="true"
-      aria-label="Loading checkout"
+    <SkeletonRegion
+      label="Loading checkout"
       className="mx-auto w-full max-w-[1440px] px-3 py-6 sm:px-6 sm:py-8 md:px-8 lg:px-12 lg:py-10 xl:px-20"
     >
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-10 xl:gap-14">
         <div className="space-y-6">
-          <div className="bg-surface-subtle border-hairline h-[480px] animate-pulse rounded-[6px] border" />
-          <div className="bg-surface-subtle border-hairline h-[116px] animate-pulse rounded-[6px] border" />
-          <div className="bg-surface-subtle border-hairline h-[84px] animate-pulse rounded-[6px] border" />
+          <Skeleton className="border-hairline h-[480px] rounded-[6px] border" />
+          <Skeleton className="border-hairline h-[116px] rounded-[6px] border" />
+          <Skeleton className="border-hairline h-[84px] rounded-[6px] border" />
         </div>
         <div className="space-y-4">
-          <div className="bg-surface-subtle border-hairline h-[132px] animate-pulse rounded-[6px] border" />
-          <div className="bg-surface-subtle border-hairline h-[260px] animate-pulse rounded-[6px] border" />
+          <Skeleton className="border-hairline h-[132px] rounded-[6px] border" />
+          <Skeleton className="border-hairline h-[260px] rounded-[6px] border" />
         </div>
       </div>
-    </div>
+    </SkeletonRegion>
   );
 }
 

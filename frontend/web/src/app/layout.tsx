@@ -54,6 +54,10 @@ export default function RootLayout({
       className={`${storefrontSans.variable} ${storefrontSerif.variable} ${profileManrope.variable}`}
     >
       <body className="bg-surface text-primary flex min-h-screen flex-col font-sans antialiased">
+        {/* Without JavaScript images never report "loaded": don't leave them under a skeleton. */}
+        <noscript>
+          <style>{'[data-img-skeleton]{display:none}'}</style>
+        </noscript>
         <AuthProvider>
           <SmoothScrollProvider>
             <NuqsAdapter>{children}</NuqsAdapter>

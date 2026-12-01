@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ShoppingCart } from 'lucide-react';
 import type { StorefrontProduct } from '@/components/product/product-card';
+import { ImageSkeletonOverlay } from '@/components/ui/skeleton';
+import { useImageReady } from '@/lib/use-image-ready';
 import { cn, getDiscountPercent } from '@/lib/utils';
 import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 
@@ -40,6 +42,7 @@ export function ShopProductCard<P extends ShopCardProduct>({
   const addItem = useCartStore((state) => state.addItem);
   const discountPercent = getDiscountPercent(product.priceBdt, product.compareAtPriceBdt);
   const isSoldOut = product.inStock === false;
+  const image = useImageReady(product.imageSrc);
 
   const handleBuyNow = (): void => {
     addItem(buildCardCartItemInput(product), { openSidebar: false });
@@ -59,6 +62,7 @@ export function ShopProductCard<P extends ShopCardProduct>({
           className="focus-visible:outline-focus block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
         >
           <img
+            {...image.bind}
             src={product.imageSrc}
             alt={product.imageAlt}
             width={604}
@@ -69,6 +73,7 @@ export function ShopProductCard<P extends ShopCardProduct>({
             className="ease-editorial h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
         </Link>
+        <ImageSkeletonOverlay ready={image.ready} />
 
         {/* Top-Left Discount Badge */}
         {discountPercent > 0 ? (
