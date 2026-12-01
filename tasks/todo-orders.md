@@ -374,7 +374,7 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 **Files:** `orders-admin.controller.ts`, `orders.repository.ts`, `app/(dashboard)/orders/returns/page.tsx`, `components/orders/returns-summary-cards.tsx`, `backend/api/test/returns-summary.spec.ts`
 **Scope:** M
 
-### Task O-14a: API — coupons CRUD
+### Task O-14a: API — coupons CRUD ✅ (2026-12-01)
 
 **Description:** `admin/coupons` list/create/update/toggle/delete (any admin), using the existing `CouponSchema`. A used coupon can't be deleted (deactivate instead). Code is uppercase and unique. Also check that checkout applies coupons server-side (min order, max discount, validity, usage limit, increment under lock); fix gaps.
 

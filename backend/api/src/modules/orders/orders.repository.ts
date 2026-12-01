@@ -38,6 +38,8 @@ import {
 import {
   buildOrderVariantLabel,
   computeNetVariantPrice,
+  couponRejectionMessage,
+  evaluateCoupon,
   deliveryZoneMatchesDistrict,
   toLocalBdPhone,
   zoneKindForDistrict,
@@ -196,6 +198,62 @@ export class OrdersRepository {
   }
 
   /**
+   * Locks the coupon row (FOR UPDATE) so concurrent checkouts see each other's usage,
+   * checks it with the shared rules and counts the use. A coupon that does not apply
+   * fails the order, so the shopper is never charged more than they expected.
+   */
+  private async applyCouponInTx(
+    tx: Tx,
+    code: string,
+    subtotal: number,
+  ): Promise<{ couponId: string; discount: number }> {
+    const [coupon] = await tx
+      .select()
+      .from(coupons)
+      .where(eq(coupons.code, code.trim().toUpperCase()))
+      .limit(1)
+      .for('update');
+
+    if (!coupon) {
+      throw new BadRequestException(`Coupon "${code}" was not found. Please remove it.`);
+    }
+
+    const rules = {
+      discountType: coupon.discountType,
+      discountValue: Number(coupon.discountValue),
+      minOrderAmount: Number(coupon.minOrderAmount),
+      maxDiscountAmount:
+        coupon.maxDiscountAmount === null ? null : Number(coupon.maxDiscountAmount),
+      usageLimit: coupon.usageLimit,
+      usageCount: coupon.usageCount,
+      validFrom: coupon.validFrom,
+      validUntil: coupon.validUntil,
+      isActive: coupon.isActive,
+    };
+    const result = evaluateCoupon(rules, subtotal, new Date());
+    if (!result.ok) {
+      throw new BadRequestException(couponRejectionMessage(result.reason, rules));
+    }
+
+    // Guarded increment: never let usage pass the limit, even if the lock were bypassed.
+    const counted = await tx
+      .update(coupons)
+      .set({ usageCount: sql`${coupons.usageCount} + 1` })
+      .where(
+        and(
+          eq(coupons.id, coupon.id),
+          or(isNull(coupons.usageLimit), lt(coupons.usageCount, coupons.usageLimit)),
+        ),
+      )
+      .returning({ id: coupons.id });
+    if (counted.length === 0) {
+      throw new ConflictException('This coupon has just reached its usage limit.');
+    }
+
+    return { couponId: coupon.id, discount: result.discount };
+  }
+
+  /**
    * The one order-placement path: lock variants (FOR UPDATE), price from the DB, check stock
    * and zone, upsert the customer, insert order + items, decrement stock with inventory logs.
    */
@@ -302,34 +360,9 @@ export class OrdersRepository {
       const raw = type === 'percentage' ? (subtotalAmount * value) / 100 : value;
       discountAmount = Math.round(Math.min(raw, subtotalAmount) * 100) / 100;
     } else if (dto.couponCode) {
-      const [coupon] = await tx
-        .select()
-        .from(coupons)
-        .where(and(eq(coupons.code, dto.couponCode), eq(coupons.isActive, true)))
-        .limit(1);
-
-      if (coupon) {
-        const minSpend = Number(coupon.minOrderAmount);
-        if (subtotalAmount >= minSpend) {
-          appliedCouponId = coupon.id;
-          const discountVal = Number(coupon.discountValue);
-          if (coupon.discountType === 'percentage') {
-            let calculated = (subtotalAmount * discountVal) / 100;
-            if (coupon.maxDiscountAmount) {
-              calculated = Math.min(calculated, Number(coupon.maxDiscountAmount));
-            }
-            discountAmount = calculated;
-          } else {
-            discountAmount = discountVal;
-          }
-
-          // Increment coupon usage
-          await tx
-            .update(coupons)
-            .set({ usageCount: sql`${coupons.usageCount} + 1` })
-            .where(eq(coupons.id, coupon.id));
-        }
-      }
+      const applied = await this.applyCouponInTx(tx, dto.couponCode, subtotalAmount);
+      appliedCouponId = applied.couponId;
+      discountAmount = applied.discount;
     }
 
     const totalAmount = Math.max(0, subtotalAmount - discountAmount + deliveryCharge);
