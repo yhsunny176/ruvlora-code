@@ -29,6 +29,8 @@ export interface SignAccessTokenClaims {
   email?: string | undefined;
   phone?: string | undefined;
   aal?: AuthAssuranceLevel | undefined;
+  /** Admin signed in with password only because they turned two-factor off. */
+  mfaOff?: boolean | undefined;
   ttlSeconds?: number | undefined;
 }
 
@@ -67,6 +69,9 @@ export class AuthService {
       sid: claims.sessionId,
       aal: claims.aal ?? 'aal1',
     };
+    if (claims.mfaOff) {
+      payload['mfa_off'] = true;
+    }
     if (claims.email) {
       payload['email'] = claims.email;
     }

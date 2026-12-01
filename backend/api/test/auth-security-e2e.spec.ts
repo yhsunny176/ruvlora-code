@@ -312,6 +312,7 @@ class UnifiedInMemoryAuthStore
       role: 'owner',
       totpSecretEncrypted: null,
       mfaEnrolledAt: null,
+      mfaEnabled: true,
       isActive: true,
       isLocked: false,
       lockedUntil: null,
@@ -486,6 +487,35 @@ class UnifiedInMemoryAuthStore
 
   async revokeAllAdminSessions(adminId: string, now: Date): Promise<number> {
     return this.revokeAllUserSessions(adminId, 'admin', now);
+  }
+
+  // Optional two-factor and remembered devices are covered in admin-auth.spec.ts.
+  async disableMfa(): Promise<AdminUser | null> {
+    return null;
+  }
+
+  async savePendingTotpSecret(): Promise<boolean> {
+    return false;
+  }
+
+  async enableMfa(): Promise<AdminUser | null> {
+    return null;
+  }
+
+  async markSessionMfaVerified(): Promise<void> {}
+
+  async createTrustedDevice(): Promise<void> {}
+
+  async useTrustedDevice(): Promise<boolean> {
+    return false;
+  }
+
+  async revokeTrustedDevices(): Promise<number> {
+    return 0;
+  }
+
+  async countActiveTrustedDevices(): Promise<number> {
+    return 0;
   }
 
   async updateCustomerPasswordAndRevokeSessions(params: {

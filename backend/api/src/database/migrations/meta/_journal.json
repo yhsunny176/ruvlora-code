@@ -92,6 +92,13 @@
       "when": 1796066382956,
       "tag": "0012_solid_clea",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796113041262,
+      "tag": "0013_right_the_executioner",
+      "breakpoints": true
     }
   ]
 }

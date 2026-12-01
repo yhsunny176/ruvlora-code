@@ -25,6 +25,7 @@ import { generateTotpCode } from '../src/modules/auth/totp.util';
 import { Roles } from '../src/modules/auth/roles.decorator';
 import { AntiFraudService } from '../src/modules/orders/anti-fraud.service';
 import type {
+  AdminTrustedDevice,
   AdminUser,
   AuthAttempt,
   AuthAuditLog,
@@ -44,6 +45,7 @@ class AdminOrdersProbeController {
 
 class InMemoryAdminAuthStore implements AuthDatabasePort, AdminAuthRepositoryPort {
   admins: AdminUser[] = [];
+  trustedDevices: AdminTrustedDevice[] = [];
   sessions: AuthSession[] = [];
   tokens: AuthToken[] = [];
   attempts: AuthAttempt[] = [];
@@ -222,6 +224,7 @@ class InMemoryAdminAuthStore implements AuthDatabasePort, AdminAuthRepositoryPor
       role: 'owner',
       totpSecretEncrypted: null,
       mfaEnrolledAt: null,
+      mfaEnabled: true,
       isActive: true,
       isLocked: false,
       lockedUntil: null,
@@ -320,6 +323,7 @@ class InMemoryAdminAuthStore implements AuthDatabasePort, AdminAuthRepositoryPor
       tokenHash: string;
       parentTokenHash: string;
       rememberMe: boolean;
+      mfaVerified: boolean;
       ipAddress?: string | null;
       userAgent?: string | null;
       expiresAt: Date;
@@ -343,7 +347,7 @@ class InMemoryAdminAuthStore implements AuthDatabasePort, AdminAuthRepositoryPor
       tokenHash: params.nextSession.tokenHash,
       parentTokenHash: params.nextSession.parentTokenHash,
       rememberMe: params.nextSession.rememberMe,
-      mfaVerified: true,
+      mfaVerified: params.nextSession.mfaVerified,
       ipAddress: params.nextSession.ipAddress ?? null,
       userAgent: params.nextSession.userAgent ?? null,
       expiresAt: params.nextSession.expiresAt,
@@ -368,6 +372,98 @@ class InMemoryAdminAuthStore implements AuthDatabasePort, AdminAuthRepositoryPor
       }
     }
     return count;
+  }
+
+  async disableMfa(adminId: string, now: Date): Promise<AdminUser | null> {
+    const admin = this.admins.find((a) => a.id === adminId);
+    if (!admin) return null;
+    admin.mfaEnabled = false;
+    admin.totpSecretEncrypted = null;
+    admin.mfaEnrolledAt = null;
+    admin.updatedAt = now;
+    return { ...admin };
+  }
+
+  async savePendingTotpSecret(params: {
+    adminId: string;
+    totpSecretEncrypted: string;
+    now: Date;
+  }): Promise<boolean> {
+    const admin = this.admins.find((a) => a.id === params.adminId && !a.mfaEnabled);
+    if (!admin) return false;
+    admin.totpSecretEncrypted = params.totpSecretEncrypted;
+    admin.updatedAt = params.now;
+    return true;
+  }
+
+  async enableMfa(adminId: string, now: Date): Promise<AdminUser | null> {
+    const admin = this.admins.find(
+      (a) => a.id === adminId && !a.mfaEnabled && a.totpSecretEncrypted !== null,
+    );
+    if (!admin) return null;
+    admin.mfaEnabled = true;
+    admin.mfaEnrolledAt = now;
+    admin.updatedAt = now;
+    return { ...admin };
+  }
+
+  async markSessionMfaVerified(sessionId: string): Promise<void> {
+    const found = this.sessions.find((s) => s.id === sessionId);
+    if (found) found.mfaVerified = true;
+  }
+
+  async createTrustedDevice(input: {
+    adminId: string;
+    tokenHash: string;
+    ipAddress?: string | null | undefined;
+    userAgent?: string | null | undefined;
+    expiresAt: Date;
+  }): Promise<void> {
+    this.trustedDevices.push({
+      id: randomUUID(),
+      adminId: input.adminId,
+      tokenHash: input.tokenHash,
+      ipAddress: input.ipAddress ?? null,
+      userAgent: input.userAgent ?? null,
+      expiresAt: input.expiresAt,
+      lastUsedAt: null,
+      revokedAt: null,
+      createdAt: new Date(),
+    });
+  }
+
+  async useTrustedDevice(params: {
+    adminId: string;
+    tokenHash: string;
+    now: Date;
+  }): Promise<boolean> {
+    const found = this.trustedDevices.find(
+      (d) =>
+        d.adminId === params.adminId &&
+        d.tokenHash === params.tokenHash &&
+        d.revokedAt === null &&
+        d.expiresAt.getTime() > params.now.getTime(),
+    );
+    if (!found) return false;
+    found.lastUsedAt = params.now;
+    return true;
+  }
+
+  async revokeTrustedDevices(adminId: string, now: Date): Promise<number> {
+    let count = 0;
+    for (const d of this.trustedDevices) {
+      if (d.adminId === adminId && d.revokedAt === null) {
+        d.revokedAt = now;
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  async countActiveTrustedDevices(adminId: string, now: Date): Promise<number> {
+    return this.trustedDevices.filter(
+      (d) => d.adminId === adminId && d.revokedAt === null && d.expiresAt.getTime() > now.getTime(),
+    ).length;
   }
 
   async revokeAllAdminSessions(adminId: string, now: Date): Promise<number> {
@@ -652,5 +748,290 @@ describe('AdminAuthController, TOTP MFA & aal2 Enforcement (Task A4e)', () => {
       .set('Cookie', `ruvlora_admin_mfa=${challengeCookie}`)
       .send({ code: generateTotpCode(firstEnroll.body.secret as string) });
     expect(verifyRes.status).toBe(200);
+  });
+});
+
+describe('Admin two-factor is optional per admin, with "remember this device"', () => {
+  let app: NestFastifyApplication;
+  let store: InMemoryAdminAuthStore;
+  let authService: AuthService;
+  const ORIGIN = 'http://localhost:3001';
+  const OWNER = { email: 'owner@ruvlora.com', password: 'OwnerBootstrap#2026!' };
+
+  beforeEach(async () => {
+    process.env.AUTH_JWT_SECRET =
+      'test_jwt_secret_key_with_more_than_32_characters_for_hs256_signing';
+    process.env.ADMIN_BOOTSTRAP_EMAIL = OWNER.email;
+    process.env.ADMIN_BOOTSTRAP_PASSWORD = OWNER.password;
+    process.env.ADMIN_URL = ORIGIN;
+
+    store = new InMemoryAdminAuthStore();
+    const moduleRef = await Test.createTestingModule({
+      imports: [ConfigModule.forRoot({ isGlobal: true })],
+      controllers: [AdminAuthController, AdminOrdersProbeController],
+      providers: [
+        AuthService,
+        AuthSecurityService,
+        AdminAuthService,
+        AuthGuard,
+        RolesGuard,
+        { provide: AUTH_DB_PORT, useValue: store },
+        { provide: ADMIN_AUTH_REPO_PORT, useValue: store },
+        {
+          provide: AuthMailerService,
+          useValue: { sendEmailVerification: jest.fn(), sendPasswordReset: jest.fn() },
+        },
+        {
+          provide: AntiFraudService,
+          useValue: { verifyTurnstileToken: jest.fn().mockResolvedValue(true) },
+        },
+        { provide: APP_FILTER, useClass: GlobalHttpExceptionFilter },
+      ],
+    }).compile();
+
+    authService = moduleRef.get(AuthService);
+    app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
+    await app.init();
+    await app.getHttpAdapter().getInstance().ready();
+  });
+
+  afterEach(async () => {
+    delete process.env.ADMIN_BOOTSTRAP_EMAIL;
+    delete process.env.ADMIN_BOOTSTRAP_PASSWORD;
+    await app.close();
+  });
+
+  function cookiesOf(res: request.Response): string[] {
+    return (res.headers['set-cookie'] as unknown as string[] | undefined) ?? [];
+  }
+
+  function login(extraCookie?: string) {
+    const req = request(app.getHttpServer()).post('/admin/auth/login');
+    if (extraCookie) req.set('Cookie', extraCookie);
+    return req.send({ ...OWNER, rememberMe: false, turnstileToken: 'valid-turnstile-token-12345' });
+  }
+
+  /** Bootstrap owner with an authenticator enrolled; returns its secret and aal2 cookies. */
+  async function enrollOwner(rememberDevice = false) {
+    const server = app.getHttpServer();
+    const loginRes = await login();
+    const challenge = extractCookieValue(cookiesOf(loginRes), 'ruvlora_admin_mfa')!;
+    const enrollRes = await request(server)
+      .post('/admin/auth/mfa/enroll')
+      .set('Cookie', `ruvlora_admin_mfa=${challenge}`)
+      .send({});
+    const secret = enrollRes.body.secret as string;
+    const verifyRes = await request(server)
+      .post('/admin/auth/mfa/verify')
+      .set('Cookie', `ruvlora_admin_mfa=${challenge}`)
+      .send({ code: generateTotpCode(secret), rememberDevice });
+    expect(verifyRes.status).toBe(200);
+    const cookies = cookiesOf(verifyRes);
+    return {
+      secret,
+      cookies,
+      access: extractCookieValue(cookies, 'ruvlora_admin_at')!,
+      refresh: extractCookieValue(cookies, 'ruvlora_admin_rt')!,
+    };
+  }
+
+  /** Bootstrap owner with two-factor turned off; returns the password-only cookies. */
+  async function ownerWithMfaOff() {
+    await login(); // provisions the bootstrap owner
+    store.admins[0]!.mfaEnabled = false;
+    const res = await login();
+    return {
+      res,
+      access: extractCookieValue(cookiesOf(res), 'ruvlora_admin_at')!,
+      refresh: extractCookieValue(cookiesOf(res), 'ruvlora_admin_rt')!,
+    };
+  }
+
+  it('signs an admin with two-factor off straight in with the password', async () => {
+    const server = app.getHttpServer();
+    const { res, access, refresh } = await ownerWithMfaOff();
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ mfaRequired: false, admin: { mfaEnabled: false } });
+    expect(access).toBeTruthy();
+    // The challenge cookie is only cleared, never set.
+    expect(extractCookieValue(cookiesOf(res), 'ruvlora_admin_mfa')).toBeFalsy();
+
+    const probe = await request(server)
+      .get('/admin/orders-probe')
+      .set('Cookie', `ruvlora_admin_at=${access}`);
+    expect(probe.status).toBe(200);
+
+    const me = await request(server)
+      .get('/admin/auth/me')
+      .set('Cookie', `ruvlora_admin_at=${access}`);
+    expect(me.status).toBe(200);
+    expect(me.body.admin).toMatchObject({ mfaEnabled: false, mfaVerified: false });
+
+    const refreshed = await request(server)
+      .post('/admin/auth/refresh')
+      .set('Origin', ORIGIN)
+      .set('Cookie', `ruvlora_admin_rt=${refresh}`);
+    expect(refreshed.status).toBe(200);
+    expect(store.auditLogs.some((l) => l.eventType === 'login_success')).toBe(true);
+  });
+
+  it('still rejects a forged aal1 admin token that does not carry the two-factor-off marker', async () => {
+    await login();
+    const forged = await authService.signAccessToken({
+      sub: store.admins[0]!.id,
+      appScope: 'admin',
+      role: 'owner',
+      sessionId: randomUUID(),
+      aal: 'aal1',
+    });
+    const res = await request(app.getHttpServer())
+      .get('/admin/orders-probe')
+      .set('Cookie', `ruvlora_admin_at=${forged}`);
+    expect(res.status).toBe(403);
+  });
+
+  it('turns two-factor off only with the right password, and logs it', async () => {
+    const server = app.getHttpServer();
+    const { access } = await enrollOwner();
+
+    const wrong = await request(server)
+      .post('/admin/auth/mfa/disable')
+      .set('Origin', ORIGIN)
+      .set('Cookie', `ruvlora_admin_at=${access}`)
+      .send({ password: 'not-the-password' });
+    expect(wrong.status).toBe(401);
+    expect(store.admins[0]!.mfaEnabled).toBe(true);
+
+    const ok = await request(server)
+      .post('/admin/auth/mfa/disable')
+      .set('Origin', ORIGIN)
+      .set('Cookie', `ruvlora_admin_at=${access}`)
+      .send({ password: OWNER.password });
+    expect(ok.status).toBe(200);
+    expect(ok.body.admin).toMatchObject({ mfaEnabled: false, mfaEnrolledAt: null });
+    expect(store.admins[0]!.totpSecretEncrypted).toBeNull();
+    expect(store.auditLogs.some((l) => l.eventType === 'mfa_disabled')).toBe(true);
+
+    const next = await login();
+    expect(next.body.mfaRequired).toBe(false);
+  });
+
+  it('turns two-factor back on from the Account page with a fresh authenticator code', async () => {
+    const server = app.getHttpServer();
+    const { access } = await ownerWithMfaOff();
+
+    const setup1 = await request(server)
+      .post('/admin/auth/mfa/setup')
+      .set('Origin', ORIGIN)
+      .set('Cookie', `ruvlora_admin_at=${access}`)
+      .send({});
+    expect(setup1.status).toBe(200);
+    expect(setup1.body.otpauthUri).toContain('otpauth://totp/');
+    // A second call (React Strict Mode) returns the same pending secret.
+    const setup2 = await request(server)
+      .post('/admin/auth/mfa/setup')
+      .set('Origin', ORIGIN)
+      .set('Cookie', `ruvlora_admin_at=${access}`)
+      .send({});
+    expect(setup2.body.secret).toBe(setup1.body.secret);
+    const secret = setup1.body.secret as string;
+
+    const badCode = generateTotpCode(secret) === '000000' ? '111111' : '000000';
+    const wrong = await request(server)
+      .post('/admin/auth/mfa/enable')
+      .set('Origin', ORIGIN)
+      .set('Cookie', `ruvlora_admin_at=${access}`)
+      .send({ code: badCode });
+    expect(wrong.status).toBe(401);
+
+    const enabled = await request(server)
+      .post('/admin/auth/mfa/enable')
+      .set('Origin', ORIGIN)
+      .set('Cookie', `ruvlora_admin_at=${access}`)
+      .send({ code: generateTotpCode(secret) });
+    expect(enabled.status).toBe(200);
+    expect(enabled.body.admin).toMatchObject({ mfaEnabled: true, mfaVerified: true });
+    expect(store.sessions.every((s) => s.mfaVerified)).toBe(true);
+    // The current session is upgraded to aal2, so it keeps working.
+    const upgraded = extractCookieValue(cookiesOf(enabled), 'ruvlora_admin_at')!;
+    const probe = await request(server)
+      .get('/admin/orders-probe')
+      .set('Cookie', `ruvlora_admin_at=${upgraded}`);
+    expect(probe.status).toBe(200);
+
+    const next = await login();
+    expect(next.body).toMatchObject({ mfaRequired: true, enrollmentRequired: false });
+  });
+
+  it('refuses to refresh a password-only session once two-factor is back on', async () => {
+    const { refresh } = await ownerWithMfaOff();
+    store.admins[0]!.mfaEnabled = true;
+    store.admins[0]!.mfaEnrolledAt = new Date();
+
+    const res = await request(app.getHttpServer())
+      .post('/admin/auth/refresh')
+      .set('Origin', ORIGIN)
+      .set('Cookie', `ruvlora_admin_rt=${refresh}`);
+    expect(res.status).toBe(401);
+  });
+
+  it('remembers a device for 30 days and forgets it on "sign out everywhere"', async () => {
+    const server = app.getHttpServer();
+    const { cookies, access } = await enrollOwner(true);
+    expect(
+      cookies.some((c) => c.startsWith('ruvlora_admin_td=') && c.includes('Max-Age=2592000')),
+    ).toBe(true);
+    const device = extractCookieValue(cookies, 'ruvlora_admin_td')!;
+
+    const trusted = await login(`ruvlora_admin_td=${device}`);
+    expect(trusted.body.mfaRequired).toBe(false);
+    const trustedAccess = extractCookieValue(cookiesOf(trusted), 'ruvlora_admin_at')!;
+    const probe = await request(server)
+      .get('/admin/orders-probe')
+      .set('Cookie', `ruvlora_admin_at=${trustedAccess}`);
+    expect(probe.status).toBe(200);
+    expect(store.auditLogs.some((l) => l.eventType === 'trusted_device_used')).toBe(true);
+
+    const me = await request(server)
+      .get('/admin/auth/me')
+      .set('Cookie', `ruvlora_admin_at=${access}`);
+    expect(me.body.admin.trustedDeviceCount).toBe(1);
+
+    await request(server)
+      .post('/admin/auth/logout-all')
+      .set('Origin', ORIGIN)
+      .set('Cookie', `ruvlora_admin_at=${access}`);
+
+    const afterRevoke = await login(`ruvlora_admin_td=${device}`);
+    expect(afterRevoke.body.mfaRequired).toBe(true);
+  });
+
+  it('does not let a remembered device of one admin skip two-factor for another', async () => {
+    const { cookies } = await enrollOwner(true);
+    const device = extractCookieValue(cookies, 'ruvlora_admin_td')!;
+    store.trustedDevices[0]!.adminId = randomUUID();
+
+    const res = await login(`ruvlora_admin_td=${device}`);
+    expect(res.body.mfaRequired).toBe(true);
+  });
+
+  it('"forget remembered devices" revokes them without signing out', async () => {
+    const server = app.getHttpServer();
+    const { cookies, access } = await enrollOwner(true);
+    const device = extractCookieValue(cookies, 'ruvlora_admin_td')!;
+
+    const res = await request(server)
+      .post('/admin/auth/trusted-devices/revoke')
+      .set('Origin', ORIGIN)
+      .set('Cookie', `ruvlora_admin_at=${access}`)
+      .send({});
+    expect(res.status).toBe(200);
+    expect(res.body.revokedCount).toBe(1);
+
+    expect((await login(`ruvlora_admin_td=${device}`)).body.mfaRequired).toBe(true);
+    const probe = await request(server)
+      .get('/admin/orders-probe')
+      .set('Cookie', `ruvlora_admin_at=${access}`);
+    expect(probe.status).toBe(200);
   });
 });

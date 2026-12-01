@@ -36,6 +36,9 @@ export type AuthAuditEventType =
   | 'mfa_enrolled'
   | 'mfa_verified'
   | 'mfa_failed'
+  | 'mfa_disabled'
+  | 'trusted_device_used'
+  | 'trusted_devices_revoked'
   | 'email_verified'
   | 'verification_resent'
   | 'password_reset_requested'
@@ -72,7 +75,7 @@ export const customerProfiles = pgTable(
   ],
 );
 
-// Admin Users (Owner-Provisioned Operations Desk Accounts with Mandatory TOTP MFA)
+// Admin Users (Owner-Provisioned Operations Desk Accounts; TOTP MFA on by default, each admin may turn it off)
 export const adminUsers = pgTable(
   'admin_users',
   {
@@ -83,6 +86,8 @@ export const adminUsers = pgTable(
     role: varchar('role', { length: 20 }).$type<AdminRole>().default('staff').notNull(),
     totpSecretEncrypted: text('totp_secret_encrypted'),
     mfaEnrolledAt: timestamp('mfa_enrolled_at', { withTimezone: true }),
+    // false = password-only sign-in (the admin turned two-factor off on the Account page).
+    mfaEnabled: boolean('mfa_enabled').default(true).notNull(),
     isActive: boolean('is_active').default(true).notNull(),
     isLocked: boolean('is_locked').default(false).notNull(),
     lockedUntil: timestamp('locked_until', { withTimezone: true }),
@@ -94,6 +99,25 @@ export const adminUsers = pgTable(
     index('idx_admin_users_role_active').on(table.role, table.isActive),
     check('chk_admin_users_role', sql`${table.role} in ('owner', 'manager', 'staff')`),
   ],
+);
+
+// Admin Trusted Devices ("Remember this device": skip the TOTP step on one browser for 30 days)
+export const adminTrustedDevices = pgTable(
+  'admin_trusted_devices',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    adminId: uuid('admin_id')
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: 'cascade' }),
+    tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
+    ipAddress: varchar('ip_address', { length: 45 }),
+    userAgent: text('user_agent'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('idx_admin_trusted_devices_admin').on(table.adminId)],
 );
 
 // Auth Sessions (SHA-256 Rotating Refresh Token Families)
@@ -206,6 +230,8 @@ export type NewCustomerProfile = typeof customerProfiles.$inferInsert;
 
 export type AdminUser = typeof adminUsers.$inferSelect;
 export type NewAdminUser = typeof adminUsers.$inferInsert;
+
+export type AdminTrustedDevice = typeof adminTrustedDevices.$inferSelect;
 
 export type AuthSession = typeof authSessions.$inferSelect;
 export type NewAuthSession = typeof authSessions.$inferInsert;

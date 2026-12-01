@@ -38,10 +38,12 @@ function assertAdminMfaAssurance(
   user: AuthenticatedUser,
   inferredScope: AuthAppScope | undefined,
 ): void {
-  if (inferredScope === 'admin' && user.aal !== 'aal2') {
+  // Password-only admin sessions carry `mfa_off`; the API only signs it for admins who turned
+  // two-factor off, and refresh / me re-check the admin's current setting.
+  if (inferredScope === 'admin' && user.aal !== 'aal2' && user.rawClaims['mfa_off'] !== true) {
     throw new ForbiddenException({
       code: 'MFA_REQUIRED',
-      message: 'Mandatory multi-factor authentication (aal2) is required for admin access.',
+      message: 'Two-factor verification (aal2) is required for admin access.',
     });
   }
 }
