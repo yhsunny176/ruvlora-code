@@ -50,6 +50,8 @@ export interface OrdersTableProps {
   mode?: 'active' | 'trash' | undefined;
   /** Opens the confirmation dialog for one order. */
   onAction?: ((action: OrderTrashAction, order: AdminOrderListItem) => void) | undefined;
+  /** Adds a Reason column (cancel reason / return note) after Status. */
+  showReason?: boolean | undefined;
 }
 
 export function OrdersTable({
@@ -59,6 +61,7 @@ export function OrdersTable({
   onTogglePage,
   mode = 'active',
   onAction,
+  showReason = false,
 }: OrdersTableProps): React.JSX.Element {
   const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
   const selectable = Boolean(selectedIds && onToggle && onTogglePage);
@@ -131,6 +134,11 @@ export function OrdersTable({
             <th scope="col" className={th}>
               Status
             </th>
+            {showReason ? (
+              <th scope="col" className={th}>
+                Reason
+              </th>
+            ) : null}
             <th scope="col" className={cn(th, 'pr-4')}>
               Actions
             </th>
@@ -289,6 +297,17 @@ export function OrdersTable({
                 <td className={td}>
                   <OrderStatusBadge status={order.status} />
                 </td>
+                {showReason ? (
+                  <td className={cn(td, 'max-w-48')}>
+                    {order.reason ? (
+                      <span title={order.reason} className="text-espresso line-clamp-3 break-words">
+                        {order.reason}
+                      </span>
+                    ) : (
+                      <span className="text-muted">No reason given</span>
+                    )}
+                  </td>
+                ) : null}
                 <td className={cn(td, 'pr-4')}>
                   <div className="flex items-center gap-1">
                     <Link

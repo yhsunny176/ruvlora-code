@@ -21,12 +21,15 @@ export function OrderCardList({
   onToggle,
   mode = 'active',
   onAction,
+  showReason = false,
 }: {
   items: AdminOrderListItem[];
   selectedIds?: ReadonlySet<string> | undefined;
   onToggle?: ((id: string) => void) | undefined;
   mode?: 'active' | 'trash' | undefined;
   onAction?: ((action: OrderTrashAction, order: AdminOrderListItem) => void) | undefined;
+  /** Shows the cancel reason / return note. */
+  showReason?: boolean | undefined;
 }): React.JSX.Element {
   return (
     <ul className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4">
@@ -108,6 +111,15 @@ export function OrderCardList({
               <dd className="text-espresso">{order.shippingMethod ?? '—'}</dd>
             </div>
           </dl>
+
+          {showReason ? (
+            <div className="border-ledger mt-3 border-t pt-3 text-sm">
+              <p className="text-walnut text-xs">Reason</p>
+              <p className={order.reason ? 'text-espresso break-words' : 'text-muted'}>
+                {order.reason || 'No reason given'}
+              </p>
+            </div>
+          ) : null}
 
           <div className="mt-auto flex gap-2 pt-4">
             <Link

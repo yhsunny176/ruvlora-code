@@ -109,7 +109,6 @@ export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
         label: 'Returns & Cancellations',
         href: '/orders/returns',
         roles: ALL_ROLES,
-        ready: false,
       },
       {
         id: 'coupons',
