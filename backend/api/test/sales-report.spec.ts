@@ -1,9 +1,8 @@
-import { SalesReportQuerySchema } from '@ruvlora/shared';
+import { SalesReportQuerySchema, salesReportCsv } from '@ruvlora/shared';
 import {
   buildSalesMetrics,
   buildSalesReport,
   dhakaDays,
-  salesReportCsv,
 } from '../src/modules/reports/reports.mappers';
 import { ReportsService } from '../src/modules/reports/reports.service';
 import { db } from '../src/database';

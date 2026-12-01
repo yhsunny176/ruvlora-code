@@ -1,11 +1,10 @@
 import { Controller, Get, Header, Query, Res, UseGuards } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
-import { SalesReportQuerySchema, type SalesReportQuery } from '@ruvlora/shared';
+import { SalesReportQuerySchema, salesReportCsv, type SalesReportQuery } from '@ruvlora/shared';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { salesReportCsv } from './reports.mappers';
 import { ReportsService } from './reports.service';
 
 /** Sales figures; any admin role (owner decision 2026-11-30: no new role limits). */
