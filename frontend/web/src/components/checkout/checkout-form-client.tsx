@@ -444,6 +444,9 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
     } catch (error) {
       setIsConfirmModalOpen(false);
       if (error instanceof CheckoutApiError) {
+        if (error.liveZones) {
+          setZones(error.liveZones);
+        }
         const apiFieldErrors: FieldErrors = {};
         if (error.errors) {
           for (const issue of error.errors) {

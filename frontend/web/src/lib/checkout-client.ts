@@ -84,16 +84,20 @@ export interface CheckoutOrderReceipt {
 export class CheckoutApiError extends Error {
   readonly statusCode: number;
   readonly errors?: readonly ApiFieldIssue[] | undefined;
+  /** Set when the order stopped because the live delivery zones differ from what was shown. */
+  readonly liveZones?: readonly CheckoutDeliveryZone[] | undefined;
 
   constructor(params: {
     statusCode: number;
     message: string;
     errors?: readonly ApiFieldIssue[] | undefined;
+    liveZones?: readonly CheckoutDeliveryZone[] | undefined;
   }) {
     super(params.message);
     this.name = 'CheckoutApiError';
     this.statusCode = params.statusCode;
     this.errors = params.errors;
+    this.liveZones = params.liveZones;
   }
 }
 
@@ -115,6 +119,42 @@ export const FALLBACK_CHECKOUT_ZONES: readonly CheckoutDeliveryZone[] = [
     coverageNote: 'All 63 Other Districts',
   },
 ] as const;
+
+/** True for the built-in zones the form shows before the API's zones have loaded. */
+export function isPlaceholderZone(zone: CheckoutDeliveryZone): boolean {
+  return FALLBACK_CHECKOUT_ZONES.some((fallback) => fallback.id === zone.id);
+}
+
+/**
+ * The form starts with placeholder zones whose ids the API does not know. Before an order
+ * is sent, swap a placeholder for the live zone; never post a placeholder id, and stop
+ * if the live charge differs from the one the customer just confirmed.
+ */
+async function resolveLiveDeliveryZone(zone: CheckoutDeliveryZone): Promise<CheckoutDeliveryZone> {
+  if (!isPlaceholderZone(zone)) {
+    return zone;
+  }
+
+  const liveZones = await fetchCheckoutDeliveryZones();
+  const liveZone = liveZones.find((candidate) => candidate.slug === zone.slug);
+  if (!liveZone || isPlaceholderZone(liveZone)) {
+    throw new CheckoutApiError({
+      statusCode: 503,
+      message:
+        'We could not load the delivery charges just now. Please wait a moment and try again.',
+    });
+  }
+
+  if (liveZone.charge !== zone.charge) {
+    throw new CheckoutApiError({
+      statusCode: 409,
+      message: `The delivery charge for ${liveZone.name} is ৳${liveZone.charge.toLocaleString('en-US')}. Please check your total and confirm again.`,
+      liveZones,
+    });
+  }
+
+  return liveZone;
+}
 
 interface ApiDeliveryZoneRecord {
   id: string;
@@ -278,6 +318,8 @@ export async function submitCodCheckout(
     });
   }
 
+  const deliveryZone = await resolveLiveDeliveryZone(submission.deliveryZone);
+
   const dtoPayload = {
     customerName: submission.customerName.trim(),
     customerPhone: normalizedPhone,
@@ -285,7 +327,7 @@ export async function submitCodCheckout(
     deliveryAddress: combinedAddress,
     deliveryDistrict: submission.deliveryDistrict.trim(),
     deliveryCity: submission.deliveryCity.trim(),
-    deliveryZoneId: submission.deliveryZone.id,
+    deliveryZoneId: deliveryZone.id,
     couponCode: submission.couponCode?.trim() ? submission.couponCode.trim().toUpperCase() : null,
     orderNotes: submission.orderNotes?.trim() ? submission.orderNotes.trim() : null,
     items: submission.items.map((item) => ({
@@ -373,8 +415,8 @@ export async function submitCodCheckout(
     deliveryDistrict: submission.deliveryDistrict,
     deliveryCity: submission.deliveryCity.trim(),
     deliveryAddress: submission.deliveryAddress.trim(),
-    deliveryZoneName: submission.deliveryZone.name,
-    estimatedDeliveryDays: submission.deliveryZone.estimatedDeliveryDays,
+    deliveryZoneName: deliveryZone.name,
+    estimatedDeliveryDays: deliveryZone.estimatedDeliveryDays,
     couponCode: submission.couponCode?.trim().toUpperCase() || undefined,
     orderNotes: submission.orderNotes?.trim() || undefined,
     items: receiptItems,
@@ -384,11 +426,11 @@ export async function submitCodCheckout(
       discount: toPositiveNumber(breakdown['discount'] as number | string, 0),
       deliveryCharge: toPositiveNumber(
         breakdown['deliveryCharge'] as number | string,
-        submission.deliveryZone.charge,
+        deliveryZone.charge,
       ),
       total: toPositiveNumber(
         breakdown['total'] as number | string,
-        fallbackSubtotal + submission.deliveryZone.charge,
+        fallbackSubtotal + deliveryZone.charge,
       ),
     },
     message:

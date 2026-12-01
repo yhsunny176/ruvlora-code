@@ -156,12 +156,17 @@ test.describe.serial('order journey: storefront to admin', () => {
   test('storefront: a guest places a COD order', async ({ page }) => {
     await stubTurnstile(page);
     await routeApiOverride(page);
-    // Until the real zones load, the form holds placeholder zone ids the API rejects.
-    const zonesLoaded = page.waitForResponse(
-      (res) => res.url().includes('/settings/delivery-zones') && res.ok(),
-    );
+    // Regression: the page's own zones requests fail, so the form keeps its placeholder zones;
+    // placing the order must fetch the live zone itself instead of posting a placeholder id.
+    let zonesReachable = false;
+    let blockedZoneRequests = 0;
+    await page.route(/\/settings\/delivery-zones/, async (route) => {
+      if (zonesReachable) return route.fallback();
+      blockedZoneRequests += 1;
+      return route.abort();
+    });
     await page.goto(`/checkout?buyNow=${encodeURIComponent(PRODUCT_SLUG)}`);
-    await zonesLoaded;
+    await expect.poll(() => blockedZoneRequests).toBeGreaterThan(0);
 
     await page.locator('#checkout-name').fill('E2E Customer');
     await page.locator('#checkout-phone').fill(randomBdPhone());
@@ -178,6 +183,7 @@ test.describe.serial('order journey: storefront to admin', () => {
     await page.locator('#checkout-address').fill('House 1, Road 2, E2E test address');
 
     await page.getByRole('button', { name: /confirm order/i }).click();
+    zonesReachable = true;
     await page.getByRole('button', { name: 'Confirm & Place Order' }).click();
 
     await page.waitForURL(/\/order-success\/RL-[\w-]+/);

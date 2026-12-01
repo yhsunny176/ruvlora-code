@@ -164,3 +164,81 @@ describe('previewCheckoutCoupon', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
+
+describe('submitCodCheckout before delivery zones have loaded', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  const liveVariant = '123e4567-e89b-12d3-a456-426614174001';
+  const liveInsideId = '9b1f6a52-3c1e-4d7a-8f5e-2a6b7c8d9e01';
+
+  function jsonResponse(body: unknown, status = 200): Response {
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json' },
+    });
+  }
+
+  it('swaps a placeholder zone for the live zone id before placing the order', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
+    const fetchSpy = vi.fn(async (url: string) =>
+      String(url).includes('/settings/delivery-zones')
+        ? jsonResponse([{ id: liveInsideId, name: 'Inside Dhaka', charge: '80', isActive: true }])
+        : jsonResponse({ orderNumber: 'RL-2', breakdown: {} }, 201),
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const receipt = await submitCodCheckout({
+      ...submission,
+      items: [{ ...dummyItem, variantId: liveVariant }],
+    });
+
+    const orderCall = fetchSpy.mock.calls.find(([url]) => String(url).includes('/checkout/cod'));
+    const body = JSON.parse(
+      String((orderCall as unknown[])[1] && ((orderCall as unknown[])[1] as RequestInit).body),
+    ) as Record<string, unknown>;
+    expect(body['deliveryZoneId']).toBe(liveInsideId);
+    expect(receipt.orderNumber).toBe('RL-2');
+  });
+
+  it('never posts a placeholder zone id when the live zones cannot be loaded', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
+    const fetchSpy = vi.fn(async (url: string) =>
+      String(url).includes('/settings/delivery-zones')
+        ? jsonResponse({ message: 'down' }, 503)
+        : jsonResponse({ orderNumber: 'RL-3', breakdown: {} }, 201),
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const error = await submitCodCheckout({
+      ...submission,
+      items: [{ ...dummyItem, variantId: liveVariant }],
+    }).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(CheckoutApiError);
+    expect((error as CheckoutApiError).message).toMatch(/delivery charges/i);
+    expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('/checkout/cod'))).toBe(false);
+  });
+
+  it('stops and hands back the live zones when the real delivery charge differs from the one shown', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
+    const fetchSpy = vi.fn(async (url: string) =>
+      String(url).includes('/settings/delivery-zones')
+        ? jsonResponse([{ id: liveInsideId, name: 'Inside Dhaka', charge: '100', isActive: true }])
+        : jsonResponse({ orderNumber: 'RL-4', breakdown: {} }, 201),
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const error = await submitCodCheckout({
+      ...submission,
+      items: [{ ...dummyItem, variantId: liveVariant }],
+    }).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(CheckoutApiError);
+    expect((error as CheckoutApiError).message).toMatch(/৳\s?100/);
+    expect((error as CheckoutApiError).liveZones?.[0]?.id).toBe(liveInsideId);
+    expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('/checkout/cod'))).toBe(false);
+  });
+});
