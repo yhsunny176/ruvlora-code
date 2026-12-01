@@ -11,3 +11,6 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - '@tanstack/query-core@5.108.4'
   - '@tanstack/react-query@5.108.4'
+overrides:
+  # GHSA-ghv9-86vm-4v8m (critical, fails `pnpm audit --audit-level=high` in CI); stay on major 7.
+  'cross-spawn@>=7.0.0 <7.1.0': ^7.1.2
