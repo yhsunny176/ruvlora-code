@@ -115,7 +115,6 @@ export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
         label: 'Coupons',
         href: '/sales/coupons',
         roles: ALL_ROLES,
-        ready: false,
       },
       {
         id: 'sales-report',
