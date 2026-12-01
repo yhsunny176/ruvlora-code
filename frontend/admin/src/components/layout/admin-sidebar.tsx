@@ -244,6 +244,49 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
   );
 }
 
+/** Orders / Pending tabs of the mobile bottom bar; "Pending" is `/orders?status=pending`. */
+function MobileOrdersLinks({
+  pathname,
+  searchStatus,
+}: {
+  pathname: string;
+  searchStatus: string | null;
+}): React.JSX.Element {
+  const ordersActive = isNavHrefActive('/orders', pathname, searchStatus);
+  const pendingActive = isNavHrefActive('/orders?status=pending', pathname, searchStatus);
+  return (
+    <>
+      <Link
+        href="/orders"
+        aria-current={ordersActive ? 'page' : undefined}
+        className={cn(
+          'flex flex-col items-center gap-0.5 px-3 py-1 text-xs',
+          ordersActive ? 'text-espresso font-semibold' : 'text-walnut font-medium',
+        )}
+      >
+        <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+        <span>Orders</span>
+      </Link>
+      <Link
+        href="/orders?status=pending"
+        aria-current={pendingActive ? 'page' : undefined}
+        className={cn(
+          'flex flex-col items-center gap-0.5 px-3 py-1 text-xs',
+          pendingActive ? 'text-espresso font-semibold' : 'text-walnut font-medium',
+        )}
+      >
+        <PhoneCall className="h-4 w-4" aria-hidden="true" />
+        <span>Pending</span>
+      </Link>
+    </>
+  );
+}
+
+function MobileOrdersLinksWithStatus({ pathname }: { pathname: string }): React.JSX.Element {
+  const searchStatus = useSearchParams()?.get('status') ?? null;
+  return <MobileOrdersLinks pathname={pathname} searchStatus={searchStatus} />;
+}
+
 export function AdminDashboardShell({
   children,
 }: {
@@ -251,9 +294,6 @@ export function AdminDashboardShell({
 }): React.JSX.Element {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const pathname = usePathname() || '/';
-  const searchStatus = useSearchParams()?.get('status') ?? null;
-  const ordersActive = isNavHrefActive('/orders', pathname, searchStatus);
-  const pendingActive = isNavHrefActive('/orders?status=pending', pathname, searchStatus);
 
   React.useEffect(() => {
     setMobileOpen(false);
@@ -357,28 +397,10 @@ export function AdminDashboardShell({
           <LayoutGrid className="h-4 w-4" aria-hidden="true" />
           <span>Dashboard</span>
         </Link>
-        <Link
-          href="/orders"
-          aria-current={ordersActive ? 'page' : undefined}
-          className={cn(
-            'flex flex-col items-center gap-0.5 px-3 py-1 text-xs',
-            ordersActive ? 'text-espresso font-semibold' : 'text-walnut font-medium',
-          )}
-        >
-          <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-          <span>Orders</span>
-        </Link>
-        <Link
-          href="/orders?status=pending"
-          aria-current={pendingActive ? 'page' : undefined}
-          className={cn(
-            'flex flex-col items-center gap-0.5 px-3 py-1 text-xs',
-            pendingActive ? 'text-espresso font-semibold' : 'text-walnut font-medium',
-          )}
-        >
-          <PhoneCall className="h-4 w-4" aria-hidden="true" />
-          <span>Pending</span>
-        </Link>
+        {/* useSearchParams needs a Suspense boundary, or every dashboard page fails to prerender. */}
+        <React.Suspense fallback={<MobileOrdersLinks pathname={pathname} searchStatus={null} />}>
+          <MobileOrdersLinksWithStatus pathname={pathname} />
+        </React.Suspense>
         <Link
           href="/products"
           aria-current={pathname.startsWith('/products') ? 'page' : undefined}
