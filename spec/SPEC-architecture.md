@@ -419,7 +419,7 @@ In high-demand fragrance releases, overselling must be physically prevented at t
 ### 7.1 Authentication Architecture
 
 - **Storefront Customers:** Guest checkout requires no password. Email/phone accounts are optional; login uses Supabase magic link or OTP.
-- **Admin Users:** Stored in Supabase Auth with **Mandatory TOTP MFA**. Direct signup is disabled; admin accounts are invited solely by the `owner`.
+- **Admin Users:** Stored in Supabase Auth with **TOTP MFA on by default**; each admin may turn it off for their own account (password re-check, audit-logged) or remember a browser for 30 days ([ADR-005](../docs/decisions/ADR-005-optional-admin-two-factor.md)). Direct signup is disabled; admin accounts are invited solely by the `owner`.
 - **API JWT Verification:** Fastify handles token verification locally using `jose` against Supabase JWKS (`https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json`), caching public keys in memory for high performance.
 
 ### 7.2 Anti-Fraud & COD Security Controls
@@ -498,7 +498,7 @@ In high-demand fragrance releases, overselling must be physically prevented at t
 | 1   | **High Return-to-Origin (RTO) in BD COD**        | Financial loss on courier fees when customers refuse deliveries    | Mandatory phone call verification gate: Order stays in `PENDING` until admin speaks to customer and manually advances to `CONFIRMED`. Blocklist engine flags repeat offenders. |
 | 2   | **Flash Sale Concurrency Overbooking**           | Two customers buy the last bottle at the same millisecond          | Row-level locking (`SELECT ... FOR UPDATE`) in PostgreSQL inside atomic Drizzle transactions.                                                                                  |
 | 3   | **Image Bloat / Mobile Performance Degradation** | Slow LCP on Bangladeshi 4G networks due to perfume bottle photos   | Sharp pipeline generates AVIF/WebP in 3 responsive sizes at upload time; `next/image` with strict sizes attribute and high compression.                                        |
-| 4   | **Admin Credential Hijacking**                   | Malicious access to customer addresses, phone numbers, and pricing | Mandatory TOTP MFA on Supabase Auth for all admin accounts; JWT short expiration (1h) + refresh token rotation; immutable audit logs.                                          |
+| 4   | **Admin Credential Hijacking**                   | Malicious access to customer addresses, phone numbers, and pricing | TOTP MFA on by default for admin accounts (owner-approved per-admin opt-out, see ADR-005); JWT short expiration (1h) + refresh token rotation; immutable audit logs.           |
 
 ### 10.2 Resolved Architectural Decisions
 

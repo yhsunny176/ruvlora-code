@@ -418,7 +418,7 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 
 ## Phase 6: Wrap-up
 
-### Task O-16: E2E + docs
+### Task O-16: E2E + docs ✅ (2026-12-01)
 
 **Description:** Playwright: storefront COD order → admin list → detail confirm → invoice page renders → manual order → cancel restores stock. Update `SPEC-admin-pages.md` (Sales IA, sidebar table) and add an ADR for "one placement transaction for checkout and manual orders".
 
