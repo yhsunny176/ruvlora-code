@@ -13,8 +13,7 @@ describe('Sales menu', () => {
     expect(ids).toContain('manual-order');
     expect(ids).toContain('orders-trash');
     expect(ids).not.toContain('call-queue');
-    // Pages that are not built yet stay hidden so no link 404s.
-    expect(ids).not.toContain('sales-report');
+    expect(ids.slice(-2)).toEqual(['coupons', 'sales-report']);
   });
 
   it('shows the same Sales items to every admin role (no new role limits yet)', () => {

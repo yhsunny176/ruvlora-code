@@ -5,8 +5,6 @@ export interface SidebarSubItem {
   label: string;
   href: string;
   roles: readonly AdminRole[];
-  /** false = the page is not built yet; the item stays hidden so the link never 404s. */
-  ready?: boolean;
 }
 
 const ALL_ROLES: readonly AdminRole[] = ['owner', 'manager', 'staff'];
@@ -121,7 +119,6 @@ export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
         label: 'Sales Report',
         href: '/sales/reports',
         roles: ALL_ROLES,
-        ready: false,
       },
     ],
   },
@@ -162,9 +159,7 @@ export function getVisibleSidebarItems(role: AdminRole): SidebarNavItem[] {
     }
     return {
       ...item,
-      children: item.children.filter(
-        (child) => child.roles.includes(role) && child.ready !== false,
-      ),
+      children: item.children.filter((child) => child.roles.includes(role)),
     };
   });
 }

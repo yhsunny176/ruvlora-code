@@ -401,7 +401,7 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 **Files:** `backend/api/src/modules/reports/*`, `packages/shared/src/schemas/report.ts`, `backend/api/test/sales-report.spec.ts`
 **Scope:** M
 
-### Task O-15b: Sales Report page (`/sales/reports`)
+### Task O-15b: Sales Report page (`/sales/reports`) ✅ (2026-12-01)
 
 **Description:** KPI tiles, revenue-by-day chart (Recharts is in the approved stack; confirm it is installed, otherwise ask), grouped table, CSV download. Read `dataviz` skill first.
 
@@ -412,7 +412,7 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 
 ## Checkpoint E: Sales menu complete
 
-- [ ] Every Sales item is visible, role-filtered, with no 404s; `nav-config` `ready` flags removed.
+- [x] Every Sales item is visible, role-filtered, with no 404s; `nav-config` `ready` flags removed. (2026-12-01)
 
 ---
 
