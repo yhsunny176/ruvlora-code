@@ -365,11 +365,11 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 
 ## Phase 5: More Sales pages
 
-### Task O-13: Returns & Cancellations (`/orders/returns`)
+### Task O-13: Returns & Cancellations (`/orders/returns`) ✅ (2026-12-01)
 
 **Description:** API `GET /admin/orders/returns-summary?from&to`: counts, rate vs delivered+returned, top reasons (from history notes / `cancel_reason`), units restocked. Page: summary cards + the O-6 table pre-filtered to `cancelled,returned` with a Reason column.
 
-**Acceptance criteria:** Numbers match a hand count on dev; date range in URL.
+**Acceptance criteria:** Numbers match a hand count on dev; date range in URL. (Done: basis = orders placed in range, verified with rolled-back seeded orders.)
 **Dependencies:** O-6
 **Files:** `orders-admin.controller.ts`, `orders.repository.ts`, `app/(dashboard)/orders/returns/page.tsx`, `components/orders/returns-summary-cards.tsx`, `backend/api/test/returns-summary.spec.ts`
 **Scope:** M
