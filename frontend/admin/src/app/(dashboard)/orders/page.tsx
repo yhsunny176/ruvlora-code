@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   ChevronLeft,
@@ -19,6 +19,7 @@ import {
   countPanelFilters,
   type OrderPanelFilters,
 } from '@/components/orders/order-filter-panel';
+import { NewOrdersNotice } from '@/components/orders/new-orders-notice';
 import { OrderStatsCards } from '@/components/orders/order-stats-cards';
 import { OrdersBulkBar } from '@/components/orders/orders-bulk-bar';
 import {
@@ -33,6 +34,7 @@ import {
   listAdminOrders,
   type AdminOrderListParams,
 } from '@/lib/admin-orders-client';
+import { listShowsNewOrders, useNewOrders } from '@/lib/new-orders';
 import { ORDER_STATUS_LABELS, orderListHref, parseOrderListUrl } from '@/lib/order-list-format';
 import { cn } from '@/lib/utils';
 
@@ -101,6 +103,27 @@ function OrdersPageContent(): React.JSX.Element {
     placeholderData: (previous) => previous,
   });
 
+  const queryClient = useQueryClient();
+  const newOrders = useNewOrders();
+  const showsNewOrders = listShowsNewOrders(listParams);
+  const markSeenRef = React.useRef(newOrders.markSeen);
+  markSeenRef.current = newOrders.markSeen;
+  // A fresh load of a view that includes new storefront orders means the admin has seen them.
+  // Keyed on the list's load time only, so a later poll keeps its notice until the next load.
+  const listLoadedAt = ordersQuery.isPlaceholderData ? 0 : ordersQuery.dataUpdatedAt;
+  React.useEffect(() => {
+    if (showsNewOrders && listLoadedAt > 0) markSeenRef.current();
+  }, [showsNewOrders, listLoadedAt]);
+
+  const showNewOrders = (): void => {
+    newOrders.markSeen();
+    if (showsNewOrders) {
+      void queryClient.invalidateQueries({ queryKey: [...adminOrderKeys.all, 'list'] });
+    } else {
+      navigate({});
+    }
+  };
+
   const items = ordersQuery.data?.items ?? [];
   const meta = ordersQuery.data?.meta;
   const counts = ordersQuery.data?.statusCounts;
@@ -151,6 +174,8 @@ function OrdersPageContent(): React.JSX.Element {
             : 'All orders from the storefront'}
         </p>
       </div>
+
+      <NewOrdersNotice count={newOrders.count} onShow={showNewOrders} />
 
       <OrderStatsCards
         counts={counts}

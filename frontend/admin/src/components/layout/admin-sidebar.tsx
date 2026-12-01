@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isAdminAuthApiConfigured, logoutAdmin } from '@/lib/auth-client';
+import { formatNewOrderBadge, useNewOrders } from '@/lib/new-orders';
 import { useAdminSession } from '@/lib/use-admin-session';
 import {
   NAV_GROUP_PREFIXES,
@@ -54,6 +55,29 @@ function SidebarIcon({
   }
 }
 
+/** Count of storefront orders placed since the admin last looked at the Orders list. */
+function NewOrdersBadge({
+  count,
+  className,
+}: {
+  count: number;
+  className?: string;
+}): React.JSX.Element | null {
+  const text = formatNewOrderBadge(count);
+  if (!text) return null;
+  return (
+    <span
+      className={cn(
+        'bg-btn-blue inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold text-white tabular-nums',
+        className,
+      )}
+    >
+      {text}
+      <span className="sr-only"> new {count === 1 ? 'order' : 'orders'}</span>
+    </span>
+  );
+}
+
 function isGroupActive(
   item: SidebarNavItem,
   pathname: string,
@@ -79,6 +103,7 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
   const searchParams = useSearchParams();
   const searchStatus = searchParams?.get('status') ?? null;
   const { admin, role } = useAdminSession();
+  const newOrders = useNewOrders();
 
   const visibleItems = React.useMemo(() => getVisibleSidebarItems(role), [role]);
 
@@ -178,6 +203,9 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
                 <span className="inline-flex items-center gap-3">
                   <SidebarIcon icon={item.icon} active={groupActive} />
                   <span>{item.label}</span>
+                  {item.id === 'sales' && !isOpen ? (
+                    <NewOrdersBadge count={newOrders.count} />
+                  ) : null}
                 </span>
                 <ChevronDown
                   className={cn(
@@ -199,13 +227,16 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
                         onClick={() => onNavigate?.()}
                         aria-current={childActive ? 'page' : undefined}
                         className={cn(
-                          'block rounded-sm py-1.5 text-[13px] transition-colors duration-150',
+                          'flex items-center gap-2 rounded-sm py-1.5 text-[13px] transition-colors duration-150',
                           childActive
                             ? 'text-sidebar-ink font-medium'
                             : 'text-sidebar-muted hover:text-sidebar-ink font-normal',
                         )}
                       >
                         {child.label}
+                        {child.id === 'all-orders' ? (
+                          <NewOrdersBadge count={newOrders.count} />
+                        ) : null}
                       </Link>
                     );
                   })}
@@ -254,6 +285,7 @@ function MobileOrdersLinks({
 }): React.JSX.Element {
   const ordersActive = isNavHrefActive('/orders', pathname, searchStatus);
   const pendingActive = isNavHrefActive('/orders?status=pending', pathname, searchStatus);
+  const newOrders = useNewOrders();
   return (
     <>
       <Link
@@ -264,7 +296,10 @@ function MobileOrdersLinks({
           ordersActive ? 'text-espresso font-semibold' : 'text-walnut font-medium',
         )}
       >
-        <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+        <span className="relative">
+          <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+          <NewOrdersBadge count={newOrders.count} className="absolute -top-1.5 left-2.5" />
+        </span>
         <span>Orders</span>
       </Link>
       <Link
