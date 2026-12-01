@@ -99,7 +99,9 @@ export function evaluateAdminProxy(
     const isAdminScope = claims?.['app_scope'] === 'admin';
     const role = claims?.['role'];
     const isStaffRole = role === 'owner' || role === 'manager' || role === 'staff';
-    const isAal2 = claims?.['aal'] === 'aal2';
+    // aal2 = passed two-factor; `mfa_off` = the admin turned two-factor off (password-only).
+    // This only routes pages: the API verifies the signature and re-checks the admin's setting.
+    const isAal2 = claims?.['aal'] === 'aal2' || claims?.['mfa_off'] === true;
 
     if (isAdminScope && isStaffRole && !isAal2) {
       const mfaUrl = request.nextUrl.clone();

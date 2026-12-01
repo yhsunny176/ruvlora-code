@@ -85,6 +85,41 @@ describe('Admin Next.js Route Guard (proxy.ts)', () => {
     expect(aal2Res.status).toBe(200);
   });
 
+  it('lets a password-only session through when the API marked it mfa_off (two-factor turned off)', () => {
+    const passwordOnly = makeJwtWithClaims({
+      sub: 'admin-2',
+      app_scope: 'admin',
+      role: 'manager',
+      aal: 'aal1',
+      mfa_off: true,
+      exp: Math.floor(Date.now() / 1000) + 900,
+    });
+    const res = evaluateAdminProxy(
+      new NextRequest('https://ruvlora-admin.vercel.app/orders', {
+        headers: { cookie: `__Host-ruvlora_admin_at=${passwordOnly}` },
+      }),
+      { apiUrlConfigured: true, nodeEnv: 'production' },
+    );
+    expect(res.status).toBe(200);
+
+    // A string "true" is not the marker the API signs.
+    const spoofish = makeJwtWithClaims({
+      sub: 'admin-2',
+      app_scope: 'admin',
+      role: 'manager',
+      aal: 'aal1',
+      mfa_off: 'true',
+      exp: Math.floor(Date.now() / 1000) + 900,
+    });
+    const spoofRes = evaluateAdminProxy(
+      new NextRequest('https://ruvlora-admin.vercel.app/orders', {
+        headers: { cookie: `__Host-ruvlora_admin_at=${spoofish}` },
+      }),
+      { apiUrlConfigured: true, nodeEnv: 'production' },
+    );
+    expect(spoofRes.status).toBe(307);
+  });
+
   it('sanitizes ?next=https://evil.com open-redirect attempts on /login and /login/mfa', () => {
     const req = new NextRequest(
       'https://ruvlora-admin.vercel.app/login?next=https://evil.com/steal',

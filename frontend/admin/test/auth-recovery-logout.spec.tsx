@@ -55,14 +55,20 @@ describe('Admin /forgot-password, /reset-password, /account & Logout UI (Task A3
     expect(strongValid.success).toBe(true);
   });
 
-  it('renders /account page with role, MFA badge, and global sign-out controls', () => {
-    const html = renderToStaticMarkup(<AdminAccountPage />);
+  it('renders /account page with role, two-factor controls and global sign-out controls', () => {
+    const html = renderToStaticMarkup(
+      <AdminQueryProvider>
+        <AdminAccountPage />
+      </AdminQueryProvider>,
+    );
 
     expect(html).toContain('Account &amp; Session Security');
-    expect(html).toContain('Personnel Identity (Read-Only)');
+    expect(html).toContain('Your account');
     expect(html).toContain('Owner');
-    expect(html).toContain('TOTP MFA Verified');
-    expect(html).toContain('href="/login/mfa?mode=enroll"');
+    expect(html).toContain('Two-factor sign-in');
+    expect(html).toContain('Turn off two-factor');
+    expect(html).toContain('Remembered devices');
+    expect(html).toContain('href="/forgot-password"');
     expect(html).toContain('Sign out');
     expect(html).toContain('Sign out all devices');
   });

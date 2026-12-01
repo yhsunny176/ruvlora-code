@@ -5,8 +5,13 @@ export interface AdminSessionUser {
   email: string;
   fullName: string;
   role: AdminRole;
+  /** This session passed a two-factor check (code or remembered device). */
   mfaVerified: boolean;
+  /** The admin's own setting; false = password-only sign-in. Older APIs omit it (treat as on). */
+  mfaEnabled?: boolean | undefined;
   mfaEnrolledAt: string | null;
+  /** Browsers that skip the code step ("Remember this device"); only from `/admin/auth/me`. */
+  trustedDeviceCount?: number | undefined;
 }
 
 export interface AdminMfaEnrollmentPayload {
@@ -123,7 +128,7 @@ export async function loginAdmin(
     turnstileToken?: string | undefined;
   },
   options?: AdminAuthRequestOptions,
-): Promise<{ mfaRequired: boolean; enrollmentRequired: boolean }> {
+): Promise<{ mfaRequired: boolean; enrollmentRequired: boolean; admin?: AdminSessionUser }> {
   return requestAdminAuthJson(
     '/admin/auth/login',
     {
@@ -148,7 +153,7 @@ export async function enrollAdminMfa(
 }
 
 export async function verifyAdminMfa(
-  input: { code: string },
+  input: { code: string; rememberDevice?: boolean | undefined },
   options?: AdminAuthRequestOptions,
 ): Promise<{ admin: AdminSessionUser }> {
   return requestAdminAuthJson(
@@ -157,6 +162,40 @@ export async function verifyAdminMfa(
       method: 'POST',
       body: input,
     },
+    options,
+  );
+}
+
+/** Account page: turn two-factor off (needs the current password). */
+export async function disableAdminMfa(
+  input: { password: string },
+  options?: AdminAuthRequestOptions,
+): Promise<{ admin: AdminSessionUser }> {
+  return requestAdminAuthJson('/admin/auth/mfa/disable', { method: 'POST', body: input }, options);
+}
+
+/** Account page: new authenticator secret for turning two-factor on. */
+export async function setupAdminMfa(
+  options?: AdminAuthRequestOptions,
+): Promise<AdminMfaEnrollmentPayload> {
+  return requestAdminAuthJson('/admin/auth/mfa/setup', { method: 'POST', body: {} }, options);
+}
+
+/** Account page: confirm the first code to turn two-factor on. */
+export async function enableAdminMfa(
+  input: { code: string },
+  options?: AdminAuthRequestOptions,
+): Promise<{ admin: AdminSessionUser }> {
+  return requestAdminAuthJson('/admin/auth/mfa/enable', { method: 'POST', body: input }, options);
+}
+
+/** Account page: forget every browser that skips the code step. */
+export async function revokeAdminTrustedDevices(
+  options?: AdminAuthRequestOptions,
+): Promise<{ revokedCount: number }> {
+  return requestAdminAuthJson(
+    '/admin/auth/trusted-devices/revoke',
+    { method: 'POST', body: {} },
     options,
   );
 }
