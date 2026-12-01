@@ -1,12 +1,13 @@
 # Spec: Admin Panel — Page Plan (`frontend/admin`)
 
-> Status: **Updated 2026-11-28** · Mode: **Operate** (task tools for a small team) · Source of truth for product facts: [`PRODUCT.md`](../PRODUCT.md), [`SPEC-architecture.md`](SPEC-architecture.md) §5–7.
+> Status: **Updated 2026-12-01** (Sales section shipped) · Mode: **Operate** (task tools for a small team) · Source of truth for product facts: [`PRODUCT.md`](../PRODUCT.md), [`SPEC-architecture.md`](SPEC-architecture.md) §5–7.
 > Visual direction & tokens for the Admin UI redesign are captured in `DESIGN.md` and `frontend/admin/src/app/globals.css` (Phase 5.1) from the owner's UI design screenshots.
 
 ## 1. Scope decisions (confirmed 2026-11-23; updated 2026-11-28)
 
 - **Launch scope:** Admin UI redesign (Phase 5.1), phased 6-page Product Management workspace + Brands/Notes (Phase 5.2), Order Operations (Phase 5.3), Storefront Go-Live & Sales submenus (Phase 5.7), Inventory & Dashboard (Phase 5.4), Customers & Blocklist (Phase 5.5), Banners & Settings/Redirects (Phase 5.6), plus Account/MFA (already implemented under `tasks/plan-auth.md`).
-- **Deferred to "v1.1 admin":** Coupons, Reviews moderation, CMS pages, Homepage sections, Audit-log viewer, Admin user management.
+- **Sales section (shipped 2026-12-01):** plan [`tasks/plan-orders.md`](../tasks/plan-orders.md), tasks O-1…O-16. Coupons moved out of the deferred list (O-14).
+- **Deferred to "v1.1 admin":** Reviews moderation, CMS pages, Homepage sections, Audit-log viewer, Admin user management.
 - **Devices:** desktop-first for catalog, inventory and settings. **Orders and order detail must work fully on a phone** (staff call customers and confirm on the go).
 - **Volume:** up to ~50 orders/day at launch, a few hundred per day during sales. Orders are worked from the Orders list with a Pending filter; each order has only a called/not-called status and a short note (no call history).
 
@@ -15,12 +16,16 @@
 ```mermaid
 flowchart LR
   Login["/login + /login/mfa"] --> Dash["/ Dashboard"]
-  Dash --> Orders["/orders"]
+  Dash --> Orders["/orders (+ ?status=pending)"]
   Orders --> NewOrder["/orders/new (manual order)"]
-  Orders --> Carts["/orders/carts"]
-  Orders --> Wish["/orders/wishlists"]
+  Orders --> Trash["/orders/trash"]
+  Orders --> Returns["/orders/returns"]
   Orders --> OrderDetail["/orders/[id]"]
-  OrderDetail --> Print["/orders/[id]/print"]
+  OrderDetail --> OrderEdit["/orders/[id]/edit"]
+  OrderDetail --> Invoice["/orders/[id]/invoice"]
+  Orders --> BulkInvoice["/orders/invoices?ids="]
+  Dash --> Coupons["/sales/coupons"]
+  Dash --> Reports["/sales/reports"]
   Dash --> Products["/products"]
   Products --> ProductNew["/products/new"]
   Products --> ProductInfo["/products/[id]/information"]
@@ -39,19 +44,20 @@ flowchart LR
   Dash --> Account["/account"]
 ```
 
-**Sidebar groups** (filtered by role; hidden, not disabled, when access is denied):
+**Sidebar groups** (matches `frontend/admin/src/components/layout/nav-config.ts`; filtered by role, hidden rather than disabled when access is denied):
 
-| Group      | Items                                              | Owner | Manager |            Staff             |
-| ---------- | -------------------------------------------------- | :---: | :-----: | :--------------------------: |
-| —          | Dashboard                                          |  ✅   |   ✅    | ✅ (counts only, no revenue) |
-| Sales      | All Orders · Add Manual Order · Carts · Wishlist   |  ✅   |   ✅    |              ✅              |
-| Sales      | Customers · Blocklist                              |  ✅   |   ✅    |              ❌              |
-| Catalog    | Products                                           |  ✅   |   ✅    |         👁 view only          |
-| Catalog    | Brands · Notes                                     |  ✅   |   ✅    |         👁 view only          |
-| Catalog    | Inventory · Logs                                   |  ✅   |   ✅    |         👁 view only          |
-| Storefront | Banners                                            |  ✅   |   ✅    |              ❌              |
-| System     | Settings (General, SEO, Delivery zones, Redirects) |  ✅   |   ❌    |              ❌              |
-| —          | Account (profile, MFA, sign out)                   |  ✅   |   ✅    |              ✅              |
+| Group              | Items                                                                                                       | Owner | Manager |          Staff          |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- | :---: | :-----: | :---------------------: |
+| —                  | Dashboard                                                                                                   |  ✅   |   ✅    |           ✅            |
+| Product Management | All Products · Image Gallery · Brands · Inventory                                                           |  ✅   |   ✅    |       👁 view only       |
+| Product Management | Add New Product · Image Converter · Drafts                                                                  |  ✅   |   ✅    |           ❌            |
+| Sales              | All Orders · Pending Confirmation · Manual Order · Trash · Returns & Cancellations · Coupons · Sales Report |  ✅   |   ✅    | ✅ (no new role limits) |
+| —                  | Customers · Fraud Blocklist                                                                                 |  ✅   |   ✅    |           ❌            |
+| —                  | Banners                                                                                                     |  ✅   |   ✅    |           ❌            |
+| —                  | Settings (General, SEO, Delivery zones, Redirects)                                                          |  ✅   |   ❌    |           ❌            |
+| —                  | Account (profile, MFA, sign out; header menu)                                                               |  ✅   |   ✅    |           ✅            |
+
+Every admin sees every Sales page until a Roles & Permissions page exists (owner decision 2026-11-30); the one owner-only Sales action is overriding the blocklist on a manual order. Abandoned Carts and Wishlist are not built (todo.md 5.7.3c/d).
 
 **Mobile:** the sidebar becomes a bottom bar with Dashboard · Orders · More. Sections not fully supported on phones (catalog editing, settings) stay readable but show a hint to use a larger screen for editing.
 
@@ -120,7 +126,23 @@ Each page lists: **Job**, **Roles**, **Features**, **States/edge cases**, **API*
 - **API:** ✅ `GET /admin/orders/:id`, `PATCH …/status`. ⚠ `POST /admin/orders/:id/notes` needed (`5.3a`).
 - **Todo:** `5.3c`.
 
-### 4.6 Print — `/orders/[id]/print` (+ bulk `?ids=`)
+### 4.5a Sales pages (shipped 2026-12-01)
+
+| Page                    | Route                    | What it does                                                                                                                                                                                          | Task                      |
+| ----------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| All Orders              | `/orders`                | Status tabs, search, filters, call status, bulk actions (status, print, trash)                                                                                                                        | O-2, O-5, O-6             |
+| Pending Confirmation    | `/orders?status=pending` | Saved filter of All Orders (has its own nav item)                                                                                                                                                     | O-5                       |
+| Order detail / edit     | `/orders/[id]`, `/edit`  | Customer, items, totals, history; status moves per the shared state machine (stock restored on cancel/return); edit details and items                                                                 | O-3, O-7, O-8, O-E4, O-E5 |
+| Invoice                 | `/orders/[id]/invoice`   | Minimal branded invoice (name + email), A4 or 80mm; bulk print at `/orders/invoices?ids=`                                                                                                             | O-9…O-10b                 |
+| Manual Order            | `/orders/new`            | Phone/WhatsApp/Facebook orders through the same placement transaction as checkout ([ADR-004](../docs/decisions/ADR-004-shared-order-placement.md)); starts `confirmed`; owner-only blocklist override | O-11, O-12                |
+| Trash                   | `/orders/trash`          | Soft-deleted orders; restore or delete for good                                                                                                                                                       | O-E1…O-E3                 |
+| Returns & Cancellations | `/orders/returns`        | Reasons, RTO rate, restocked units                                                                                                                                                                    | O-13                      |
+| Coupons                 | `/sales/coupons`         | Coupon CRUD; checkout previews the real discount (`POST /checkout/coupon-preview`)                                                                                                                    | O-14a/b                   |
+| Sales Report            | `/sales/reports`         | Date range + presets, KPIs, revenue-by-day chart, Day/Product/Brand/Zone breakdown, CSV (`GET /admin/reports/sales`)                                                                                  | O-15a/b                   |
+
+### 4.6 Print — `/orders/[id]/invoice` (+ bulk `/orders/invoices?ids=`)
+
+> Shipped as a minimal branded invoice: A4 (O-10) plus bulk print and an 80mm thermal layout (O-10b).
 
 - **Job:** print an invoice/packing slip or a thermal receipt.
 - **Features:** layout toggle A4 / 80mm (remembered per device); store header from settings; order no.; customer phone and address; items; totals ৳; "Cash on Delivery: collect ৳X"; auto-opens the print dialog (optional).
@@ -201,7 +223,7 @@ Each page lists: **Job**, **Roles**, **Features**, **States/edge cases**, **API*
 
 ## 5. Deferred: "v1.1 admin" backlog
 
-Coupons · Reviews moderation · CMS pages (Tiptap) · Homepage sections · Audit-log viewer · Admin users & invitations.
+Reviews moderation · CMS pages (Tiptap) · Homepage sections · Audit-log viewer · Admin users & invitations.
 
 ## 6. Decisions (resolved 2026-11-23; extended 2026-11-28)
 
@@ -212,6 +234,7 @@ Coupons · Reviews moderation · CMS pages (Tiptap) · Homepage sections · Audi
 | D3  | Call tracking                                | **Superseded 2026-11-28:** no attempts/history/queue. Only `orders.call_status` (`not_called`/`called`) + `call_note` (≤200 chars); Task `5.3d`. |
 | D4  | Where missing API endpoints go               | **Phase 5 `api` sub-task just before each page** that needs it.                                                                                  |
 | D5  | Product editor structure                     | **Phased 6-page workspace** (`/products/[id]/{information,pricing-seo,variants,media,faq,related}`; Phase `5.2`).                                |
+| D6  | Checkout vs manual order placement           | **One transaction** (`placeOrderInTx`) with two callers: [ADR-004](../docs/decisions/ADR-004-shared-order-placement.md).                         |
 
 Task breakdown: [`tasks/todo.md`](../tasks/todo.md) Phase 5 (Tasks `5.1a`–`5.6d`).
 
