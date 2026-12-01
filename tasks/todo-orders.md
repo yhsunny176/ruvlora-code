@@ -392,7 +392,7 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 **Files:** `app/(dashboard)/sales/coupons/page.tsx`, `components/coupons/coupons-table.tsx`, `components/coupons/coupon-form-dialog.tsx`, `lib/admin-coupons-client.ts`
 **Scope:** M
 
-### Task O-15a: API — sales report
+### Task O-15a: API — sales report ✅ (2026-12-01)
 
 **Description:** `GET /admin/reports/sales?from&to&groupBy=day|product|brand|zone`: delivered revenue, orders, units, AOV, discount given, RTO rate; plus CSV export of the same rows. Counts only `delivered` as revenue and also shows a "booked" figure (confirmed+shipped).
 

@@ -13,6 +13,7 @@ import { OrdersModule } from './modules/orders/orders.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
+import { ReportsModule } from './modules/reports/reports.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { CouponsModule } from './modules/coupons/coupons.module';
     InventoryModule,
     SettingsModule,
     CouponsModule,
+    ReportsModule,
     HealthModule,
   ],
   providers: [
