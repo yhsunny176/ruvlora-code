@@ -62,6 +62,9 @@ import type {
   AdminOrderBulkResultSchema,
   AdminOrderEditDetailsSchema,
   AdminOrderEditItemsSchema,
+  AdminReturnsSummaryQuerySchema,
+  AdminReturnReasonSchema,
+  AdminReturnsSummarySchema,
   AdminOrderIdsSchema,
   AdminCustomerLookupSchema,
   AdminManualOrderResultSchema,
@@ -151,3 +154,6 @@ export type AdminOrderEditDetails = z.infer<typeof AdminOrderEditDetailsSchema>;
 export type AdminOrderEditDetailsInput = z.input<typeof AdminOrderEditDetailsSchema>;
 export type AdminOrderEditItems = z.infer<typeof AdminOrderEditItemsSchema>;
 export type AdminOrderEditItemsInput = z.input<typeof AdminOrderEditItemsSchema>;
+export type AdminReturnsSummaryQuery = z.infer<typeof AdminReturnsSummaryQuerySchema>;
+export type AdminReturnReason = z.infer<typeof AdminReturnReasonSchema>;
+export type AdminReturnsSummary = z.infer<typeof AdminReturnsSummarySchema>;

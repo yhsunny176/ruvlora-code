@@ -32,6 +32,8 @@ import {
   type AdminManualOrder,
   AdminOrderListQuerySchema,
   AdminOrderNotesSchema,
+  AdminReturnsSummaryQuerySchema,
+  type AdminReturnsSummaryQuery,
   UpdateOrderStatusDtoSchema,
   type AdminOrderListQuery,
   type AdminOrderNotes,
@@ -49,6 +51,14 @@ export class OrdersAdminController {
     @Query(new ZodValidationPipe(AdminOrderListQuerySchema)) query: AdminOrderListQuery,
   ) {
     return this.ordersService.listAdminOrders(query);
+  }
+
+  /** Must stay above `:id`. */
+  @Get('returns-summary')
+  async getReturnsSummary(
+    @Query(new ZodValidationPipe(AdminReturnsSummaryQuerySchema)) query: AdminReturnsSummaryQuery,
+  ) {
+    return this.ordersService.getReturnsSummary(query);
   }
 
   @Get('lookup/customer')

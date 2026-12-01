@@ -115,6 +115,8 @@ export const AdminOrderListItemSchema = z.object({
   createdAt: isoDateTime,
   /** Set when the order is in the trash. */
   deletedAt: isoDateTime.nullable().optional(),
+  /** Why a cancelled/returned order ended (cancel reason or return note); null otherwise. */
+  reason: z.string().nullable().optional(),
 });
 
 export const AdminOrderStatusCountsSchema = z.object({
@@ -408,4 +410,36 @@ export const AdminOrderEditItemsSchema = z.object({
   discount: AdminManualOrderSchema.shape.discount,
   /** New delivery charge; omit to keep the order's current charge. */
   deliveryCharge: z.number().min(0).max(100000).optional(),
+});
+
+/** `GET /admin/orders/returns-summary`: calendar days in Asia/Dhaka, inclusive. */
+export const AdminReturnsSummaryQuerySchema = z
+  .object({
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+  })
+  .refine((query) => !query.from || !query.to || query.from <= query.to, {
+    message: 'Start date must be on or before the end date',
+    path: ['from'],
+  });
+
+export const AdminReturnReasonSchema = z.object({
+  reason: z.string(),
+  count: z.number().int(),
+});
+
+/**
+ * Cancellations and returns for orders placed in the range (same basis as the All Orders
+ * date filter; trashed orders excluded).
+ */
+export const AdminReturnsSummarySchema = z.object({
+  cancelled: z.number().int(),
+  returned: z.number().int(),
+  delivered: z.number().int(),
+  /** returned / (delivered + returned), 0..1; null when neither happened. */
+  returnRate: z.number().nullable(),
+  /** Units put back in stock by these cancellations and returns. */
+  unitsRestocked: z.number().int(),
+  /** Most common reasons first (at most 5). */
+  topReasons: z.array(AdminReturnReasonSchema),
 });

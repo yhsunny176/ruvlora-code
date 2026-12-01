@@ -5,6 +5,7 @@ import {
   type AdminOrderItemSummary,
   type AdminOrderListItem,
   type AdminOrderStatusCounts,
+  type AdminReturnsSummary,
 } from '@ruvlora/shared';
 
 /** One row of the admin order list query (numeric columns arrive as strings). */
@@ -27,6 +28,8 @@ export interface AdminOrderListRow {
   totalQuantity: number | string | null;
   /** Σ (original − charged unit price) × qty for items where the original is known. */
   itemDiscount: string | number | null;
+  /** Cancel reason / return note (cancelled and returned orders only). */
+  reason?: string | null;
 }
 
 const toMoney = (value: string | number | null | undefined): number => {
@@ -56,6 +59,7 @@ export function toAdminOrderListItem(row: AdminOrderListRow): AdminOrderListItem
     source: source.success ? source.data : 'web',
     createdAt: row.createdAt.toISOString(),
     deletedAt: row.deletedAt ? row.deletedAt.toISOString() : null,
+    reason: row.reason?.trim() || null,
   };
 }
 
@@ -77,6 +81,55 @@ export function buildStatusCounts(
     if (parsed.success) counts[parsed.data] += count;
   }
   return counts;
+}
+
+/** One cancelled or returned order for the returns summary. */
+export interface ReturnsSummaryRow {
+  status: string;
+  reason: string | null;
+  unitsRestocked: number | string | null;
+}
+
+const NO_REASON = 'No reason given';
+const TOP_REASONS = 5;
+
+/**
+ * Totals for the Returns & Cancellations page. Reasons are grouped ignoring case and extra
+ * spaces (the first spelling seen is shown); return rate = returned / (delivered + returned).
+ */
+export function buildReturnsSummary(
+  rows: readonly ReturnsSummaryRow[],
+  delivered: number,
+): AdminReturnsSummary {
+  let cancelled = 0;
+  let returned = 0;
+  let unitsRestocked = 0;
+  const reasons = new Map<string, { reason: string; count: number }>();
+
+  for (const row of rows) {
+    if (row.status === 'cancelled') cancelled += 1;
+    else if (row.status === 'returned') returned += 1;
+    else continue;
+
+    unitsRestocked += Number(row.unitsRestocked ?? 0) || 0;
+    const label = (row.reason ?? '').replace(/\s+/g, ' ').trim() || NO_REASON;
+    const key = label.toLowerCase();
+    const entry = reasons.get(key);
+    if (entry) entry.count += 1;
+    else reasons.set(key, { reason: label, count: 1 });
+  }
+
+  const outcomes = delivered + returned;
+  return {
+    cancelled,
+    returned,
+    delivered,
+    returnRate: outcomes > 0 ? returned / outcomes : null,
+    unitsRestocked,
+    topReasons: [...reasons.values()]
+      .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason))
+      .slice(0, TOP_REASONS),
+  };
 }
 
 /**

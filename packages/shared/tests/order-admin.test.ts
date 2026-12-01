@@ -4,6 +4,7 @@ import {
   AdminOrderListQuerySchema,
   AdminOrderListResponseSchema,
   AdminOrderNotesSchema,
+  AdminReturnsSummaryQuerySchema,
   OrderSourceEnum,
   buildOrderVariantLabel,
   isValidOrderTransition,
@@ -216,5 +217,22 @@ describe('buildOrderVariantLabel', () => {
   it('falls back to the volume for an unknown or missing type', () => {
     expect(buildOrderVariantLabel({ volumeMl: 50, variantType: null })).toBe('50 ml');
     expect(buildOrderVariantLabel({ volumeMl: 50, variantType: 'gift' })).toBe('50 ml');
+  });
+});
+
+describe('AdminReturnsSummaryQuerySchema', () => {
+  it('accepts an open or inclusive date range', () => {
+    expect(AdminReturnsSummaryQuerySchema.parse({})).toEqual({});
+    expect(AdminReturnsSummaryQuerySchema.parse({ from: '2026-11-01', to: '2026-11-01' })).toEqual({
+      from: '2026-11-01',
+      to: '2026-11-01',
+    });
+  });
+
+  it('rejects a start after the end and non-dates', () => {
+    expect(
+      AdminReturnsSummaryQuerySchema.safeParse({ from: '2026-11-02', to: '2026-11-01' }).success,
+    ).toBe(false);
+    expect(AdminReturnsSummaryQuerySchema.safeParse({ from: 'yesterday' }).success).toBe(false);
   });
 });

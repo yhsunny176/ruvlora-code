@@ -8,6 +8,7 @@ import type {
   AdminOrderEditItems,
   AdminOrderListQuery,
   AdminOrderNotes,
+  AdminReturnsSummaryQuery,
   ManualOrderSource,
   UpdateOrderStatusDto,
 } from '@ruvlora/shared';
@@ -44,6 +45,10 @@ export class OrdersService {
 
   async listAdminOrders(query: AdminOrderListQuery) {
     return this.ordersRepository.listAdminOrders(query);
+  }
+
+  async getReturnsSummary(query: AdminReturnsSummaryQuery) {
+    return this.ordersRepository.getReturnsSummary(query);
   }
 
   async getOrderById(orderId: string) {

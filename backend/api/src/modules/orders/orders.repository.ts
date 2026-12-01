@@ -53,16 +53,20 @@ import type {
   AdminOrderListQuery,
   AdminOrderListResponse,
   AdminOrderNotes,
+  AdminReturnsSummary,
+  AdminReturnsSummaryQuery,
   CreateOrderDto,
   UpdateOrderStatusDto,
 } from '@ruvlora/shared';
 import {
+  buildReturnsSummary,
   buildStatusCounts,
   dhakaDayRange,
   phoneSearchDigits,
   toAdminOrderDetail,
   toAdminOrderListItem,
   type AdminOrderListRow,
+  type ReturnsSummaryRow,
 } from './orders-admin.mappers';
 
 /**
@@ -120,6 +124,33 @@ interface PlaceOrderOptions {
   /** When set, a history row records who created the order. */
   historyNote?: string;
 }
+
+/**
+ * `"orders"."id"` written out in full: Drizzle drops the table name on single-table selects,
+ * and a bare "id" inside a correlated subquery would bind to the subquery's own table.
+ */
+const outerOrderId = sql`${sql.identifier('orders')}.${sql.identifier('id')}`;
+
+/** Latest status-history note for the order's move into `status`. */
+const latestHistoryNote = (status: 'cancelled' | 'returned') => sql`(
+  select nullif(trim(h.note), '') from ${orderStatusHistory} h
+  where h.order_id = ${outerOrderId} and h.to_status = ${status}
+  order by h.created_at desc limit 1
+)`;
+
+/** Why a cancelled/returned order ended: the cancel reason or the return note. */
+const orderReasonSql = sql<string | null>`case
+  when ${orders.status} = 'cancelled'
+    then coalesce(nullif(trim(${orders.cancelReason}), ''), ${latestHistoryNote('cancelled')})
+  when ${orders.status} = 'returned' then ${latestHistoryNote('returned')}
+end`;
+
+/** Units this order's cancellation or return put back in stock. */
+const unitsRestockedSql = sql<number>`(
+  select coalesce(sum(l.quantity_change), 0)::int from ${inventoryLogs} l
+  where l.reference_id = ${outerOrderId}
+    and l.change_type in ('order_cancelled_restock', 'order_returned_restock')
+)`;
 
 @Injectable()
 export class OrdersRepository {
@@ -628,6 +659,7 @@ export class OrdersRepository {
           items: itemsJson,
           totalQuantity,
           itemDiscount,
+          reason: orderReasonSql,
         })
         .from(orders)
         .leftJoin(deliveryZones, eq(orders.deliveryZoneId, deliveryZones.id))
@@ -652,6 +684,31 @@ export class OrdersRepository {
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
       statusCounts: buildStatusCounts(statusRows),
     };
+  }
+
+  /** Cancellations and returns among orders placed in the range (All Orders date basis). */
+  async getReturnsSummary(query: AdminReturnsSummaryQuery): Promise<AdminReturnsSummary> {
+    const { start, endExclusive } = dhakaDayRange(query.from, query.to);
+    const range: SQL[] = [isNull(orders.deletedAt)];
+    if (start) range.push(gte(orders.createdAt, start));
+    if (endExclusive) range.push(lt(orders.createdAt, endExclusive));
+
+    const [rows, deliveredRows] = await Promise.all([
+      db
+        .select({
+          status: orders.status,
+          reason: orderReasonSql,
+          unitsRestocked: unitsRestockedSql,
+        })
+        .from(orders)
+        .where(and(...range, inArray(orders.status, ['cancelled', 'returned']))),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(orders)
+        .where(and(...range, eq(orders.status, 'delivered'))),
+    ]);
+
+    return buildReturnsSummary(rows as ReturnsSummaryRow[], Number(deliveredRows[0]?.count ?? 0));
   }
 
   async getAdminOrderDetail(orderId: string): Promise<AdminOrderDetail> {
