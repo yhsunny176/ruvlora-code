@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DiscountTypeEnum } from './order';
+import { DiscountTypeEnum, OrderItemDtoSchema } from './order';
 
 /** What the admin table shows for a coupon right now. */
 export const AdminCouponStatusEnum = z.enum([
@@ -104,3 +104,18 @@ export type AdminCouponUpdate = z.infer<typeof AdminCouponUpdateSchema>;
 export type AdminCouponActive = z.infer<typeof AdminCouponActiveSchema>;
 export type AdminCoupon = z.infer<typeof AdminCouponSchema>;
 export type AdminCouponList = z.infer<typeof AdminCouponListSchema>;
+
+/** Storefront "Apply" on a coupon: the server prices the bag itself, never trusts a subtotal. */
+export const CouponPreviewRequestSchema = z.object({
+  code: z.string().trim().toUpperCase().min(3).max(50),
+  items: z.array(OrderItemDtoSchema).min(1).max(20),
+});
+
+export const CouponPreviewResponseSchema = z.object({
+  code: z.string(),
+  subtotal: z.number(),
+  discount: z.number(),
+});
+
+export type CouponPreviewRequest = z.infer<typeof CouponPreviewRequestSchema>;
+export type CouponPreviewResponse = z.infer<typeof CouponPreviewResponseSchema>;

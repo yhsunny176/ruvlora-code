@@ -4,17 +4,23 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { count, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, inArray } from 'drizzle-orm';
 import {
   AdminCouponCreateSchema,
+  computeNetVariantPrice,
+  couponRejectionMessage,
   couponStatus,
+  evaluateCoupon,
+  type CouponPreviewRequest,
+  type CouponPreviewResponse,
+  type CouponRuleInput,
   type AdminCoupon,
   type AdminCouponCreate,
   type AdminCouponList,
   type AdminCouponUpdate,
 } from '@ruvlora/shared';
 import { db } from '../../database';
-import { coupons, orders } from '../../database/schema';
+import { coupons, orders, productVariants } from '../../database/schema';
 
 type CouponRow = typeof coupons.$inferSelect;
 type CouponWrite = Partial<typeof coupons.$inferInsert>;
@@ -29,6 +35,24 @@ function isUniqueViolation(error: unknown): boolean {
   const cause = (error as { cause?: { code?: unknown } }).cause?.code;
   return direct === '23505' || cause === '23505';
 }
+
+/** The stored row in the shape the shared coupon rules take. */
+export function toCouponRules(row: CouponRow): CouponRuleInput {
+  return {
+    discountType: row.discountType,
+    discountValue: Number(row.discountValue),
+    minOrderAmount: Number(row.minOrderAmount),
+    maxDiscountAmount: row.maxDiscountAmount === null ? null : Number(row.maxDiscountAmount),
+    usageLimit: row.usageLimit,
+    usageCount: row.usageCount,
+    validFrom: row.validFrom,
+    validUntil: row.validUntil,
+    isActive: row.isActive,
+  };
+}
+
+export const couponNotFoundMessage = (code: string): string =>
+  `Coupon "${code}" was not found. Please check the code.`;
 
 export function toAdminCoupon(row: CouponRow, now: Date = new Date()): AdminCoupon {
   const rules = {
@@ -164,6 +188,48 @@ export class CouponsService {
 
     await db.delete(coupons).where(eq(coupons.id, id));
     return { id };
+  }
+
+  /**
+   * What a code would take off this bag right now, priced from the database exactly like
+   * checkout. Checkout re-checks under a lock, so this never reserves a use.
+   */
+  async preview(input: CouponPreviewRequest): Promise<CouponPreviewResponse> {
+    const variantIds = [...new Set(input.items.map((item) => item.variantId))];
+    const variants = await db
+      .select({
+        id: productVariants.id,
+        price: productVariants.price,
+        discountType: productVariants.discountType,
+        discountValue: productVariants.discountValue,
+      })
+      .from(productVariants)
+      .where(and(inArray(productVariants.id, variantIds), eq(productVariants.isActive, true)));
+    const byId = new Map(variants.map((v) => [v.id, v]));
+
+    let subtotal = 0;
+    for (const item of input.items) {
+      const variant = byId.get(item.variantId);
+      if (!variant) {
+        throw new BadRequestException(
+          'One or more items in your bag are no longer available. Please review your bag.',
+        );
+      }
+      const unit = computeNetVariantPrice(
+        Number(variant.price),
+        variant.discountType,
+        variant.discountValue === null ? null : Number(variant.discountValue),
+      );
+      subtotal += unit * item.quantity;
+    }
+
+    const [coupon] = await db.select().from(coupons).where(eq(coupons.code, input.code)).limit(1);
+    if (!coupon) throw new BadRequestException(couponNotFoundMessage(input.code));
+
+    const rules = toCouponRules(coupon);
+    const result = evaluateCoupon(rules, subtotal, new Date());
+    if (!result.ok) throw new BadRequestException(couponRejectionMessage(result.reason, rules));
+    return { code: coupon.code, subtotal, discount: result.discount };
   }
 
   private async findOrThrow(id: string): Promise<CouponRow> {

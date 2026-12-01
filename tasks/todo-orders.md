@@ -383,7 +383,7 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 **Files:** `backend/api/src/modules/coupons/*` (module, controller, service), `backend/api/test/coupons.spec.ts`
 **Scope:** M
 
-### Task O-14b: Coupons page (`/sales/coupons`)
+### Task O-14b: Coupons page (`/sales/coupons`) ✅ (2026-12-01)
 
 **Description:** All-Products-style table (code, type, value, min order, usage x/limit, validity, active switch) + create/edit modal.
 

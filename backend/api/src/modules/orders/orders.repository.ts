@@ -46,6 +46,7 @@ import {
   zoneKindForZoneName,
 } from '@ruvlora/shared';
 import { loadPrimaryImageUrls } from '../catalog/products.service';
+import { couponNotFoundMessage, toCouponRules } from '../coupons/coupons.service';
 import type {
   AdminManualOrder,
   AdminOrderBulkResult,
@@ -215,21 +216,10 @@ export class OrdersRepository {
       .for('update');
 
     if (!coupon) {
-      throw new BadRequestException(`Coupon "${code}" was not found. Please remove it.`);
+      throw new BadRequestException(couponNotFoundMessage(code));
     }
 
-    const rules = {
-      discountType: coupon.discountType,
-      discountValue: Number(coupon.discountValue),
-      minOrderAmount: Number(coupon.minOrderAmount),
-      maxDiscountAmount:
-        coupon.maxDiscountAmount === null ? null : Number(coupon.maxDiscountAmount),
-      usageLimit: coupon.usageLimit,
-      usageCount: coupon.usageCount,
-      validFrom: coupon.validFrom,
-      validUntil: coupon.validUntil,
-      isActive: coupon.isActive,
-    };
+    const rules = toCouponRules(coupon);
     const result = evaluateCoupon(rules, subtotal, new Date());
     if (!result.ok) {
       throw new BadRequestException(couponRejectionMessage(result.reason, rules));

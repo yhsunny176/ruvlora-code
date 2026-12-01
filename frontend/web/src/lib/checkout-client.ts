@@ -1,4 +1,8 @@
-import { CreateOrderDtoSchema, zoneKindForDistrict } from '@ruvlora/shared';
+import {
+  CouponPreviewResponseSchema,
+  CreateOrderDtoSchema,
+  zoneKindForDistrict,
+} from '@ruvlora/shared';
 import { isAuthApiConfigured, resolveAuthApiUrl, type ApiFieldIssue } from '@/lib/auth-client';
 import { normalizeBangladeshPhone } from '@/lib/bangladesh-locations';
 import type { CartItem } from '@/stores/cart-store';
@@ -392,6 +396,89 @@ export async function submitCodCheckout(
         ? payload['message']
         : 'Order placed successfully. Our customer support will contact you to verify details before dispatch.',
   };
+}
+
+export interface CheckoutCouponPreview {
+  readonly code: string;
+  readonly discount: number;
+}
+
+/**
+ * What a coupon takes off the bag, checked by the API with live prices and the same rules
+ * as order placement. Throws a `CheckoutApiError` with a shopper-facing reason otherwise.
+ */
+export async function previewCheckoutCoupon(
+  rawCode: string,
+  items: readonly CartItem[],
+): Promise<CheckoutCouponPreview> {
+  const code = rawCode.trim().toUpperCase();
+
+  if (!isAuthApiConfigured()) {
+    throw new CheckoutApiError({
+      statusCode: 503,
+      message: "Coupons can't be checked right now. Please try again later.",
+    });
+  }
+
+  const staleItems = items.filter((item) => !UUID_REGEX.test(item.variantId));
+  if (staleItems.length > 0) {
+    throw new CheckoutApiError({
+      statusCode: 409,
+      message: `${staleItems.map((item) => item.name).join(', ')} can't be ordered from your bag as saved. Please remove it and re-add it from the shop.`,
+    });
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(resolveAuthApiUrl('/checkout/coupon-preview'), {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: JSON.stringify({
+        code,
+        items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
+      }),
+    });
+  } catch {
+    throw new CheckoutApiError({
+      statusCode: 0,
+      message: 'Unable to check the coupon. Please check your connection and try again.',
+    });
+  }
+
+  let payload: unknown = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    const serverMessage =
+      payload && typeof (payload as { message?: unknown }).message === 'string'
+        ? (payload as { message: string }).message
+        : null;
+    throw new CheckoutApiError({
+      statusCode: response.status,
+      message:
+        response.status === 429
+          ? 'Too many coupon attempts. Please wait a few minutes and try again.'
+          : (serverMessage ?? 'This coupon could not be applied.'),
+    });
+  }
+
+  const parsed = CouponPreviewResponseSchema.safeParse(payload);
+  if (!parsed.success) {
+    throw new CheckoutApiError({
+      statusCode: 502,
+      message: 'This coupon could not be checked. Please try again.',
+    });
+  }
+  return { code: parsed.data.code, discount: parsed.data.discount };
 }
 
 export function saveOrderReceipt(receipt: CheckoutOrderReceipt): void {

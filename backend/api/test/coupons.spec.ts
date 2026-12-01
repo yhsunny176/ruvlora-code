@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { CouponsService, toAdminCoupon } from '../src/modules/coupons/coupons.service';
 import { db } from '../src/database';
-import { coupons, orders } from '../src/database/schema';
+import { coupons, orders, productVariants } from '../src/database/schema';
 
 const id = '123e4567-e89b-12d3-a456-426614174005';
 const now = new Date('2026-12-01T10:00:00Z');
@@ -27,7 +27,7 @@ const row = (overrides: Partial<Row> = {}): Row => ({
 /** Drizzle-like chain: builder methods return itself; awaiting yields `result`. */
 function chain(result: unknown) {
   const c: Record<string, unknown> = {};
-  for (const m of ['where', 'limit', 'orderBy', 'for']) c[m] = () => c;
+  for (const m of ['where', 'limit', 'orderBy', 'for', 'innerJoin']) c[m] = () => c;
   c.returning = () => Promise.resolve(result);
   c.then = (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
     Promise.resolve(result).then(resolve, reject);
@@ -216,5 +216,66 @@ describe('CouponsService', () => {
     selectRows.set(coupons, [row({ usageCount: 0 })]);
     await expect(service().remove(id)).resolves.toEqual({ id });
     expect(deleted).toBe(1);
+  });
+});
+
+describe('CouponsService.preview', () => {
+  const variantA = '123e4567-e89b-12d3-a456-4266141740a1';
+  const variantB = '123e4567-e89b-12d3-a456-4266141740b2';
+  let couponRows: unknown[];
+  let variantRows: unknown[];
+
+  beforeEach(() => {
+    couponRows = [row({ maxDiscountAmount: null, minOrderAmount: '0.00' })];
+    variantRows = [
+      { id: variantA, price: '2500.00', discountType: 'percentage', discountValue: '10' },
+      { id: variantB, price: '1000.00', discountType: null, discountValue: null },
+    ];
+    jest.spyOn(db, 'select').mockImplementation(
+      () =>
+        ({
+          from: (table: unknown) =>
+            chain(table === coupons ? couponRows : table === productVariants ? variantRows : []),
+        }) as never,
+    );
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('prices the bag from the database and returns the discount', async () => {
+    // 2 x (2500 - 10%) + 1 x 1000 = 5500; 10% = 550
+    await expect(
+      new CouponsService().preview({
+        code: 'EID10',
+        items: [
+          { variantId: variantA, quantity: 2 },
+          { variantId: variantB, quantity: 1 },
+        ],
+      }),
+    ).resolves.toEqual({ code: 'EID10', subtotal: 5500, discount: 550 });
+  });
+
+  it('gives the same reasons as checkout', async () => {
+    couponRows = [row({ minOrderAmount: '9000.00' })];
+    await expect(
+      new CouponsService().preview({
+        code: 'EID10',
+        items: [{ variantId: variantB, quantity: 1 }],
+      }),
+    ).rejects.toThrow(/at least ৳9,000/);
+
+    couponRows = [];
+    await expect(
+      new CouponsService().preview({ code: 'NOPE', items: [{ variantId: variantB, quantity: 1 }] }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('refuses when a bag item is no longer available', async () => {
+    await expect(
+      new CouponsService().preview({
+        code: 'EID10',
+        items: [{ variantId: '123e4567-e89b-12d3-a456-4266141740c3', quantity: 1 }],
+      }),
+    ).rejects.toThrow(/no longer available/);
   });
 });

@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -14,13 +15,16 @@ import {
   AdminCouponActiveSchema,
   AdminCouponCreateSchema,
   AdminCouponUpdateSchema,
+  CouponPreviewRequestSchema,
+  type CouponPreviewRequest,
   type AdminCouponActive,
   type AdminCouponCreate,
   type AdminCouponUpdate,
 } from '@ruvlora/shared';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
+import { Throttle } from '@nestjs/throttler';
+import { Public, Roles } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { CouponsService } from './coupons.service';
 
@@ -60,5 +64,21 @@ export class CouponsController {
   @Delete(':id')
   async remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.couponsService.remove(id);
+  }
+}
+
+/** Storefront "Apply" on a coupon. Throttled so codes can't be guessed in bulk. */
+@Controller('checkout')
+export class CouponsPublicController {
+  constructor(private readonly couponsService: CouponsService) {}
+
+  @Post('coupon-preview')
+  @Public()
+  @HttpCode(200)
+  @Throttle({ default: { limit: 20, ttl: 900000 } })
+  async preview(
+    @Body(new ZodValidationPipe(CouponPreviewRequestSchema)) body: CouponPreviewRequest,
+  ) {
+    return this.couponsService.preview(body);
   }
 }

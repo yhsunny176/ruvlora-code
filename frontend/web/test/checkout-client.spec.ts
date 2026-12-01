@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CheckoutApiError,
   FALLBACK_CHECKOUT_ZONES,
+  previewCheckoutCoupon,
   submitCodCheckout,
   zoneSlugForDistrict,
   type CheckoutOrderSubmission,
@@ -91,5 +92,75 @@ describe('zoneSlugForDistrict', () => {
   it('selects no zone until a district is chosen', () => {
     expect(zoneSlugForDistrict('')).toBeNull();
     expect(zoneSlugForDistrict('   ')).toBeNull();
+  });
+});
+
+describe('previewCheckoutCoupon', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  const liveItem = { ...dummyItem, variantId: '123e4567-e89b-12d3-a456-426614174001', quantity: 2 };
+  const json = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json' },
+    });
+
+  it('asks the API for the discount on the bag', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
+    const fetchSpy = vi.fn(async () => json(200, { code: 'EID10', subtotal: 5414, discount: 541 }));
+    vi.stubGlobal('fetch', fetchSpy);
+
+    await expect(previewCheckoutCoupon(' eid10 ', [liveItem])).resolves.toEqual({
+      code: 'EID10',
+      discount: 541,
+    });
+    const [url, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain('/checkout/coupon-preview');
+    expect(JSON.parse(String(init.body))).toEqual({
+      code: 'EID10',
+      items: [{ variantId: liveItem.variantId, quantity: 2 }],
+    });
+  });
+
+  it('passes on the server reason when the code does not apply', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(400, { message: 'This coupon has expired.' })),
+    );
+    await expect(previewCheckoutCoupon('OLD10', [liveItem])).rejects.toThrow(
+      'This coupon has expired.',
+    );
+  });
+
+  it('explains a rate limit and a network failure', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json(429, {})),
+    );
+    await expect(previewCheckoutCoupon('EID10', [liveItem])).rejects.toThrow(/too many/i);
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('offline');
+      }),
+    );
+    await expect(previewCheckoutCoupon('EID10', [liveItem])).rejects.toThrow(/connection/i);
+  });
+
+  it('cannot check codes without an API (preview mode) or for saved dummy items', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', '');
+    await expect(previewCheckoutCoupon('EID10', [liveItem])).rejects.toThrow(/can't be checked/i);
+
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    await expect(previewCheckoutCoupon('EID10', [dummyItem])).rejects.toThrow(/re-add/i);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
