@@ -171,6 +171,24 @@ describe('OrdersRepository.createManualOrder', () => {
     });
   });
 
+  it('backdates the order (created time and order number) to a custom order date', async () => {
+    const orderDate = new Date(Date.now() - 3 * 86_400_000);
+    orderDate.setUTCHours(9, 30, 0, 0);
+    await new OrdersRepository().createManualOrder(input({ orderDate: orderDate.toISOString() }), {
+      adminId,
+      historyNote: 'x',
+    });
+    const values = valuesFor(orders)!;
+    expect(values.createdAt).toEqual(orderDate);
+    const ymd = orderDate.toISOString().slice(0, 10).replace(/-/g, '');
+    expect(values.orderNumber).toMatch(new RegExp(`^RL-${ymd}-`));
+  });
+
+  it('leaves the created time to the database when no order date is given', async () => {
+    await new OrdersRepository().createManualOrder(input(), { adminId, historyNote: 'x' });
+    expect(valuesFor(orders)!.createdAt).toBeUndefined();
+  });
+
   it('refuses to oversell with 409', async () => {
     stock = 1;
     await expect(
@@ -225,6 +243,23 @@ describe('OrdersService.createManualOrder blocklist', () => {
     expect(repo.createManualOrder).toHaveBeenCalledWith(expect.anything(), {
       adminId,
       historyNote: 'Created manually (WhatsApp order)',
+    });
+  });
+
+  it('records a custom order date in the history note', async () => {
+    const clean = new OrdersService(
+      repo as unknown as OrdersRepository,
+      { findBlockedPhone: jest.fn().mockResolvedValue(null) } as unknown as AntiFraudService,
+    );
+    const orderDate = new Date(Date.now() - 86_400_000);
+    orderDate.setUTCHours(8, 15, 0, 0); // 14:15 in Dhaka
+    await clean.createManualOrder(input({ orderDate: orderDate.toISOString() }), {
+      id: adminId,
+      role: 'staff',
+    });
+    expect(repo.createManualOrder).toHaveBeenCalledWith(expect.anything(), {
+      adminId,
+      historyNote: expect.stringMatching(/Phone order\)\. Order date set to .*14:15/),
     });
   });
 });

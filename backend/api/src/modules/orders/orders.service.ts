@@ -13,6 +13,19 @@ import type {
   UpdateOrderStatusDto,
 } from '@ruvlora/shared';
 
+/** e.g. "20 Nov 2026, 14:30" in Bangladesh time (history notes are read by the team). */
+function formatDhakaDateTime(date: Date): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Dhaka',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(date);
+}
+
 const SOURCE_LABELS: Record<ManualOrderSource, string> = {
   phone: 'Phone',
   whatsapp: 'WhatsApp',
@@ -93,6 +106,9 @@ export class OrdersService {
         );
       }
       historyNote += `. Blocklist override: ${input.blocklistOverrideReason}`;
+    }
+    if (input.orderDate) {
+      historyNote += `. Order date set to ${formatDhakaDateTime(new Date(input.orderDate))}`;
     }
 
     return this.ordersRepository.createManualOrder(input, { adminId: admin.id, historyNote });

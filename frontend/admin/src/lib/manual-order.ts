@@ -36,6 +36,8 @@ export interface ManualOrderDraft {
   deliveryOverride: string;
   note: string;
   blocklistOverrideReason: string;
+  /** `<input type="datetime-local">` value in the admin's time zone; empty = now. */
+  orderDate: string;
 }
 
 export function emptyManualOrderDraft(): ManualOrderDraft {
@@ -54,6 +56,7 @@ export function emptyManualOrderDraft(): ManualOrderDraft {
     deliveryOverride: '',
     note: '',
     blocklistOverrideReason: '',
+    orderDate: '',
   };
 }
 
@@ -148,6 +151,13 @@ export function buildManualOrderPayload(
     errors.deliveryChargeOverride = 'Enter 0 or more, or leave empty to use the zone charge';
   }
 
+  let orderDate: string | null = null;
+  if (draft.orderDate.trim()) {
+    const parsedDate = new Date(draft.orderDate);
+    if (Number.isNaN(parsedDate.getTime())) errors.orderDate = 'Enter a valid date and time';
+    else orderDate = parsedDate.toISOString();
+  }
+
   const raw = {
     customerName: draft.customerName,
     customerPhone: draft.customerPhone,
@@ -166,6 +176,7 @@ export function buildManualOrderPayload(
     deliveryChargeOverride: override,
     note: draft.note,
     blocklistOverrideReason: draft.blocklistOverrideReason,
+    orderDate,
   };
 
   const parsed = AdminManualOrderSchema.safeParse(raw);

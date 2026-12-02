@@ -246,6 +246,11 @@ const optionalText = (max: number) =>
     .optional()
     .transform((value) => (value ? value : null));
 
+/** A manual order's custom date may be this far ahead of the server clock (clock drift). */
+const MANUAL_ORDER_DATE_SKEW_MS = 5 * 60_000;
+/** ...and at most this far back. */
+const MANUAL_ORDER_DATE_MAX_AGE_MS = 366 * 24 * 60 * 60_000;
+
 /** POST /admin/orders/manual — an order taken by phone, WhatsApp, Facebook, in person… */
 export const AdminManualOrderSchema = z.object({
   customerName: z.string().trim().min(2, 'Name must be at least 2 characters').max(150),
@@ -300,6 +305,20 @@ export const AdminManualOrderSchema = z.object({
   note: optionalText(500),
   /** Owner only: place the order even though the phone is blocklisted. */
   blocklistOverrideReason: optionalText(300),
+  /**
+   * When the order was actually taken (e.g. entering yesterday's phone orders today).
+   * Null = now. Up to a year back, never in the future.
+   */
+  orderDate: isoDateTime
+    .nullable()
+    .optional()
+    .transform((value) => value ?? null)
+    .refine((value) => !value || Date.parse(value) <= Date.now() + MANUAL_ORDER_DATE_SKEW_MS, {
+      message: 'Order date cannot be in the future',
+    })
+    .refine((value) => !value || Date.parse(value) >= Date.now() - MANUAL_ORDER_DATE_MAX_AGE_MS, {
+      message: 'Order date can be at most a year ago',
+    }),
 });
 
 export const AdminManualOrderResultSchema = z.object({

@@ -69,3 +69,31 @@ describe('AdminManualOrderSchema', () => {
     ).toBe(false);
   });
 });
+
+describe('AdminManualOrderSchema orderDate', () => {
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+
+  it('defaults to null (the server uses the current time)', () => {
+    expect(AdminManualOrderSchema.parse(base).orderDate).toBeNull();
+    expect(AdminManualOrderSchema.parse({ ...base, orderDate: null }).orderDate).toBeNull();
+  });
+
+  it('accepts a past date with an offset', () => {
+    const value = daysAgo(3);
+    expect(AdminManualOrderSchema.parse({ ...base, orderDate: value }).orderDate).toBe(value);
+    expect(
+      AdminManualOrderSchema.safeParse({ ...base, orderDate: '2026-11-20T14:30:00+06:00' }).success,
+    ).toBe(true);
+  });
+
+  it('rejects future dates, dates over a year old and non-dates', () => {
+    const future = new Date(Date.now() + 60 * 60_000).toISOString();
+    expect(AdminManualOrderSchema.safeParse({ ...base, orderDate: future }).success).toBe(false);
+    expect(AdminManualOrderSchema.safeParse({ ...base, orderDate: daysAgo(400) }).success).toBe(
+      false,
+    );
+    expect(AdminManualOrderSchema.safeParse({ ...base, orderDate: 'yesterday' }).success).toBe(
+      false,
+    );
+  });
+});

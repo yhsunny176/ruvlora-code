@@ -102,6 +102,7 @@ describe('buildManualOrderPayload', () => {
         deliveryChargeOverride: null,
         note: 'Call first',
         blocklistOverrideReason: null,
+        orderDate: null,
       },
     });
   });
@@ -137,5 +138,28 @@ describe('buildManualOrderPayload', () => {
       expect(bad.errors.discount).toBeTruthy();
       expect(bad.errors.deliveryChargeOverride).toBeTruthy();
     }
+  });
+});
+
+describe('buildManualOrderPayload orderDate', () => {
+  it('sends null when the order date is left empty', () => {
+    const result = buildManualOrderPayload(draft(), zones);
+    expect(result.ok && result.payload.orderDate).toBeNull();
+  });
+
+  it('sends a custom local date and time as an ISO timestamp', () => {
+    const local = new Date(Date.now() - 2 * 86_400_000);
+    local.setSeconds(0, 0);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const value = `${local.getFullYear()}-${pad(local.getMonth() + 1)}-${pad(local.getDate())}T${pad(local.getHours())}:${pad(local.getMinutes())}`;
+    const result = buildManualOrderPayload(draft({ orderDate: value }), zones);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.payload.orderDate).toBe(local.toISOString());
+  });
+
+  it('flags a future order date', () => {
+    const result = buildManualOrderPayload(draft({ orderDate: '2999-01-01T10:00' }), zones);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.orderDate).toMatch(/future/);
   });
 });

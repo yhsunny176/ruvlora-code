@@ -128,6 +128,8 @@ interface PlaceOrderOptions {
   deliveryChargeOverride?: number | null;
   /** When set, a history row records who created the order. */
   historyNote?: string;
+  /** Backdated manual order: sets created_at and the order number's date. */
+  orderDate?: Date | null;
 }
 
 /**
@@ -195,6 +197,7 @@ export class OrdersRepository {
           manualDiscount: input.discount,
           deliveryChargeOverride: input.deliveryChargeOverride,
           historyNote: ctx.historyNote,
+          orderDate: input.orderDate ? new Date(input.orderDate) : null,
         },
       ),
     );
@@ -400,7 +403,7 @@ export class OrdersRepository {
     }
 
     // 6. Generate Human-Readable Order Number (RL-YYYYMMDD-XXXX)
-    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const dateStr = (options.orderDate ?? new Date()).toISOString().slice(0, 10).replace(/-/g, '');
     const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
     const orderNumber = `RL-${dateStr}-${randomSuffix}`;
 
@@ -430,6 +433,7 @@ export class OrdersRepository {
         ipAddress: options.ipAddress,
         userAgent: options.userAgent,
         turnstileVerified: options.turnstileVerified,
+        ...(options.orderDate ? { createdAt: options.orderDate } : {}),
       })
       .returning();
 

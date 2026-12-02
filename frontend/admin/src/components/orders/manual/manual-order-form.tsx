@@ -80,7 +80,14 @@ const FIELD_ERROR_KEYS: Record<keyof OrderEditDraft, ReadonlyArray<keyof OrderEd
   deliveryOverride: ['deliveryChargeOverride'],
   note: ['note'],
   blocklistOverrideReason: ['blocklistOverrideReason'],
+  orderDate: ['orderDate'],
 };
+
+/** `datetime-local` value for a moment, in the browser's time zone. */
+function toDateTimeLocal(date: Date): string {
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 function FieldError({ id, message }: { id: string; message: string | undefined }) {
   return message ? (
@@ -727,6 +734,37 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
                       ))}
                     </div>
                   </fieldset>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="manual-order-date">Order date</Label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Input
+                        id="manual-order-date"
+                        type="datetime-local"
+                        value={draft.orderDate}
+                        max={toDateTimeLocal(new Date())}
+                        onChange={(e) => update({ orderDate: e.target.value })}
+                        aria-invalid={errors.orderDate ? true : undefined}
+                        aria-describedby="manual-order-date-hint manual-order-date-error"
+                        className="max-w-xs tabular-nums"
+                      />
+                      {draft.orderDate ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => update({ orderDate: '' })}
+                        >
+                          Use current time
+                        </Button>
+                      ) : null}
+                    </div>
+                    <p id="manual-order-date-hint" className="text-walnut text-xs">
+                      {draft.orderDate
+                        ? 'The order is dated at this time in lists and reports.'
+                        : 'Leave empty to use the time you place the order. Set it for an order taken earlier.'}
+                    </p>
+                    <FieldError id="manual-order-date-error" message={errors.orderDate} />
+                  </div>
                 </>
               )}
               <div className="space-y-1.5">
