@@ -24,7 +24,7 @@ describe('Admin /login and /login/mfa UI (Task A3a)', () => {
     expect(html).toContain('id="admin-login-email"');
     expect(html).toContain('id="admin-login-password"');
     expect(html).toContain('aria-label="Show password"');
-    expect(html).toContain('Remember this device (7 days)');
+    expect(html).toContain('Keep me signed in (7 days)');
     expect(html).toContain('id="admin-login-remember-me"');
     expect(html).toContain('data-turnstile-slot="true"');
     expect(html).toContain('href="/forgot-password"');
@@ -54,6 +54,13 @@ describe('Admin /login and /login/mfa UI (Task A3a)', () => {
       expect(valid.data.email).toBe('owner@ruvlora.com');
       expect(valid.data.rememberMe).toBe(true);
     }
+  });
+
+  it('offers "Remember this device for 30 days" on the code step, unticked by default', () => {
+    const html = renderToStaticMarkup(<AdminMfaForm initialMode="verify" nextPath="/orders" />);
+    expect(html).toContain('id="admin-mfa-remember-device"');
+    expect(html).toContain('Remember this device for 30 days');
+    expect(html).not.toMatch(/id="admin-mfa-remember-device"[^>]*checked/);
   });
 
   it('renders 6-digit TOTP verification mode and QR enrollment mode', () => {

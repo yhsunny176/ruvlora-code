@@ -10,7 +10,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { AdminLoginSchema, TotpCodeSchema } from '@ruvlora/shared';
+import {
+  AdminLoginSchema,
+  AdminMfaDisableSchema,
+  AdminMfaVerifySchema,
+  TotpCodeSchema,
+} from '@ruvlora/shared';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { parseAllowedOrigins } from '../../config/cors.config';
@@ -20,6 +25,7 @@ import {
   buildClearAdminMfaChallengeCookie,
   buildClearAuthCookies,
   readAdminMfaChallengeCookie,
+  readAdminTrustedDeviceCookie,
   readScopedAuthCookie,
 } from './auth-cookies.util';
 import { AdminAuthService, type AdminLoginInput } from './admin-auth.service';
@@ -32,7 +38,7 @@ const AdminMfaEnrollBodySchema = z.object({
   challengeToken: z.string().trim().min(16).optional(),
 });
 
-const AdminMfaVerifyBodySchema = TotpCodeSchema.extend({
+const AdminMfaVerifyBodySchema = AdminMfaVerifySchema.extend({
   challengeToken: z.string().trim().min(16).optional(),
 });
 
@@ -79,7 +85,18 @@ export class AdminAuthController {
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const result = await this.adminAuthService.login(dto, extractRequestMeta(request));
+    const cookieHeader =
+      typeof request.headers['cookie'] === 'string' ? request.headers['cookie'] : undefined;
+    const result = await this.adminAuthService.login(
+      dto,
+      extractRequestMeta(request),
+      readAdminTrustedDeviceCookie(cookieHeader),
+    );
+    if (!result.mfaRequired) {
+      // Two-factor off, or a remembered device: signed in straight away.
+      applySetCookies(reply, result.cookies);
+      return { mfaRequired: false, enrollmentRequired: false, admin: result.admin };
+    }
     applySetCookies(reply, [result.challengeCookie]);
     return {
       mfaRequired: result.mfaRequired,
@@ -109,7 +126,7 @@ export class AdminAuthController {
   @HttpCode(HttpStatus.OK)
   async verifyMfa(
     @Body(new ZodValidationPipe(AdminMfaVerifyBodySchema))
-    body: { code: string; challengeToken?: string | undefined },
+    body: { code: string; rememberDevice: boolean; challengeToken?: string | undefined },
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
@@ -119,7 +136,7 @@ export class AdminAuthController {
 
     try {
       const result = await this.adminAuthService.verifyMfa(
-        { rawChallengeToken: rawChallenge, code: body.code },
+        { rawChallengeToken: rawChallenge, code: body.code, rememberDevice: body.rememberDevice },
         extractRequestMeta(request),
       );
       applySetCookies(reply, result.cookies);
@@ -194,6 +211,86 @@ export class AdminAuthController {
     const result = await this.adminAuthService.logoutAll(user, extractRequestMeta(request));
     applySetCookies(reply, result.cookies);
     return { loggedOut: true, allDevices: true };
+  }
+
+  /** Account page: turn two-factor off (needs the current password). */
+  @UseGuards(AuthGuard, RolesGuard)
+  @AuthScope('admin')
+  @Roles('owner', 'manager', 'staff')
+  @Post('mfa/disable')
+  @HttpCode(HttpStatus.OK)
+  async disableMfa(
+    @Body(new ZodValidationPipe(AdminMfaDisableSchema)) body: { password: string },
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    assertRequestCsrf(request);
+    const result = await this.adminAuthService.disableMfa(
+      user,
+      body.password,
+      extractRequestMeta(request),
+    );
+    applySetCookies(reply, result.cookies);
+    return { admin: result.admin };
+  }
+
+  /** Account page: get a new authenticator secret to turn two-factor on. */
+  @UseGuards(AuthGuard, RolesGuard)
+  @AuthScope('admin')
+  @Roles('owner', 'manager', 'staff')
+  @Post('mfa/setup')
+  @HttpCode(HttpStatus.OK)
+  async setupMfa(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    assertRequestCsrf(request);
+    reply.header('Cache-Control', 'no-store');
+    return this.adminAuthService.setupMfa(user);
+  }
+
+  /** Account page: confirm the first authenticator code to turn two-factor on. */
+  @UseGuards(AuthGuard, RolesGuard)
+  @AuthScope('admin')
+  @Roles('owner', 'manager', 'staff')
+  @Post('mfa/enable')
+  @HttpCode(HttpStatus.OK)
+  async enableMfa(
+    @Body(new ZodValidationPipe(TotpCodeSchema)) body: { code: string },
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    assertRequestCsrf(request);
+    const result = await this.adminAuthService.enableMfa(
+      user,
+      body.code,
+      extractRequestMeta(request),
+    );
+    applySetCookies(reply, result.cookies);
+    return { admin: result.admin };
+  }
+
+  /** Account page: forget every remembered device. */
+  @UseGuards(AuthGuard, RolesGuard)
+  @AuthScope('admin')
+  @Roles('owner', 'manager', 'staff')
+  @Post('trusted-devices/revoke')
+  @HttpCode(HttpStatus.OK)
+  async revokeTrustedDevices(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    assertRequestCsrf(request);
+    const result = await this.adminAuthService.revokeTrustedDevices(
+      user,
+      extractRequestMeta(request),
+    );
+    applySetCookies(reply, result.cookies);
+    return { revokedCount: result.revokedCount };
   }
 
   @UseGuards(AuthGuard, RolesGuard)

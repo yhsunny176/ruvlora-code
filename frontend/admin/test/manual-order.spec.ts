@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest';
+import type { AdminVariantSearchItem } from '@ruvlora/shared';
+import {
+  buildManualOrderPayload,
+  computeManualOrderSummary,
+  emptyManualOrderDraft,
+  zoneForDistrict,
+  type ManualOrderDraft,
+} from '@/lib/manual-order';
+
+const id = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStart(2, '0')}`;
+
+const zones = [
+  { id: id(1), name: 'Inside Dhaka', charge: '80.00', isActive: true },
+  { id: id(2), name: 'Outside Dhaka', charge: '150.00', isActive: true },
+  { id: id(3), name: 'Old Outside Dhaka', charge: '200.00', isActive: false },
+];
+
+const variant = (overrides: Partial<AdminVariantSearchItem> = {}): AdminVariantSearchItem => ({
+  variantId: id(10),
+  productId: id(11),
+  productName: 'Lattafa Khamrah Qahwa',
+  brandName: 'Lattafa',
+  variantLabel: '100 ml',
+  sku: 'PRF-LAT-KHQ-100',
+  unitPrice: 4200,
+  originalUnitPrice: 4500,
+  stock: 8,
+  productPublished: true,
+  image: null,
+  ...overrides,
+});
+
+const draft = (overrides: Partial<ManualOrderDraft> = {}): ManualOrderDraft => ({
+  ...emptyManualOrderDraft(),
+  customerName: 'Rahim Uddin',
+  customerPhone: '+8801712345678',
+  deliveryAddress: 'House 1, Road 2',
+  deliveryDistrict: 'Chattogram',
+  deliveryCity: 'Agrabad',
+  items: [{ variant: variant(), quantity: 2 }],
+  ...overrides,
+});
+
+describe('zoneForDistrict', () => {
+  it('picks the active zone the district belongs to', () => {
+    expect(zoneForDistrict('Dhaka', zones)?.id).toBe(id(1));
+    expect(zoneForDistrict('Chattogram', zones)?.id).toBe(id(2));
+    expect(zoneForDistrict('', zones)).toBeNull();
+  });
+});
+
+describe('computeManualOrderSummary', () => {
+  it('matches the server: net prices, product discount, zone charge', () => {
+    expect(computeManualOrderSummary(draft(), zones)).toEqual({
+      units: 2,
+      subtotal: 8400,
+      productDiscount: 600,
+      extraDiscount: 0,
+      delivery: 150,
+      total: 8550,
+    });
+  });
+
+  it('applies the extra discount (capped) and a delivery override', () => {
+    expect(
+      computeManualOrderSummary(
+        draft({ discountType: 'fixed_amount', discountValue: '99999', deliveryOverride: '0' }),
+        zones,
+      ),
+    ).toMatchObject({ extraDiscount: 8400, delivery: 0, total: 0 });
+    expect(
+      computeManualOrderSummary(draft({ discountType: 'percentage', discountValue: '10' }), zones),
+    ).toMatchObject({ extraDiscount: 840, total: 7710 });
+  });
+
+  it('has no delivery charge until a district is chosen', () => {
+    expect(computeManualOrderSummary(draft({ deliveryDistrict: '' }), zones).delivery).toBeNull();
+  });
+});
+
+describe('buildManualOrderPayload', () => {
+  it('builds the API payload with the zone from the district', () => {
+    const result = buildManualOrderPayload(
+      draft({ discountType: 'fixed_amount', discountValue: '100', note: ' Call first ' }),
+      zones,
+    );
+    expect(result).toEqual({
+      ok: true,
+      payload: {
+        customerName: 'Rahim Uddin',
+        customerPhone: '01712345678',
+        customerEmail: null,
+        deliveryAddress: 'House 1, Road 2',
+        deliveryDistrict: 'Chattogram',
+        deliveryCity: 'Agrabad',
+        deliveryZoneId: id(2),
+        items: [{ variantId: id(10), quantity: 2 }],
+        source: 'phone',
+        initialStatus: 'confirmed',
+        discount: { type: 'fixed_amount', value: 100 },
+        deliveryChargeOverride: null,
+        note: 'Call first',
+        blocklistOverrideReason: null,
+        orderDate: null,
+      },
+    });
+  });
+
+  it('returns field errors instead of a payload', () => {
+    const result = buildManualOrderPayload(
+      draft({ customerPhone: '123', items: [], deliveryDistrict: '' }),
+      zones,
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.errors.customerPhone).toMatch(/Bangladesh mobile/);
+    expect(result.errors.items).toMatch(/at least one product/);
+    expect(result.errors.deliveryDistrict).toBeTruthy();
+  });
+
+  it('flags quantities above stock before sending', () => {
+    const result = buildManualOrderPayload(
+      draft({ items: [{ variant: variant({ stock: 1 }), quantity: 2 }] }),
+      zones,
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.items).toMatch(/only 1 in stock/);
+  });
+
+  it('rejects a bad discount or delivery amount', () => {
+    const bad = buildManualOrderPayload(
+      draft({ discountType: 'percentage', discountValue: '150', deliveryOverride: '-5' }),
+      zones,
+    );
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) {
+      expect(bad.errors.discount).toBeTruthy();
+      expect(bad.errors.deliveryChargeOverride).toBeTruthy();
+    }
+  });
+});
+
+describe('buildManualOrderPayload orderDate', () => {
+  it('sends null when the order date is left empty', () => {
+    const result = buildManualOrderPayload(draft(), zones);
+    expect(result.ok && result.payload.orderDate).toBeNull();
+  });
+
+  it('sends a custom local date and time as an ISO timestamp', () => {
+    const local = new Date(Date.now() - 2 * 86_400_000);
+    local.setSeconds(0, 0);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const value = `${local.getFullYear()}-${pad(local.getMonth() + 1)}-${pad(local.getDate())}T${pad(local.getHours())}:${pad(local.getMinutes())}`;
+    const result = buildManualOrderPayload(draft({ orderDate: value }), zones);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.payload.orderDate).toBe(local.toISOString());
+  });
+
+  it('flags a future order date', () => {
+    const result = buildManualOrderPayload(draft({ orderDate: '2999-01-01T10:00' }), zones);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.orderDate).toMatch(/future/);
+  });
+});

@@ -231,6 +231,19 @@ export const TotpCodeSchema = z.object({
     .regex(/^\d{6}$/, 'Enter the 6-digit verification code'),
 });
 
+/** Sign-in code step; `rememberDevice` skips the code on this browser for 30 days. */
+export const AdminMfaVerifySchema = TotpCodeSchema.extend({
+  rememberDevice: z.boolean().default(false),
+});
+
+/** Turning two-factor off on the Account page needs the current password. */
+export const AdminMfaDisableSchema = z.object({
+  password: z
+    .string()
+    .min(1, 'Enter your current password')
+    .max(128, 'Password must not exceed 128 characters'),
+});
+
 export const ForgotPasswordSchema = z.object({
   email: z.string().trim().toLowerCase().email('Enter a valid email address').max(255),
   turnstileToken: z.string().min(10).optional(),

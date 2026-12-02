@@ -19,8 +19,15 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isAdminAuthApiConfigured, logoutAdmin } from '@/lib/auth-client';
+import { formatNewOrderBadge, useNewOrders } from '@/lib/new-orders';
 import { useAdminSession } from '@/lib/use-admin-session';
-import { getVisibleSidebarItems, type SidebarNavItem } from './nav-config';
+import {
+  NAV_GROUP_PREFIXES,
+  getVisibleSidebarItems,
+  isInNavGroup,
+  isNavHrefActive,
+  type SidebarNavItem,
+} from './nav-config';
 
 function SidebarIcon({
   icon,
@@ -48,24 +55,27 @@ function SidebarIcon({
   }
 }
 
-function isHrefActive(href: string, pathname: string, searchStatus: string | null): boolean {
-  if (href === '/') {
-    return pathname === '/';
-  }
-  if (href === '/products?status=draft') {
-    return pathname === '/products' && searchStatus === 'draft';
-  }
-  if (href === '/products') {
-    return pathname === '/products' && searchStatus !== 'draft';
-  }
-  if (href === '/products/new') {
-    return pathname === '/products/new';
-  }
-  if (href === '/media') {
-    // The converter lives under /media but has its own nav item.
-    return pathname === '/media';
-  }
-  return pathname === href || pathname.startsWith(`${href}/`);
+/** Count of storefront orders placed since the admin last looked at the Orders list. */
+function NewOrdersBadge({
+  count,
+  className,
+}: {
+  count: number;
+  className?: string;
+}): React.JSX.Element | null {
+  const text = formatNewOrderBadge(count);
+  if (!text) return null;
+  return (
+    <span
+      className={cn(
+        'bg-btn-blue inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold text-white tabular-nums',
+        className,
+      )}
+    >
+      {text}
+      <span className="sr-only"> new {count === 1 ? 'order' : 'orders'}</span>
+    </span>
+  );
 }
 
 function isGroupActive(
@@ -74,17 +84,14 @@ function isGroupActive(
   searchStatus: string | null,
 ): boolean {
   if (item.href) {
-    return isHrefActive(item.href, pathname, searchStatus);
+    return isNavHrefActive(item.href, pathname, searchStatus);
   }
-  if (item.id === 'product-management') {
-    return (
-      pathname.startsWith('/products') ||
-      pathname.startsWith('/media') ||
-      pathname.startsWith('/catalog') ||
-      pathname.startsWith('/inventory')
-    );
+  if (NAV_GROUP_PREFIXES[item.id]) {
+    return isInNavGroup(item.id, pathname);
   }
-  return Boolean(item.children?.some((child) => isHrefActive(child.href, pathname, searchStatus)));
+  return Boolean(
+    item.children?.some((child) => isNavHrefActive(child.href, pathname, searchStatus)),
+  );
 }
 
 interface SidebarContentProps {
@@ -96,31 +103,22 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
   const searchParams = useSearchParams();
   const searchStatus = searchParams?.get('status') ?? null;
   const { admin, role } = useAdminSession();
+  const newOrders = useNewOrders();
 
   const visibleItems = React.useMemo(() => getVisibleSidebarItems(role), [role]);
 
   const [expandedGroups, setExpandedGroups] = React.useState<Record<string, boolean>>(() => ({
-    'product-management':
-      pathname === '/' ||
-      pathname.startsWith('/products') ||
-      pathname.startsWith('/media') ||
-      pathname.startsWith('/catalog') ||
-      pathname.startsWith('/inventory'),
-    sales: pathname.startsWith('/orders'),
+    'product-management': pathname === '/' || isInNavGroup('product-management', pathname),
+    sales: isInNavGroup('sales', pathname),
   }));
 
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
 
   React.useEffect(() => {
-    if (
-      pathname.startsWith('/products') ||
-      pathname.startsWith('/media') ||
-      pathname.startsWith('/catalog') ||
-      pathname.startsWith('/inventory')
-    ) {
-      setExpandedGroups((prev) => ({ ...prev, 'product-management': true }));
-    } else if (pathname.startsWith('/orders')) {
-      setExpandedGroups((prev) => ({ ...prev, sales: true }));
+    for (const groupId of Object.keys(NAV_GROUP_PREFIXES)) {
+      if (isInNavGroup(groupId, pathname)) {
+        setExpandedGroups((prev) => ({ ...prev, [groupId]: true }));
+      }
     }
   }, [pathname]);
 
@@ -166,7 +164,7 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
       <nav aria-label="Admin primary navigation" className="flex-1 space-y-1 overflow-y-auto px-4">
         {visibleItems.map((item) => {
           if (!item.children) {
-            const active = item.href ? isHrefActive(item.href, pathname, searchStatus) : false;
+            const active = item.href ? isNavHrefActive(item.href, pathname, searchStatus) : false;
             return (
               <Link
                 key={item.id}
@@ -205,6 +203,9 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
                 <span className="inline-flex items-center gap-3">
                   <SidebarIcon icon={item.icon} active={groupActive} />
                   <span>{item.label}</span>
+                  {item.id === 'sales' && !isOpen ? (
+                    <NewOrdersBadge count={newOrders.count} />
+                  ) : null}
                 </span>
                 <ChevronDown
                   className={cn(
@@ -218,7 +219,7 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
               {isOpen ? (
                 <div className="space-y-1 pt-1 pb-2 pl-9">
                   {item.children.map((child) => {
-                    const childActive = isHrefActive(child.href, pathname, searchStatus);
+                    const childActive = isNavHrefActive(child.href, pathname, searchStatus);
                     return (
                       <Link
                         key={child.id}
@@ -226,13 +227,16 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
                         onClick={() => onNavigate?.()}
                         aria-current={childActive ? 'page' : undefined}
                         className={cn(
-                          'block rounded-sm py-1.5 text-[13px] transition-colors duration-150',
+                          'flex items-center gap-2 rounded-sm py-1.5 text-[13px] transition-colors duration-150',
                           childActive
                             ? 'text-sidebar-ink font-medium'
                             : 'text-sidebar-muted hover:text-sidebar-ink font-normal',
                         )}
                       >
                         {child.label}
+                        {child.id === 'all-orders' ? (
+                          <NewOrdersBadge count={newOrders.count} />
+                        ) : null}
                       </Link>
                     );
                   })}
@@ -269,6 +273,53 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
       </div>
     </div>
   );
+}
+
+/** Orders / Pending tabs of the mobile bottom bar; "Pending" is `/orders?status=pending`. */
+function MobileOrdersLinks({
+  pathname,
+  searchStatus,
+}: {
+  pathname: string;
+  searchStatus: string | null;
+}): React.JSX.Element {
+  const ordersActive = isNavHrefActive('/orders', pathname, searchStatus);
+  const pendingActive = isNavHrefActive('/orders?status=pending', pathname, searchStatus);
+  const newOrders = useNewOrders();
+  return (
+    <>
+      <Link
+        href="/orders"
+        aria-current={ordersActive ? 'page' : undefined}
+        className={cn(
+          'flex flex-col items-center gap-0.5 px-3 py-1 text-xs',
+          ordersActive ? 'text-espresso font-semibold' : 'text-walnut font-medium',
+        )}
+      >
+        <span className="relative">
+          <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+          <NewOrdersBadge count={newOrders.count} className="absolute -top-1.5 left-2.5" />
+        </span>
+        <span>Orders</span>
+      </Link>
+      <Link
+        href="/orders?status=pending"
+        aria-current={pendingActive ? 'page' : undefined}
+        className={cn(
+          'flex flex-col items-center gap-0.5 px-3 py-1 text-xs',
+          pendingActive ? 'text-espresso font-semibold' : 'text-walnut font-medium',
+        )}
+      >
+        <PhoneCall className="h-4 w-4" aria-hidden="true" />
+        <span>Pending</span>
+      </Link>
+    </>
+  );
+}
+
+function MobileOrdersLinksWithStatus({ pathname }: { pathname: string }): React.JSX.Element {
+  const searchStatus = useSearchParams()?.get('status') ?? null;
+  return <MobileOrdersLinks pathname={pathname} searchStatus={searchStatus} />;
 }
 
 export function AdminDashboardShell({
@@ -381,30 +432,10 @@ export function AdminDashboardShell({
           <LayoutGrid className="h-4 w-4" aria-hidden="true" />
           <span>Dashboard</span>
         </Link>
-        <Link
-          href="/orders"
-          aria-current={pathname === '/orders' ? 'page' : undefined}
-          className={cn(
-            'flex flex-col items-center gap-0.5 px-3 py-1 text-xs',
-            pathname === '/orders' ? 'text-espresso font-semibold' : 'text-walnut font-medium',
-          )}
-        >
-          <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-          <span>Orders</span>
-        </Link>
-        <Link
-          href="/orders/queue"
-          aria-current={pathname.startsWith('/orders/queue') ? 'page' : undefined}
-          className={cn(
-            'flex flex-col items-center gap-0.5 px-3 py-1 text-xs',
-            pathname.startsWith('/orders/queue')
-              ? 'text-espresso font-semibold'
-              : 'text-walnut font-medium',
-          )}
-        >
-          <PhoneCall className="h-4 w-4" aria-hidden="true" />
-          <span>Queue</span>
-        </Link>
+        {/* useSearchParams needs a Suspense boundary, or every dashboard page fails to prerender. */}
+        <React.Suspense fallback={<MobileOrdersLinks pathname={pathname} searchStatus={null} />}>
+          <MobileOrdersLinksWithStatus pathname={pathname} />
+        </React.Suspense>
         <Link
           href="/products"
           aria-current={pathname.startsWith('/products') ? 'page' : undefined}

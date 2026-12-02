@@ -66,7 +66,7 @@ export function pickPrimaryImageUrls(rows: readonly ProductImageUrlRow[]): Recor
   return map;
 }
 
-async function loadPrimaryImageUrls(productIds: string[]): Promise<Record<string, string>> {
+export async function loadPrimaryImageUrls(productIds: string[]): Promise<Record<string, string>> {
   if (productIds.length === 0) return {};
   const imageRows = await db
     .select({

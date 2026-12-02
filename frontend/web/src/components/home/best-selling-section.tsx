@@ -106,6 +106,24 @@ export function computeConcaveCardTransform(
   };
 }
 
+/**
+ * The concave transform as inline CSS, so cards are server-rendered in place (no stacking in
+ * the centre before GSAP hydrates). Same order and numbers GSAP writes, so the hand-off is
+ * seamless.
+ */
+export function concaveCardInitialStyle(
+  signedOffset: number,
+  config: ConcaveCarouselConfig = CONCAVE_CAROUSEL_CONFIG,
+): Pick<React.CSSProperties, 'transform' | 'opacity' | 'zIndex' | 'pointerEvents'> {
+  const t = computeConcaveCardTransform(signedOffset, config);
+  return {
+    transform: `translate3d(${t.x}px, 0px, ${t.z}px) rotateY(${t.rotationY}deg) scale(${t.scale})`,
+    opacity: t.opacity,
+    zIndex: t.zIndex,
+    pointerEvents: t.isVisible && t.opacity > 0.15 ? 'auto' : 'none',
+  };
+}
+
 interface PointerDragState {
   pointerId: number;
   startX: number;
@@ -203,6 +221,22 @@ export function BestSellingSection({
       onAddToCart?.(product);
     },
     [addItem, onAddToCart],
+  );
+
+  // First-paint positions (carousel starts at position 0). Kept stable across renders so React
+  // never rewrites the inline styles GSAP is animating.
+  const initialCardStyles = React.useMemo(
+    () =>
+      Array.from({ length: productCount }, (_, index) => ({
+        style: {
+          width: `${CONCAVE_CAROUSEL_CONFIG.cardWidthPx}px`,
+          ...concaveCardInitialStyle(wrapSignedOffset(index, 0, productCount)),
+        },
+        hidden:
+          Math.abs(wrapSignedOffset(index, 0, productCount)) >
+          CONCAVE_CAROUSEL_CONFIG.maxVisibleOffset,
+      })),
+    [productCount],
   );
 
   const applyCardTransforms = React.useCallback(
@@ -588,9 +622,10 @@ export function BestSellingSection({
                   role="group"
                   aria-roledescription="slide"
                   aria-label={`${product.name} (${index + 1} of ${productCount})`}
+                  aria-hidden={initialCardStyles[index]?.hidden ? true : undefined}
                   data-concave-card="true"
                   data-card-index={index}
-                  style={{ width: `${CONCAVE_CAROUSEL_CONFIG.cardWidthPx}px` }}
+                  style={initialCardStyles[index]?.style}
                   className="absolute top-0 left-1/2 -ml-[148px] origin-center will-change-transform"
                 >
                   <ProductCard

@@ -7,6 +7,8 @@ export interface SidebarSubItem {
   roles: readonly AdminRole[];
 }
 
+const ALL_ROLES: readonly AdminRole[] = ['owner', 'manager', 'staff'];
+
 export interface SidebarNavItem {
   id: string;
   label: string;
@@ -79,18 +81,44 @@ export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
     label: 'Sales',
     roles: ['owner', 'manager', 'staff'],
     icon: 'sales',
+    // Every admin sees every Sales page for now; a Roles & Permissions page comes later.
     children: [
+      { id: 'all-orders', label: 'All Orders', href: '/orders', roles: ALL_ROLES },
       {
-        id: 'orders',
-        label: 'Orders',
-        href: '/orders',
-        roles: ['owner', 'manager', 'staff'],
+        id: 'pending-confirmation',
+        label: 'Pending Confirmation',
+        href: '/orders?status=pending',
+        roles: ALL_ROLES,
       },
       {
-        id: 'call-queue',
-        label: 'Call Queue',
-        href: '/orders/queue',
-        roles: ['owner', 'manager', 'staff'],
+        id: 'manual-order',
+        label: 'Manual Order',
+        href: '/orders/new',
+        roles: ALL_ROLES,
+      },
+      {
+        id: 'orders-trash',
+        label: 'Trash',
+        href: '/orders/trash',
+        roles: ALL_ROLES,
+      },
+      {
+        id: 'returns',
+        label: 'Returns & Cancellations',
+        href: '/orders/returns',
+        roles: ALL_ROLES,
+      },
+      {
+        id: 'coupons',
+        label: 'Coupons',
+        href: '/sales/coupons',
+        roles: ALL_ROLES,
+      },
+      {
+        id: 'sales-report',
+        label: 'Sales Report',
+        href: '/sales/reports',
+        roles: ALL_ROLES,
       },
     ],
   },
@@ -134,4 +162,48 @@ export function getVisibleSidebarItems(role: AdminRole): SidebarNavItem[] {
       children: item.children.filter((child) => child.roles.includes(role)),
     };
   });
+}
+
+/** Order routes that are their own nav items (not an order detail page). */
+const ORDER_SUBPAGES = new Set(['new', 'returns', 'invoices', 'trash']);
+
+/** Whether a nav link is the current page. `searchStatus` is the `?status=` value. */
+export function isNavHrefActive(
+  href: string,
+  pathname: string,
+  searchStatus: string | null,
+): boolean {
+  switch (href) {
+    case '/':
+      return pathname === '/';
+    case '/products?status=draft':
+      return pathname === '/products' && searchStatus === 'draft';
+    case '/products':
+      return pathname === '/products' && searchStatus !== 'draft';
+    case '/products/new':
+      return pathname === '/products/new';
+    case '/media':
+      // The converter lives under /media but has its own nav item.
+      return pathname === '/media';
+    case '/orders?status=pending':
+      return pathname === '/orders' && searchStatus === 'pending';
+    case '/orders': {
+      if (pathname === '/orders') return searchStatus !== 'pending';
+      // An order detail page (/orders/:id or deeper) belongs to All Orders.
+      const segment = pathname.match(/^\/orders\/([^/]+)/)?.[1];
+      return segment !== undefined && !ORDER_SUBPAGES.has(segment);
+    }
+    default:
+      return pathname === href || pathname.startsWith(`${href}/`);
+  }
+}
+
+/** Route prefixes that belong to each nav group (keeps the group open and highlighted). */
+export const NAV_GROUP_PREFIXES: Readonly<Record<string, readonly string[]>> = {
+  'product-management': ['/products', '/media', '/catalog', '/inventory'],
+  sales: ['/orders', '/sales'],
+};
+
+export function isInNavGroup(groupId: string, pathname: string): boolean {
+  return (NAV_GROUP_PREFIXES[groupId] ?? []).some((prefix) => pathname.startsWith(prefix));
 }

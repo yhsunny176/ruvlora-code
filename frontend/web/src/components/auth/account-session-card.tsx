@@ -1,13 +1,14 @@
 'use client';
 
 import * as React from 'react';
+import { Skeleton, SkeletonRegion } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { LogOut, ShieldCheck, Smartphone, UserCheck } from 'lucide-react';
 import { useStorefrontAuth } from '@/components/providers/auth-provider';
 
 export function AccountSessionCard(): React.JSX.Element {
-  const { user, isApiConfigured, signOut, signOutAllDevices } = useStorefrontAuth();
+  const { user, isLoading, isApiConfigured, signOut, signOutAllDevices } = useStorefrontAuth();
   const [busyAction, setBusyAction] = React.useState<'single' | 'all' | null>(null);
 
   const canSignOut = Boolean(user) || isApiConfigured;
@@ -31,6 +32,17 @@ export function AccountSessionCard(): React.JSX.Element {
       setBusyAction(null);
     }
   };
+
+  // Session check still running: don't flash the signed-out state.
+  if (isLoading && !user) {
+    return (
+      <SkeletonRegion label="Loading your account" className="space-y-5">
+        <Skeleton className="h-[108px] w-full rounded-[4px]" />
+        <Skeleton className="h-[92px] w-full rounded-[4px]" />
+        <Skeleton className="h-11 w-full rounded-[4px]" />
+      </SkeletonRegion>
+    );
+  }
 
   return (
     <div className="space-y-5">

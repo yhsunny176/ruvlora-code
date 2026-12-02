@@ -66,7 +66,7 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
 
       const mfaHref = `/login/mfa?next=${encodeURIComponent(safeNext)}`;
       toast.success(`Credentials validated for ${parsed.data.email} (${sessionMode}).`, {
-        description: 'Continue to the mandatory 6-digit TOTP verification.',
+        description: 'Continue to the 6-digit two-factor code.',
         action: { label: 'Continue', onClick: () => window.location.assign(mfaHref) },
       });
       setIsSubmitting(false);
@@ -80,6 +80,15 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
         rememberMe: parsed.data.rememberMe,
         turnstileToken: parsed.data.turnstileToken,
       });
+
+      if (!result.mfaRequired) {
+        // Two-factor is off for this admin, or this browser is remembered.
+        toast.success('Signed in. Entering Operations Desk...');
+        if (typeof window !== 'undefined') {
+          window.location.assign(safeNext);
+        }
+        return;
+      }
 
       const mfaMode = result.enrollmentRequired ? 'enroll' : 'verify';
       const mfaHref = `/login/mfa?mode=${mfaMode}&next=${encodeURIComponent(safeNext)}`;
@@ -149,7 +158,7 @@ export function AdminLoginForm({ nextPath }: AdminLoginFormProps): React.JSX.Ele
             onChange={(event) => setRememberMe(event.target.checked)}
             className="border-strong accent-amber h-4 w-4 rounded-xs border"
           />
-          <span className="text-espresso text-sm">Remember this device (7 days)</span>
+          <span className="text-espresso text-sm">Keep me signed in (7 days)</span>
         </label>
 
         <Link

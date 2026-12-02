@@ -1,0 +1,376 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { Eye, Pencil, ReceiptText, RotateCcw, Trash2 } from 'lucide-react';
+import type { AdminOrderListItem } from '@ruvlora/shared';
+import { OrderRowMenu } from '@/components/orders/order-row-menu';
+import { OrderStatusBadge } from '@/components/orders/order-status-badge';
+import type { OrderTrashAction } from '@/components/orders/order-trash-dialog';
+import { ORDER_SOURCE_LABELS, formatOrderDateTime } from '@/lib/order-list-format';
+import { cn, formatBdt } from '@/lib/utils';
+
+/** The invoice page (`/orders/[id]/invoice`) is live; set false to hide invoice links. */
+export const INVOICE_PAGE_READY = true;
+
+const iconButtonClass =
+  'text-walnut hover:bg-btn-gray hover:text-espresso focus-visible:ring-focus-ring inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none';
+
+/** Items of the "⋯" menu on an active order (Edit is added with the edit page). */
+export function orderMenuItems(
+  order: AdminOrderListItem,
+  onAction: (action: OrderTrashAction, order: AdminOrderListItem) => void,
+) {
+  return [
+    { label: 'Edit order', icon: Pencil, to: `/orders/${order.id}/edit` },
+    {
+      label: 'Move to trash',
+      icon: Trash2,
+      danger: true,
+      onSelect: () => onAction('trash', order),
+    },
+  ];
+}
+
+const th = 'px-1.5 py-3.5 font-semibold whitespace-nowrap';
+const td = 'px-1.5 py-3 align-top';
+/** Expanded rows: every item gets two lines so product, variant and qty stay aligned. */
+const itemLine = 'min-h-10';
+
+const checkboxClass =
+  'accent-btn-blue border-strong h-4 w-4 cursor-pointer rounded-sm align-middle';
+
+export interface OrdersTableProps {
+  items: AdminOrderListItem[];
+  /** Pass to show tick boxes (bulk invoice printing). */
+  selectedIds?: ReadonlySet<string> | undefined;
+  onToggle?: ((id: string) => void) | undefined;
+  onTogglePage?: ((selectAll: boolean) => void) | undefined;
+  /** `trash`: restore / delete permanently instead of the usual actions. */
+  mode?: 'active' | 'trash' | undefined;
+  /** Opens the confirmation dialog for one order. */
+  onAction?: ((action: OrderTrashAction, order: AdminOrderListItem) => void) | undefined;
+  /** Adds a Reason column (cancel reason / return note) after Status. */
+  showReason?: boolean | undefined;
+}
+
+export function OrdersTable({
+  items,
+  selectedIds,
+  onToggle,
+  onTogglePage,
+  mode = 'active',
+  onAction,
+  showReason = false,
+}: OrdersTableProps): React.JSX.Element {
+  const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
+  const selectable = Boolean(selectedIds && onToggle && onTogglePage);
+  const headerRef = React.useRef<HTMLInputElement>(null);
+  const selectedOnPage = selectedIds ? items.filter((o) => selectedIds.has(o.id)).length : 0;
+  const allSelected = items.length > 0 && selectedOnPage === items.length;
+
+  React.useEffect(() => {
+    if (headerRef.current) {
+      headerRef.current.indeterminate = selectedOnPage > 0 && !allSelected;
+    }
+  }, [selectedOnPage, allSelected]);
+
+  const toggleExpanded = (id: string): void => {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[960px] border-collapse text-left text-sm">
+        <thead>
+          <tr className="border-ledger text-espresso border-b text-sm">
+            {selectable ? (
+              <th scope="col" className="w-9 py-3.5 pr-1 pl-4">
+                <input
+                  ref={headerRef}
+                  type="checkbox"
+                  className={checkboxClass}
+                  checked={allSelected}
+                  onChange={() => onTogglePage?.(!allSelected)}
+                  aria-label={allSelected ? 'Deselect all on this page' : 'Select all on this page'}
+                />
+              </th>
+            ) : null}
+            <th scope="col" className={cn(th, selectable ? 'pl-1.5' : 'pl-4')}>
+              Order ID
+            </th>
+            <th scope="col" className={th}>
+              Customer
+            </th>
+            <th scope="col" className={cn(th, 'hidden min-[1400px]:table-cell')}>
+              Email
+            </th>
+            <th scope="col" className={th}>
+              Phone
+            </th>
+            <th scope="col" className={th}>
+              Product
+            </th>
+            <th scope="col" className={th}>
+              Variant
+            </th>
+            <th scope="col" className={cn(th, 'text-right')}>
+              Qty
+            </th>
+            <th scope="col" className={cn(th, 'text-right')}>
+              Total
+            </th>
+            <th scope="col" className={th}>
+              Discount
+            </th>
+            <th scope="col" className={th}>
+              Shipping
+            </th>
+            <th scope="col" className={th}>
+              Status
+            </th>
+            {showReason ? (
+              <th scope="col" className={th}>
+                Reason
+              </th>
+            ) : null}
+            <th scope="col" className={cn(th, 'pr-4')}>
+              Actions
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-ledger divide-y">
+          {items.map((order) => {
+            const isOpen = expanded.has(order.id);
+            const shownItems = isOpen ? order.items : order.items.slice(0, 1);
+            const hiddenCount = order.itemCount - 1;
+            return (
+              <tr
+                key={order.id}
+                className={cn(
+                  'transition-colors duration-150',
+                  selectedIds?.has(order.id) ? 'bg-linen' : 'hover:bg-linen/60',
+                )}
+              >
+                {selectable ? (
+                  <td className="py-3 pr-1 pl-4 align-top">
+                    <input
+                      type="checkbox"
+                      className={checkboxClass}
+                      checked={selectedIds?.has(order.id) ?? false}
+                      onChange={() => onToggle?.(order.id)}
+                      aria-label={`Select order ${order.orderNumber}`}
+                    />
+                  </td>
+                ) : null}
+                <td className={cn(td, selectable ? 'pl-1.5' : 'pl-4')}>
+                  <Link
+                    href={`/orders/${order.id}`}
+                    className="text-espresso hover:text-amber font-medium whitespace-nowrap underline underline-offset-2"
+                  >
+                    {order.orderNumber}
+                  </Link>
+                  <span className="text-muted mt-0.5 block text-xs whitespace-nowrap tabular-nums">
+                    {mode === 'trash' && order.deletedAt
+                      ? `Trashed ${formatOrderDateTime(order.deletedAt)}`
+                      : formatOrderDateTime(order.createdAt)}
+                  </span>
+                </td>
+                <td className={td}>
+                  <span
+                    title={order.customerName}
+                    className="text-espresso line-clamp-2 block max-w-24 font-medium break-words"
+                  >
+                    {order.customerName}
+                  </span>
+                  {order.customerEmail ? (
+                    <span
+                      title={order.customerEmail}
+                      className="text-walnut block max-w-28 truncate text-xs min-[1400px]:hidden"
+                    >
+                      {order.customerEmail}
+                    </span>
+                  ) : null}
+                  {order.source !== 'web' ? (
+                    <span className="bg-amber-wash text-amber-deep mt-0.5 inline-block rounded-sm px-1.5 text-xs">
+                      {ORDER_SOURCE_LABELS[order.source]}
+                    </span>
+                  ) : null}
+                </td>
+                <td className={cn(td, 'hidden min-[1400px]:table-cell')}>
+                  {order.customerEmail ? (
+                    <a
+                      href={`mailto:${order.customerEmail}`}
+                      title={order.customerEmail}
+                      className="text-espresso hover:text-amber block max-w-24 truncate"
+                    >
+                      {order.customerEmail}
+                    </a>
+                  ) : (
+                    <span className="text-muted">—</span>
+                  )}
+                </td>
+                <td className={td}>
+                  {/* Plain text on purpose (owner request): no tel: link. */}
+                  <span className="text-espresso whitespace-nowrap tabular-nums">
+                    {order.customerPhone}
+                  </span>
+                </td>
+                <td className={td}>
+                  <ul className="space-y-1">
+                    {shownItems.map((item, i) => (
+                      <li
+                        key={i}
+                        title={item.productName}
+                        className={cn(
+                          'text-espresso line-clamp-2 max-w-32 break-words',
+                          isOpen && itemLine,
+                        )}
+                      >
+                        {item.productName}
+                      </li>
+                    ))}
+                  </ul>
+                  {hiddenCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleExpanded(order.id)}
+                      aria-expanded={isOpen}
+                      className="text-status-info-ink focus-visible:ring-focus-ring mt-1 cursor-pointer rounded-sm text-xs font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                    >
+                      {isOpen ? 'Show less' : `+${hiddenCount} more`}
+                    </button>
+                  ) : null}
+                </td>
+                <td className={td}>
+                  <ul className="space-y-1">
+                    {shownItems.map((item, i) => (
+                      <li key={i} className={cn('text-espresso min-w-22', isOpen && itemLine)}>
+                        {item.variantLabel}
+                      </li>
+                    ))}
+                  </ul>
+                </td>
+                <td className={cn(td, 'text-right tabular-nums')}>
+                  {isOpen && order.itemCount > 1 ? (
+                    <ul className="space-y-1">
+                      {shownItems.map((item, i) => (
+                        <li key={i} className={cn('text-espresso', itemLine)}>
+                          {item.quantity}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <span className="text-espresso" title={`${order.totalQuantity} units in total`}>
+                      {order.totalQuantity}
+                    </span>
+                  )}
+                </td>
+                <td
+                  className={cn(
+                    td,
+                    'text-espresso text-right font-medium whitespace-nowrap tabular-nums',
+                  )}
+                >
+                  {formatBdt(order.totalAmount)}
+                </td>
+                <td className={td}>
+                  <span
+                    className={cn(
+                      'inline-block rounded-sm px-1.5 py-0.5 text-sm whitespace-nowrap tabular-nums',
+                      order.discountTotal > 0
+                        ? 'bg-status-warning-bg text-status-warning-ink font-medium'
+                        : 'bg-linen text-walnut',
+                    )}
+                  >
+                    {order.discountTotal > 0 ? formatBdt(order.discountTotal) : 'None'}
+                  </span>
+                </td>
+                <td className={cn(td, 'text-espresso max-w-20')}>
+                  {order.shippingMethod ?? <span className="text-muted">—</span>}
+                </td>
+                <td className={td}>
+                  <OrderStatusBadge status={order.status} />
+                </td>
+                {showReason ? (
+                  <td className={cn(td, 'max-w-48')}>
+                    {order.reason ? (
+                      <span title={order.reason} className="text-espresso line-clamp-3 break-words">
+                        {order.reason}
+                      </span>
+                    ) : (
+                      <span className="text-muted">No reason given</span>
+                    )}
+                  </td>
+                ) : null}
+                <td className={cn(td, 'pr-4')}>
+                  <div className="flex items-center gap-1">
+                    <Link
+                      href={`/orders/${order.id}`}
+                      className={iconButtonClass}
+                      aria-label={`View order ${order.orderNumber}`}
+                      title="View order"
+                    >
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                    {mode === 'trash' ? (
+                      <>
+                        <button
+                          type="button"
+                          className={iconButtonClass}
+                          onClick={() => onAction?.('restore', order)}
+                          aria-label={`Restore order ${order.orderNumber}`}
+                          title="Restore"
+                        >
+                          <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className={cn(
+                            iconButtonClass,
+                            'hover:bg-status-danger-bg hover:text-status-danger-ink',
+                          )}
+                          onClick={() => onAction?.('delete', order)}
+                          aria-label={`Delete order ${order.orderNumber} permanently`}
+                          title="Delete permanently"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        {INVOICE_PAGE_READY ? (
+                          <a
+                            href={`/orders/${order.id}/invoice`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={iconButtonClass}
+                            aria-label={`Open the invoice for ${order.orderNumber} (new tab)`}
+                            title="Invoice"
+                          >
+                            <ReceiptText className="h-4 w-4" aria-hidden="true" />
+                          </a>
+                        ) : null}
+                        {onAction ? (
+                          <OrderRowMenu
+                            label={`More actions for ${order.orderNumber}`}
+                            items={orderMenuItems(order, onAction)}
+                          />
+                        ) : null}
+                      </>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

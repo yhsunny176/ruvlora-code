@@ -1,0 +1,135 @@
+import {
+  SALES_REPORT_MAX_DAYS,
+  SalesReportGroupByEnum,
+  SalesReportSchema,
+  salesReportCsv,
+  type SalesReport,
+  type SalesReportGroupBy,
+} from '@ruvlora/shared';
+import { adminApiFetch } from './query-client';
+
+/** Sales Report page state, kept in the URL. Days are Asia/Dhaka calendar days, inclusive. */
+export interface SalesReportParams {
+  from: string;
+  to: string;
+  groupBy: SalesReportGroupBy;
+}
+
+export const DEFAULT_SALES_RANGE_DAYS = 30;
+const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000; // Bangladesh has no daylight saving time.
+const DAY_MS = 24 * 60 * 60 * 1000;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+export const GROUP_BY_LABELS: Record<SalesReportGroupBy, string> = {
+  day: 'Day',
+  product: 'Product',
+  brand: 'Brand',
+  zone: 'Delivery zone',
+};
+
+export const RANGE_PRESETS = [
+  { days: 7, label: 'Last 7 days' },
+  { days: 30, label: 'Last 30 days' },
+  { days: 90, label: 'Last 90 days' },
+] as const;
+
+export function dhakaToday(now: Date = new Date()): string {
+  return new Date(now.getTime() + DHAKA_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function shiftDay(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+const isRealDay = (value: string | null): value is string =>
+  value !== null && ISO_DAY.test(value) && shiftDay(value, 0) === value;
+
+const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS) + 1;
+
+/** The last `days` days up to and including today (Dhaka). */
+export function salesRangePreset(
+  days: number,
+  now: Date = new Date(),
+): { from: string; to: string } {
+  const to = dhakaToday(now);
+  return { from: shiftDay(to, -(days - 1)), to };
+}
+
+export function parseSalesReportUrl(
+  search: URLSearchParams,
+  now: Date = new Date(),
+): SalesReportParams {
+  const group = SalesReportGroupByEnum.safeParse(search.get('groupBy'));
+  const groupBy = group.success ? group.data : 'day';
+  const from = search.get('from');
+  const to = search.get('to');
+  if (
+    isRealDay(from) &&
+    isRealDay(to) &&
+    from <= to &&
+    daysBetween(from, to) <= SALES_REPORT_MAX_DAYS
+  ) {
+    return { from, to, groupBy };
+  }
+  return { ...salesRangePreset(DEFAULT_SALES_RANGE_DAYS, now), groupBy };
+}
+
+const reportQuery = (params: SalesReportParams, omitDefaultGroup: boolean): string => {
+  const qs = new URLSearchParams({ from: params.from, to: params.to });
+  if (!omitDefaultGroup || params.groupBy !== 'day') qs.set('groupBy', params.groupBy);
+  return qs.toString();
+};
+
+export function salesReportHref(params: SalesReportParams): string {
+  return `/sales/reports?${reportQuery(params, true)}`;
+}
+
+export const salesReportKeys = {
+  report: (params: SalesReportParams) =>
+    ['admin', 'reports', 'sales', params.from, params.to, params.groupBy] as const,
+};
+
+export async function getSalesReport(params: SalesReportParams): Promise<SalesReport> {
+  const data = await adminApiFetch<unknown>(`/admin/reports/sales?${reportQuery(params, false)}`);
+  const parsed = SalesReportSchema.safeParse(data);
+  if (parsed.success) return parsed.data;
+  throw new Error('The server sent the sales report in an unexpected format.');
+}
+
+export function salesReportFilename(report: SalesReport): string {
+  return `ruvlora-sales-by-${report.groupBy}-${report.from}-to-${report.to}.csv`;
+}
+
+const UTF8_BOM = String.fromCharCode(0xfeff);
+
+/** Same file as the API's `/admin/reports/sales/export`, built from the loaded report. */
+export function downloadSalesReportCsv(report: SalesReport): void {
+  // BOM so Excel reads ৳ and Bangla names as UTF-8.
+  const blob = new Blob([`${UTF8_BOM}${salesReportCsv(report)}`], {
+    type: 'text/csv;charset=utf-8',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = salesReportFilename(report);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** 0.25 -> "25%", 1/3 -> "33.3%", null -> "—". */
+export function formatRate(rate: number | null): string {
+  if (rate === null) return '—';
+  return `${Math.round(rate * 1000) / 10}%`;
+}
+
+/** "2026-11-05" -> "5 Nov". */
+export function formatShortDay(day: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(`${day}T00:00:00Z`));
+}

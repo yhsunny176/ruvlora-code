@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { Skeleton, SkeletonRegion } from '@/components/ui/skeleton';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { OrderConfirmationView } from '@/components/checkout/order-confirmation-view';
@@ -15,23 +16,21 @@ export interface OrderSuccessClientProps {
 
 function OrderConfirmationSkeleton(): React.JSX.Element {
   return (
-    <div
-      role="status"
-      aria-busy="true"
-      aria-label="Loading order confirmation"
+    <SkeletonRegion
+      label="Loading order confirmation"
       className="mx-auto w-full max-w-[1440px] px-3 py-8 sm:px-6 sm:py-10 md:px-8 lg:px-12 lg:py-12 xl:px-20"
     >
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.32fr)_minmax(0,0.88fr)] lg:gap-10 xl:gap-12">
         <div className="space-y-4">
-          <div className="bg-surface-subtle h-10 w-64 animate-pulse rounded-[4px]" />
-          <div className="bg-surface-subtle h-6 w-40 animate-pulse rounded-[4px]" />
-          <div className="bg-surface-subtle h-20 w-full animate-pulse rounded-[6px]" />
-          <div className="bg-surface-subtle h-28 w-full animate-pulse rounded-[6px]" />
-          <div className="bg-surface-subtle h-28 w-full animate-pulse rounded-[6px]" />
+          <Skeleton className="h-10 w-64 rounded-[4px]" />
+          <Skeleton className="h-6 w-40 rounded-[4px]" />
+          <Skeleton className="h-20 w-full rounded-[6px]" />
+          <Skeleton className="h-28 w-full rounded-[6px]" />
+          <Skeleton className="h-28 w-full rounded-[6px]" />
         </div>
-        <div className="bg-surface-subtle h-[320px] w-full animate-pulse rounded-[8px]" />
+        <Skeleton className="h-[320px] w-full rounded-[8px]" />
       </div>
-    </div>
+    </SkeletonRegion>
   );
 }
 

@@ -23,7 +23,7 @@ export default async function AdminMfaPage({
   return (
     <AdminAuthShell
       title="Two-Factor Verification"
-      subtitle="Mandatory 6-digit TOTP protection for COD order verification, inventory, and store settings."
+      subtitle="Enter the 6-digit code from your authenticator app to finish signing in."
       stepBadge="STEP 2 OF 2 · TOTP MFA"
     >
       <AdminMfaForm initialMode={initialMode} nextPath={params.next} />

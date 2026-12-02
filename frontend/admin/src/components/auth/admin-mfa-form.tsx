@@ -26,7 +26,7 @@ export interface AdminMfaFormProps {
 const PLACEHOLDER_SETUP_CODE = 'XXXX-XXXX-XXXX-XXXX';
 
 /**
- * Mandatory 6-digit TOTP verification and first-login QR enrollment view.
+ * 6-digit TOTP verification and first-login QR enrollment view, with "Remember this device".
  */
 export function AdminMfaForm({
   initialMode = 'verify',
@@ -45,6 +45,7 @@ export function AdminMfaForm({
   const [error, setError] = React.useState<string | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
+  const [rememberDevice, setRememberDevice] = React.useState(false);
 
   React.useEffect(() => {
     if (mode !== 'enroll' || !apiConfigured) {
@@ -134,7 +135,7 @@ export function AdminMfaForm({
 
     setIsSubmitting(true);
     try {
-      const result = await verifyAdminMfa({ code: parsed.data.code });
+      const result = await verifyAdminMfa({ code: parsed.data.code, rememberDevice });
       toast.success(
         `MFA verified for ${result.admin.fullName} (${result.admin.role}). Entering Operations Desk...`,
       );
@@ -265,6 +266,27 @@ export function AdminMfaForm({
         </div>
         <TotpInput value={code} onChange={setCode} error={error} />
       </div>
+
+      <label
+        htmlFor="admin-mfa-remember-device"
+        className="flex min-h-10 cursor-pointer items-start gap-2.5 select-none"
+      >
+        <input
+          id="admin-mfa-remember-device"
+          name="rememberDevice"
+          type="checkbox"
+          checked={rememberDevice}
+          onChange={(event) => setRememberDevice(event.target.checked)}
+          aria-describedby="admin-mfa-remember-device-hint"
+          className="border-strong accent-amber mt-0.5 h-4 w-4 shrink-0 rounded-xs border"
+        />
+        <span>
+          <span className="text-espresso block text-sm">Remember this device for 30 days</span>
+          <span id="admin-mfa-remember-device-hint" className="text-muted block text-xs">
+            Skip the code on this browser. Only tick this on your own computer or phone.
+          </span>
+        </span>
+      </label>
 
       <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full">
         {isSubmitting

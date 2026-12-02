@@ -1,0 +1,3 @@
+# The downloadable CSV template must be CRLF on every OS: buildTemplateCsv() emits CRLF
+# and the admin test compares the two (Linux CI checks out LF otherwise).
+frontend/admin/public/templates/*.csv text eol=crlf

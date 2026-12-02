@@ -1,6 +1,9 @@
 import {
+  BadRequestException,
   Controller,
   Get,
+  Post,
+  Put,
   Patch,
   Param,
   Query,
@@ -15,7 +18,29 @@ import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, type AuthenticatedUser } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { UpdateOrderStatusDtoSchema, type UpdateOrderStatusDto } from '@ruvlora/shared';
+import { z } from 'zod';
+import {
+  AdminManualOrderSchema,
+  AdminOrderIdsSchema,
+  AdminOrderEditDetailsSchema,
+  AdminOrderEditItemsSchema,
+  type AdminOrderEditDetails,
+  type AdminOrderEditItems,
+  type AdminOrderIds,
+  BangladeshPhoneRegex,
+  toLocalBdPhone,
+  type AdminManualOrder,
+  AdminNewOrdersQuerySchema,
+  type AdminNewOrdersQuery,
+  AdminOrderListQuerySchema,
+  AdminOrderNotesSchema,
+  AdminReturnsSummaryQuerySchema,
+  type AdminReturnsSummaryQuery,
+  UpdateOrderStatusDtoSchema,
+  type AdminOrderListQuery,
+  type AdminOrderNotes,
+  type UpdateOrderStatusDto,
+} from '@ruvlora/shared';
 
 @Controller('admin/orders')
 @UseGuards(AuthGuard, RolesGuard)
@@ -25,17 +50,116 @@ export class OrdersAdminController {
 
   @Get()
   async listOrders(
-    @Query('status') status?: string,
-    @Query('search') search?: string,
-    @Query('page') page?: number,
-    @Query('limit') limit?: number,
+    @Query(new ZodValidationPipe(AdminOrderListQuerySchema)) query: AdminOrderListQuery,
   ) {
-    return this.ordersService.listOrders({ status, search, page, limit });
+    return this.ordersService.listAdminOrders(query);
+  }
+
+  /** Must stay above `:id`. */
+  @Get('returns-summary')
+  async getReturnsSummary(
+    @Query(new ZodValidationPipe(AdminReturnsSummaryQuerySchema)) query: AdminReturnsSummaryQuery,
+  ) {
+    return this.ordersService.getReturnsSummary(query);
+  }
+
+  /** Polled by the admin for the "new orders" notice. Must stay above `:id`. */
+  @Get('new-count')
+  async countNewOrders(
+    @Query(new ZodValidationPipe(AdminNewOrdersQuerySchema)) query: AdminNewOrdersQuery,
+  ) {
+    return this.ordersService.countNewOrders(query.since);
+  }
+
+  @Get('lookup/customer')
+  async lookupCustomer(@Query('phone') phone?: string) {
+    const parsed = z
+      .string()
+      .transform(toLocalBdPhone)
+      .pipe(z.string().regex(BangladeshPhoneRegex))
+      .safeParse(phone ?? '');
+    if (!parsed.success) {
+      throw new BadRequestException('Enter a Bangladesh mobile number (01XXXXXXXXX)');
+    }
+    return this.ordersService.lookupCustomer(parsed.data);
+  }
+
+  /** `?q=` search (2+ characters) or `?ids=a,b` for specific variants (order editing). */
+  @Get('lookup/variants')
+  async searchVariants(@Query('q') q?: string, @Query('ids') ids?: string) {
+    if (ids !== undefined) {
+      const parsed = z.array(z.string().uuid()).max(50).safeParse(ids.split(',').filter(Boolean));
+      if (!parsed.success) throw new BadRequestException('ids must be up to 50 variant ids');
+      return this.ordersService.variantsByIds(parsed.data);
+    }
+    return this.ordersService.searchVariants((q ?? '').slice(0, 120));
+  }
+
+  @Post('trash')
+  async trashOrders(
+    @Body(new ZodValidationPipe(AdminOrderIdsSchema)) body: AdminOrderIds,
+    @Req() req: FastifyRequest & { user: AuthenticatedUser },
+  ) {
+    return this.ordersService.trashOrders(body.ids, req.user.id);
+  }
+
+  @Post('trash/empty')
+  async emptyTrash() {
+    return this.ordersService.emptyTrash();
+  }
+
+  @Post('restore')
+  async restoreOrders(
+    @Body(new ZodValidationPipe(AdminOrderIdsSchema)) body: AdminOrderIds,
+    @Req() req: FastifyRequest & { user: AuthenticatedUser },
+  ) {
+    return this.ordersService.restoreOrders(body.ids, req.user.id);
+  }
+
+  @Post('delete-permanently')
+  async deleteOrdersPermanently(
+    @Body(new ZodValidationPipe(AdminOrderIdsSchema)) body: AdminOrderIds,
+  ) {
+    return this.ordersService.deleteOrdersPermanently(body.ids);
+  }
+
+  @Post('manual')
+  async createManualOrder(
+    @Body(new ZodValidationPipe(AdminManualOrderSchema)) input: AdminManualOrder,
+    @Req() req: FastifyRequest & { user: AuthenticatedUser },
+  ) {
+    return this.ordersService.createManualOrder(input, { id: req.user.id, role: req.user.role });
   }
 
   @Get(':id')
   async getOrderById(@Param('id', ParseUUIDPipe) id: string) {
     return this.ordersService.getOrderById(id);
+  }
+
+  @Patch(':id')
+  async editOrderDetails(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(AdminOrderEditDetailsSchema)) input: AdminOrderEditDetails,
+    @Req() req: FastifyRequest & { user: AuthenticatedUser },
+  ) {
+    return this.ordersService.editOrderDetails(id, input, req.user.id);
+  }
+
+  @Put(':id/items')
+  async editOrderItems(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(AdminOrderEditItemsSchema)) input: AdminOrderEditItems,
+    @Req() req: FastifyRequest & { user: AuthenticatedUser },
+  ) {
+    return this.ordersService.editOrderItems(id, input, req.user.id);
+  }
+
+  @Patch(':id/notes')
+  async updateOrderNotes(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(AdminOrderNotesSchema)) notes: AdminOrderNotes,
+  ) {
+    return this.ordersService.updateOrderNotes(id, notes);
   }
 
   @Patch(':id/status')

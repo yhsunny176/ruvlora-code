@@ -2293,6 +2293,8 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 #### Sub-Phase 5.7.3: Admin Sidebar — Sales Submenus
 
+> **Superseded 2026-11-30:** 5.7.3a–b are replaced by `tasks/todo-orders.md` (O-5, O-11, O-12). 5.7.3c Carts and 5.7.3d Wishlist stay here as later work.
+
 **Target Sales menu (final, owner delegated extras to Claude 2026-11-28):** All Orders · Pending Confirmation · Add Manual Order · Carts · Wishlist · Returns & Cancellations, with Customers and Blocklist joining the group when Phase 5.5 lands. **Call Queue is removed** from the nav (see call-tracking decision).
 
 **Extras decision:** include Pending Confirmation and Returns & Cancellations now (cheap saved filters on All Orders); Customers and Blocklist move under Sales in 5.5; the rest stay in the v1.1 backlog.
@@ -2401,6 +2403,8 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 ---
 
 ### Phase 5.3: Order Operations
+
+> **Superseded 2026-11-30:** 5.3a–5.3h are replaced by `tasks/todo-orders.md` (plan `tasks/plan-orders.md`). 5.3d call status and 5.3f realtime notice are not scheduled there; pick them up after Checkpoint B if still wanted.
 
 ### Task 5.3a: API — order search/filters, notes endpoint & per-phone history
 
@@ -2515,25 +2519,25 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 ---
 
-### Task 5.3f: Realtime new-order notice
+### Task 5.3f: New-order notice ✅ (2026-12-01)
 
-**Description:** Subscribe to Supabase Realtime order inserts. Show a non-blocking "N new orders" notice on Orders, plus a badge on the Orders nav item.
+**Description:** Show a non-blocking "N new orders" notice on Orders, plus a badge on the Orders nav item.
+
+**Decision (2026-12-01): polling, not Supabase Realtime.** Admin auth is our own JWT, so Realtime would need anon read access to `orders` (customer phones/addresses). The admin polls `GET /admin/orders/new-count?since=` every 20 s while the tab is visible; no new dependency or schema change. Counts storefront (`source = web`) orders not in trash. "Seen" time lives in localStorage (`ruvlora_admin_orders_seen_at`), moves forward only, and is set from the server clock / newest order time.
 
 **Acceptance criteria:**
 
-- [ ] New orders appear as a notice without disrupting the current view; clicking refreshes the list.
+- [x] New orders appear as a notice without disrupting the current view; clicking refreshes the list (or opens All Orders when the current filter would hide them).
+- [x] Badge on Sales → All Orders (and on the Sales header when collapsed) and the mobile Orders tab.
+- [x] A fresh load of the first page of All/Pending orders marks them seen.
 
 **Verification:**
 
-- [ ] Manual check: place a test COD order and see the notice within seconds.
+- [x] Tests: shared `tests/new-orders.test.ts`, api `test/new-orders.spec.ts`, admin `test/new-orders.spec.ts` + `test/new-orders-notice.spec.tsx`.
+- [x] Live on dev DB (test API): baseline, 30-day count, invalid `since` = 400, `since` = newest order time returns 0 (millisecond rounding).
+- [ ] Owner check: place a test COD order and see the notice within ~20 s.
 
-**Dependencies:** Task 5.3d  
-**Files likely touched:**
-
-- `frontend/admin/src/lib/realtime-orders.ts`
-- `frontend/admin/src/components/orders/new-orders-notice.tsx`
-
-**Estimated scope:** Small (2 files)
+**Files:** `frontend/admin/src/lib/new-orders.ts`, `frontend/admin/src/components/orders/new-orders-notice.tsx`, sidebar, Orders page, API orders module, shared `order-admin.ts`.
 
 ---
 

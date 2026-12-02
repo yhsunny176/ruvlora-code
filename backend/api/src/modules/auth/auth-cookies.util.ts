@@ -9,6 +9,7 @@ export const WEB_SESSION_TTL_SECONDS = 24 * 60 * 60; // 24 hours (browser sessio
 export const WEB_REMEMBER_ME_TTL_SECONDS = 30 * 24 * 60 * 60; // 30 days
 export const ADMIN_SESSION_TTL_SECONDS = 12 * 60 * 60; // 12 hours (browser session server ceiling)
 export const ADMIN_REMEMBER_ME_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days hard ceiling
+export const ADMIN_TRUSTED_DEVICE_TTL_SECONDS = 30 * 24 * 60 * 60; // "Remember this device": 30 days
 
 export interface AuthCookieNames {
   access: string;
@@ -160,6 +161,59 @@ export function readAdminMfaChallengeCookie(
     return null;
   }
   return cookies[getAdminMfaCookieName(false)] || null;
+}
+
+/** Only the access cookie, for re-signing the current session (e.g. after turning two-factor on). */
+export function buildAccessCookie(options: {
+  scope: AuthAppScope;
+  accessToken: string;
+  rememberMe: boolean;
+  isSecure?: boolean | undefined;
+}): string {
+  const isSecure = options.isSecure ?? isSecureCookieEnv();
+  return serializeCookie(getAuthCookieNames(options.scope, isSecure).access, options.accessToken, {
+    isSecure,
+    maxAgeSeconds: options.rememberMe ? ACCESS_TOKEN_TTL_SECONDS : undefined,
+  });
+}
+
+export function getAdminTrustedDeviceCookieName(isSecure = true): string {
+  return `${isSecure ? '__Host-' : ''}ruvlora_admin_td`;
+}
+
+export function buildAdminTrustedDeviceCookie(
+  rawToken: string,
+  isSecure: boolean = isSecureCookieEnv(),
+): string {
+  return serializeCookie(getAdminTrustedDeviceCookieName(isSecure), rawToken, {
+    isSecure,
+    maxAgeSeconds: ADMIN_TRUSTED_DEVICE_TTL_SECONDS,
+  });
+}
+
+export function buildClearAdminTrustedDeviceCookie(
+  isSecure: boolean = isSecureCookieEnv(),
+): string {
+  return serializeCookie(getAdminTrustedDeviceCookieName(isSecure), '', {
+    isSecure,
+    maxAgeSeconds: 0,
+    expires: new Date(0),
+  });
+}
+
+export function readAdminTrustedDeviceCookie(
+  cookieHeader: string | undefined,
+  nodeEnv: string = process.env.NODE_ENV || 'development',
+): string | null {
+  const cookies = parseCookieHeader(cookieHeader);
+  const hostValue = cookies[getAdminTrustedDeviceCookieName(true)];
+  if (hostValue) {
+    return hostValue;
+  }
+  if (nodeEnv === 'production') {
+    return null;
+  }
+  return cookies[getAdminTrustedDeviceCookieName(false)] || null;
 }
 
 export function applySetCookies(reply: FastifyReply, cookies: string[]): void {

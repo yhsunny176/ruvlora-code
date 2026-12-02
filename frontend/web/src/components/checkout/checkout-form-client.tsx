@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { Skeleton, SkeletonRegion } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -30,8 +31,10 @@ import {
   CheckoutApiError,
   FALLBACK_CHECKOUT_ZONES,
   fetchCheckoutDeliveryZones,
+  previewCheckoutCoupon,
   saveOrderReceipt,
   submitCodCheckout,
+  type CheckoutCouponPreview,
   type CheckoutDeliveryZone,
   zoneSlugForDistrict,
 } from '@/lib/checkout-client';
@@ -68,23 +71,22 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function CheckoutSkeleton(): React.JSX.Element {
   return (
-    <div
-      aria-busy="true"
-      aria-label="Loading checkout"
+    <SkeletonRegion
+      label="Loading checkout"
       className="mx-auto w-full max-w-[1440px] px-3 py-6 sm:px-6 sm:py-8 md:px-8 lg:px-12 lg:py-10 xl:px-20"
     >
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-10 xl:gap-14">
         <div className="space-y-6">
-          <div className="bg-surface-subtle border-hairline h-[480px] animate-pulse rounded-[6px] border" />
-          <div className="bg-surface-subtle border-hairline h-[116px] animate-pulse rounded-[6px] border" />
-          <div className="bg-surface-subtle border-hairline h-[84px] animate-pulse rounded-[6px] border" />
+          <Skeleton className="border-hairline h-[480px] rounded-[6px] border" />
+          <Skeleton className="border-hairline h-[116px] rounded-[6px] border" />
+          <Skeleton className="border-hairline h-[84px] rounded-[6px] border" />
         </div>
         <div className="space-y-4">
-          <div className="bg-surface-subtle border-hairline h-[132px] animate-pulse rounded-[6px] border" />
-          <div className="bg-surface-subtle border-hairline h-[260px] animate-pulse rounded-[6px] border" />
+          <Skeleton className="border-hairline h-[132px] rounded-[6px] border" />
+          <Skeleton className="border-hairline h-[260px] rounded-[6px] border" />
         </div>
       </div>
-    </div>
+    </SkeletonRegion>
   );
 }
 
@@ -116,7 +118,8 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
   const [orderNotes, setOrderNotes] = React.useState('');
 
   const [couponInput, setCouponInput] = React.useState('');
-  const [appliedCoupon, setAppliedCoupon] = React.useState<string | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = React.useState<CheckoutCouponPreview | null>(null);
+  const [isApplyingCoupon, setIsApplyingCoupon] = React.useState(false);
   const [couponError, setCouponError] = React.useState<string | null>(null);
 
   const [turnstileToken, setTurnstileToken] = React.useState<string | undefined>(undefined);
@@ -198,7 +201,7 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
       FALLBACK_CHECKOUT_ZONES.find((zone) => zone.slug === selectedZoneSlug) ??
       null)
     : null;
-  const discountBdt = 0;
+  const discountBdt = appliedCoupon?.discount ?? 0;
   const deliveryCharge = selectedZone?.charge ?? 0;
   const grandTotal = subtotalBdt - discountBdt + deliveryCharge;
 
@@ -268,9 +271,52 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
       return;
     }
     setCouponError(null);
-    setAppliedCoupon(cleaned);
     setCouponInput(cleaned);
+    setIsApplyingCoupon(true);
+    previewCheckoutCoupon(cleaned, items)
+      .then((preview) => setAppliedCoupon(preview))
+      .catch((error: unknown) => {
+        setAppliedCoupon(null);
+        setCouponError(
+          error instanceof Error && error.message
+            ? error.message
+            : 'This coupon could not be applied.',
+        );
+      })
+      .finally(() => setIsApplyingCoupon(false));
   };
+
+  // The discount depends on the bag: re-check the applied code whenever items or quantities change.
+  const cartKey = items.map((item) => `${item.variantId}:${item.quantity}`).join('|');
+  const appliedCodeRef = React.useRef<string | null>(null);
+  appliedCodeRef.current = appliedCoupon?.code ?? null;
+  const itemsRef = React.useRef(items);
+  itemsRef.current = items;
+  React.useEffect(() => {
+    const code = appliedCodeRef.current;
+    if (!code) return;
+    if (itemsRef.current.length === 0) {
+      setAppliedCoupon(null);
+      return;
+    }
+    let cancelled = false;
+    previewCheckoutCoupon(code, itemsRef.current)
+      .then((preview) => {
+        if (!cancelled) setAppliedCoupon(preview);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setAppliedCoupon(null);
+        setCouponError(
+          error instanceof Error && error.message
+            ? error.message
+            : 'This coupon no longer applies.',
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cartKey]);
 
   const handleRemoveCoupon = (): void => {
     setAppliedCoupon(null);
@@ -385,7 +431,7 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
         deliveryCity: deliveryThana.trim(),
         deliveryAddress: deliveryAddress.trim(),
         deliveryZone: selectedZone,
-        couponCode: appliedCoupon ?? undefined,
+        couponCode: appliedCoupon?.code ?? undefined,
         orderNotes: orderNotes.trim() || undefined,
         items,
         turnstileToken,
@@ -398,6 +444,9 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
     } catch (error) {
       setIsConfirmModalOpen(false);
       if (error instanceof CheckoutApiError) {
+        if (error.liveZones) {
+          setZones(error.liveZones);
+        }
         const apiFieldErrors: FieldErrors = {};
         if (error.errors) {
           for (const issue of error.errors) {
@@ -1111,23 +1160,26 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
               />
               <button
                 type="button"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isApplyingCoupon}
+                aria-busy={isApplyingCoupon || undefined}
                 onClick={handleApplyCoupon}
                 className="bg-brand hover:bg-accent-gold ease-editorial focus-visible:outline-focus h-[46px] shrink-0 cursor-pointer rounded-[4px] px-6 font-sans text-[13px] font-medium tracking-[0.06em] text-white uppercase transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
               >
-                APPLY
+                {isApplyingCoupon ? 'CHECKING…' : 'APPLY'}
               </button>
             </div>
 
             {couponError ? (
-              <p className="text-badge-discount mt-1.5 font-sans text-[12px]">{couponError}</p>
+              <p role="alert" className="text-badge-discount mt-1.5 font-sans text-[12px]">
+                {couponError}
+              </p>
             ) : null}
 
             {appliedCoupon ? (
               <div className="border-hairline bg-surface-subtle mt-2.5 flex items-center justify-between gap-2 rounded-[4px] border px-3 py-2 font-sans text-[12.5px]">
                 <span className="text-brand">
-                  Code <span className="font-semibold">{appliedCoupon}</span> will be verified when
-                  you confirm your order.
+                  Code <span className="font-semibold">{appliedCoupon.code}</span> applied: -৳{' '}
+                  {appliedCoupon.discount.toLocaleString('en-US')} off your subtotal.
                 </span>
                 <button
                   type="button"
@@ -1196,7 +1248,7 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
         discountBdt={discountBdt}
         deliveryChargeBdt={deliveryCharge}
         grandTotalBdt={grandTotal}
-        appliedCoupon={appliedCoupon}
+        appliedCoupon={appliedCoupon?.code ?? null}
         onCancel={handleCloseConfirmModal}
         onConfirm={() => void handleConfirmOrderSubmit()}
       />

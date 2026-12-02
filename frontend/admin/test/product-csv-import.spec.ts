@@ -5,6 +5,7 @@ import {
   buildProductImportPlan,
   PRODUCT_CSV_COLUMNS,
   PRODUCT_CSV_TEMPLATE_PATH,
+  buildTemplateCsv,
   parseCsv,
 } from '@/lib/product-csv-import';
 
@@ -78,11 +79,36 @@ describe('parseCsv', () => {
 });
 
 describe('example CSV template', () => {
-  it('is the header row only, matching the importer columns', () => {
-    const file = path.resolve(import.meta.dirname, '../public', PRODUCT_CSV_TEMPLATE_PATH.slice(1));
-    const text = readFileSync(file, 'utf8').trim();
-    expect(text.split(/\r?\n/)).toHaveLength(1);
-    expect(parseCsv(text)[0]).toEqual([...PRODUCT_CSV_COLUMNS]);
+  const templateText = () =>
+    readFileSync(
+      path.resolve(import.meta.dirname, '../public', PRODUCT_CSV_TEMPLATE_PATH.slice(1)),
+      'utf8',
+    );
+
+  it('has the importer columns and one filled example row', () => {
+    const [header, ...rows] = parseCsv(templateText());
+    expect(header).toEqual([...PRODUCT_CSV_COLUMNS]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveLength(PRODUCT_CSV_COLUMNS.length);
+    expect(rows[0]!.every((cell) => cell.trim() !== '')).toBe(true);
+  });
+
+  it('matches the example row the importer knows about', () => {
+    expect(templateText().trim()).toBe(buildTemplateCsv().trim());
+  });
+
+  it('example row is valid, but is skipped when the template is uploaded unchanged', () => {
+    const asIs = buildProductImportPlan(templateText(), BRANDS);
+    expect(asIs.products).toEqual([]);
+    expect(asIs.issues).toEqual([]);
+    expect(asIs.exampleRowsSkipped).toBe(1);
+    expect(asIs.fatal).toBeNull();
+
+    // Same row with its own SKU is a real, valid product.
+    const edited = templateText().replace(/EXAMPLE-100/g, 'LAT-KQ-100');
+    const plan = buildProductImportPlan(edited, BRANDS);
+    expect(plan.issues).toEqual([]);
+    expect(plan.products).toHaveLength(1);
   });
 
   it('has no image column (images are added in the editor)', () => {

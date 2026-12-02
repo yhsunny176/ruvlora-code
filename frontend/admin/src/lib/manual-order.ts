@@ -1,0 +1,211 @@
+import {
+  AdminManualOrderSchema,
+  zoneKindForDistrict,
+  zoneKindForZoneName,
+  type AdminManualOrderInput,
+  type AdminVariantSearchItem,
+  type ManualOrderSource,
+} from '@ruvlora/shared';
+
+export interface ManualOrderZone {
+  id: string;
+  name: string;
+  charge: string | number;
+  isActive: boolean;
+}
+
+export interface ManualOrderLine {
+  variant: AdminVariantSearchItem;
+  quantity: number;
+}
+
+/** Form state for /orders/new (strings where the admin types numbers). */
+export interface ManualOrderDraft {
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  deliveryAddress: string;
+  deliveryDistrict: string;
+  deliveryCity: string;
+  items: ManualOrderLine[];
+  source: ManualOrderSource;
+  initialStatus: 'pending' | 'confirmed';
+  discountType: 'none' | 'percentage' | 'fixed_amount';
+  discountValue: string;
+  /** Empty = use the zone charge. */
+  deliveryOverride: string;
+  note: string;
+  blocklistOverrideReason: string;
+  /** `<input type="datetime-local">` value in the admin's time zone; empty = now. */
+  orderDate: string;
+}
+
+export function emptyManualOrderDraft(): ManualOrderDraft {
+  return {
+    customerName: '',
+    customerPhone: '',
+    customerEmail: '',
+    deliveryAddress: '',
+    deliveryDistrict: '',
+    deliveryCity: '',
+    items: [],
+    source: 'phone',
+    initialStatus: 'confirmed',
+    discountType: 'none',
+    discountValue: '',
+    deliveryOverride: '',
+    note: '',
+    blocklistOverrideReason: '',
+    orderDate: '',
+  };
+}
+
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+/** The active zone the district belongs to (Dhaka -> Inside Dhaka, others -> Outside Dhaka). */
+export function zoneForDistrict(
+  district: string,
+  zones: readonly ManualOrderZone[],
+): ManualOrderZone | null {
+  const kind = zoneKindForDistrict(district);
+  if (!kind) return null;
+  return zones.find((zone) => zone.isActive && zoneKindForZoneName(zone.name) === kind) ?? null;
+}
+
+const parseAmount = (value: string): number | null => {
+  if (!value.trim()) return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+};
+
+export interface ManualOrderSummary {
+  units: number;
+  /** After product discounts (what the server charges per item). */
+  subtotal: number;
+  /** Product discounts already inside the subtotal, for display. */
+  productDiscount: number;
+  /** The admin's extra discount on the subtotal. */
+  extraDiscount: number;
+  /** Null until a district (zone) is chosen and no override is set. */
+  delivery: number | null;
+  total: number;
+}
+
+/** Live totals using the same rules as the API's order placement. */
+export function computeManualOrderSummary(
+  draft: ManualOrderDraft,
+  zones: readonly ManualOrderZone[],
+): ManualOrderSummary {
+  let subtotal = 0;
+  let productDiscount = 0;
+  let units = 0;
+  for (const { variant, quantity } of draft.items) {
+    subtotal += variant.unitPrice * quantity;
+    productDiscount += Math.max(0, variant.originalUnitPrice - variant.unitPrice) * quantity;
+    units += quantity;
+  }
+  subtotal = round2(subtotal);
+
+  const discountValue = parseAmount(draft.discountValue) ?? 0;
+  let extraDiscount = 0;
+  if (draft.discountType !== 'none' && discountValue > 0) {
+    const raw =
+      draft.discountType === 'percentage' ? (subtotal * discountValue) / 100 : discountValue;
+    extraDiscount = round2(Math.min(raw, subtotal));
+  }
+
+  const override = parseAmount(draft.deliveryOverride);
+  const zone = zoneForDistrict(draft.deliveryDistrict, zones);
+  const delivery =
+    override !== null && override >= 0 ? override : zone ? Number(zone.charge) : null;
+
+  return {
+    units,
+    subtotal,
+    productDiscount: round2(productDiscount),
+    extraDiscount,
+    delivery,
+    total: round2(Math.max(0, subtotal - extraDiscount + (delivery ?? 0))),
+  };
+}
+
+export type ManualOrderFieldErrors = Partial<Record<keyof AdminManualOrderInput, string>>;
+
+export type BuildManualOrderResult =
+  { ok: true; payload: AdminManualOrderInput } | { ok: false; errors: ManualOrderFieldErrors };
+
+/** Validates the draft with the shared schema and returns the request body or field errors. */
+export function buildManualOrderPayload(
+  draft: ManualOrderDraft,
+  zones: readonly ManualOrderZone[],
+): BuildManualOrderResult {
+  const errors: ManualOrderFieldErrors = {};
+  const zone = zoneForDistrict(draft.deliveryDistrict, zones);
+
+  const discountValue = parseAmount(draft.discountValue);
+  const override = parseAmount(draft.deliveryOverride);
+  if (draft.discountType !== 'none' && (discountValue === null || discountValue <= 0)) {
+    errors.discount = 'Enter a discount above 0, or choose no discount';
+  }
+  if (draft.deliveryOverride.trim() && (override === null || override < 0)) {
+    errors.deliveryChargeOverride = 'Enter 0 or more, or leave empty to use the zone charge';
+  }
+
+  let orderDate: string | null = null;
+  if (draft.orderDate.trim()) {
+    const parsedDate = new Date(draft.orderDate);
+    if (Number.isNaN(parsedDate.getTime())) errors.orderDate = 'Enter a valid date and time';
+    else orderDate = parsedDate.toISOString();
+  }
+
+  const raw = {
+    customerName: draft.customerName,
+    customerPhone: draft.customerPhone,
+    customerEmail: draft.customerEmail,
+    deliveryAddress: draft.deliveryAddress,
+    deliveryDistrict: draft.deliveryDistrict,
+    deliveryCity: draft.deliveryCity,
+    deliveryZoneId: zone?.id ?? '',
+    items: draft.items.map(({ variant, quantity }) => ({ variantId: variant.variantId, quantity })),
+    source: draft.source,
+    initialStatus: draft.initialStatus,
+    discount:
+      draft.discountType === 'none' || discountValue === null
+        ? null
+        : { type: draft.discountType, value: discountValue },
+    deliveryChargeOverride: override,
+    note: draft.note,
+    blocklistOverrideReason: draft.blocklistOverrideReason,
+    orderDate,
+  };
+
+  const parsed = AdminManualOrderSchema.safeParse(raw);
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      const key = String(issue.path[0] ?? '') as keyof AdminManualOrderInput;
+      if (key && !errors[key]) errors[key] = issue.message;
+    }
+  }
+  if (draft.deliveryDistrict && !zone) {
+    errors.deliveryZoneId = 'No active delivery zone for this district. Check Settings.';
+  } else if (errors.deliveryZoneId && !draft.deliveryDistrict) {
+    delete errors.deliveryZoneId; // the district error already says it
+  }
+
+  const overStock = draft.items.find(({ variant, quantity }) => quantity > variant.stock);
+  if (overStock && !errors.items) {
+    errors.items = `${overStock.variant.productName} (${overStock.variant.variantLabel}): only ${overStock.variant.stock} in stock`;
+  }
+
+  if (Object.keys(errors).length > 0 || !parsed.success) {
+    return { ok: false, errors };
+  }
+  return {
+    ok: true,
+    payload: {
+      ...parsed.data,
+      discount: parsed.data.discount,
+      deliveryChargeOverride: parsed.data.deliveryChargeOverride,
+    },
+  };
+}

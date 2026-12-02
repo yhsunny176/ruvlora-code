@@ -1,4 +1,8 @@
-import { CreateOrderDtoSchema, zoneKindForDistrict } from '@ruvlora/shared';
+import {
+  CouponPreviewResponseSchema,
+  CreateOrderDtoSchema,
+  zoneKindForDistrict,
+} from '@ruvlora/shared';
 import { isAuthApiConfigured, resolveAuthApiUrl, type ApiFieldIssue } from '@/lib/auth-client';
 import { normalizeBangladeshPhone } from '@/lib/bangladesh-locations';
 import type { CartItem } from '@/stores/cart-store';
@@ -80,16 +84,20 @@ export interface CheckoutOrderReceipt {
 export class CheckoutApiError extends Error {
   readonly statusCode: number;
   readonly errors?: readonly ApiFieldIssue[] | undefined;
+  /** Set when the order stopped because the live delivery zones differ from what was shown. */
+  readonly liveZones?: readonly CheckoutDeliveryZone[] | undefined;
 
   constructor(params: {
     statusCode: number;
     message: string;
     errors?: readonly ApiFieldIssue[] | undefined;
+    liveZones?: readonly CheckoutDeliveryZone[] | undefined;
   }) {
     super(params.message);
     this.name = 'CheckoutApiError';
     this.statusCode = params.statusCode;
     this.errors = params.errors;
+    this.liveZones = params.liveZones;
   }
 }
 
@@ -111,6 +119,42 @@ export const FALLBACK_CHECKOUT_ZONES: readonly CheckoutDeliveryZone[] = [
     coverageNote: 'All 63 Other Districts',
   },
 ] as const;
+
+/** True for the built-in zones the form shows before the API's zones have loaded. */
+export function isPlaceholderZone(zone: CheckoutDeliveryZone): boolean {
+  return FALLBACK_CHECKOUT_ZONES.some((fallback) => fallback.id === zone.id);
+}
+
+/**
+ * The form starts with placeholder zones whose ids the API does not know. Before an order
+ * is sent, swap a placeholder for the live zone; never post a placeholder id, and stop
+ * if the live charge differs from the one the customer just confirmed.
+ */
+async function resolveLiveDeliveryZone(zone: CheckoutDeliveryZone): Promise<CheckoutDeliveryZone> {
+  if (!isPlaceholderZone(zone)) {
+    return zone;
+  }
+
+  const liveZones = await fetchCheckoutDeliveryZones();
+  const liveZone = liveZones.find((candidate) => candidate.slug === zone.slug);
+  if (!liveZone || isPlaceholderZone(liveZone)) {
+    throw new CheckoutApiError({
+      statusCode: 503,
+      message:
+        'We could not load the delivery charges just now. Please wait a moment and try again.',
+    });
+  }
+
+  if (liveZone.charge !== zone.charge) {
+    throw new CheckoutApiError({
+      statusCode: 409,
+      message: `The delivery charge for ${liveZone.name} is ৳${liveZone.charge.toLocaleString('en-US')}. Please check your total and confirm again.`,
+      liveZones,
+    });
+  }
+
+  return liveZone;
+}
 
 interface ApiDeliveryZoneRecord {
   id: string;
@@ -274,6 +318,8 @@ export async function submitCodCheckout(
     });
   }
 
+  const deliveryZone = await resolveLiveDeliveryZone(submission.deliveryZone);
+
   const dtoPayload = {
     customerName: submission.customerName.trim(),
     customerPhone: normalizedPhone,
@@ -281,7 +327,7 @@ export async function submitCodCheckout(
     deliveryAddress: combinedAddress,
     deliveryDistrict: submission.deliveryDistrict.trim(),
     deliveryCity: submission.deliveryCity.trim(),
-    deliveryZoneId: submission.deliveryZone.id,
+    deliveryZoneId: deliveryZone.id,
     couponCode: submission.couponCode?.trim() ? submission.couponCode.trim().toUpperCase() : null,
     orderNotes: submission.orderNotes?.trim() ? submission.orderNotes.trim() : null,
     items: submission.items.map((item) => ({
@@ -369,8 +415,8 @@ export async function submitCodCheckout(
     deliveryDistrict: submission.deliveryDistrict,
     deliveryCity: submission.deliveryCity.trim(),
     deliveryAddress: submission.deliveryAddress.trim(),
-    deliveryZoneName: submission.deliveryZone.name,
-    estimatedDeliveryDays: submission.deliveryZone.estimatedDeliveryDays,
+    deliveryZoneName: deliveryZone.name,
+    estimatedDeliveryDays: deliveryZone.estimatedDeliveryDays,
     couponCode: submission.couponCode?.trim().toUpperCase() || undefined,
     orderNotes: submission.orderNotes?.trim() || undefined,
     items: receiptItems,
@@ -380,11 +426,11 @@ export async function submitCodCheckout(
       discount: toPositiveNumber(breakdown['discount'] as number | string, 0),
       deliveryCharge: toPositiveNumber(
         breakdown['deliveryCharge'] as number | string,
-        submission.deliveryZone.charge,
+        deliveryZone.charge,
       ),
       total: toPositiveNumber(
         breakdown['total'] as number | string,
-        fallbackSubtotal + submission.deliveryZone.charge,
+        fallbackSubtotal + deliveryZone.charge,
       ),
     },
     message:
@@ -392,6 +438,89 @@ export async function submitCodCheckout(
         ? payload['message']
         : 'Order placed successfully. Our customer support will contact you to verify details before dispatch.',
   };
+}
+
+export interface CheckoutCouponPreview {
+  readonly code: string;
+  readonly discount: number;
+}
+
+/**
+ * What a coupon takes off the bag, checked by the API with live prices and the same rules
+ * as order placement. Throws a `CheckoutApiError` with a shopper-facing reason otherwise.
+ */
+export async function previewCheckoutCoupon(
+  rawCode: string,
+  items: readonly CartItem[],
+): Promise<CheckoutCouponPreview> {
+  const code = rawCode.trim().toUpperCase();
+
+  if (!isAuthApiConfigured()) {
+    throw new CheckoutApiError({
+      statusCode: 503,
+      message: "Coupons can't be checked right now. Please try again later.",
+    });
+  }
+
+  const staleItems = items.filter((item) => !UUID_REGEX.test(item.variantId));
+  if (staleItems.length > 0) {
+    throw new CheckoutApiError({
+      statusCode: 409,
+      message: `${staleItems.map((item) => item.name).join(', ')} can't be ordered from your bag as saved. Please remove it and re-add it from the shop.`,
+    });
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(resolveAuthApiUrl('/checkout/coupon-preview'), {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: JSON.stringify({
+        code,
+        items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
+      }),
+    });
+  } catch {
+    throw new CheckoutApiError({
+      statusCode: 0,
+      message: 'Unable to check the coupon. Please check your connection and try again.',
+    });
+  }
+
+  let payload: unknown = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    const serverMessage =
+      payload && typeof (payload as { message?: unknown }).message === 'string'
+        ? (payload as { message: string }).message
+        : null;
+    throw new CheckoutApiError({
+      statusCode: response.status,
+      message:
+        response.status === 429
+          ? 'Too many coupon attempts. Please wait a few minutes and try again.'
+          : (serverMessage ?? 'This coupon could not be applied.'),
+    });
+  }
+
+  const parsed = CouponPreviewResponseSchema.safeParse(payload);
+  if (!parsed.success) {
+    throw new CheckoutApiError({
+      statusCode: 502,
+      message: 'This coupon could not be checked. Please try again.',
+    });
+  }
+  return { code: parsed.data.code, discount: parsed.data.discount };
 }
 
 export function saveOrderReceipt(receipt: CheckoutOrderReceipt): void {

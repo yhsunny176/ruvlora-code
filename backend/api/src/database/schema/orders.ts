@@ -82,6 +82,8 @@ export const orders = pgTable(
     customerEmail: varchar('customer_email', { length: 255 }),
     deliveryAddress: text('delivery_address').notNull(),
     deliveryCity: varchar('delivery_city', { length: 100 }).notNull(),
+    /** Null only for orders placed before the district was stored. */
+    deliveryDistrict: varchar('delivery_district', { length: 100 }),
     deliveryZoneId: uuid('delivery_zone_id').references(() => deliveryZones.id),
     deliveryCharge: numeric('delivery_charge', { precision: 10, scale: 2 }).notNull(),
     subtotalAmount: numeric('subtotal_amount', { precision: 10, scale: 2 }).notNull(),
@@ -92,6 +94,13 @@ export const orders = pgTable(
     totalAmount: numeric('total_amount', { precision: 10, scale: 2 }).notNull(),
     paymentMethod: varchar('payment_method', { length: 20 }).default('COD').notNull(),
     status: varchar('status', { length: 30 }).default('pending').notNull(),
+    // 'web' = storefront checkout; manual orders: phone | whatsapp | facebook | instagram | walk_in | other
+    source: varchar('source', { length: 20 }).default('web').notNull(),
+    // Admin who created a manual order (null for storefront orders)
+    createdByAdminId: uuid('created_by_admin_id'),
+    // Soft delete (Trash): set when an admin moves the order to trash; null = active
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    deletedByAdminId: uuid('deleted_by_admin_id'),
     cancelReason: text('cancel_reason'),
     adminNotes: text('admin_notes'),
     courierNotes: text('courier_notes'),
@@ -105,6 +114,7 @@ export const orders = pgTable(
     index('idx_orders_order_number').on(table.orderNumber),
     index('idx_orders_customer_phone').on(table.customerPhone),
     index('idx_orders_status_created').on(table.status, table.createdAt),
+    index('idx_orders_deleted_at').on(table.deletedAt),
   ],
 );
 
@@ -121,8 +131,12 @@ export const orderItems = pgTable(
       .references(() => productVariants.id, { onDelete: 'restrict' }),
     productName: varchar('product_name', { length: 255 }).notNull(),
     variantVolumeMl: integer('variant_volume_ml').notNull(),
+    // Snapshot such as "100 ml · Tester"; null on orders placed before it was stored
+    variantLabel: varchar('variant_label', { length: 60 }),
     sku: varchar('sku', { length: 100 }).notNull(),
     unitPrice: numeric('unit_price', { precision: 10, scale: 2 }).notNull(),
+    // Pre-discount unit price (variant selling price); null on older orders
+    originalUnitPrice: numeric('original_unit_price', { precision: 10, scale: 2 }),
     quantity: integer('quantity').notNull(),
     totalPrice: numeric('total_price', { precision: 10, scale: 2 }).notNull(),
   },

@@ -13,9 +13,10 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import type { AdminLoginSchema } from '@ruvlora/shared';
 import type { z } from 'zod';
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { db } from '../../database';
 import {
+  adminTrustedDevices,
   adminUsers,
   authSessions,
   authTokens,
@@ -27,9 +28,13 @@ import {
 } from '../../database/schema';
 import { AntiFraudService } from '../orders/anti-fraud.service';
 import {
+  ADMIN_TRUSTED_DEVICE_TTL_SECONDS,
+  buildAccessCookie,
   buildAdminMfaChallengeCookie,
+  buildAdminTrustedDeviceCookie,
   buildAuthCookiePair,
   buildClearAdminMfaChallengeCookie,
+  buildClearAdminTrustedDeviceCookie,
   buildClearAuthCookies,
   computeSessionExpiresAt,
 } from './auth-cookies.util';
@@ -57,9 +62,27 @@ export interface AdminPublicProfile {
   email: string;
   fullName: string;
   role: AdminRole;
+  /** This session passed a two-factor check (code or remembered device). */
   mfaVerified: boolean;
+  /** The admin's own setting: false = password-only sign-in. */
+  mfaEnabled: boolean;
   mfaEnrolledAt: string | null;
+  trustedDeviceCount?: number | undefined;
 }
+
+export type AdminLoginResult =
+  | { mfaRequired: true; enrollmentRequired: boolean; challengeCookie: string }
+  | { mfaRequired: false; admin: AdminPublicProfile; cookies: string[] };
+
+export interface AdminMfaSetupPayload {
+  secret: string;
+  manualSetupCode: string;
+  otpauthUri: string;
+  issuer: string;
+  accountEmail: string;
+}
+
+const MFA_ISSUER = 'Ruvlora Admin';
 
 export interface AdminAuthRepositoryPort {
   findAdminByEmail(email: string): Promise<AdminUser | null>;
@@ -100,6 +123,7 @@ export interface AdminAuthRepositoryPort {
       tokenHash: string;
       parentTokenHash: string;
       rememberMe: boolean;
+      mfaVerified: boolean;
       ipAddress?: string | null | undefined;
       userAgent?: string | null | undefined;
       expiresAt: Date;
@@ -108,6 +132,28 @@ export interface AdminAuthRepositoryPort {
   revokeSessionByTokenHash(tokenHash: string, now: Date): Promise<AuthSession | null>;
   revokeSessionFamily(familyId: string, now: Date): Promise<number>;
   revokeAllAdminSessions(adminId: string, now: Date): Promise<number>;
+  /** Two-factor off: clears the authenticator secret so turning it back on needs a new setup. */
+  disableMfa(adminId: string, now: Date): Promise<AdminUser | null>;
+  /** Stores the not-yet-confirmed secret; only while two-factor is off. */
+  savePendingTotpSecret(params: {
+    adminId: string;
+    totpSecretEncrypted: string;
+    now: Date;
+  }): Promise<boolean>;
+  /** Two-factor on, using the pending secret. Null when it was already on or nothing is pending. */
+  enableMfa(adminId: string, now: Date): Promise<AdminUser | null>;
+  markSessionMfaVerified(sessionId: string): Promise<void>;
+  createTrustedDevice(input: {
+    adminId: string;
+    tokenHash: string;
+    ipAddress?: string | null | undefined;
+    userAgent?: string | null | undefined;
+    expiresAt: Date;
+  }): Promise<void>;
+  /** True (and stamps last use) when the token is a live remembered device of this admin. */
+  useTrustedDevice(params: { adminId: string; tokenHash: string; now: Date }): Promise<boolean>;
+  revokeTrustedDevices(adminId: string, now: Date): Promise<number>;
+  countActiveTrustedDevices(adminId: string, now: Date): Promise<number>;
 }
 
 class DrizzleAdminAuthRepository implements AdminAuthRepositoryPort {
@@ -258,6 +304,7 @@ class DrizzleAdminAuthRepository implements AdminAuthRepositoryPort {
       tokenHash: string;
       parentTokenHash: string;
       rememberMe: boolean;
+      mfaVerified: boolean;
       ipAddress?: string | null | undefined;
       userAgent?: string | null | undefined;
       expiresAt: Date;
@@ -292,7 +339,7 @@ class DrizzleAdminAuthRepository implements AdminAuthRepositoryPort {
           tokenHash: params.nextSession.tokenHash,
           parentTokenHash: params.nextSession.parentTokenHash,
           rememberMe: params.nextSession.rememberMe,
-          mfaVerified: true,
+          mfaVerified: params.nextSession.mfaVerified,
           ipAddress: params.nextSession.ipAddress ?? null,
           userAgent: params.nextSession.userAgent ?? null,
           expiresAt: params.nextSession.expiresAt,
@@ -341,17 +388,138 @@ class DrizzleAdminAuthRepository implements AdminAuthRepositoryPort {
       .returning({ id: authSessions.id });
     return rows.length;
   }
+
+  async disableMfa(adminId: string, now: Date): Promise<AdminUser | null> {
+    const rows = await db
+      .update(adminUsers)
+      .set({ mfaEnabled: false, totpSecretEncrypted: null, mfaEnrolledAt: null, updatedAt: now })
+      .where(eq(adminUsers.id, adminId))
+      .returning();
+    return rows[0] ?? null;
+  }
+
+  async savePendingTotpSecret(params: {
+    adminId: string;
+    totpSecretEncrypted: string;
+    now: Date;
+  }): Promise<boolean> {
+    const rows = await db
+      .update(adminUsers)
+      .set({ totpSecretEncrypted: params.totpSecretEncrypted, updatedAt: params.now })
+      .where(and(eq(adminUsers.id, params.adminId), eq(adminUsers.mfaEnabled, false)))
+      .returning({ id: adminUsers.id });
+    return rows.length > 0;
+  }
+
+  async enableMfa(adminId: string, now: Date): Promise<AdminUser | null> {
+    const rows = await db
+      .update(adminUsers)
+      .set({ mfaEnabled: true, mfaEnrolledAt: now, updatedAt: now })
+      .where(
+        and(
+          eq(adminUsers.id, adminId),
+          eq(adminUsers.mfaEnabled, false),
+          sql`${adminUsers.totpSecretEncrypted} is not null`,
+        ),
+      )
+      .returning();
+    return rows[0] ?? null;
+  }
+
+  async markSessionMfaVerified(sessionId: string): Promise<void> {
+    await db
+      .update(authSessions)
+      .set({ mfaVerified: true })
+      .where(and(eq(authSessions.id, sessionId), eq(authSessions.appScope, 'admin')));
+  }
+
+  async createTrustedDevice(input: {
+    adminId: string;
+    tokenHash: string;
+    ipAddress?: string | null | undefined;
+    userAgent?: string | null | undefined;
+    expiresAt: Date;
+  }): Promise<void> {
+    await db.insert(adminTrustedDevices).values({
+      adminId: input.adminId,
+      tokenHash: input.tokenHash,
+      ipAddress: input.ipAddress ?? null,
+      userAgent: input.userAgent ?? null,
+      expiresAt: input.expiresAt,
+    });
+  }
+
+  async useTrustedDevice(params: {
+    adminId: string;
+    tokenHash: string;
+    now: Date;
+  }): Promise<boolean> {
+    const rows = await db
+      .update(adminTrustedDevices)
+      .set({ lastUsedAt: params.now })
+      .where(
+        and(
+          eq(adminTrustedDevices.adminId, params.adminId),
+          eq(adminTrustedDevices.tokenHash, params.tokenHash),
+          isNull(adminTrustedDevices.revokedAt),
+          gt(adminTrustedDevices.expiresAt, params.now),
+        ),
+      )
+      .returning({ id: adminTrustedDevices.id });
+    return rows.length > 0;
+  }
+
+  async revokeTrustedDevices(adminId: string, now: Date): Promise<number> {
+    const rows = await db
+      .update(adminTrustedDevices)
+      .set({ revokedAt: now })
+      .where(and(eq(adminTrustedDevices.adminId, adminId), isNull(adminTrustedDevices.revokedAt)))
+      .returning({ id: adminTrustedDevices.id });
+    return rows.length;
+  }
+
+  async countActiveTrustedDevices(adminId: string, now: Date): Promise<number> {
+    const rows = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(adminTrustedDevices)
+      .where(
+        and(
+          eq(adminTrustedDevices.adminId, adminId),
+          isNull(adminTrustedDevices.revokedAt),
+          gt(adminTrustedDevices.expiresAt, now),
+        ),
+      );
+    return rows[0]?.count ?? 0;
+  }
 }
 
-function toAdminPublicProfile(admin: AdminUser): AdminPublicProfile {
+function toAdminPublicProfile(
+  admin: AdminUser,
+  session: { mfaVerified: boolean; trustedDeviceCount?: number | undefined },
+): AdminPublicProfile {
   return {
     id: admin.id,
     email: admin.email,
     fullName: admin.fullName,
     role: admin.role,
-    mfaVerified: true,
+    mfaVerified: session.mfaVerified,
+    mfaEnabled: admin.mfaEnabled,
     mfaEnrolledAt: admin.mfaEnrolledAt ? admin.mfaEnrolledAt.toISOString() : null,
+    ...(session.trustedDeviceCount !== undefined
+      ? { trustedDeviceCount: session.trustedDeviceCount }
+      : {}),
   };
+}
+
+/** True when the admin's account is usable right now (active, not locked, two-factor consistent). */
+function isAdminUsable(admin: AdminUser | null, now: Date): admin is AdminUser {
+  return Boolean(
+    admin &&
+    admin.isActive &&
+    !admin.isLocked &&
+    !(admin.lockedUntil && admin.lockedUntil.getTime() > now.getTime()) &&
+    (!admin.mfaEnabled || admin.mfaEnrolledAt),
+  );
 }
 
 @Injectable()
@@ -420,14 +588,65 @@ export class AdminAuthService {
     this.logger.log(`Provisioned initial owner account for ${bootstrapEmail}`);
   }
 
+  /** New session family + cookies. `mfaVerified` false = password-only (two-factor off). */
+  private async issueAdminSession(
+    admin: AdminUser,
+    params: { rememberMe: boolean; mfaVerified: boolean; meta: RequestMetadata; now: Date },
+  ): Promise<{ session: AuthSession; cookies: [string, string] }> {
+    const { rawToken, tokenHash } = this.securityService.generateOpaqueToken(32);
+    const session = await this.repo.createSession({
+      userId: admin.id,
+      appScope: 'admin',
+      familyId: randomUUID(),
+      tokenHash,
+      rememberMe: params.rememberMe,
+      mfaVerified: params.mfaVerified,
+      ipAddress: params.meta.ipAddress,
+      userAgent: params.meta.userAgent,
+      expiresAt: computeSessionExpiresAt('admin', params.rememberMe, params.now),
+    });
+    const accessToken = await this.signAdminAccessToken(admin, session.id, params.mfaVerified);
+    const cookies = buildAuthCookiePair({
+      scope: 'admin',
+      accessToken,
+      refreshToken: rawToken,
+      rememberMe: params.rememberMe,
+    });
+    return { session, cookies };
+  }
+
+  private signAdminAccessToken(
+    admin: AdminUser,
+    sessionId: string,
+    mfaVerified: boolean,
+  ): Promise<string> {
+    return this.authService.signAccessToken({
+      sub: admin.id,
+      appScope: 'admin',
+      role: admin.role,
+      sessionId,
+      email: admin.email,
+      aal: mfaVerified ? 'aal2' : 'aal1',
+      mfaOff: !mfaVerified,
+    });
+  }
+
+  private async loadUsableAdmin(adminId: string): Promise<AdminUser> {
+    const admin = await this.repo.findAdminById(adminId);
+    if (!isAdminUsable(admin, new Date())) {
+      throw new UnauthorizedException({
+        code: 'ACCOUNT_UNAVAILABLE',
+        message: 'Admin account is unavailable.',
+      });
+    }
+    return admin;
+  }
+
   async login(
     dto: AdminLoginInput,
     meta: RequestMetadata,
-  ): Promise<{
-    mfaRequired: true;
-    enrollmentRequired: boolean;
-    challengeCookie: string;
-  }> {
+    rawTrustedDeviceToken: string | null = null,
+  ): Promise<AdminLoginResult> {
     const email = dto.email.trim().toLowerCase();
 
     await this.securityService.assertNotLockedOut({
@@ -520,6 +739,61 @@ export class AdminAuthService {
       identifier: email,
     });
 
+    // Two-factor off: the password is enough.
+    if (!admin.mfaEnabled) {
+      const { session, cookies } = await this.issueAdminSession(admin, {
+        rememberMe: dto.rememberMe,
+        mfaVerified: false,
+        meta,
+        now,
+      });
+      await this.securityService.recordAuditEvent({
+        userId: admin.id,
+        sessionId: session.id,
+        appScope: 'admin',
+        eventType: 'login_success',
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadataJson: { method: 'password_only', role: admin.role },
+      });
+      return {
+        mfaRequired: false,
+        admin: toAdminPublicProfile(admin, { mfaVerified: false }),
+        cookies: [...cookies, buildClearAdminMfaChallengeCookie()],
+      };
+    }
+
+    // A remembered device of this admin stands in for the code.
+    if (admin.mfaEnrolledAt && rawTrustedDeviceToken) {
+      const trusted = await this.repo.useTrustedDevice({
+        adminId: admin.id,
+        tokenHash: this.securityService.hashSha256(rawTrustedDeviceToken.trim()),
+        now,
+      });
+      if (trusted) {
+        const { session, cookies } = await this.issueAdminSession(admin, {
+          rememberMe: dto.rememberMe,
+          mfaVerified: true,
+          meta,
+          now,
+        });
+        await this.securityService.recordAuditEvent({
+          userId: admin.id,
+          sessionId: session.id,
+          appScope: 'admin',
+          eventType: 'trusted_device_used',
+          ipAddress: meta.ipAddress,
+          userAgent: meta.userAgent,
+          metadataJson: { role: admin.role },
+        });
+        return {
+          mfaRequired: false,
+          admin: toAdminPublicProfile(admin, { mfaVerified: true }),
+          cookies: [...cookies, buildClearAdminMfaChallengeCookie()],
+        };
+      }
+    }
+
     const challenge = await this.securityService.issueToken({
       userId: admin.id,
       appScope: 'admin',
@@ -608,9 +882,13 @@ export class AdminAuthService {
   }
 
   async verifyMfa(
-    params: { rawChallengeToken: string | null; code: string },
+    params: {
+      rawChallengeToken: string | null;
+      code: string;
+      rememberDevice?: boolean | undefined;
+    },
     meta: RequestMetadata,
-  ): Promise<{ admin: AdminPublicProfile; cookies: [string, string, string] }> {
+  ): Promise<{ admin: AdminPublicProfile; cookies: string[] }> {
     if (!params.rawChallengeToken || params.rawChallengeToken.trim().length < 16) {
       throw new UnauthorizedException({
         code: 'MFA_CHALLENGE_REQUIRED',
@@ -754,37 +1032,25 @@ export class AdminAuthService {
     });
 
     const rememberMe = Boolean(challengeMeta['rememberMe']);
-    const { rawToken: rawRefreshToken, tokenHash: refreshTokenHash } =
-      this.securityService.generateOpaqueToken(32);
-    const expiresAt = computeSessionExpiresAt('admin', rememberMe, now);
-
-    const session = await this.repo.createSession({
-      userId: finalAdmin.id,
-      appScope: 'admin',
-      familyId: randomUUID(),
-      tokenHash: refreshTokenHash,
+    const { session, cookies } = await this.issueAdminSession(finalAdmin, {
       rememberMe,
       mfaVerified: true,
-      ipAddress: meta.ipAddress,
-      userAgent: meta.userAgent,
-      expiresAt,
+      meta,
+      now,
     });
 
-    const accessToken = await this.authService.signAccessToken({
-      sub: finalAdmin.id,
-      appScope: 'admin',
-      role: finalAdmin.role,
-      sessionId: session.id,
-      email: finalAdmin.email,
-      aal: 'aal2',
-    });
-
-    const [accessCookie, refreshCookie] = buildAuthCookiePair({
-      scope: 'admin',
-      accessToken,
-      refreshToken: rawRefreshToken,
-      rememberMe,
-    });
+    const extraCookies: string[] = [];
+    if (params.rememberDevice) {
+      const device = this.securityService.generateOpaqueToken(32);
+      await this.repo.createTrustedDevice({
+        adminId: finalAdmin.id,
+        tokenHash: device.tokenHash,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        expiresAt: new Date(now.getTime() + ADMIN_TRUSTED_DEVICE_TTL_SECONDS * 1000),
+      });
+      extraCookies.push(buildAdminTrustedDeviceCookie(device.rawToken));
+    }
 
     await this.securityService.recordAuditEvent({
       userId: finalAdmin.id,
@@ -793,12 +1059,16 @@ export class AdminAuthService {
       eventType: 'mfa_verified',
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
-      metadataJson: { rememberMe, role: finalAdmin.role },
+      metadataJson: {
+        rememberMe,
+        rememberDevice: Boolean(params.rememberDevice),
+        role: finalAdmin.role,
+      },
     });
 
     return {
-      admin: toAdminPublicProfile(finalAdmin),
-      cookies: [accessCookie, refreshCookie, buildClearAdminMfaChallengeCookie()],
+      admin: toAdminPublicProfile(finalAdmin, { mfaVerified: true }),
+      cookies: [...cookies, buildClearAdminMfaChallengeCookie(), ...extraCookies],
     };
   }
 
@@ -841,7 +1111,7 @@ export class AdminAuthService {
       });
     }
 
-    if (!session.mfaVerified || session.expiresAt.getTime() <= now.getTime()) {
+    if (session.expiresAt.getTime() <= now.getTime()) {
       await this.repo.revokeSessionByTokenHash(tokenHash, now);
       throw new UnauthorizedException({
         code: 'SESSION_EXPIRED',
@@ -850,17 +1120,20 @@ export class AdminAuthService {
     }
 
     const admin = await this.repo.findAdminById(session.userId);
-    if (
-      !admin ||
-      !admin.isActive ||
-      !admin.mfaEnrolledAt ||
-      admin.isLocked ||
-      (admin.lockedUntil && admin.lockedUntil.getTime() > now.getTime())
-    ) {
+    if (!isAdminUsable(admin, now)) {
       await this.repo.revokeSessionFamily(session.familyId, now);
       throw new UnauthorizedException({
         code: 'ACCOUNT_UNAVAILABLE',
         message: 'Admin account is no longer active.',
+      });
+    }
+
+    // A password-only session ends once the admin turns two-factor back on.
+    if (!session.mfaVerified && admin.mfaEnabled) {
+      await this.repo.revokeSessionFamily(session.familyId, now);
+      throw new UnauthorizedException({
+        code: 'MFA_REQUIRED',
+        message: 'Two-factor is now on for this account. Please sign in again.',
       });
     }
 
@@ -877,6 +1150,7 @@ export class AdminAuthService {
         tokenHash: nextRefreshTokenHash,
         parentTokenHash: session.tokenHash,
         rememberMe: session.rememberMe,
+        mfaVerified: session.mfaVerified,
         ipAddress: meta.ipAddress,
         userAgent: meta.userAgent,
         expiresAt: nextExpiresAt,
@@ -891,14 +1165,11 @@ export class AdminAuthService {
       });
     }
 
-    const nextAccessToken = await this.authService.signAccessToken({
-      sub: admin.id,
-      appScope: 'admin',
-      role: admin.role,
-      sessionId: rotatedChild.id,
-      email: admin.email,
-      aal: 'aal2',
-    });
+    const nextAccessToken = await this.signAdminAccessToken(
+      admin,
+      rotatedChild.id,
+      session.mfaVerified,
+    );
 
     const cookies = buildAuthCookiePair({
       scope: 'admin',
@@ -949,9 +1220,10 @@ export class AdminAuthService {
   async logoutAll(
     user: AuthenticatedUser,
     meta: RequestMetadata,
-  ): Promise<{ loggedOut: true; allDevices: true; cookies: [string, string, string] }> {
+  ): Promise<{ loggedOut: true; allDevices: true; cookies: string[] }> {
     const now = new Date();
     const revokedCount = await this.repo.revokeAllAdminSessions(user.id, now);
+    const revokedDevices = await this.repo.revokeTrustedDevices(user.id, now);
 
     await this.securityService.recordAuditEvent({
       userId: user.id,
@@ -960,25 +1232,241 @@ export class AdminAuthService {
       eventType: 'logout_all',
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
-      metadataJson: { revokedCount },
+      metadataJson: { revokedCount, revokedDevices },
     });
 
     const [clearAt, clearRt] = buildClearAuthCookies('admin');
     return {
       loggedOut: true,
       allDevices: true,
-      cookies: [clearAt, clearRt, buildClearAdminMfaChallengeCookie()],
+      cookies: [
+        clearAt,
+        clearRt,
+        buildClearAdminMfaChallengeCookie(),
+        buildClearAdminTrustedDeviceCookie(),
+      ],
     };
+  }
+
+  /** Account page: turn two-factor off after re-checking the password. */
+  async disableMfa(
+    user: AuthenticatedUser,
+    password: string,
+    meta: RequestMetadata,
+  ): Promise<{ admin: AdminPublicProfile; cookies: string[] }> {
+    const admin = await this.loadUsableAdmin(user.id);
+    const now = new Date();
+    const mfaVerified = user.aal === 'aal2';
+
+    await this.securityService.assertNotLockedOut({
+      scope: 'admin_login',
+      ipAddress: meta.ipAddress,
+      identifier: admin.email,
+    });
+    if (!(await this.securityService.verifyPassword(password, admin.passwordHash))) {
+      await this.securityService.recordFailedAttempt({
+        scope: 'admin_login',
+        appScope: 'admin',
+        ipAddress: meta.ipAddress,
+        identifier: admin.email,
+        userId: admin.id,
+        userAgent: meta.userAgent,
+      });
+      throw new UnauthorizedException({
+        code: 'INVALID_PASSWORD',
+        message: 'That password is not correct.',
+      });
+    }
+    await this.securityService.clearFailedAttempts({
+      scope: 'admin_login',
+      ipAddress: meta.ipAddress,
+      identifier: admin.email,
+    });
+
+    if (!admin.mfaEnabled) {
+      return {
+        admin: toAdminPublicProfile(admin, { mfaVerified, trustedDeviceCount: 0 }),
+        cookies: [],
+      };
+    }
+
+    const updated = (await this.repo.disableMfa(admin.id, now)) ?? admin;
+    const revokedDevices = await this.repo.revokeTrustedDevices(admin.id, now);
+    await this.securityService.recordAuditEvent({
+      userId: admin.id,
+      sessionId: user.sessionId ?? null,
+      appScope: 'admin',
+      eventType: 'mfa_disabled',
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      metadataJson: { revokedDevices },
+    });
+
+    return {
+      admin: toAdminPublicProfile(updated, { mfaVerified, trustedDeviceCount: 0 }),
+      cookies: [buildClearAdminTrustedDeviceCookie()],
+    };
+  }
+
+  /** Account page: start turning two-factor on. Repeat calls return the same pending secret. */
+  async setupMfa(user: AuthenticatedUser): Promise<AdminMfaSetupPayload> {
+    const admin = await this.loadUsableAdmin(user.id);
+    if (admin.mfaEnabled) {
+      throw new ConflictException({
+        code: 'MFA_ALREADY_ENABLED',
+        message: 'Two-factor is already on for this account.',
+      });
+    }
+
+    const key = this.resolveTotpEncryptionKey();
+    let secret: string;
+    if (admin.totpSecretEncrypted) {
+      secret = decryptTotpSecret(admin.totpSecretEncrypted, key);
+    } else {
+      secret = generateTotpSecret();
+      const saved = await this.repo.savePendingTotpSecret({
+        adminId: admin.id,
+        totpSecretEncrypted: encryptTotpSecret(secret, key),
+        now: new Date(),
+      });
+      if (!saved) {
+        throw new ConflictException({
+          code: 'MFA_ALREADY_ENABLED',
+          message: 'Two-factor is already on for this account.',
+        });
+      }
+    }
+
+    return {
+      secret,
+      manualSetupCode: formatManualSetupKey(secret),
+      otpauthUri: buildOtpAuthUri({
+        secretBase32: secret,
+        accountEmail: admin.email,
+        issuer: MFA_ISSUER,
+      }),
+      issuer: MFA_ISSUER,
+      accountEmail: admin.email,
+    };
+  }
+
+  /** Account page: confirm the authenticator code; the current session becomes two-factor verified. */
+  async enableMfa(
+    user: AuthenticatedUser,
+    code: string,
+    meta: RequestMetadata,
+  ): Promise<{ admin: AdminPublicProfile; cookies: string[] }> {
+    const admin = await this.loadUsableAdmin(user.id);
+    if (admin.mfaEnabled) {
+      throw new ConflictException({
+        code: 'MFA_ALREADY_ENABLED',
+        message: 'Two-factor is already on for this account.',
+      });
+    }
+    if (!admin.totpSecretEncrypted || !user.sessionId) {
+      throw new BadRequestException({
+        code: 'MFA_SETUP_REQUIRED',
+        message: 'Start the authenticator setup first.',
+      });
+    }
+
+    const now = new Date();
+    await this.securityService.assertNotLockedOut({
+      scope: 'admin_mfa',
+      ipAddress: meta.ipAddress,
+      identifier: admin.id,
+      now,
+    });
+    const secret = decryptTotpSecret(admin.totpSecretEncrypted, this.resolveTotpEncryptionKey());
+    if (!verifyTotpCode(secret, code, now.getTime())) {
+      const failure = await this.securityService.recordFailedAttempt({
+        scope: 'admin_mfa',
+        appScope: 'admin',
+        ipAddress: meta.ipAddress,
+        identifier: admin.id,
+        userId: admin.id,
+        userAgent: meta.userAgent,
+        now,
+      });
+      await this.securityService.recordAuditEvent({
+        userId: admin.id,
+        appScope: 'admin',
+        eventType: 'mfa_failed',
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadataJson: { failedCount: failure.failedCount, context: 'enable' },
+      });
+      throw new UnauthorizedException({
+        code: 'INVALID_TOTP_CODE',
+        message: 'Invalid 6-digit authenticator code.',
+      });
+    }
+
+    const enabled = await this.repo.enableMfa(admin.id, now);
+    if (!enabled) {
+      throw new ConflictException({
+        code: 'MFA_ALREADY_ENABLED',
+        message: 'Two-factor is already on for this account.',
+      });
+    }
+    await this.securityService.clearFailedAttempts({
+      scope: 'admin_mfa',
+      ipAddress: meta.ipAddress,
+      identifier: admin.id,
+    });
+    await this.repo.markSessionMfaVerified(user.sessionId);
+    await this.securityService.recordAuditEvent({
+      userId: admin.id,
+      sessionId: user.sessionId,
+      appScope: 'admin',
+      eventType: 'mfa_enrolled',
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      metadataJson: { context: 'account_page' },
+    });
+
+    const session = await this.repo.findSessionById(user.sessionId);
+    const accessToken = await this.signAdminAccessToken(enabled, user.sessionId, true);
+    return {
+      admin: toAdminPublicProfile(enabled, { mfaVerified: true }),
+      cookies: [
+        buildAccessCookie({
+          scope: 'admin',
+          accessToken,
+          rememberMe: session?.rememberMe ?? false,
+        }),
+      ],
+    };
+  }
+
+  /** Account page: forget every remembered device; current sessions stay signed in. */
+  async revokeTrustedDevices(
+    user: AuthenticatedUser,
+    meta: RequestMetadata,
+  ): Promise<{ revokedCount: number; cookies: string[] }> {
+    const revokedCount = await this.repo.revokeTrustedDevices(user.id, new Date());
+    await this.securityService.recordAuditEvent({
+      userId: user.id,
+      sessionId: user.sessionId ?? null,
+      appScope: 'admin',
+      eventType: 'trusted_devices_revoked',
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      metadataJson: { revokedCount },
+    });
+    return { revokedCount, cookies: [buildClearAdminTrustedDeviceCookie()] };
   }
 
   async getCurrentAdmin(user: AuthenticatedUser): Promise<{ admin: AdminPublicProfile }> {
     const now = new Date();
+    const admin = await this.loadUsableAdmin(user.id);
 
+    let mfaVerified = user.aal === 'aal2';
     if (user.sessionId) {
       const session = await this.repo.findSessionById(user.sessionId);
       if (
         !session ||
-        !session.mfaVerified ||
+        (!session.mfaVerified && admin.mfaEnabled) ||
         session.revokedAt !== null ||
         session.expiresAt.getTime() <= now.getTime()
       ) {
@@ -987,22 +1475,10 @@ export class AdminAuthService {
           message: 'Admin session is no longer active. Please sign in again.',
         });
       }
+      mfaVerified = session.mfaVerified;
     }
 
-    const admin = await this.repo.findAdminById(user.id);
-    if (
-      !admin ||
-      !admin.isActive ||
-      !admin.mfaEnrolledAt ||
-      admin.isLocked ||
-      (admin.lockedUntil && admin.lockedUntil.getTime() > now.getTime())
-    ) {
-      throw new UnauthorizedException({
-        code: 'ACCOUNT_UNAVAILABLE',
-        message: 'Admin account is unavailable.',
-      });
-    }
-
-    return { admin: toAdminPublicProfile(admin) };
+    const trustedDeviceCount = await this.repo.countActiveTrustedDevices(admin.id, now);
+    return { admin: toAdminPublicProfile(admin, { mfaVerified, trustedDeviceCount }) };
   }
 }

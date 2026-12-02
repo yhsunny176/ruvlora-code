@@ -1,4 +1,5 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import type { AntiFraudService } from '../src/modules/orders/anti-fraud.service';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { OrdersService } from '../src/modules/orders/orders.service';
 import { OrdersRepository } from '../src/modules/orders/orders.repository';
 import { db } from '../src/database';
@@ -19,12 +20,12 @@ describe('OrdersService (Order Lifecycle & Stock Restoration)', () => {
 
   beforeEach(() => {
     mockOrdersRepository = {
-      findOrderById: jest.fn(),
-      listOrders: jest.fn(),
+      getAdminOrderDetail: jest.fn(),
+      listAdminOrders: jest.fn(),
       transitionOrderStatusAtomic: jest.fn(),
     } as any;
 
-    service = new OrdersService(mockOrdersRepository);
+    service = new OrdersService(mockOrdersRepository, {} as AntiFraudService);
   });
 
   describe('updateOrderStatus state machine', () => {
@@ -92,7 +93,7 @@ describe('OrdersService (Order Lifecycle & Stock Restoration)', () => {
       expect(result.restockedItemsCount).toBe(1);
     });
 
-    it('rejects invalid state jump (delivered -> pending) with BadRequestException', async () => {
+    it('rejects invalid state jump (delivered -> pending) with 409 ConflictException', async () => {
       expect(service.isValidTransition('delivered', 'pending')).toBe(false);
       expect(service.isValidTransition('cancelled', 'confirmed')).toBe(false);
       expect(service.isValidTransition('pending', 'delivered')).toBe(false);
@@ -111,7 +112,7 @@ describe('OrdersService (Order Lifecycle & Stock Restoration)', () => {
           { status: 'pending', note: 'Attempt invalid rollback' },
           adminId,
         ),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ConflictException);
     });
 
     it('propagates NotFoundException when order does not exist', async () => {
@@ -193,7 +194,7 @@ describe('OrdersRepository.transitionOrderStatusAtomic', () => {
     jest.spyOn(db, 'transaction').mockImplementation(async (cb: any) => cb(txMock));
 
     const repository = new OrdersRepository();
-    const ordersService = new OrdersService(repository);
+    const ordersService = new OrdersService(repository, {} as AntiFraudService);
 
     const result = await ordersService.updateOrderStatus(
       orderId,

@@ -1,0 +1,304 @@
+import { ConflictException } from '@nestjs/common';
+import { AdminOrderEditDetailsSchema, AdminOrderEditItemsSchema } from '@ruvlora/shared';
+import { OrdersRepository } from '../src/modules/orders/orders.repository';
+import { db } from '../src/database';
+import {
+  customers,
+  deliveryZones,
+  inventoryLogs,
+  orderItems,
+  orderStatusHistory,
+  orders,
+  productVariants,
+} from '../src/database/schema';
+
+const id = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStart(2, '0')}`;
+const adminId = id(90);
+const A = id(11);
+const B = id(12);
+
+type Row = Record<string, unknown>;
+
+function chain(result: unknown) {
+  const c: Record<string, unknown> = {};
+  for (const m of ['innerJoin', 'leftJoin', 'where', 'limit', 'for', 'orderBy', 'groupBy']) {
+    c[m] = () => c;
+  }
+  c.then = (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
+    Promise.resolve(result).then(resolve, reject);
+  return c;
+}
+
+describe('order editing', () => {
+  let order: Row;
+  let stock: Record<string, number>;
+  let existingCustomer: Row | null;
+  const inserted: Array<{ table: unknown; values: Row }> = [];
+  const updated: Array<{ table: unknown; values: Row }> = [];
+  const deleted: unknown[] = [];
+
+  const setup = (overrides: Row = {}) => {
+    order = {
+      id: id(1),
+      orderNumber: 'RL-1',
+      status: 'confirmed',
+      deletedAt: null,
+      customerName: 'Rahim',
+      customerPhone: '01712345678',
+      customerEmail: null,
+      deliveryAddress: 'House 1',
+      deliveryCity: 'Dhanmondi',
+      deliveryZoneId: id(30),
+      adminNotes: null,
+      courierNotes: null,
+      subtotalAmount: '4500.00',
+      discountAmount: '0.00',
+      deliveryCharge: '80.00',
+      totalAmount: '4580.00',
+      ...overrides,
+    };
+    stock = { [A]: 5, [B]: 10 };
+    existingCustomer = null;
+    inserted.length = 0;
+    updated.length = 0;
+    deleted.length = 0;
+    const tx = {
+      select: jest.fn(() => ({
+        from: (table: unknown) => {
+          if (table === orders) return chain([order]);
+          if (table === orderItems) {
+            return chain([
+              {
+                variantId: A,
+                quantity: 2,
+                unitPrice: '2250.00',
+                originalUnitPrice: '2500.00',
+                productName: 'Rayhaan Lion',
+                variantVolumeMl: 100,
+                variantLabel: '100 ml',
+                sku: 'RL-100',
+              },
+            ]);
+          }
+          if (table === productVariants) {
+            return chain([
+              {
+                id: A,
+                sku: 'RL-100',
+                volumeMl: 100,
+                variantType: 'full_presentation',
+                price: '2600.00', // price went up since the order
+                discountType: null,
+                discountValue: null,
+                stockQuantity: stock[A],
+                isActive: true,
+                productName: 'Rayhaan Lion',
+              },
+              {
+                id: B,
+                sku: 'KQ-100',
+                volumeMl: 100,
+                variantType: 'tester_unit',
+                price: '4500.00',
+                discountType: 'flat',
+                discountValue: '300',
+                stockQuantity: stock[B],
+                isActive: true,
+                productName: 'Khamrah Qahwa',
+              },
+            ]);
+          }
+          if (table === deliveryZones) {
+            return chain([
+              { id: id(30), name: 'Inside Dhaka', charge: '80.00', isActive: true },
+              { id: id(31), name: 'Outside Dhaka', charge: '150.00', isActive: true },
+            ]);
+          }
+          if (table === customers) return chain(existingCustomer ? [existingCustomer] : []);
+          return chain([]);
+        },
+      })),
+      insert: jest.fn((table: unknown) => ({
+        values: (values: Row) => {
+          inserted.push({ table, values });
+          const result = chain(undefined) as Record<string, unknown>;
+          result.returning = () => Promise.resolve(table === customers ? [{ id: id(40) }] : []);
+          return result;
+        },
+      })),
+      update: jest.fn((table: unknown) => ({
+        set: (values: Row) => {
+          updated.push({ table, values });
+          return { where: () => Promise.resolve(undefined) };
+        },
+      })),
+      delete: jest.fn((table: unknown) => ({
+        where: () => {
+          deleted.push(table);
+          return Promise.resolve(undefined);
+        },
+      })),
+    };
+    jest.spyOn(db, 'transaction').mockImplementation(async (cb: any) => cb(tx));
+  };
+
+  afterEach(() => jest.restoreAllMocks());
+
+  const orderUpdate = () => updated.find((u) => u.table === orders)?.values;
+  const history = () => inserted.find((i) => i.table === orderStatusHistory)?.values;
+
+  describe('details', () => {
+    const edit = (input: Record<string, unknown>) =>
+      new OrdersRepository().editOrderDetails(
+        id(1),
+        AdminOrderEditDetailsSchema.parse(input),
+        adminId,
+      );
+
+    it('updates only what changed and logs it', async () => {
+      setup();
+      const result = await edit({ customerName: 'Rahim Uddin', adminNotes: 'Call after 6pm' });
+      expect(orderUpdate()).toMatchObject({
+        customerName: 'Rahim Uddin',
+        adminNotes: 'Call after 6pm',
+      });
+      expect(orderUpdate()).not.toHaveProperty('deliveryAddress');
+      expect(history()).toMatchObject({
+        note: 'Edited: name, order note',
+        changedByAdminId: adminId,
+      });
+      expect(result.changed).toEqual(['name', 'order note']);
+    });
+
+    it('changes the order date (not the order number) and logs old and new', async () => {
+      setup({ createdAt: new Date('2026-12-01T04:00:00.000Z') });
+      const result = await edit({ orderDate: '2026-11-28T08:15:00.000Z' });
+      expect(orderUpdate()).toMatchObject({ createdAt: new Date('2026-11-28T08:15:00.000Z') });
+      expect(orderUpdate()).not.toHaveProperty('orderNumber');
+      expect(result.changed).toEqual(['order date (1 Dec 2026, 10:00 -> 28 Nov 2026, 14:15)']);
+    });
+
+    it('ignores an order date equal to the current one', async () => {
+      setup({ createdAt: new Date('2026-12-01T04:00:00.000Z') });
+      const result = await edit({ orderDate: '2026-12-01T10:00:00+06:00' });
+      expect(result.changed).toEqual([]);
+      expect(updated).toHaveLength(0);
+    });
+
+    it('does nothing when the values are the same', async () => {
+      setup();
+      const result = await edit({ customerName: 'Rahim' });
+      expect(result.changed).toEqual([]);
+      expect(updated).toHaveLength(0);
+      expect(history()).toBeUndefined();
+    });
+
+    it('moves the order to the district zone and re-prices delivery while confirmed', async () => {
+      setup();
+      await edit({ deliveryDistrict: 'Chattogram' });
+      expect(orderUpdate()).toMatchObject({
+        deliveryZoneId: id(31),
+        deliveryCharge: '150.00',
+        totalAmount: '4650.00',
+      });
+    });
+
+    it('keeps the charge when the order is already shipped', async () => {
+      setup({ status: 'shipped' });
+      await edit({ deliveryDistrict: 'Chattogram' });
+      expect(orderUpdate()).toMatchObject({ deliveryZoneId: id(31) });
+      expect(orderUpdate()).not.toHaveProperty('deliveryCharge');
+    });
+
+    it('re-links the order to the customer of a new phone (creating it if needed)', async () => {
+      setup();
+      await edit({ customerPhone: '+8801812345678' });
+      expect(inserted.find((i) => i.table === customers)?.values).toMatchObject({
+        phone: '01812345678',
+      });
+      expect(orderUpdate()).toMatchObject({ customerPhone: '01812345678', customerId: id(40) });
+    });
+
+    it('refuses edits while the order is in the trash', async () => {
+      setup({ deletedAt: new Date() });
+      await expect(edit({ customerName: 'X Y' })).rejects.toThrow(ConflictException);
+    });
+  });
+
+  describe('items', () => {
+    const edit = (input: Record<string, unknown>) =>
+      new OrdersRepository().editOrderItems(id(1), AdminOrderEditItemsSchema.parse(input), adminId);
+
+    it('moves stock by the difference, keeps sold prices and recomputes totals', async () => {
+      setup();
+      const result = await edit({
+        items: [
+          { variantId: A, quantity: 3 },
+          { variantId: B, quantity: 1 },
+        ],
+        discount: { type: 'fixed_amount', value: 100 },
+      });
+
+      const stockUpdates = updated
+        .filter((u) => u.table === productVariants)
+        .map((u) => u.values.stockQuantity);
+      expect(stockUpdates).toEqual([4, 9]); // A: 5 - 1, B: 10 - 1
+      const logs = inserted.filter((i) => i.table === inventoryLogs).map((i) => i.values);
+      expect(logs.map((l) => [l.changeType, l.quantityChange])).toEqual([
+        ['order_edit_adjust', -1],
+        ['order_edit_adjust', -1],
+      ]);
+      expect(deleted).toEqual([orderItems]);
+
+      const lines = inserted.filter((i) => i.table === orderItems).map((i) => i.values);
+      expect(lines[0]).toMatchObject({
+        variantId: A,
+        unitPrice: '2250.00',
+        quantity: 3,
+        totalPrice: '6750.00',
+      });
+      expect(lines[1]).toMatchObject({
+        variantId: B,
+        unitPrice: '4200.00',
+        originalUnitPrice: '4500.00',
+        variantLabel: '100 ml · Tester',
+      });
+      expect(orderUpdate()).toMatchObject({
+        subtotalAmount: '10950.00',
+        discountAmount: '100.00',
+        couponId: null,
+        deliveryCharge: '80.00',
+        totalAmount: '10930.00',
+      });
+      expect(String(history()?.note)).toContain('Rayhaan Lion 2 -> 3');
+      expect(String(history()?.note)).toContain('total 4580.00 -> 10930.00 BDT');
+      expect(result.totalAmount).toBe(10930);
+    });
+
+    it('returns stock for a removed line and accepts a new delivery charge', async () => {
+      setup();
+      await edit({ items: [{ variantId: B, quantity: 1 }], discount: null, deliveryCharge: 0 });
+      const byVariant = updated
+        .filter((u) => u.table === productVariants)
+        .map((u) => u.values.stockQuantity);
+      expect(byVariant).toEqual([7, 9]); // A gets 2 back, B loses 1
+      expect(orderUpdate()).toMatchObject({ deliveryCharge: '0.00', totalAmount: '4200.00' });
+    });
+
+    it('refuses to oversell and changes nothing', async () => {
+      setup();
+      await expect(
+        edit({ items: [{ variantId: B, quantity: 11 }], discount: null }),
+      ).rejects.toThrow(/only 10 more available/);
+      expect(updated).toHaveLength(0);
+      expect(deleted).toHaveLength(0);
+    });
+
+    it('refuses product changes once shipped', async () => {
+      setup({ status: 'shipped' });
+      await expect(
+        edit({ items: [{ variantId: A, quantity: 1 }], discount: null }),
+      ).rejects.toThrow(ConflictException);
+    });
+  });
+});

@@ -1,6 +1,7 @@
 import { Injectable, Logger, ForbiddenException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { eq, or, and } from 'drizzle-orm';
+import { eq, or, and, inArray } from 'drizzle-orm';
+import { toLocalBdPhone } from '@ruvlora/shared';
 import { db } from '../../database';
 import { blockedEntities } from '../../database/schema';
 
@@ -83,5 +84,20 @@ export class AntiFraudService {
       );
       throw new ForbiddenException(`Order cannot be placed: ${reason}`);
     }
+  }
+
+  /**
+   * Blocklist entry for a phone, matching both stored spellings (01… and +8801…).
+   * Used by manual orders, where only the owner may override a block.
+   */
+  async findBlockedPhone(phone: string): Promise<{ reason: string } | null> {
+    const local = toLocalBdPhone(phone);
+    const spellings = [...new Set([phone, local, `+88${local}`])];
+    const [blocked] = await db
+      .select({ reason: blockedEntities.reason })
+      .from(blockedEntities)
+      .where(and(eq(blockedEntities.type, 'phone'), inArray(blockedEntities.value, spellings)))
+      .limit(1);
+    return blocked ? { reason: blocked.reason || 'Suspicious order activity' } : null;
   }
 }

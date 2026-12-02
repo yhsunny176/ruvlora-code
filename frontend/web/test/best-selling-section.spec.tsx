@@ -5,6 +5,7 @@ import {
   BestSellingSection,
   CONCAVE_CAROUSEL_CONFIG,
   computeConcaveCardTransform,
+  concaveCardInitialStyle,
   normalizeCarouselIndex,
   wrapSignedOffset,
 } from '@/components/home/best-selling-section';
@@ -137,5 +138,37 @@ describe('BestSellingSection (best-selling.jpg + concave GSAP showcase)', () => 
     expect(html).toContain('motion-reduce:hidden');
     expect(html).toContain('data-bestseller-reduced-grid="true"');
     expect(html).toContain('motion-reduce:grid');
+  });
+});
+
+describe('BestSellingSection first paint (before JavaScript runs)', () => {
+  it('server-renders every card at its concave position instead of stacking them in the centre', () => {
+    const html = renderToStaticMarkup(<BestSellingSection products={BEST_SELLING_PRODUCTS} />);
+    const cards = [...html.matchAll(/<div[^>]*data-concave-card="true"[^>]*>/g)].map((m) => m[0]);
+    expect(cards.length).toBe(BEST_SELLING_PRODUCTS.length);
+
+    const transforms = cards.map((tag) => /transform:([^;"]+)/.exec(tag)?.[1] ?? '');
+    expect(transforms.every(Boolean)).toBe(true);
+    // Distinct positions: no two cards share a transform.
+    expect(new Set(transforms).size).toBe(cards.length);
+    // The first card is the centred, front-facing one.
+    expect(transforms[0]).toContain('translate3d(0px, 0px, 0px)');
+    // Cards beyond the visible arc start hidden and non-interactive.
+    const hidden = cards.filter((tag) => tag.includes('aria-hidden="true"'));
+    for (const tag of hidden) {
+      expect(tag).toContain('opacity:0');
+      expect(tag).toContain('pointer-events:none');
+    }
+  });
+
+  it('uses the same numbers as the GSAP transforms', () => {
+    const style = concaveCardInitialStyle(1);
+    const t = computeConcaveCardTransform(1);
+    expect(style.transform).toBe(
+      `translate3d(${t.x}px, 0px, ${t.z}px) rotateY(${t.rotationY}deg) scale(${t.scale})`,
+    );
+    expect(style.opacity).toBe(t.opacity);
+    expect(style.zIndex).toBe(t.zIndex);
+    expect(concaveCardInitialStyle(4).pointerEvents).toBe('none');
   });
 });

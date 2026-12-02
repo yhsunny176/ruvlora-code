@@ -2,6 +2,8 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { ImageSkeletonOverlay } from '@/components/ui/skeleton';
+import { useImageReady } from '@/lib/use-image-ready';
 import { cn } from '@/lib/utils';
 
 export interface StorefrontProduct {
@@ -48,6 +50,7 @@ export function ProductCard({
 }: ProductCardProps): React.JSX.Element {
   const isHorizontalMobile = mobileLayout === 'horizontal';
   const isSoldOut = product.inStock === false;
+  const image = useImageReady(product.imageSrc);
 
   return (
     <article
@@ -74,6 +77,7 @@ export function ProductCard({
           className="focus-visible:outline-focus block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
         >
           <img
+            {...image.bind}
             src={product.imageSrc}
             alt={product.imageAlt}
             width={604}
@@ -84,6 +88,7 @@ export function ProductCard({
             className="ease-editorial h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
         </Link>
+        <ImageSkeletonOverlay ready={image.ready} />
 
         <button
           type="button"

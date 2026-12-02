@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { Skeleton, SkeletonRegion } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { KeyRound, LogOut, ShieldCheck, Smartphone, UserCheck } from 'lucide-react';
@@ -124,6 +125,29 @@ export function ProfileForm(): React.JSX.Element {
       setBusySignOut(null);
     }
   };
+
+  // Session check still running: don't flash empty, editable fields or the sign-in prompt.
+  if (isLoading && !user) {
+    return (
+      <SkeletonRegion
+        label="Loading your profile"
+        className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]"
+      >
+        <div className="border-hairline bg-surface-elevated space-y-5 rounded-[6px] border p-4 sm:p-6 lg:p-7">
+          <Skeleton className="h-6 w-48" />
+          <Skeleton className="h-4 w-3/4" />
+          {Array.from({ length: 3 }, (_, i) => (
+            <div key={i} className="space-y-1.5">
+              <Skeleton className="h-3.5 w-28" />
+              <Skeleton className="h-11 w-full rounded-[4px]" />
+            </div>
+          ))}
+          <Skeleton className="h-11 w-36 rounded-[4px]" />
+        </div>
+        <Skeleton className="border-hairline h-[260px] rounded-[6px] border" />
+      </SkeletonRegion>
+    );
+  }
 
   return (
     <div className="space-y-6">
