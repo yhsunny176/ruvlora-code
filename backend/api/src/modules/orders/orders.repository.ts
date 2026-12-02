@@ -73,6 +73,7 @@ import {
   type AdminOrderListRow,
   type ReturnsSummaryRow,
 } from './orders-admin.mappers';
+import { formatDhakaDateTime } from './dhaka-time';
 
 /**
  * The zone must be the one the district belongs to (Dhaka -> Inside Dhaka, else Outside
@@ -1008,6 +1009,16 @@ export class OrdersRepository {
       set('deliveryDistrict', input.deliveryDistrict, 'district');
       set('adminNotes', input.adminNotes, 'order note');
       set('courierNotes', input.courierNotes, 'courier note');
+
+      if (input.orderDate) {
+        const newDate = new Date(input.orderDate);
+        if (newDate.getTime() !== new Date(order.createdAt).getTime()) {
+          changes.createdAt = newDate;
+          changed.push(
+            `order date (${formatDhakaDateTime(new Date(order.createdAt))} -> ${formatDhakaDateTime(newDate)})`,
+          );
+        }
+      }
 
       if (input.customerPhone && input.customerPhone !== order.customerPhone) {
         // Re-link the order to the customer record for the new phone (create it if new).

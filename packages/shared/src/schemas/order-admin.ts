@@ -251,6 +251,15 @@ const MANUAL_ORDER_DATE_SKEW_MS = 5 * 60_000;
 /** ...and at most this far back. */
 const MANUAL_ORDER_DATE_MAX_AGE_MS = 366 * 24 * 60 * 60_000;
 
+/** When an admin-entered order was taken: never in the future, at most a year back. */
+const adminOrderDate = isoDateTime
+  .refine((value) => Date.parse(value) <= Date.now() + MANUAL_ORDER_DATE_SKEW_MS, {
+    message: 'Order date cannot be in the future',
+  })
+  .refine((value) => Date.parse(value) >= Date.now() - MANUAL_ORDER_DATE_MAX_AGE_MS, {
+    message: 'Order date can be at most a year ago',
+  });
+
 /** POST /admin/orders/manual — an order taken by phone, WhatsApp, Facebook, in person… */
 export const AdminManualOrderSchema = z.object({
   customerName: z.string().trim().min(2, 'Name must be at least 2 characters').max(150),
@@ -309,16 +318,10 @@ export const AdminManualOrderSchema = z.object({
    * When the order was actually taken (e.g. entering yesterday's phone orders today).
    * Null = now. Up to a year back, never in the future.
    */
-  orderDate: isoDateTime
+  orderDate: adminOrderDate
     .nullable()
     .optional()
-    .transform((value) => value ?? null)
-    .refine((value) => !value || Date.parse(value) <= Date.now() + MANUAL_ORDER_DATE_SKEW_MS, {
-      message: 'Order date cannot be in the future',
-    })
-    .refine((value) => !value || Date.parse(value) >= Date.now() - MANUAL_ORDER_DATE_MAX_AGE_MS, {
-      message: 'Order date can be at most a year ago',
-    }),
+    .transform((value) => value ?? null),
 });
 
 export const AdminManualOrderResultSchema = z.object({
@@ -415,6 +418,8 @@ export const AdminOrderEditDetailsSchema = z
     deliveryCity: editText(2, 100, 'Area / thana is required'),
     adminNotes: noteField,
     courierNotes: noteField,
+    /** Moves the order's date (created_at); the order number stays. */
+    orderDate: adminOrderDate.optional(),
   })
   .transform(
     (value) =>

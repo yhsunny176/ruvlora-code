@@ -13,6 +13,7 @@ import {
   type ManualOrderFieldErrors,
   type ManualOrderZone,
 } from './manual-order';
+import { toDateTimeLocal } from './order-date';
 
 /** Statuses in which products, discount and delivery charge can still change (API rule). */
 export const ITEM_EDITABLE_STATUSES: ReadonlySet<string> = new Set(['pending', 'confirmed']);
@@ -76,6 +77,7 @@ export function draftFromOrder(
     deliveryOverride: String(order.deliveryCharge),
     note: order.adminNotes ?? '',
     courierNote: order.courierNotes ?? '',
+    orderDate: toDateTimeLocal(new Date(order.createdAt)),
   };
 }
 
@@ -128,6 +130,12 @@ export function buildOrderEditRequests(
   }
   if (changedText('note')) details.adminNotes = draft.note;
   if (changedText('courierNote')) details.courierNotes = draft.courierNote;
+  if (draft.orderDate !== initial.orderDate) {
+    const date = new Date(draft.orderDate);
+    if (!draft.orderDate) errors.orderDate = 'Pick the order date and time';
+    else if (Number.isNaN(date.getTime())) errors.orderDate = 'Enter a valid date and time';
+    else details.orderDate = date.toISOString();
+  }
 
   let detailsPayload: AdminOrderEditDetailsInput | undefined;
   if (Object.keys(details).length > 0) {

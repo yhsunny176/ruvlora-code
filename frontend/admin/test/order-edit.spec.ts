@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminOrderDetail, AdminVariantSearchItem } from '@ruvlora/shared';
 import { buildOrderEditRequests, draftFromOrder } from '@/lib/order-edit';
+import { toDateTimeLocal } from '@/lib/order-date';
 
 const id = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStart(2, '0')}`;
 const zones = [
@@ -100,6 +101,34 @@ describe('draftFromOrder', () => {
 
 describe('buildOrderEditRequests', () => {
   const initial = draftFromOrder(order, [current]);
+
+  it('prefills the order date and sends it only when changed', () => {
+    const initial = draftFromOrder(order, [current]);
+    expect(initial.orderDate).toBe(toDateTimeLocal(new Date(order.createdAt)));
+    expect(buildOrderEditRequests(initial, initial, order, zones)).toEqual({ ok: true });
+
+    const earlier = new Date('2026-11-29T05:30:00.000Z');
+    const result = buildOrderEditRequests(
+      { ...initial, orderDate: toDateTimeLocal(earlier) },
+      initial,
+      order,
+      zones,
+    );
+    expect(result).toEqual({ ok: true, details: { orderDate: earlier.toISOString() } });
+  });
+
+  it('flags a future or empty order date when editing', () => {
+    const initial = draftFromOrder(order, [current]);
+    const future = buildOrderEditRequests(
+      { ...initial, orderDate: '2999-01-01T10:00' },
+      initial,
+      order,
+      zones,
+    );
+    expect(future.ok === false && future.errors.orderDate).toMatch(/future/);
+    const empty = buildOrderEditRequests({ ...initial, orderDate: '' }, initial, order, zones);
+    expect(empty.ok === false && empty.errors.orderDate).toBeTruthy();
+  });
 
   it('sends nothing when nothing changed', () => {
     expect(buildOrderEditRequests(initial, initial, order, zones)).toEqual({ ok: true });

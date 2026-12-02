@@ -170,6 +170,21 @@ describe('order editing', () => {
       expect(result.changed).toEqual(['name', 'order note']);
     });
 
+    it('changes the order date (not the order number) and logs old and new', async () => {
+      setup({ createdAt: new Date('2026-12-01T04:00:00.000Z') });
+      const result = await edit({ orderDate: '2026-11-28T08:15:00.000Z' });
+      expect(orderUpdate()).toMatchObject({ createdAt: new Date('2026-11-28T08:15:00.000Z') });
+      expect(orderUpdate()).not.toHaveProperty('orderNumber');
+      expect(result.changed).toEqual(['order date (1 Dec 2026, 10:00 -> 28 Nov 2026, 14:15)']);
+    });
+
+    it('ignores an order date equal to the current one', async () => {
+      setup({ createdAt: new Date('2026-12-01T04:00:00.000Z') });
+      const result = await edit({ orderDate: '2026-12-01T10:00:00+06:00' });
+      expect(result.changed).toEqual([]);
+      expect(updated).toHaveLength(0);
+    });
+
     it('does nothing when the values are the same', async () => {
       setup();
       const result = await edit({ customerName: 'Rahim' });
