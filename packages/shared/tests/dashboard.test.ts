@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
+  AdminInventoryLogQuerySchema,
   AdminInventoryQuerySchema,
   DashboardSummaryQuerySchema,
   dashboardRangeDates,
+  inventoryChangeLabel,
+  inventoryReferenceKind,
   stockLevel,
 } from '../src';
 
@@ -54,5 +57,28 @@ describe('query schemas', () => {
     const parsed = AdminInventoryQuerySchema.parse({ page: '2' });
     expect(parsed).toEqual({ stock: 'attention', page: 2, limit: 30 });
     expect(AdminInventoryQuerySchema.safeParse({ limit: '500' }).success).toBe(false);
+  });
+});
+
+describe('inventory log helpers', () => {
+  it('labels known change types and falls back for unknown ones', () => {
+    expect(inventoryChangeLabel('order_reserved')).toBe('Order placed');
+    expect(inventoryChangeLabel('damage_writeoff')).toBe('Damaged / write-off');
+    expect(inventoryChangeLabel('legacy_sync')).toBe('legacy sync');
+  });
+
+  it('works out what the reference id points at', () => {
+    expect(inventoryReferenceKind('order_cancelled_restock')).toBe('order');
+    expect(inventoryReferenceKind('manual_restock')).toBe('admin');
+    expect(inventoryReferenceKind('legacy_sync')).toBeNull();
+  });
+
+  it('log query validates the date range and change type', () => {
+    expect(AdminInventoryLogQuerySchema.parse({})).toEqual({ page: 1, limit: 30 });
+    expect(
+      AdminInventoryLogQuerySchema.safeParse({ from: '2026-12-05', to: '2026-12-01' }).success,
+    ).toBe(false);
+    expect(AdminInventoryLogQuerySchema.safeParse({ changeType: 'nope' }).success).toBe(false);
+    expect(AdminInventoryLogQuerySchema.safeParse({ variantId: 'abc' }).success).toBe(false);
   });
 });

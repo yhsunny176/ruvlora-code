@@ -153,3 +153,108 @@ export function dashboardRangeDates(
       return { from: shift(89), to: today };
   }
 }
+
+// ---------------------------------------------------------------------------
+// Inventory audit log (GET /admin/inventory/logs)
+// ---------------------------------------------------------------------------
+
+export const InventoryChangeTypeEnum = z.enum([
+  'order_reserved',
+  'order_cancelled_restock',
+  'order_returned_restock',
+  'order_edit_adjust',
+  'manual_restock',
+  'manual_adjustment',
+  'damage_writeoff',
+]);
+
+/** Change types an admin records by hand; their reference is the admin. */
+export const MANUAL_INVENTORY_CHANGE_TYPES = [
+  'manual_restock',
+  'manual_adjustment',
+  'damage_writeoff',
+] as const;
+
+export const INVENTORY_CHANGE_LABELS: Record<z.infer<typeof InventoryChangeTypeEnum>, string> = {
+  order_reserved: 'Order placed',
+  order_cancelled_restock: 'Order cancelled',
+  order_returned_restock: 'Order returned',
+  order_edit_adjust: 'Order edited',
+  manual_restock: 'Restock',
+  manual_adjustment: 'Correction',
+  damage_writeoff: 'Damaged / write-off',
+};
+
+export const AdminInventoryLogQuerySchema = z
+  .object({
+    variantId: z.uuid().optional(),
+    changeType: InventoryChangeTypeEnum.optional(),
+    search: z.string().trim().max(100).optional(),
+    /** Inclusive Asia/Dhaka days. */
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(30),
+  })
+  .refine((q) => !q.from || !q.to || q.from <= q.to, {
+    message: 'Start date must be on or before the end date',
+    path: ['from'],
+  });
+
+export const InventoryLogReferenceSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('order'), id: z.string(), orderNumber: z.string().nullable() }),
+  z.object({ kind: z.literal('admin'), id: z.string(), name: z.string().nullable() }),
+]);
+
+export const AdminInventoryLogItemSchema = z.object({
+  id: z.string(),
+  variantId: z.string(),
+  /** Usually an InventoryChangeTypeEnum value; kept open so old rows still show. */
+  changeType: z.string(),
+  quantityChange: z.number(),
+  previousStock: z.number(),
+  newStock: z.number(),
+  note: z.string().nullable(),
+  createdAt: z.string(),
+  sku: z.string().nullable(),
+  volumeMl: z.number().nullable(),
+  productId: z.string().nullable(),
+  productName: z.string().nullable(),
+  reference: InventoryLogReferenceSchema.nullable(),
+});
+
+export const AdminInventoryLogListSchema = z.object({
+  items: z.array(AdminInventoryLogItemSchema),
+  /** For the current filters. */
+  totals: z.object({
+    entries: z.number(),
+    unitsIn: z.number(),
+    unitsOut: z.number(),
+    manual: z.number(),
+  }),
+  meta: z.object({
+    page: z.number(),
+    limit: z.number(),
+    total: z.number(),
+    totalPages: z.number(),
+  }),
+});
+
+export type InventoryChangeType = z.infer<typeof InventoryChangeTypeEnum>;
+export type AdminInventoryLogQuery = z.infer<typeof AdminInventoryLogQuerySchema>;
+export type InventoryLogReference = z.infer<typeof InventoryLogReferenceSchema>;
+export type AdminInventoryLogItem = z.infer<typeof AdminInventoryLogItemSchema>;
+export type AdminInventoryLogList = z.infer<typeof AdminInventoryLogListSchema>;
+
+/** Readable label for a change type, falling back to the raw value. */
+export function inventoryChangeLabel(changeType: string): string {
+  const parsed = InventoryChangeTypeEnum.safeParse(changeType);
+  return parsed.success ? INVENTORY_CHANGE_LABELS[parsed.data] : changeType.replace(/_/g, ' ');
+}
+
+/** What a log row's reference id points at, from its change type. */
+export function inventoryReferenceKind(changeType: string): 'order' | 'admin' | null {
+  if (changeType.startsWith('order_')) return 'order';
+  if ((MANUAL_INVENTORY_CHANGE_TYPES as readonly string[]).includes(changeType)) return 'admin';
+  return null;
+}

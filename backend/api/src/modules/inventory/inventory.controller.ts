@@ -8,7 +8,12 @@ import {
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, type AuthenticatedUser } from '../auth/roles.decorator';
-import { AdminInventoryQuerySchema, type AdminInventoryQuery } from '@ruvlora/shared';
+import {
+  AdminInventoryLogQuerySchema,
+  AdminInventoryQuerySchema,
+  type AdminInventoryLogQuery,
+  type AdminInventoryQuery,
+} from '@ruvlora/shared';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 
 @Controller('admin/inventory')
@@ -25,20 +30,13 @@ export class InventoryController {
     return this.inventoryService.listStock(query);
   }
 
+  /** Stock audit log with order/admin references; filters by variant, type, days and search. */
   @Get('logs')
   @Roles('owner', 'manager', 'staff')
   async listLogs(
-    @Query('variantId') variantId?: string,
-    @Query('changeType') changeType?: string,
-    @Query('page') page?: number,
-    @Query('limit') limit?: number,
+    @Query(new ZodValidationPipe(AdminInventoryLogQuerySchema)) query: AdminInventoryLogQuery,
   ) {
-    return this.inventoryService.listLogs({
-      variantId,
-      changeType,
-      page,
-      limit,
-    });
+    return this.inventoryService.listLogs(query);
   }
 
   @Post('adjust')

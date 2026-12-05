@@ -1,12 +1,16 @@
 import 'reflect-metadata';
-import { AdminInventoryListSchema, DashboardSummarySchema } from '@ruvlora/shared';
+import {
+  AdminInventoryListSchema,
+  AdminInventoryLogListSchema,
+  DashboardSummarySchema,
+} from '@ruvlora/shared';
 import {
   buildDashboardSummary,
   type DashboardRawData,
 } from '../src/modules/dashboard/dashboard.mappers';
 import { DashboardController } from '../src/modules/dashboard/dashboard.controller';
 import { InventoryController } from '../src/modules/inventory/inventory.controller';
-import { InventoryService } from '../src/modules/inventory/inventory.service';
+import { InventoryService, toInventoryLogItem } from '../src/modules/inventory/inventory.service';
 import { ROLES_KEY } from '../src/modules/auth/roles.decorator';
 import { db } from '../src/database';
 
@@ -176,5 +180,86 @@ describe('InventoryService.listStock', () => {
     expect(result.counts).toEqual({ all: 120, low: 30, out: 11 });
     expect(result.meta).toEqual({ page: 1, limit: 30, total: 41, totalPages: 2 });
     expect(AdminInventoryListSchema.safeParse(result).success).toBe(true);
+  });
+});
+
+describe('toInventoryLogItem', () => {
+  const base = {
+    id: 'l1',
+    variantId: 'v1',
+    quantityChange: -2,
+    previousStock: 5,
+    newStock: 3,
+    referenceId: 'ref-1',
+    note: null,
+    createdAt: new Date('2026-12-05T04:00:00.000Z'),
+    sku: 'RL-1',
+    volumeMl: 100,
+    productId: 'p1',
+    productName: 'Oud Royale',
+    orderNumber: 'RL-20261205-AB12',
+    adminName: 'Sani',
+  };
+
+  it('links order-driven rows to the order', () => {
+    const item = toInventoryLogItem({ ...base, changeType: 'order_reserved' });
+    expect(item.reference).toEqual({ kind: 'order', id: 'ref-1', orderNumber: 'RL-20261205-AB12' });
+    expect(item.createdAt).toBe('2026-12-05T04:00:00.000Z');
+  });
+
+  it('links manual rows to the admin who made them', () => {
+    const item = toInventoryLogItem({ ...base, changeType: 'manual_restock', quantityChange: 4 });
+    expect(item.reference).toEqual({ kind: 'admin', id: 'ref-1', name: 'Sani' });
+  });
+
+  it('has no reference without a reference id or for unknown types', () => {
+    expect(
+      toInventoryLogItem({ ...base, changeType: 'manual_restock', referenceId: null }).reference,
+    ).toBeNull();
+    expect(toInventoryLogItem({ ...base, changeType: 'legacy_sync' }).reference).toBeNull();
+  });
+});
+
+describe('InventoryService.listLogs', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('returns parsed rows, totals and paging', async () => {
+    let call = 0;
+    const results: unknown[] = [
+      [
+        {
+          id: 'l1',
+          variantId: 'v1',
+          changeType: 'order_cancelled_restock',
+          quantityChange: 2,
+          previousStock: 1,
+          newStock: 3,
+          referenceId: 'o1',
+          note: 'Order cancelled',
+          createdAt: '2026-12-05 04:00:00+00',
+          sku: 'RL-1',
+          volumeMl: 100,
+          productId: 'p1',
+          productName: 'Oud Royale',
+          orderNumber: 'RL-1',
+          adminName: null,
+        },
+      ],
+      [{ entries: 31, unitsIn: '40', unitsOut: 12, manual: 3 }],
+    ];
+    jest.spyOn(db, 'select').mockImplementation((() => {
+      const result = results[call++];
+      const c: Record<string, unknown> = {};
+      for (const m of ['from', 'innerJoin', 'leftJoin', 'where', 'orderBy', 'limit', 'offset'])
+        c[m] = () => c;
+      c.then = (resolve: (v: unknown) => unknown) => Promise.resolve(result).then(resolve);
+      return c;
+    }) as never);
+
+    const result = await new InventoryService().listLogs({ page: 1, limit: 30 });
+    expect(result.totals).toEqual({ entries: 31, unitsIn: 40, unitsOut: 12, manual: 3 });
+    expect(result.meta).toEqual({ page: 1, limit: 30, total: 31, totalPages: 2 });
+    expect(result.items[0]?.createdAt).toBe('2026-12-05T04:00:00.000Z');
+    expect(AdminInventoryLogListSchema.safeParse(result).success).toBe(true);
   });
 });
