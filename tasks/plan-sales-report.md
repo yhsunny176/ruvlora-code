@@ -99,12 +99,14 @@ Total | Status | Source`. **Totals footer** for the whole filtered period (not j
 | Wide table unreadable on small screens                     | Med    | Card list below `md`; sticky first column; products cell wraps lines                             |
 | "Week" boundary ambiguity                                  | Low    | Owner decides week start (question 1); shown in the navigator label                              |
 
-## Open questions (owner)
+## Owner decisions (2026-12-05)
 
-1. **Week start:** Saturday (Bangladesh business week, recommended), Sunday, or Monday?
-2. **What counts as a sale by default:** all placed orders except cancelled (recommended; delivered
-   shown separately as "Collected"), or delivered only?
-3. **Profit column:** variants only store the _current_ purchase price. Show an "estimated profit"
-   from it now, or snapshot cost on each order item first (DB change, needs approval), or skip?
-4. **Delivered-date view:** report by the day an order was _delivered_ (cash collected) as well as
-   placed? Possible from `order_status_history`; not in this plan unless asked.
+1. **Week start: Saturday** (Sat–Fri, Bangladesh business week).
+2. **Default "sale" = all placed orders except cancelled.** "Collected" card = delivered only; status
+   tabs switch to any other view.
+3. **No profit column for now** (revisit later; accurate profit needs a cost snapshot on order items).
+
+## Still open
+
+- **Delivered-date view:** report by the day an order was _delivered_ as well as placed? Possible
+  from `order_status_history`; not in this plan unless asked.

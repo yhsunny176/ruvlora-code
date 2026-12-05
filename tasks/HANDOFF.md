@@ -14,7 +14,7 @@
 
 ## Next Task
 
-1. **[ ] Next (owner priority):** Sales Report redesign, plan `tasks/plan-sales-report.md`, tasks SR-1…SR-6 in `tasks/todo-sales-report.md`. Waiting on owner answers (week start, default "sale" statuses, profit column) before SR-1.
+1. **[ ] Next (owner priority):** Sales Report redesign, plan `tasks/plan-sales-report.md`, tasks SR-1…SR-6 in `tasks/todo-sales-report.md`. Owner decided 2026-12-05: weeks start Saturday, default "sale" = all but cancelled, no profit column. Start at SR-1.
 2. Then: Phase 5.5 Customers & Fraud (5.5a API customers directory + blocklist CRUD).
 3. Later: 5.6 Banners/Settings UI, 5.7.3c Carts, 5.7.3d Wishlist, 4.7a/b SEO before Phase 6.
 4. Still open for the owner: 5.3f notice check; real CSV upload + publish switch on dev DB; converter Checkpoint C; O-13 owner check.

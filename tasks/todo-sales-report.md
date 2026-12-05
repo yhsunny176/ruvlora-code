@@ -1,7 +1,7 @@
 # Todo: Sales Report redesign
 
-Plan: `tasks/plan-sales-report.md`. Slices ≤5 files, test-first for logic. Owner answers to the plan's
-open questions are needed before SR-1 (week start) and SR-3 (default "sale" status, profit).
+Plan: `tasks/plan-sales-report.md`. Slices ≤5 files, test-first for logic. Owner decisions
+(2026-12-05): weeks start Saturday; default "sale" = all orders except cancelled; no profit column.
 
 ---
 
@@ -14,7 +14,7 @@ build the page URL (`period`, `date`, `month`, `from`, `to`) with safe defaults.
 
 **Acceptance criteria:**
 
-- [ ] Week starts on the owner's chosen day; month handles 28–31 days; custom capped at 366 days.
+- [ ] Weeks run Saturday–Friday; month handles 28–31 days; custom capped at 366 days.
 - [ ] Invalid or missing URL values fall back to Daily, today (Dhaka), never throw.
 - [ ] Late-night UTC times resolve to the correct Dhaka day.
 
@@ -22,7 +22,7 @@ build the page URL (`period`, `date`, `month`, `from`, `to`) with safe defaults.
 
 - [ ] Tests pass: `pnpm --filter @ruvlora/shared exec vitest run`, admin `test/admin-reports-client.spec.ts`.
 
-**Dependencies:** owner answer to question 1
+**Dependencies:** None
 **Files likely touched:** `packages/shared/src/sales-period.ts`, `packages/shared/src/index.ts`,
 `packages/shared/tests/sales-period.test.ts`, `frontend/admin/src/lib/admin-reports-client.ts`,
 `frontend/admin/test/admin-reports-client.spec.ts`
