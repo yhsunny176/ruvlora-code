@@ -78,7 +78,7 @@ Total | Status | Source`. **Totals footer** for the whole filtered period (not j
 ### Phase 2: The page
 
 - [x] SR-3 Period bar + summary cards with previous-period change (replaces header/filters/KPIs)
-- [ ] SR-4 Orders table (desktop) + totals footer + status tabs, search, filter, pagination
+- [x] SR-4 Orders table (desktop) + totals footer + status tabs, search, filter, pagination
 - [ ] SR-5 Mobile card list + CSV / Excel / PDF export of the filtered orders
 
 ### Checkpoint B: table-first page works end to end (Edge 1440/1024/768/360, dev DB)

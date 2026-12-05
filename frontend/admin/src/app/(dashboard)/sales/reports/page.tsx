@@ -12,6 +12,7 @@ import {
 } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
 import { RevenueChart } from '@/components/reports/revenue-chart';
+import { SalesOrdersSection } from '@/components/reports/sales-orders-section';
 import { SalesPeriodBar } from '@/components/reports/sales-period-bar';
 import { SalesReportKpis } from '@/components/reports/sales-report-kpis';
 import { SalesReportTable } from '@/components/reports/sales-report-table';
@@ -21,12 +22,14 @@ import {
   getSalesOrders,
   getSalesReport,
   parseSalesPeriodUrl,
+  parseSalesTableUrl,
   salesOrdersKeys,
   salesPeriodHref,
   salesReportKeys,
   type SalesOrdersParams,
   type SalesPeriodState,
   type SalesReportParams,
+  type SalesTableState,
 } from '@/lib/admin-reports-client';
 import { cn } from '@/lib/utils';
 
@@ -37,13 +40,25 @@ function SalesReportContent(): React.JSX.Element {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlKey = searchParams?.toString() ?? '';
-  const state = React.useMemo(() => parseSalesPeriodUrl(new URLSearchParams(urlKey)), [urlKey]);
+  const state = React.useMemo((): SalesPeriodState => {
+    const search = new URLSearchParams(urlKey);
+    return { ...parseSalesPeriodUrl(search), table: parseSalesTableUrl(search) };
+  }, [urlKey]);
   const { period } = state;
+  const table = state.table!;
   const params: SalesReportParams = { from: period.from, to: period.to, groupBy: state.groupBy };
 
-  const navigate = (next: SalesPeriodState): void =>
-    router.replace(salesPeriodHref(next), { scroll: false });
-  const setPeriod = (next: SalesPeriod): void => navigate({ ...state, period: next });
+  const navigate = React.useCallback(
+    (next: SalesPeriodState): void => router.replace(salesPeriodHref(next), { scroll: false }),
+    [router],
+  );
+  // A new period starts the table on page 1 but keeps its tab, search and filters.
+  const setPeriod = (next: SalesPeriod): void =>
+    navigate({ ...state, period: next, table: { ...table, page: 1 } });
+  const setTable = React.useCallback(
+    (next: SalesTableState): void => navigate({ ...state, table: next }),
+    [navigate, state],
+  );
 
   // Headline cards: whole period (no table filters), and the previous period for comparison.
   const previous = previousSalesPeriod(period);
@@ -134,6 +149,7 @@ function SalesReportContent(): React.JSX.Element {
               periodKind={period.kind}
             />
           )}
+          <SalesOrdersSection period={period} table={table} onTableChange={setTable} />
           {dayQuery.data ? (
             <RevenueChart rows={dayQuery.data.rows} />
           ) : (

@@ -101,14 +101,14 @@ source/zone filter and pagination (50/page), all in the URL.
 
 **Acceptance criteria:**
 
-- [ ] Columns as in the plan; numbers right-aligned in Tk.; discount shows coupon code + markdown.
-- [ ] Footer totals come from the API and stay the same across pages.
-- [ ] Loading skeleton, empty ("No orders on Fri, 5 Dec"), and error-with-retry states.
+- [x] Columns as in the plan; numbers right-aligned in Tk.; discount shows coupon code + markdown.
+- [x] Footer totals come from the API and stay the same across pages.
+- [x] Loading skeleton, empty ("No orders on Fri, 5 Dec"), and error-with-retry states.
 
 **Verification:**
 
-- [ ] Tests pass: `test/sales-orders-table.spec.tsx` (columns, footer, discount cell, states).
-- [ ] Manual: Edge 1440/1024 on the dev DB; totals match the cards.
+- [x] Tests pass: `test/sales-orders-table.spec.tsx` (columns, footer, discount cell, states).
+- [x] Manual: Edge 1440/1024 on the dev DB; totals match the cards.
 
 **Dependencies:** SR-2, SR-3
 **Files likely touched:** `frontend/admin/src/components/reports/sales-orders-table.tsx`,

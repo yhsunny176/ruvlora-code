@@ -1,5 +1,8 @@
 import {
   SALES_REPORT_MAX_DAYS,
+  OrderSourceEnum,
+  OrderStatusEnum,
+  SALES_DEFAULT_STATUSES,
   SalesReportGroupByEnum,
   isRealIsoDay,
   resolveSalesPeriod,
@@ -89,6 +92,8 @@ export interface SalesPeriodState {
   period: SalesPeriod;
   /** Breakdown table grouping. */
   groupBy: SalesReportGroupBy;
+  /** Orders table tab, search, filters and page (read with `parseSalesTableUrl`). */
+  table?: SalesTableState | undefined;
 }
 
 const ISO_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -150,6 +155,14 @@ export function salesPeriodHref(state: SalesPeriodState, now: Date = new Date())
     }
   }
   if (groupBy !== 'day') qs.set('groupBy', groupBy);
+  const table = state.table;
+  if (table) {
+    if (table.view !== 'sales') qs.set('view', table.view);
+    if (table.q) qs.set('q', table.q);
+    if (table.source) qs.set('source', table.source);
+    if (table.zoneId) qs.set('zone', table.zoneId);
+    if (table.page > 1) qs.set('page', String(table.page));
+  }
   const text = qs.toString();
   return text ? `/sales/reports?${text}` : '/sales/reports';
 }
@@ -253,4 +266,85 @@ export async function getSalesOrders(params: SalesOrdersParams): Promise<SalesOr
   const parsed = SalesOrdersReportSchema.safeParse(data);
   if (parsed.success) return parsed.data;
   throw new Error('The server sent the sales orders in an unexpected format.');
+}
+
+// ---------------------------------------------------------------------------
+// Orders table state (status tab, search, filters, page), kept in the URL
+// ---------------------------------------------------------------------------
+
+export const SALES_ORDERS_PAGE_SIZE = 50;
+
+export type SalesView = 'sales' | 'all' | 'pending' | 'in_progress' | 'delivered' | 'lost';
+
+/** Status tabs; `sales` is the API default (every placed order except cancelled). */
+export const SALES_VIEWS: ReadonlyArray<{
+  view: SalesView;
+  label: string;
+  statuses: readonly OrderStatus[] | undefined;
+}> = [
+  { view: 'sales', label: 'Sales', statuses: undefined },
+  { view: 'all', label: 'All', statuses: OrderStatusEnum.options },
+  { view: 'pending', label: 'Pending', statuses: ['pending'] },
+  { view: 'in_progress', label: 'Confirmed & Shipped', statuses: ['confirmed', 'shipped'] },
+  { view: 'delivered', label: 'Delivered', statuses: ['delivered'] },
+  { view: 'lost', label: 'Cancelled & Returned', statuses: ['cancelled', 'returned'] },
+];
+
+export interface SalesTableState {
+  view: SalesView;
+  q?: string | undefined;
+  source?: OrderSource | undefined;
+  zoneId?: string | undefined;
+  page: number;
+}
+
+export const SALES_TABLE_DEFAULT: SalesTableState = { view: 'sales', page: 1 };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Reads `view`, `q`, `source`, `zone`, `page`; bad values are dropped one by one. */
+export function parseSalesTableUrl(search: URLSearchParams): SalesTableState {
+  const state: SalesTableState = { ...SALES_TABLE_DEFAULT };
+  const view = SALES_VIEWS.find((v) => v.view === search.get('view'));
+  if (view) state.view = view.view;
+  const q = search.get('q')?.trim();
+  if (q) state.q = q.slice(0, 100);
+  const source = OrderSourceEnum.safeParse(search.get('source'));
+  if (source.success) state.source = source.data;
+  const zone = search.get('zone');
+  if (zone && UUID.test(zone)) state.zoneId = zone;
+  const page = Number(search.get('page'));
+  if (Number.isInteger(page) && page > 1 && page <= 10_000) state.page = page;
+  return state;
+}
+
+const viewStatuses = (view: SalesView): readonly OrderStatus[] | undefined =>
+  SALES_VIEWS.find((v) => v.view === view)?.statuses;
+
+/** API params for the orders table. */
+export function salesTableParams(
+  period: { from: string; to: string },
+  table: SalesTableState,
+): SalesOrdersParams {
+  const params: SalesOrdersParams = {
+    from: period.from,
+    to: period.to,
+    page: table.page,
+    limit: SALES_ORDERS_PAGE_SIZE,
+  };
+  const status = viewStatuses(table.view);
+  if (status) params.status = status;
+  if (table.q) params.q = table.q;
+  if (table.source) params.source = table.source;
+  if (table.zoneId) params.zoneId = table.zoneId;
+  return params;
+}
+
+/** Orders in a tab, from the report's per-status counts. */
+export function salesViewCount(
+  view: SalesView,
+  counts: Partial<Record<OrderStatus, number>>,
+): number {
+  const statuses = viewStatuses(view) ?? SALES_DEFAULT_STATUSES;
+  return statuses.reduce((sum, status) => sum + (counts[status] ?? 0), 0);
 }
