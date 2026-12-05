@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq, gte, isNull, lt, sql, type SQL } from 'drizzle-orm';
-import type { SalesReport, SalesReportQuery } from '@ruvlora/shared';
+import {
+  SALES_DEFAULT_STATUSES,
+  type SalesOrdersQuery,
+  type SalesOrdersReport,
+  type SalesReport,
+  type SalesReportQuery,
+} from '@ruvlora/shared';
 import { db } from '../../database';
 import {
   brands,
@@ -12,6 +18,14 @@ import {
 } from '../../database/schema';
 import { dhakaDayRange } from '../orders/orders-admin.mappers';
 import { buildSalesReport, type SalesGroupStatusRow } from './reports.mappers';
+import {
+  buildSalesOrdersReport,
+  salesOrdersBaseWhere,
+  salesOrdersRowsSql,
+  salesOrdersTotalsSql,
+  type SalesOrderRawRow,
+  type SalesOrdersTotalsRaw,
+} from './sales-orders.query';
 
 /** Units in one order. */
 const orderUnitsSql = sql<number>`(
@@ -43,6 +57,26 @@ const dhakaDaySql = sql<string>`to_char(${orders.createdAt} at time zone 'Asia/D
 
 @Injectable()
 export class ReportsService {
+  /**
+   * One row per order placed in the Dhaka-day range (trash excluded), newest first, with item
+   * lines, plus totals over every matching order. Two statements: rows and totals.
+   */
+  async getSalesOrders(query: SalesOrdersQuery): Promise<SalesOrdersReport> {
+    const statuses = query.status ?? [...SALES_DEFAULT_STATUSES];
+    const base = salesOrdersBaseWhere(query);
+    const offset = (query.page - 1) * query.limit;
+    const [rows, totals] = await Promise.all([
+      db.execute<Record<string, unknown>>(salesOrdersRowsSql(base, statuses, query.limit, offset)),
+      db.execute<Record<string, unknown>>(salesOrdersTotalsSql(base, statuses)),
+    ]);
+    return buildSalesOrdersReport(
+      query,
+      statuses,
+      rows.rows as unknown as SalesOrderRawRow[],
+      totals.rows[0] as unknown as SalesOrdersTotalsRaw | undefined,
+    );
+  }
+
   /**
    * Orders placed in the Dhaka-day range (same basis as the All Orders date filter, trashed
    * orders excluded), split by status and grouped as asked.

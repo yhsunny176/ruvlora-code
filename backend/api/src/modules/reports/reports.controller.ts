@@ -1,6 +1,12 @@
 import { Controller, Get, Header, Query, Res, UseGuards } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
-import { SalesReportQuerySchema, salesReportCsv, type SalesReportQuery } from '@ruvlora/shared';
+import {
+  SalesOrdersQuerySchema,
+  SalesReportQuerySchema,
+  salesReportCsv,
+  type SalesOrdersQuery,
+  type SalesReportQuery,
+} from '@ruvlora/shared';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -17,6 +23,12 @@ export class ReportsController {
   @Get('sales')
   async sales(@Query(new ZodValidationPipe(SalesReportQuerySchema)) query: SalesReportQuery) {
     return this.reportsService.getSalesReport(query);
+  }
+
+  /** One row per order (customer, items, discounts, totals) for the period; table-first report. */
+  @Get('sales/orders')
+  async salesOrders(@Query(new ZodValidationPipe(SalesOrdersQuerySchema)) query: SalesOrdersQuery) {
+    return this.reportsService.getSalesOrders(query);
   }
 
   /** Same rows as `GET sales`, as a CSV download. */

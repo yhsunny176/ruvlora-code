@@ -56,6 +56,9 @@ const statusList = z
   .pipe(z.array(OrderStatusEnum).min(1))
   .transform((statuses) => [...new Set(statuses)]);
 
+/** Query param list of order statuses (`status=a,b` or repeated). */
+export const OrderStatusListQuerySchema = statusList;
+
 export const AdminOrderSortEnum = z.enum(['newest', 'oldest', 'total_desc', 'total_asc']);
 
 export const AdminOrderListQuerySchema = z

@@ -71,7 +71,7 @@ Total | Status | Source`. **Totals footer** for the whole filtered period (not j
 ### Phase 1: Foundation
 
 - [x] SR-1 Shared period helpers + URL state (day/week/month/custom)
-- [ ] SR-2 API `GET /admin/reports/sales/orders` (rows + period totals)
+- [x] SR-2 API `GET /admin/reports/sales/orders` (rows + period totals)
 
 ### Checkpoint A: foundation tested (shared Vitest, API Jest, real dev-DB smoke)
 

@@ -39,15 +39,15 @@ subtotal, coupon code, order discount, markdown discount, delivery, total, statu
 
 **Acceptance criteria:**
 
-- [ ] Zod-validated query/response in `packages/shared/src/schemas/report.ts`; all admin roles.
-- [ ] At most 2 SQL statements per request; items via `json_agg`; trash excluded; placed-date basis.
-- [ ] Footer totals equal the sum of all matching rows (tested) and match `GET /admin/reports/sales`
+- [x] Zod-validated query/response in `packages/shared/src/schemas/report.ts`; all admin roles.
+- [x] At most 2 SQL statements per request; items via `json_agg`; trash excluded; placed-date basis.
+- [x] Footer totals equal the sum of all matching rows (tested) and match `GET /admin/reports/sales`
       totals for the same range and statuses.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/api exec jest test/sales-orders-report.spec.ts`.
-- [ ] Smoke on the dev DB: today / this month return valid payloads.
+- [x] Tests pass: `pnpm --filter @ruvlora/api exec jest test/sales-orders-report.spec.ts`.
+- [x] Smoke on the dev DB: today / this month return valid payloads.
 
 **Dependencies:** SR-1 (dates only)
 **Files likely touched:** `packages/shared/src/schemas/report.ts`,
@@ -61,8 +61,8 @@ subtotal, coupon code, order discount, markdown discount, delivery, total, statu
 
 ## Checkpoint A: Foundation
 
-- [ ] Shared + API tests pass, typecheck and lint clean, shared rebuilt.
-- [ ] Endpoint verified against the dev DB.
+- [x] Shared + API tests pass, typecheck and lint clean, shared rebuilt.
+- [x] Endpoint verified against the dev DB.
 
 ---
 
