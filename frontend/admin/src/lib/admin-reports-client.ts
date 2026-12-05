@@ -1,6 +1,11 @@
 import {
   SALES_REPORT_MAX_DAYS,
   SalesReportGroupByEnum,
+  isRealIsoDay,
+  resolveSalesPeriod,
+  salesPeriodDays,
+  todayInDhaka,
+  type SalesPeriod,
   SalesReportSchema,
   salesReportCsv,
   type SalesReport,
@@ -73,6 +78,76 @@ export function parseSalesReportUrl(
     return { from, to, groupBy };
   }
   return { ...salesRangePreset(DEFAULT_SALES_RANGE_DAYS, now), groupBy };
+}
+
+/** Sales Report page state from the redesigned period bar (daily / weekly / monthly / custom). */
+export interface SalesPeriodState {
+  period: SalesPeriod;
+  /** Breakdown table grouping. */
+  groupBy: SalesReportGroupBy;
+}
+
+const ISO_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/**
+ * Reads `?period=day&date=…`, `?period=week&date=…`, `?period=month&month=YYYY-MM` or
+ * `?period=custom&from=…&to=…` (+ optional `groupBy`). Anything invalid falls back to today, daily.
+ */
+export function parseSalesPeriodUrl(
+  search: URLSearchParams,
+  now: Date = new Date(),
+): SalesPeriodState {
+  const group = SalesReportGroupByEnum.safeParse(search.get('groupBy'));
+  const groupBy = group.success ? group.data : 'day';
+  const today = todayInDhaka(now);
+  const date = search.get('date');
+  const anchor = isRealIsoDay(date) ? date : today;
+
+  let period: SalesPeriod = resolveSalesPeriod('day', today);
+  switch (search.get('period')) {
+    case 'day':
+      period = resolveSalesPeriod('day', anchor);
+      break;
+    case 'week':
+      period = resolveSalesPeriod('week', anchor);
+      break;
+    case 'month': {
+      const month = search.get('month');
+      period = resolveSalesPeriod('month', month && ISO_MONTH.test(month) ? `${month}-01` : today);
+      break;
+    }
+    case 'custom': {
+      const a = search.get('from');
+      const b = search.get('to');
+      if (isRealIsoDay(a) && isRealIsoDay(b)) {
+        const [from, to] = a <= b ? [a, b] : [b, a];
+        if (salesPeriodDays({ from, to }) <= SALES_REPORT_MAX_DAYS) {
+          period = { kind: 'custom', from, to };
+        }
+      }
+      break;
+    }
+  }
+  return { period, groupBy };
+}
+
+/** URL for a period state; today + daily + by day is the bare page. */
+export function salesPeriodHref(state: SalesPeriodState, now: Date = new Date()): string {
+  const { period, groupBy } = state;
+  const qs = new URLSearchParams();
+  const isDefault = period.kind === 'day' && period.from === todayInDhaka(now);
+  if (!isDefault) {
+    qs.set('period', period.kind);
+    if (period.kind === 'day' || period.kind === 'week') qs.set('date', period.from);
+    if (period.kind === 'month') qs.set('month', period.from.slice(0, 7));
+    if (period.kind === 'custom') {
+      qs.set('from', period.from);
+      qs.set('to', period.to);
+    }
+  }
+  if (groupBy !== 'day') qs.set('groupBy', groupBy);
+  const text = qs.toString();
+  return text ? `/sales/reports?${text}` : '/sales/reports';
 }
 
 const reportQuery = (params: SalesReportParams, omitDefaultGroup: boolean): string => {

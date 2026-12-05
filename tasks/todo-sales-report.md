@@ -14,13 +14,13 @@ build the page URL (`period`, `date`, `month`, `from`, `to`) with safe defaults.
 
 **Acceptance criteria:**
 
-- [ ] Weeks run Saturday–Friday; month handles 28–31 days; custom capped at 366 days.
-- [ ] Invalid or missing URL values fall back to Daily, today (Dhaka), never throw.
-- [ ] Late-night UTC times resolve to the correct Dhaka day.
+- [x] Weeks run Saturday–Friday; month handles 28–31 days; custom capped at 366 days.
+- [x] Invalid or missing URL values fall back to Daily, today (Dhaka), never throw.
+- [x] Late-night UTC times resolve to the correct Dhaka day.
 
 **Verification:**
 
-- [ ] Tests pass: `pnpm --filter @ruvlora/shared exec vitest run`, admin `test/admin-reports-client.spec.ts`.
+- [x] Tests pass: `pnpm --filter @ruvlora/shared exec vitest run`, admin `test/admin-reports-client.spec.ts`.
 
 **Dependencies:** None
 **Files likely touched:** `packages/shared/src/sales-period.ts`, `packages/shared/src/index.ts`,

@@ -10,6 +10,7 @@ export * from './schemas/coupon-admin';
 export * from './schemas/report';
 export * from './schemas/dashboard';
 export * from './sales-report-csv';
+export * from './sales-period';
 export * from './schemas/media';
 export * from './pricing';
 export * from './coupon-rules';
