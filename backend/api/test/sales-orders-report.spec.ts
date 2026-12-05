@@ -91,6 +91,7 @@ describe('buildSalesOrdersReport', () => {
         deliveryCharge: '240.00',
         total: '14610.00',
         statusCounts: { confirmed: 2, delivered: 1, cancelled: 4 },
+        statusAmounts: { confirmed: '9000.00', delivered: '5610.00', cancelled: '12000.50' },
       },
     );
     expect(report.totals).toEqual({
@@ -109,6 +110,14 @@ describe('buildSalesOrdersReport', () => {
       delivered: 1,
       returned: 0,
       cancelled: 4,
+    });
+    expect(report.statusAmounts).toEqual({
+      pending: 0,
+      confirmed: 9000,
+      shipped: 0,
+      delivered: 5610,
+      returned: 0,
+      cancelled: 12000.5,
     });
     expect(report.meta).toEqual({ page: 2, limit: 1, total: 3, totalPages: 3 });
     expect(report.statuses).toEqual(['confirmed', 'delivered']);

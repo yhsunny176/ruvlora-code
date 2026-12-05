@@ -161,6 +161,8 @@ export const SalesOrdersReportSchema = z.object({
   totals: SalesOrdersTotalsSchema,
   /** Orders per status in the period with the other filters (ignores the status filter). */
   statusCounts: z.record(OrderStatusEnum, z.number().int()),
+  /** Sum of order totals per status, same scope as statusCounts. */
+  statusAmounts: z.record(OrderStatusEnum, z.number()),
   meta: z.object({
     page: z.number().int(),
     limit: z.number().int(),

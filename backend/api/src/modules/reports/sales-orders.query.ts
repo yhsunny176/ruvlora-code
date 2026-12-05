@@ -49,6 +49,7 @@ export interface SalesOrdersTotalsRaw {
   deliveryCharge: Num;
   total: Num;
   statusCounts: Record<string, Num> | null;
+  statusAmounts?: Record<string, Num> | null;
 }
 
 const toNumber = (value: Num) => Number(value ?? 0) || 0;
@@ -149,7 +150,9 @@ export function salesOrdersTotalsSql(base: SQL, statuses: readonly OrderStatus[]
       (select coalesce(sum(delivery_charge), 0)::text from picked) as "deliveryCharge",
       (select coalesce(sum(total), 0)::text from picked) as "total",
       (select coalesce(json_object_agg(status, n), '{}'::json)
-         from (select status, count(*)::int as n from base group by status) s) as "statusCounts"
+         from (select status, count(*)::int as n from base group by status) s) as "statusCounts",
+      (select coalesce(json_object_agg(status, amount), '{}'::json)
+         from (select status, sum(total)::text as amount from base group by status) s) as "statusAmounts"
   `;
 }
 
@@ -204,6 +207,12 @@ export function buildSalesOrdersReport(
       toNumber(totals?.statusCounts?.[status] ?? 0),
     ]),
   ) as SalesOrdersReport['statusCounts'];
+  const statusAmounts = Object.fromEntries(
+    OrderStatusEnum.options.map((status) => [
+      status,
+      paisa(toNumber(totals?.statusAmounts?.[status] ?? 0)),
+    ]),
+  ) as SalesOrdersReport['statusAmounts'];
   const orderCount = toNumber(totals?.orders ?? 0);
   return {
     from: query.from,
@@ -220,6 +229,7 @@ export function buildSalesOrdersReport(
       total: paisa(toNumber(totals?.total ?? 0)),
     },
     statusCounts,
+    statusAmounts,
     meta: {
       page: query.page,
       limit: query.limit,
