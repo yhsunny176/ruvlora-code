@@ -55,8 +55,8 @@ Total | Status | Source`. **Totals footer** for the whole filtered period (not j
   `meta`. Zod schemas in `packages/shared/src/schemas/report.ts`.
 - **Connection budget:** at most 2 statements per request (rows; totals), items aggregated with
   `json_agg` in the rows statement. Supabase session pooler allows 15 clients (see 5.4d incident).
-- **Summary + comparison** come from the existing `GET /admin/reports/sales?groupBy=day` called for the
-  current and the previous equal-length period (cached by React Query). No new summary endpoint.
+- **Summary + comparison** come from `GET /admin/reports/sales/orders?limit=1` for the current and the
+  previous period (totals + `statusCounts` + `statusAmounts`), without the table's search/filters.
 - **Period maths** (day/week/month → inclusive Dhaka dates, prev/next, previous period, labels) is a
   pure module in `packages/shared` so API and admin agree; unit-tested.
 - **Same basis as today:** orders by **placed** date (Asia/Dhaka), trash excluded. Revenue/"Collected"
@@ -77,7 +77,7 @@ Total | Status | Source`. **Totals footer** for the whole filtered period (not j
 
 ### Phase 2: The page
 
-- [ ] SR-3 Period bar + summary cards with previous-period change (replaces header/filters/KPIs)
+- [x] SR-3 Period bar + summary cards with previous-period change (replaces header/filters/KPIs)
 - [ ] SR-4 Orders table (desktop) + totals footer + status tabs, search, filter, pagination
 - [ ] SR-5 Mobile card list + CSV / Excel / PDF export of the filtered orders
 

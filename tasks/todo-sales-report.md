@@ -75,14 +75,14 @@ cancelled and returned.
 
 **Acceptance criteria:**
 
-- [ ] Switching period or stepping ‹ › updates the URL and every section; Back button restores it.
-- [ ] Comparison shows ▲/▼ with % and the previous period's value; "—" when there is no base.
-- [ ] Keyboard: period tabs follow the APG tabs pattern; navigator buttons have labels.
+- [x] Switching period or stepping ‹ › updates the URL and every section; Back button restores it.
+- [x] Comparison shows ▲/▼ with % and the previous period's value; "—" when there is no base.
+- [x] Keyboard: period tabs follow the APG tabs pattern; navigator buttons have labels.
 
 **Verification:**
 
-- [ ] Tests pass: `test/sales-report-period.spec.tsx` (render), client spec.
-- [ ] Manual: Edge, today → previous day → this week → this month.
+- [x] Tests pass: `test/sales-report-period.spec.tsx` (render), client spec.
+- [x] Manual: Edge, today → previous day → this week → this month.
 
 **Dependencies:** SR-1
 **Files likely touched:** `frontend/admin/src/components/reports/sales-period-bar.tsx`,

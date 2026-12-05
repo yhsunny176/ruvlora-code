@@ -6,8 +6,12 @@ import {
   salesPeriodDays,
   todayInDhaka,
   type SalesPeriod,
+  SalesOrdersReportSchema,
   SalesReportSchema,
   salesReportCsv,
+  type OrderSource,
+  type OrderStatus,
+  type SalesOrdersReport,
   type SalesReport,
   type SalesReportGroupBy,
 } from '@ruvlora/shared';
@@ -207,4 +211,46 @@ export function formatShortDay(day: string): string {
     month: 'short',
     timeZone: 'UTC',
   }).format(new Date(`${day}T00:00:00Z`));
+}
+
+// ---------------------------------------------------------------------------
+// Order-level sales rows (GET /admin/reports/sales/orders)
+// ---------------------------------------------------------------------------
+
+export interface SalesOrdersParams {
+  from: string;
+  to: string;
+  /** Omitted = the API default (every status except cancelled). */
+  status?: readonly OrderStatus[] | undefined;
+  source?: OrderSource | undefined;
+  zoneId?: string | undefined;
+  q?: string | undefined;
+  page: number;
+  limit: number;
+}
+
+export function salesOrdersSearch(params: SalesOrdersParams): string {
+  const qs = new URLSearchParams({ from: params.from, to: params.to });
+  if (params.status?.length) qs.set('status', params.status.join(','));
+  if (params.source) qs.set('source', params.source);
+  if (params.zoneId) qs.set('zoneId', params.zoneId);
+  const q = params.q?.trim();
+  if (q) qs.set('q', q);
+  qs.set('page', String(params.page));
+  qs.set('limit', String(params.limit));
+  return `?${qs.toString()}`;
+}
+
+export const salesOrdersKeys = {
+  all: ['admin', 'reports', 'sales-orders'] as const,
+  list: (params: SalesOrdersParams) => ['admin', 'reports', 'sales-orders', params] as const,
+};
+
+export async function getSalesOrders(params: SalesOrdersParams): Promise<SalesOrdersReport> {
+  const data = await adminApiFetch<unknown>(
+    `/admin/reports/sales/orders${salesOrdersSearch(params)}`,
+  );
+  const parsed = SalesOrdersReportSchema.safeParse(data);
+  if (parsed.success) return parsed.data;
+  throw new Error('The server sent the sales orders in an unexpected format.');
 }
