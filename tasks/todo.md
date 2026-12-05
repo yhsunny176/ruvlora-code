@@ -2602,11 +2602,11 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Both endpoints are role-guarded; staff responses omit revenue fields.
+- [x] Both endpoints are role-guarded; staff responses omit revenue fields.
 
 **Verification:**
 
-- [ ] Tests pass: focused Jest specs.
+- [x] Tests pass: focused Jest specs (`test/dashboard-inventory.spec.ts`, shared `tests/dashboard.test.ts`).
 
 **Dependencies:** Checkpoint 5.3  
 **Files likely touched:**

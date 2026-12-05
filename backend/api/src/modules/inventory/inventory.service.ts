@@ -1,8 +1,37 @@
 import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
-import { eq, desc, and, sql } from 'drizzle-orm';
+import { eq, desc, and, asc, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
+import { stockLevel, type AdminInventoryList, type AdminInventoryQuery } from '@ruvlora/shared';
 import { db } from '../../database';
-import { inventoryLogs, productVariants, products } from '../../database/schema';
+import {
+  brands,
+  inventoryLogs,
+  productImages,
+  productVariants,
+  products,
+} from '../../database/schema';
+
+const isOutSql = sql`${productVariants.stockQuantity} <= 0`;
+const isLowSql = sql`${productVariants.stockQuantity} > 0 and ${productVariants.stockQuantity} <= ${productVariants.lowStockThreshold}`;
+
+/** SQL filter for a stock-level tab. */
+function stockFilterSql(stock: AdminInventoryQuery['stock']): SQL | undefined {
+  switch (stock) {
+    case 'attention':
+      return sql`${productVariants.stockQuantity} <= ${productVariants.lowStockThreshold}`;
+    case 'low':
+      return isLowSql;
+    case 'out':
+      return isOutSql;
+    case 'in':
+      return sql`${productVariants.stockQuantity} > ${productVariants.lowStockThreshold}`;
+    case 'all':
+      return undefined;
+  }
+}
+
+/** Escapes LIKE wildcards (\ % _) in user search text. */
+const likeTerm = (value: string) => `%${value.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 export const AdjustInventoryDtoSchema = z.object({
   variantId: z.string().uuid('Valid variant ID required'),
@@ -19,6 +48,82 @@ export type AdjustInventoryDto = z.infer<typeof AdjustInventoryDtoSchema>;
 @Injectable()
 export class InventoryService {
   private readonly logger = new Logger(InventoryService.name);
+
+  /**
+   * Variant stock list with a stock level per row. Default tab is low + out, lowest stock
+   * first. `counts` (all / low / out) ignore the tab but respect the search.
+   */
+  async listStock(query: AdminInventoryQuery): Promise<AdminInventoryList> {
+    const { page, limit } = query;
+    const search = query.search?.trim();
+    const searchWhere = search
+      ? or(
+          ilike(productVariants.sku, likeTerm(search)),
+          ilike(products.name, likeTerm(search)),
+          ilike(brands.name, likeTerm(search)),
+        )
+      : undefined;
+    const where = and(searchWhere, stockFilterSql(query.stock));
+
+    const imageSql = sql<string | null>`(
+      select pi.image_url from ${productImages} pi where pi.product_id = ${products.id}
+      order by pi.is_primary desc, pi.sort_order asc limit 1
+    )`;
+
+    const [rows, countRows] = await Promise.all([
+      db
+        .select({
+          variantId: productVariants.id,
+          sku: productVariants.sku,
+          volumeMl: productVariants.volumeMl,
+          stockQuantity: productVariants.stockQuantity,
+          lowStockThreshold: productVariants.lowStockThreshold,
+          isActive: productVariants.isActive,
+          productId: products.id,
+          productName: products.name,
+          productSlug: products.slug,
+          brandName: brands.name,
+          imageUrl: imageSql,
+        })
+        .from(productVariants)
+        .innerJoin(products, eq(productVariants.productId, products.id))
+        .leftJoin(brands, eq(products.brandId, brands.id))
+        .where(where)
+        .orderBy(
+          asc(productVariants.stockQuantity),
+          asc(products.name),
+          asc(productVariants.volumeMl),
+        )
+        .limit(limit)
+        .offset((page - 1) * limit),
+      db
+        .select({
+          total: sql<number>`count(*) filter (where ${stockFilterSql(query.stock) ?? sql`true`})::int`,
+          all: sql<number>`count(*)::int`,
+          low: sql<number>`count(*) filter (where ${isLowSql})::int`,
+          out: sql<number>`count(*) filter (where ${isOutSql})::int`,
+        })
+        .from(productVariants)
+        .innerJoin(products, eq(productVariants.productId, products.id))
+        .leftJoin(brands, eq(products.brandId, brands.id))
+        .where(searchWhere),
+    ]);
+
+    const counts = countRows[0];
+    const total = Number(counts?.total ?? 0);
+    return {
+      items: rows.map((row) => ({
+        ...row,
+        level: stockLevel(row.stockQuantity, row.lowStockThreshold),
+      })),
+      counts: {
+        all: Number(counts?.all ?? 0),
+        low: Number(counts?.low ?? 0),
+        out: Number(counts?.out ?? 0),
+      },
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  }
 
   async listLogs(filters: {
     variantId?: string | undefined;
