@@ -2669,12 +2669,12 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Action strip links to Pending orders (Orders filter), Orders, and Inventory; first-run state explains the order flow.
-- [ ] Charts bundle is split and lazy-loaded.
+- [x] Action strip links to Pending orders (Orders filter), Orders, and Inventory; first-run state explains the order flow.
+- [x] ~~Charts bundle is split and lazy-loaded.~~ Superseded: the owner design (`ruvlora-design/admin-panel/Dashboard.svg`) has no charts, so none were built. Excel/PDF libraries stay lazy-loaded.
 
 **Verification:**
 
-- [ ] Build succeeds; chart chunk loads separately.
+- [x] Build succeeds; verified in Edge at 1440/1280/1024/768/360 against the dev DB.
 
 **Dependencies:** Task 5.4c  
 **Files likely touched:**

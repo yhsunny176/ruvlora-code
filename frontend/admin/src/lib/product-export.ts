@@ -1,5 +1,5 @@
 import type { AdminProductListItem } from '@/lib/admin-products-client';
-import { toCsv, toProductExportRows } from '@/lib/product-list-format';
+import { toCsv, toProductExportRows, type ProductExportRow } from '@/lib/product-list-format';
 
 export type ProductExportFormat = 'csv' | 'xlsx' | 'pdf';
 
@@ -20,17 +20,24 @@ function downloadBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function exportFilename(ext: string): string {
-  const stamp = new Date().toISOString().slice(0, 10);
-  return `ruvlora-products-${stamp}.${ext}`;
+export interface ExportRowsOptions {
+  /** File name without extension, e.g. "ruvlora-products-2026-12-05". */
+  filename: string;
+  /** Heading on the PDF. */
+  title: string;
+  /** Excel sheet name (max 31 characters). */
+  sheet: string;
 }
 
-/** Builds the file in the browser. Excel and PDF libraries are loaded only when used. */
-export async function exportProducts(
-  items: AdminProductListItem[],
+/**
+ * Downloads rows (one object per row, keys = column headers) as CSV, Excel or PDF, built in the
+ * browser. Excel and PDF libraries are loaded only when used.
+ */
+export async function exportRows(
+  rows: ProductExportRow[],
   format: ProductExportFormat,
+  options: ExportRowsOptions,
 ): Promise<void> {
-  const rows = toProductExportRows(items);
   const [first] = rows;
   if (!first) return;
   const headers = Object.keys(first);
@@ -38,14 +45,14 @@ export async function exportProducts(
   if (format === 'csv') {
     // BOM so Excel opens UTF-8 (brand names, ৳) correctly.
     const blob = new Blob(['﻿', toCsv(rows)], { type: 'text/csv;charset=utf-8' });
-    downloadBlob(blob, exportFilename('csv'));
+    downloadBlob(blob, `${options.filename}.csv`);
     return;
   }
 
   if (format === 'xlsx') {
     const { default: ExcelJS } = await import('exceljs');
     const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet('Products');
+    const sheet = workbook.addWorksheet(options.sheet.slice(0, 31));
     sheet.columns = headers.map((header) => ({
       header,
       key: header,
@@ -59,7 +66,7 @@ export async function exportProducts(
       new Blob([buffer], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       }),
-      exportFilename('xlsx'),
+      `${options.filename}.xlsx`,
     );
     return;
   }
@@ -70,7 +77,7 @@ export async function exportProducts(
   ]);
   const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
   doc.setFontSize(14);
-  doc.text('Ruvlora products', 40, 40);
+  doc.text(options.title, 40, 40);
   autoTable(doc, {
     startY: 56,
     head: [headers],
@@ -79,5 +86,18 @@ export async function exportProducts(
     styles: { fontSize: 8, cellPadding: 4 },
     headStyles: { fillColor: [17, 24, 39] },
   });
-  doc.save(exportFilename('pdf'));
+  doc.save(`${options.filename}.pdf`);
+}
+
+/** Builds the product file in the browser. */
+export async function exportProducts(
+  items: AdminProductListItem[],
+  format: ProductExportFormat,
+): Promise<void> {
+  const stamp = new Date().toISOString().slice(0, 10);
+  await exportRows(toProductExportRows(items), format, {
+    filename: `ruvlora-products-${stamp}`,
+    title: 'Ruvlora products',
+    sheet: 'Products',
+  });
 }
