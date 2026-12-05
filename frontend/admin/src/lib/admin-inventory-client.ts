@@ -1,6 +1,10 @@
 import {
   AdminInventoryListSchema,
+  AdminInventoryLogListSchema,
+  InventoryChangeTypeEnum,
   type AdminInventoryList,
+  type AdminInventoryLogList,
+  type InventoryChangeType,
   type InventoryStockFilter,
 } from '@ruvlora/shared';
 import { adminApiFetch } from './query-client';
@@ -124,4 +128,82 @@ export function planAdjustment(draft: AdjustmentDraft): AdjustmentPlan {
   }
 
   return { ok: true, quantityChange, newStock };
+}
+
+// ---------------------------------------------------------------------------
+// Stock history (audit log)
+// ---------------------------------------------------------------------------
+
+export interface InventoryLogParams {
+  variantId?: string | undefined;
+  changeType?: InventoryChangeType | undefined;
+  search?: string | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+  page: number;
+  limit: number;
+}
+
+/** URL filters of the Stock History page (page number stays in component state). */
+export type InventoryLogFilters = Omit<InventoryLogParams, 'page' | 'limit'>;
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Reads the filters from the URL, dropping anything invalid. */
+export function parseInventoryLogUrl(params: URLSearchParams): InventoryLogFilters {
+  const type = InventoryChangeTypeEnum.safeParse(params.get('type'));
+  const variantId = params.get('variantId') ?? '';
+  const from = params.get('from') ?? '';
+  const to = params.get('to') ?? '';
+  const search = params.get('q')?.trim() ?? '';
+  const validFrom = ISO_DAY.test(from) ? from : undefined;
+  const validTo = ISO_DAY.test(to) ? to : undefined;
+  const swapped = validFrom && validTo && validFrom > validTo;
+  return {
+    variantId: UUID.test(variantId) ? variantId : undefined,
+    changeType: type.success ? type.data : undefined,
+    search: search || undefined,
+    from: swapped ? validTo : validFrom,
+    to: swapped ? validFrom : validTo,
+  };
+}
+
+/** `/inventory/logs?...` for a set of filters. */
+export function inventoryLogHref(filters: InventoryLogFilters): string {
+  const query = new URLSearchParams();
+  if (filters.variantId) query.set('variantId', filters.variantId);
+  if (filters.changeType) query.set('type', filters.changeType);
+  if (filters.search?.trim()) query.set('q', filters.search.trim());
+  if (filters.from) query.set('from', filters.from);
+  if (filters.to) query.set('to', filters.to);
+  const text = query.toString();
+  return text ? `/inventory/logs?${text}` : '/inventory/logs';
+}
+
+export function buildInventoryLogSearch(params: InventoryLogParams): string {
+  const query = new URLSearchParams();
+  if (params.variantId) query.set('variantId', params.variantId);
+  if (params.changeType) query.set('changeType', params.changeType);
+  if (params.search?.trim()) query.set('search', params.search.trim());
+  if (params.from) query.set('from', params.from);
+  if (params.to) query.set('to', params.to);
+  query.set('page', String(params.page));
+  query.set('limit', String(params.limit));
+  return `?${query.toString()}`;
+}
+
+export async function listInventoryLogs(
+  params: InventoryLogParams,
+): Promise<AdminInventoryLogList> {
+  const data = await adminApiFetch<unknown>(
+    `/admin/inventory/logs${buildInventoryLogSearch(params)}`,
+  );
+  const parsed = AdminInventoryLogListSchema.safeParse(data);
+  if (parsed.success) return parsed.data;
+  const first = parsed.error.issues[0];
+  throw new AdminInventoryDataError(
+    'the stock history',
+    first ? `(${first.path.map(String).join('.') || 'root'}: ${first.message})` : '',
+  );
 }

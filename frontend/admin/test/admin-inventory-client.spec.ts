@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AdminInventoryList } from '@ruvlora/shared';
 import {
   adjustInventory,
+  buildInventoryLogSearch,
   buildInventorySearch,
+  inventoryLogHref,
+  listInventoryLogs,
+  parseInventoryLogUrl,
   listInventory,
   planAdjustment,
 } from '@/lib/admin-inventory-client';
@@ -132,5 +136,62 @@ describe('API calls', () => {
         note: 'Shipment',
       }),
     });
+  });
+});
+
+describe('stock history URL', () => {
+  const variantId = '123e4567-e89b-12d3-a456-426614174000';
+
+  it('reads valid filters and drops invalid ones', () => {
+    expect(
+      parseInventoryLogUrl(
+        new URLSearchParams(`variantId=${variantId}&type=manual_restock&q= oud &from=2026-12-01`),
+      ),
+    ).toEqual({
+      variantId,
+      changeType: 'manual_restock',
+      search: 'oud',
+      from: '2026-12-01',
+      to: undefined,
+    });
+    expect(
+      parseInventoryLogUrl(new URLSearchParams('variantId=abc&type=nope&from=12/01/2026')),
+    ).toEqual({
+      variantId: undefined,
+      changeType: undefined,
+      search: undefined,
+      from: undefined,
+      to: undefined,
+    });
+  });
+
+  it('swaps a reversed date range', () => {
+    const parsed = parseInventoryLogUrl(new URLSearchParams('from=2026-12-05&to=2026-12-01'));
+    expect(parsed).toMatchObject({ from: '2026-12-01', to: '2026-12-05' });
+  });
+
+  it('round-trips through the href', () => {
+    const filters = { variantId, changeType: 'order_reserved' as const, from: '2026-12-01' };
+    const href = inventoryLogHref(filters);
+    expect(href).toBe(`/inventory/logs?variantId=${variantId}&type=order_reserved&from=2026-12-01`);
+    expect(parseInventoryLogUrl(new URL(href, 'http://x').searchParams)).toMatchObject(filters);
+    expect(inventoryLogHref({})).toBe('/inventory/logs');
+  });
+
+  it('builds the API query with the API names', () => {
+    expect(
+      buildInventoryLogSearch({ changeType: 'damage_writeoff', search: 'x', page: 2, limit: 30 }),
+    ).toBe('?changeType=damage_writeoff&search=x&page=2&limit=30');
+  });
+
+  it('parses the log list', async () => {
+    const payload = {
+      items: [],
+      totals: { entries: 0, unitsIn: 0, unitsOut: 0, manual: 0 },
+      meta: { page: 1, limit: 30, total: 0, totalPages: 0 },
+    };
+    const fetchSpy = vi.spyOn(queryClient, 'adminApiFetch').mockResolvedValue(payload);
+    await expect(listInventoryLogs({ page: 1, limit: 30 })).resolves.toEqual(payload);
+    expect(fetchSpy).toHaveBeenCalledWith('/admin/inventory/logs?page=1&limit=30');
   });
 });

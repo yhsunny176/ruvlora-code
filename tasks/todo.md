@@ -2648,11 +2648,11 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Every stock increment and decrement is shown with its reference ID linked.
+- [x] Every stock increment and decrement is shown with its reference linked (order number -> order; manual -> admin name; hard-deleted orders show "Deleted order").
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`.
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build`.
 
 **Dependencies:** Task 5.4b  
 **Files likely touched:**
