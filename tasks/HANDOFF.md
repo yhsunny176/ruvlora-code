@@ -1,7 +1,8 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (2026-12-05):** **5.4a API: inventory stock list + dashboard summary.**
+- **Last Completed (2026-12-05):** **5.4b `/inventory` page + Adjust dialog** (`components/inventory/`, `lib/admin-inventory-client.ts`): All Products-style stat cards (stock filters), Needs restock / All variants tabs, search, table (desktop) + card list (<md), Adjust (owner/manager; Restock / Correction / Damaged, required note, live new-stock preview), history link per variant to `/inventory/logs?variantId=`. Verified in Edge at 1280/360 (no change saved).
+- **Also 2026-12-05:** **5.4a API: inventory stock list + dashboard summary.**
   - `GET /admin/inventory?stock=attention|low|out|in|all&search=&page=&limit=` (all admin roles): variant rows with `level` (in/low/out, `stockLevel()` in shared), counts `{all, low, out}` (respect search, ignore tab), lowest stock first. Default tab `attention` = low + out.
   - `GET /admin/dashboard/summary?range=today|yesterday|7d|10d|30d|90d` (all admin roles; `modules/dashboard`): orders placed in the Dhaka-day range by status, distinct customers, cancel/return rate, top 5 products/brands by units (cancelled/returned excluded), action counts (pending + oldest, confirmed awaiting shipment, low/out stock), top 5 low-stock variants. `revenue` (delivered totals) only for owner/manager; **key absent for staff**.
   - Shared Zod: `packages/shared/src/schemas/dashboard.ts`. Verified against the dev DB (both schemas parse).
@@ -14,7 +15,7 @@
 
 ## Next Task
 
-1. **[ ] Next:** 5.4b `/inventory` stock page + Adjust dialog (`tasks/todo.md` ~2622–2645), then 5.4c `/inventory/logs`, 5.4d dashboard (match `Dashboard.svg`).
+1. **[ ] Next:** 5.4c `/inventory/logs` (`tasks/todo.md` ~2647–2665), then 5.4d dashboard (match `Dashboard.svg`).
 2. Later: 5.5 Customers & blocklist, 5.6 Banners/Settings UI, 5.7.3c Carts, 5.7.3d Wishlist, 4.7a/b SEO before Phase 6.
 3. Still open for the owner: 5.3f notice check; real CSV upload + publish switch on dev DB; converter Checkpoint C; O-13 owner check.
 

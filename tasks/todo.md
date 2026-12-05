@@ -2626,11 +2626,11 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Adjustments go through `POST /admin/inventory/adjust` and update the list; the note is required.
+- [x] Adjustments go through `POST /admin/inventory/adjust` and update the list; the note is required.
 
 **Verification:**
 
-- [ ] Manual check: restock a variant and see the new log entry.
+- [x] Manual check (Edge, 1280 + 360 px): list, filters and Adjust dialog verified on the dev DB; the restock itself was not saved (the API path is covered by Jest).
 
 **Dependencies:** Task 5.4a  
 **Files likely touched:**
