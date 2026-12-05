@@ -97,6 +97,8 @@ export const DashboardSummarySchema = z.object({
     pending: z.number(),
     oldestPendingAt: z.string().nullable(),
     awaitingShipment: z.number(),
+    /** Any order exists (trash excluded); false = first run. */
+    hasOrders: z.boolean(),
     lowStock: z.number(),
     outOfStock: z.number(),
   }),

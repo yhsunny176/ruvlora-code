@@ -9,6 +9,7 @@ import {
   type DashboardRawData,
 } from '../src/modules/dashboard/dashboard.mappers';
 import { DashboardController } from '../src/modules/dashboard/dashboard.controller';
+import { DashboardService } from '../src/modules/dashboard/dashboard.service';
 import { InventoryController } from '../src/modules/inventory/inventory.controller';
 import { InventoryService, toInventoryLogItem } from '../src/modules/inventory/inventory.service';
 import { ROLES_KEY } from '../src/modules/auth/roles.decorator';
@@ -26,6 +27,7 @@ const raw = (overrides: Partial<DashboardRawData> = {}): DashboardRawData => ({
     pending: 5,
     oldestPendingAt: new Date('2026-12-04T03:00:00.000Z'),
     awaitingShipment: 2,
+    hasOrders: true,
     lowStock: 3,
     outOfStock: 1,
   },
@@ -104,6 +106,58 @@ describe('buildDashboardSummary', () => {
       true,
     );
     expect(none.actions.oldestPendingAt).toBeNull();
+  });
+});
+
+describe('DashboardService.getSummary', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('reads everything from one statement (one pooled connection)', async () => {
+    const execute = jest.spyOn(db, 'execute').mockResolvedValue({
+      rows: [
+        {
+          statusRows: [{ status: 'delivered', orders: 2, amount: '5000.00' }],
+          customers: 2,
+          actions: {
+            pending: 1,
+            oldestPendingAt: '2026-12-05T01:00:00.123+00:00',
+            awaitingShipment: 0,
+            hasOrders: true,
+            lowStock: 1,
+            outOfStock: 0,
+          },
+          topProducts: [{ id: 'p1', name: 'Oud', units: 2 }],
+          topBrands: [],
+          lowStock: [],
+        },
+      ],
+    } as never);
+    const select = jest.spyOn(db, 'select');
+
+    const summary = await new DashboardService().getSummary(
+      '7d',
+      true,
+      new Date('2026-12-05T06:00:00.000Z'),
+    );
+
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(select).not.toHaveBeenCalled();
+    expect(summary).toMatchObject({
+      from: '2026-11-29',
+      to: '2026-12-05',
+      orders: 2,
+      revenue: 5000,
+      actions: { pending: 1, oldestPendingAt: '2026-12-05T01:00:00.123Z', hasOrders: true },
+    });
+    expect(DashboardSummarySchema.safeParse(summary).success).toBe(true);
+  });
+
+  it('copes with an empty result', async () => {
+    jest.spyOn(db, 'execute').mockResolvedValue({ rows: [] } as never);
+    const summary = await new DashboardService().getSummary('today', false);
+    expect(summary.orders).toBe(0);
+    expect(summary.actions.hasOrders).toBe(false);
+    expect('revenue' in summary).toBe(false);
   });
 });
 

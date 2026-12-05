@@ -10,12 +10,13 @@ type Num = number | string | null;
 /** Raw query results the dashboard summary is built from. */
 export interface DashboardRawData {
   /** Orders placed in the range, grouped by current status. */
-  statusRows: Array<{ status: string; orders: Num; amount: Num; customers?: Num }>;
+  statusRows: Array<{ status: string; orders: Num; amount: Num }>;
   customers: Num;
   actions: {
     pending: Num;
     oldestPendingAt: Date | string | null;
     awaitingShipment: Num;
+    hasOrders: boolean;
     lowStock: Num;
     outOfStock: Num;
   };
@@ -79,6 +80,7 @@ export function buildDashboardSummary(
       pending: toNumber(raw.actions.pending),
       oldestPendingAt: toIso(raw.actions.oldestPendingAt),
       awaitingShipment: toNumber(raw.actions.awaitingShipment),
+      hasOrders: raw.actions.hasOrders === true,
       lowStock: toNumber(raw.actions.lowStock),
       outOfStock: toNumber(raw.actions.outOfStock),
     },
