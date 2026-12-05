@@ -51,6 +51,8 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 logs/
+# ...but not Next.js route folders such as /inventory/logs
+!**/src/app/**/logs/
 *.pid
 *.seed
 *.pid.lock
