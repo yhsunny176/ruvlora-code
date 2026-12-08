@@ -6,13 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import {
-  SignJWT,
-  createRemoteJWKSet,
-  decodeProtectedHeader,
-  jwtVerify,
-  type JWTVerifyGetKey,
-} from 'jose';
+import { SignJWT, jwtVerify } from 'jose';
 import { randomUUID } from 'node:crypto';
 import type { AuthAppScope } from '../../database/schema';
 import { ACCESS_TOKEN_TTL_SECONDS } from './auth-cookies.util';
@@ -37,26 +31,7 @@ export interface SignAccessTokenClaims {
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
-  private jwksClient: JWTVerifyGetKey | null = null;
-  private supabaseUrl: string;
-
-  constructor(@Optional() private configService?: ConfigService) {
-    this.supabaseUrl =
-      this.configService?.get<string>('NEXT_PUBLIC_SUPABASE_URL') || process.env.SUPABASE_URL || '';
-
-    if (this.supabaseUrl) {
-      try {
-        const jwksUrl = new URL('/auth/v1/.well-known/jwks.json', this.supabaseUrl);
-        this.jwksClient = createRemoteJWKSet(jwksUrl, {
-          cacheMaxAge: 3600000, // 1 hour key cache
-          cooldownDuration: 30000, // 30 sec cooldown
-        });
-        this.logger.log(`Initialized JWKS client for Supabase: ${jwksUrl.origin}`);
-      } catch (err) {
-        this.logger.warn(`Failed to parse Supabase URL for JWKS: ${err}`);
-      }
-    }
-  }
+  constructor(@Optional() private configService?: ConfigService) {}
 
   async signAccessToken(claims: SignAccessTokenClaims): Promise<string> {
     const secretBytes = this.resolveHmacSecret();
@@ -90,49 +65,10 @@ export class AuthService {
       .sign(secretBytes);
   }
 
+  /** Only tokens this API signed (HS256) are accepted; anything else is refused. */
   async verifyToken(token: string, expectedScope?: AuthAppScope): Promise<AuthenticatedUser> {
     try {
-      let alg: string | undefined;
-      try {
-        const header = decodeProtectedHeader(token);
-        alg = header.alg;
-      } catch {
-        alg = undefined;
-      }
-
-      if (alg === 'HS256') {
-        const user = await this.verifyBffToken(token, expectedScope);
-        this.assertScopeCompatibility(user, expectedScope);
-        return user;
-      }
-
-      if (!this.jwksClient) {
-        const fallbackUser = this.parseUnverifiedFallback(token);
-        this.assertScopeCompatibility(fallbackUser, expectedScope);
-        return fallbackUser;
-      }
-
-      const { payload } = await jwtVerify(token, this.jwksClient, {
-        issuer: `${this.supabaseUrl}/auth/v1`,
-      });
-
-      const appMetadata = (payload['app_metadata'] as Record<string, unknown>) || {};
-      const userMetadata = (payload['user_metadata'] as Record<string, unknown>) || {};
-
-      const role =
-        (appMetadata['role'] as UserRole) ||
-        (userMetadata['role'] as UserRole) ||
-        (payload['role'] as UserRole) ||
-        'customer';
-
-      const user: AuthenticatedUser = {
-        id: payload.sub as string,
-        email: payload['email'] as string | undefined,
-        phone: payload['phone'] as string | undefined,
-        role,
-        aal: (payload['aal'] as AuthAssuranceLevel | undefined) ?? 'aal1',
-        rawClaims: payload as Record<string, unknown>,
-      };
+      const user = await this.verifyBffToken(token, expectedScope);
       this.assertScopeCompatibility(user, expectedScope);
       return user;
     } catch (error) {
@@ -208,33 +144,5 @@ export class AuthService {
     }
 
     return new TextEncoder().encode(configured || DEV_FALLBACK_JWT_SECRET);
-  }
-
-  private parseUnverifiedFallback(token: string): AuthenticatedUser {
-    if (process.env.NODE_ENV === 'production') {
-      throw new UnauthorizedException('JWKS service unconfigured in production');
-    }
-
-    try {
-      const parts = token.split('.');
-      if (parts.length !== 3 || !parts[1]) {
-        throw new Error('Malformed token');
-      }
-
-      const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf-8'));
-
-      return {
-        id: payload.sub || 'test-user-id',
-        email: payload.email,
-        phone: payload.phone,
-        role: payload.role || 'customer',
-        appScope: payload.app_scope,
-        sessionId: payload.sid,
-        aal: payload.aal || 'aal1',
-        rawClaims: payload,
-      };
-    } catch {
-      throw new UnauthorizedException('Invalid token structure');
-    }
   }
 }
