@@ -2720,11 +2720,11 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Return/cancel history is visible at a glance; block action requires a reason.
+- [x] Return/cancel history is visible at a glance; block action requires a reason.
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`.
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build`.
 
 **Dependencies:** Task 5.5a  
 **Files likely touched:**
