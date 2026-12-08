@@ -48,6 +48,7 @@ describe('order editing', () => {
       customerEmail: null,
       deliveryAddress: 'House 1',
       deliveryCity: 'Dhanmondi',
+      deliveryDistrict: 'Dhaka',
       deliveryZoneId: id(30),
       adminNotes: null,
       courierNotes: null,
@@ -112,6 +113,7 @@ describe('order editing', () => {
             return chain([
               { id: id(30), name: 'Inside Dhaka', charge: '80.00', isActive: true },
               { id: id(31), name: 'Outside Dhaka', charge: '150.00', isActive: true },
+              { id: id(32), name: 'Sub Dhaka', charge: '100.00', isActive: true },
             ]);
           }
           if (table === customers) return chain(existingCustomer ? [existingCustomer] : []);
@@ -201,6 +203,23 @@ describe('order editing', () => {
         deliveryCharge: '150.00',
         totalAmount: '4650.00',
       });
+    });
+
+    it('moves a Dhaka order to Sub Dhaka when only the area changes to Savar', async () => {
+      setup();
+      await edit({ deliveryCity: 'Savar' });
+      expect(orderUpdate()).toMatchObject({
+        deliveryCity: 'Savar',
+        deliveryZoneId: id(32),
+        deliveryCharge: '100.00',
+        totalAmount: '4600.00',
+      });
+    });
+
+    it('moves the order to Sub Dhaka for Gazipur', async () => {
+      setup();
+      await edit({ deliveryDistrict: 'Gazipur', deliveryCity: 'Tongi' });
+      expect(orderUpdate()).toMatchObject({ deliveryZoneId: id(32), deliveryCharge: '100.00' });
     });
 
     it('keeps the charge when the order is already shipped', async () => {

@@ -76,13 +76,14 @@ import {
 import { formatDhakaDateTime } from './dhaka-time';
 
 /**
- * The zone must be the one the district belongs to (Dhaka -> Inside Dhaka, else Outside
- * Dhaka), so a client cannot pick the cheaper charge for an address outside Dhaka.
+ * The zone must be the one the address belongs to (Dhaka city -> Inside Dhaka, outer Dhaka
+ * areas / Gazipur / Narayanganj -> Sub Dhaka, else Outside Dhaka), so a client cannot pick
+ * a cheaper charge than its address gets.
  */
-export function assertZoneMatchesDistrict(zoneName: string, district: string): void {
-  if (!deliveryZoneMatchesDistrict(zoneName, district)) {
+export function assertZoneMatchesDistrict(zoneName: string, district: string, area = ''): void {
+  if (!deliveryZoneMatchesDistrict(zoneName, district, area)) {
     throw new BadRequestException(
-      `Delivery zone "${zoneName}" does not match the district "${district}". Please reselect your district.`,
+      `Delivery zone "${zoneName}" does not match the address (${area ? `${area}, ` : ''}${district}). Please reselect your district and area.`,
     );
   }
 }
@@ -343,7 +344,7 @@ export class OrdersRepository {
       throw new NotFoundException('Selected delivery zone is invalid or inactive');
     }
 
-    assertZoneMatchesDistrict(zone.name, dto.deliveryDistrict);
+    assertZoneMatchesDistrict(zone.name, dto.deliveryDistrict, dto.deliveryCity);
 
     const deliveryCharge = options.deliveryChargeOverride ?? Number(zone.charge);
 
@@ -1045,14 +1046,15 @@ export class OrdersRepository {
         changed.push('phone');
       }
 
-      if (input.deliveryDistrict) {
-        const kind = zoneKindForDistrict(input.deliveryDistrict);
+      // District or area changed: the zone (and, while editable, the charge) follows the address.
+      // Old orders without a stored district keep their zone on an area-only edit.
+      const district = input.deliveryDistrict || order.deliveryDistrict || '';
+      if ((input.deliveryDistrict || input.deliveryCity) && district) {
+        const kind = zoneKindForDistrict(district, input.deliveryCity ?? order.deliveryCity);
         const zones = await tx.select().from(deliveryZones).where(eq(deliveryZones.isActive, true));
         const zone = zones.find((z) => kind && zoneKindForZoneName(z.name) === kind);
         if (!zone) {
-          throw new BadRequestException(
-            `No active delivery zone for the district "${input.deliveryDistrict}".`,
-          );
+          throw new BadRequestException(`No active delivery zone for the district "${district}".`);
         }
         if (zone.id !== order.deliveryZoneId) {
           changes.deliveryZoneId = zone.id;

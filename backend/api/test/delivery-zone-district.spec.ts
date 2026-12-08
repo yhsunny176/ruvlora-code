@@ -13,9 +13,20 @@ describe('assertZoneMatchesDistrict', () => {
     );
   });
 
+  it('requires Sub Dhaka for the outer Dhaka areas, Gazipur and Narayanganj', () => {
+    expect(() => assertZoneMatchesDistrict('Sub Dhaka', 'Dhaka', 'Savar')).not.toThrow();
+    expect(() => assertZoneMatchesDistrict('Sub Dhaka', 'Gazipur', 'Tongi')).not.toThrow();
+    expect(() => assertZoneMatchesDistrict('Inside Dhaka', 'Dhaka', 'Keraniganj')).toThrow(
+      BadRequestException,
+    );
+    expect(() => assertZoneMatchesDistrict('Sub Dhaka', 'Dhaka', 'Gulshan')).toThrow(
+      BadRequestException,
+    );
+  });
+
   it('rejects Outside Dhaka for Dhaka and any zone that is neither of the two', () => {
     expect(() => assertZoneMatchesDistrict('Outside Dhaka', 'Dhaka')).toThrow(BadRequestException);
-    expect(() => assertZoneMatchesDistrict('Sub-Dhaka / Suburban Metro', 'Gazipur')).toThrow(
+    expect(() => assertZoneMatchesDistrict('Suburban Metro', 'Gazipur')).toThrow(
       BadRequestException,
     );
   });
