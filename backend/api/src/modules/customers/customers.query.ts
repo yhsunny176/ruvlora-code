@@ -43,6 +43,22 @@ export interface CustomerDetailRawRow extends CustomerRawRow {
     cancelReason: string | null;
     createdAt: When;
   }> | null;
+  phones: Array<{
+    id: string;
+    phone: string;
+    label: string | null;
+    isPrimary: boolean;
+    isBlocked: boolean;
+  }> | null;
+  addresses: Array<{
+    id: string;
+    label: string | null;
+    district: string | null;
+    city: string | null;
+    address: string;
+    isDefault: boolean;
+    lastUsedAt: When | null;
+  }> | null;
 }
 
 export const CUSTOMER_RECENT_ORDERS_LIMIT = 100;
@@ -97,6 +113,22 @@ export function toCustomerDetail(row: CustomerDetailRawRow): AdminCustomerDetail
         }
       : null,
     recentOrders: (row.recentOrders ?? []).map(toCustomerOrder),
+    phones: (row.phones ?? []).map((p) => ({
+      id: p.id,
+      phone: p.phone,
+      label: p.label,
+      isPrimary: Boolean(p.isPrimary),
+      isBlocked: Boolean(p.isBlocked),
+    })),
+    addresses: (row.addresses ?? []).map((a) => ({
+      id: a.id,
+      label: a.label,
+      district: a.district,
+      city: a.city,
+      address: a.address,
+      isDefault: Boolean(a.isDefault),
+      lastUsedAt: a.lastUsedAt ? iso(a.lastUsedAt) : null,
+    })),
   };
 }
 
@@ -114,8 +146,11 @@ const escapeLike = (text: string): string => text.replace(/[\\%_]/g, '\\$&');
 /** The phone in its local `01…` form, in SQL. */
 const localPhone = sql`regexp_replace(c.phone, '^\\+?880', '0')`;
 
-/** Blocklist match on any spelling of the customer's phone (checkout reads the same table). */
-const blockedMatch = sql`b.type = 'phone' and b.value in (c.phone, ${localPhone}, '+88' || ${localPhone})`;
+/** All of the customer's numbers (01… form), plus the legacy `customers.phone`. */
+const customerNumbers = sql`(select cp.phone from customer_phones cp where cp.customer_id = c.id union select ${localPhone})`;
+
+/** Blocklist match on any of the customer's numbers, in any spelling (checkout reads this table). */
+const blockedMatch = sql`b.type = 'phone' and regexp_replace(b.value, '^\\+?880', '0') in ${customerNumbers}`;
 
 /** Columns shared by the list and the detail; needs the `s` and `lo` laterals below. */
 const customerColumns = sql`
@@ -124,7 +159,10 @@ const customerColumns = sql`
   c.full_name as "fullName",
   c.email as "email",
   c.created_at as "createdAt",
-  lo.delivery_district as "district",
+  coalesce(
+    lo.delivery_district,
+    (select a.district from customer_addresses a where a.customer_id = c.id and a.is_default)
+  ) as "district",
   s.total_orders as "totalOrders",
   s.delivered as "delivered",
   s.cancelled as "cancelled",
@@ -158,7 +196,12 @@ const customerLaterals = sql`
 
 function searchSql(q: string): SQL {
   const term = customerDirectorySearch(q);
-  if (term.kind === 'phone') return sql`${localPhone} like ${`%${term.digits}%`}`;
+  if (term.kind === 'phone') {
+    const pattern = `%${term.digits}%`;
+    return sql`(${localPhone} like ${pattern} or exists (
+      select 1 from customer_phones cp where cp.customer_id = c.id and cp.phone like ${pattern}
+    ))`;
+  }
   return sql`c.full_name ilike ${`%${escapeLike(term.text)}%`}`;
 }
 
@@ -210,8 +253,33 @@ export function customerStatsSql(): SQL {
 export function customerDetailSql(id: string): SQL {
   return sql`
     select ${customerColumns},
-      coalesce(lo.delivery_address, c.default_address) as "address",
-      coalesce(lo.delivery_city, c.default_city) as "city",
+      coalesce(da.address, lo.delivery_address, c.default_address) as "address",
+      coalesce(da.city, lo.delivery_city, c.default_city) as "city",
+      (
+        select json_agg(
+          json_build_object(
+            'id', cp.id, 'phone', cp.phone, 'label', cp.label, 'isPrimary', cp.is_primary,
+            'isBlocked', exists (
+              select 1 from blocked_entities b
+              where b.type = 'phone' and b.value in (cp.phone, '+88' || cp.phone)
+            )
+          )
+          order by cp.is_primary desc, cp.created_at
+        )
+        from customer_phones cp
+        where cp.customer_id = c.id
+      ) as "phones",
+      (
+        select json_agg(
+          json_build_object(
+            'id', a.id, 'label', a.label, 'district', a.district, 'city', a.city,
+            'address', a.address, 'isDefault', a.is_default, 'lastUsedAt', a.last_used_at
+          )
+          order by a.is_default desc, a.last_used_at desc nulls last, a.created_at desc
+        )
+        from customer_addresses a
+        where a.customer_id = c.id
+      ) as "addresses",
       (
         select json_build_object(
           'id', b.id, 'reason', b.reason, 'blockedBy', b.blocked_by, 'createdAt', b.created_at
@@ -234,5 +302,8 @@ export function customerDetailSql(id: string): SQL {
       ) as "recentOrders"
     from customers c
     ${customerLaterals}
+    left join lateral (
+      select a.address, a.city from customer_addresses a where a.customer_id = c.id and a.is_default
+    ) da on true
     where c.id = ${id}`;
 }

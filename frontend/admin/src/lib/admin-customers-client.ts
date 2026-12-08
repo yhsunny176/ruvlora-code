@@ -1,12 +1,10 @@
 import {
-  AdminBlockedEntitySchema,
   AdminCustomerCreateSchema,
   AdminCustomerDetailSchema,
   AdminCustomerListResponseSchema,
   AdminCustomerSegmentEnum,
   AdminCustomerSortEnum,
   AdminCustomerStatsSchema,
-  type AdminBlockedEntity,
   type AdminCustomerCreate,
   type AdminCustomerDetail,
   type AdminCustomerListItem,
@@ -110,12 +108,12 @@ export async function getAdminCustomer(id: string): Promise<AdminCustomerDetail>
   return parseOrThrow(AdminCustomerDetailSchema, data, 'this customer');
 }
 
-export async function blockAdminCustomer(id: string, reason: string): Promise<AdminBlockedEntity> {
-  const data = await adminApiFetch<unknown>(`/admin/customers/${encodeURIComponent(id)}/block`, {
+/** Blocks every number of the customer. */
+export async function blockAdminCustomer(id: string, reason: string): Promise<void> {
+  await adminApiFetch<unknown>(`/admin/customers/${encodeURIComponent(id)}/block`, {
     method: 'POST',
     body: JSON.stringify({ reason }),
   });
-  return parseOrThrow(AdminBlockedEntitySchema, data, 'the blocklist entry');
 }
 
 export async function unblockAdminCustomer(id: string): Promise<void> {
@@ -146,6 +144,7 @@ export interface CustomerFormValues {
   email: string;
   address: string;
   city: string;
+  district: string;
 }
 
 export type CustomerFormField = keyof CustomerFormValues;
@@ -156,6 +155,7 @@ export const emptyCustomerForm = (): CustomerFormValues => ({
   email: '',
   address: '',
   city: '',
+  district: '',
 });
 
 export type CustomerFormResult =

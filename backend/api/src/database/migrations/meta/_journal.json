@@ -106,6 +106,13 @@
       "when": 1796704530730,
       "tag": "0014_delivery_zone_sub_dhaka",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796732020892,
+      "tag": "0015_customer_phones_addresses",
+      "breakpoints": true
     }
   ]
 }

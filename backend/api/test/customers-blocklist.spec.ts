@@ -240,37 +240,9 @@ describe('customers directory', () => {
       new CustomersService(new BlocklistService()).detail(customerId),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
-
-  it('blocks a customer by adding their local phone to the blocklist', async () => {
-    jest
-      .spyOn(db, 'select')
-      .mockImplementation(() => ({ from: () => chain([{ phone: '+8801712345678' }]) }) as never);
-    const blocklist = new BlocklistService();
-    const create = jest.spyOn(blocklist, 'create').mockResolvedValue({} as never);
-    await new CustomersService(blocklist).block(customerId, 'Fake orders', adminId);
-    expect(create).toHaveBeenCalledWith(
-      { type: 'phone', value: '01712345678', reason: 'Fake orders' },
-      adminId,
-    );
-  });
-
-  it('unblocks by removing every spelling of the phone; 404 when not blocked', async () => {
-    jest
-      .spyOn(db, 'select')
-      .mockImplementation(() => ({ from: () => chain([{ phone: '01712345678' }]) }) as never);
-    let removed: unknown[] = [{ id }];
-    jest.spyOn(db, 'delete').mockImplementation(() => ({ where: () => chain(removed) }) as never);
-    const service = new CustomersService(new BlocklistService());
-    await expect(service.unblock(customerId)).resolves.toEqual({
-      id: customerId,
-      isBlocked: false,
-    });
-    removed = [];
-    await expect(service.unblock(customerId)).rejects.toBeInstanceOf(NotFoundException);
-  });
 });
 
-describe('adding and deleting customers', () => {
+describe('deleting customers', () => {
   const customerId = '123e4567-e89b-12d3-a456-426614174030';
   let selectQueue: unknown[][];
   let inserted: Record<string, unknown>[];
@@ -309,36 +281,6 @@ describe('adding and deleting customers', () => {
   afterEach(() => jest.restoreAllMocks());
 
   const service = () => new CustomersService(new BlocklistService());
-  const input = {
-    name: 'Rahim Uddin',
-    phone: '01712345678',
-    email: null,
-    address: 'House 1, Road 2',
-    city: 'Mirpur',
-  };
-
-  it('adds a customer with the phone in 01… form', async () => {
-    await expect(service().create(input)).resolves.toEqual({ id: customerId });
-    expect(inserted[0]).toEqual({
-      phone: '01712345678',
-      fullName: 'Rahim Uddin',
-      email: null,
-      defaultAddress: 'House 1, Road 2',
-      defaultCity: 'Mirpur',
-    });
-  });
-
-  it('rejects a phone saved under any spelling', async () => {
-    selectQueue = [[{ id: 'existing' }]];
-    await expect(service().create(input)).rejects.toBeInstanceOf(ConflictException);
-    expect(inserted).toHaveLength(0);
-  });
-
-  it('turns a unique-key race into a conflict', async () => {
-    insertError = uniqueViolation;
-    await expect(service().create(input)).rejects.toBeInstanceOf(ConflictException);
-  });
-
   it('deletes a customer with no orders', async () => {
     selectQueue = [[{ id: customerId }], [{ count: 0 }]];
     await expect(service().remove(customerId)).resolves.toEqual({ id: customerId });

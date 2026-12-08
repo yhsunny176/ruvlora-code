@@ -111,7 +111,14 @@ describe('customerFormToInput', () => {
       }),
     ).toEqual({
       ok: true,
-      input: { name: 'Rahim', phone: '01712345678', email: null, address: null, city: 'Mirpur' },
+      input: {
+        name: 'Rahim',
+        phone: '01712345678',
+        email: null,
+        address: null,
+        city: 'Mirpur',
+        district: null,
+      },
     });
   });
 
@@ -140,6 +147,7 @@ describe('CustomerSuggestionRow', () => {
     const html = renderToStaticMarkup(
       <CustomerSuggestionRow
         customer={{
+          customerId: '123e4567-e89b-12d3-a456-426614174020',
           phone: '01712345678',
           name: 'Rahim',
           email: null,
@@ -148,6 +156,7 @@ describe('CustomerSuggestionRow', () => {
           city: 'Mirpur',
           orderCount: 0,
           lastOrderAt: null,
+          addresses: [],
         }}
       />,
     );

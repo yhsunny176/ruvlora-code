@@ -40,7 +40,7 @@ export function CustomerBlockDialog({
   const mutation = useMutation({
     mutationFn: () =>
       action === 'block'
-        ? blockAdminCustomer(customer.id, reason.trim()).then(() => undefined)
+        ? blockAdminCustomer(customer.id, reason.trim())
         : unblockAdminCustomer(customer.id),
     onSuccess: async () => {
       toast.success(

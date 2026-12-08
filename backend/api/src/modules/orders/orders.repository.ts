@@ -24,6 +24,11 @@ import {
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '../../database';
 import {
+  addCustomerPhone,
+  findCustomerIdByPhone,
+  rememberCustomerAddress,
+} from '../customers/customer-contacts';
+import {
   orders,
   orderItems,
   orderStatusHistory,
@@ -37,7 +42,6 @@ import {
   brands,
 } from '../../database/schema';
 import {
-  bdPhoneSpellings,
   buildOrderVariantLabel,
   computeNetVariantPrice,
   couponRejectionMessage,
@@ -376,19 +380,15 @@ export class OrdersRepository {
 
     const totalAmount = Math.max(0, subtotalAmount - discountAmount + deliveryCharge);
 
-    // 5. Upsert Customer Record
-    let [customer] = await tx
-      .select()
-      .from(customers)
-      // 01… and +8801… are the same customer (admin-added customers are stored as 01…).
-      .where(inArray(customers.phone, bdPhoneSpellings(dto.customerPhone)))
-      .limit(1);
+    // 5. Upsert Customer Record: found by any of their numbers (01… or +880…).
+    const existingCustomerId = await findCustomerIdByPhone(tx, dto.customerPhone);
+    let customer: { id: string } | undefined;
 
-    if (!customer) {
+    if (!existingCustomerId) {
       const [newCustomer] = await tx
         .insert(customers)
         .values({
-          phone: dto.customerPhone,
+          phone: toLocalBdPhone(dto.customerPhone),
           fullName: dto.customerName,
           email: dto.customerEmail,
           defaultAddress: dto.deliveryAddress,
@@ -396,14 +396,16 @@ export class OrdersRepository {
           totalOrdersCount: 1,
           totalSpent: totalAmount.toFixed(2),
         })
-        .returning();
+        .returning({ id: customers.id });
       customer = newCustomer;
+      if (customer) await addCustomerPhone(tx, customer.id, { phone: dto.customerPhone });
     } else {
+      customer = { id: existingCustomerId };
+      // The saved name/email stay as the admin keeps them; the order has its own copy.
       await tx
         .update(customers)
         .set({
-          fullName: dto.customerName,
-          email: dto.customerEmail || customer.email,
+          email: sql`coalesce(${customers.email}, ${dto.customerEmail ?? null})`,
           defaultAddress: dto.deliveryAddress,
           defaultCity: dto.deliveryCity,
           totalOrdersCount: sql`${customers.totalOrdersCount} + 1`,
@@ -411,6 +413,19 @@ export class OrdersRepository {
           updatedAt: new Date(),
         })
         .where(eq(customers.id, customer.id));
+    }
+
+    if (customer) {
+      await rememberCustomerAddress(
+        tx,
+        customer.id,
+        {
+          district: dto.deliveryDistrict,
+          city: dto.deliveryCity,
+          address: dto.deliveryAddress,
+        },
+        options.orderDate ?? new Date(),
+      );
     }
 
     if (!customer) {
@@ -522,10 +537,21 @@ export class OrdersRepository {
     };
   }
 
-  /** Customer details and past orders for a phone (manual order form autofill). */
+  /**
+   * Customer details and past orders for a phone (manual order form autofill). Orders count for
+   * the person, across all their numbers.
+   */
   async lookupCustomer(phone: string) {
     const local = toLocalBdPhone(phone);
-    const spellings = [local, `+88${local}`];
+    const customerId = await findCustomerIdByPhone(db, local);
+    if (!customerId) {
+      return {
+        found: false,
+        phone: local,
+        customer: null,
+        orders: { total: 0, delivered: 0, returned: 0, cancelled: 0 },
+      };
+    }
     const [[customer], statusRows] = await Promise.all([
       db
         .select({
@@ -535,12 +561,12 @@ export class OrdersRepository {
           defaultCity: customers.defaultCity,
         })
         .from(customers)
-        .where(inArray(customers.phone, spellings))
+        .where(eq(customers.id, customerId))
         .limit(1),
       db
         .select({ status: orders.status, count: sql<number>`count(*)::int` })
         .from(orders)
-        .where(and(inArray(orders.customerPhone, spellings), isNull(orders.deletedAt)))
+        .where(and(eq(orders.customerId, customerId), isNull(orders.deletedAt)))
         .groupBy(orders.status),
     ]);
     const counts = buildStatusCounts(statusRows);
@@ -835,7 +861,7 @@ export class OrdersRepository {
       db
         .select({ status: orders.status, count: sql<number>`count(*)::int` })
         .from(orders)
-        .where(and(eq(orders.customerPhone, head.order.customerPhone), isNull(orders.deletedAt)))
+        .where(and(eq(orders.customerId, head.order.customerId), isNull(orders.deletedAt)))
         .groupBy(orders.status),
     ]);
 
@@ -1118,13 +1144,9 @@ export class OrdersRepository {
       }
 
       if (input.customerPhone && input.customerPhone !== order.customerPhone) {
-        // Re-link the order to the customer record for the new phone (create it if new).
-        const spellings = [input.customerPhone, `+88${input.customerPhone}`];
-        let [customer] = await tx
-          .select({ id: customers.id })
-          .from(customers)
-          .where(inArray(customers.phone, spellings))
-          .limit(1);
+        // Re-link the order to whoever owns the new number (any of their numbers); new = new customer.
+        const ownerId = await findCustomerIdByPhone(tx, input.customerPhone);
+        let customer: { id: string } | undefined = ownerId ? { id: ownerId } : undefined;
         if (!customer) {
           [customer] = await tx
             .insert(customers)
@@ -1136,6 +1158,7 @@ export class OrdersRepository {
               defaultCity: input.deliveryCity ?? order.deliveryCity,
             })
             .returning({ id: customers.id });
+          if (customer) await addCustomerPhone(tx, customer.id, { phone: input.customerPhone });
         }
         changes.customerPhone = input.customerPhone;
         if (customer) changes.customerId = customer.id;
@@ -1182,6 +1205,14 @@ export class OrdersRepository {
         changedByAdminId: adminUserId,
         note: `Edited: ${changed.join(', ')}`,
       });
+      // A new delivery address joins the customer's saved addresses.
+      if (changes.deliveryAddress || changes.deliveryCity || changes.deliveryDistrict) {
+        await rememberCustomerAddress(tx, changes.customerId ?? order.customerId, {
+          district: changes.deliveryDistrict ?? order.deliveryDistrict,
+          city: changes.deliveryCity ?? order.deliveryCity,
+          address: changes.deliveryAddress ?? order.deliveryAddress,
+        });
+      }
       return { orderId: order.id, orderNumber: order.orderNumber, changed };
     });
   }

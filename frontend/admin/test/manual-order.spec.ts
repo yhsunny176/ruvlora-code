@@ -176,6 +176,8 @@ describe('customer search helpers', () => {
   const suggestion = (
     overrides: Partial<AdminCustomerSuggestion> = {},
   ): AdminCustomerSuggestion => ({
+    customerId: '123e4567-e89b-12d3-a456-426614174020',
+    addresses: [],
     phone: '01712345678',
     name: 'Rahim Uddin',
     email: 'rahim@example.com',

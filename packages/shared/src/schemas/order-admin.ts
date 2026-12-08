@@ -391,7 +391,8 @@ export const AdminCustomerSearchQuerySchema = z.object({
 
 /** A saved customer with the details of their latest order, if any (manual order autofill). */
 export const AdminCustomerSuggestionSchema = z.object({
-  /** Local form, 01XXXXXXXXX. */
+  customerId: z.string().uuid(),
+  /** Local form, 01XXXXXXXXX: the number that matched, else the primary. */
   phone: z.string(),
   name: z.string(),
   email: z.string().nullable(),
@@ -403,6 +404,19 @@ export const AdminCustomerSuggestionSchema = z.object({
   orderCount: z.number().int(),
   /** Null when the customer has no orders yet. */
   lastOrderAt: z.string().nullable(),
+  /** Saved addresses, default first then most recently used (max 10). */
+  addresses: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        label: z.string().nullable(),
+        district: z.string().nullable(),
+        city: z.string().nullable(),
+        address: z.string(),
+        isDefault: z.boolean(),
+      }),
+    )
+    .default([]),
 });
 
 export const AdminCustomerSearchResponseSchema = z.object({

@@ -8,7 +8,9 @@ import {
   integer,
   timestamp,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { productVariants } from './catalog';
 
 // Customers Table
@@ -32,6 +34,56 @@ export const customers = pgTable(
   (table) => [
     index('idx_customers_phone').on(table.phone),
     index('idx_customers_auth_user_id').on(table.authUserId),
+  ],
+);
+
+// Every number a customer uses (one primary). `customers.phone` mirrors the primary.
+// Phones are stored in the local 01… form and belong to one customer at most.
+export const customerPhones = pgTable(
+  'customer_phones',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    phone: varchar('phone', { length: 20 }).notNull().unique(),
+    label: varchar('label', { length: 30 }),
+    isPrimary: boolean('is_primary').default(false).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_customer_phones_customer_id').on(table.customerId),
+    uniqueIndex('uq_customer_phones_one_primary')
+      .on(table.customerId)
+      .where(sql`${table.isPrimary}`),
+  ],
+);
+
+// Saved delivery addresses. Orders keep their own copy, so editing these never changes an order.
+// `address_key` = normalized district|area|address, to skip near-duplicates.
+export const customerAddresses = pgTable(
+  'customer_addresses',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    label: varchar('label', { length: 40 }),
+    district: varchar('district', { length: 100 }),
+    city: varchar('city', { length: 100 }),
+    address: text('address').notNull(),
+    addressKey: varchar('address_key', { length: 800 }).notNull(),
+    isDefault: boolean('is_default').default(false).notNull(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_customer_addresses_customer_id').on(table.customerId),
+    uniqueIndex('uq_customer_addresses_key').on(table.customerId, table.addressKey),
+    uniqueIndex('uq_customer_addresses_one_default')
+      .on(table.customerId)
+      .where(sql`${table.isDefault}`),
   ],
 );
 

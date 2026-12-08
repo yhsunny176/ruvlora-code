@@ -51,6 +51,7 @@ describe('AdminCustomerCreateSchema', () => {
       email: null,
       address: null,
       city: 'Mirpur',
+      district: null,
     });
   });
 
