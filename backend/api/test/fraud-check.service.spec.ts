@@ -1,3 +1,4 @@
+import { DEFAULT_FRAUD_CHECK_SETTINGS } from '@ruvlora/shared';
 import { waitUntil } from '@vercel/functions';
 import { FraudCheckService, lastQuotaReset } from '../src/modules/fraud-check/fraud-check.service';
 import type {
@@ -92,6 +93,9 @@ class FakeRepository {
     this.rows.set(orderId, row);
     return { ...row };
   });
+
+  settings: unknown = null;
+  findSettings = jest.fn(async () => this.settings);
 
   findByOrderIds = jest.fn(async (ids: string[]) =>
     ids.flatMap((orderId) => (this.rows.has(orderId) ? [this.rows.get(orderId)!] : [])),
@@ -350,6 +354,16 @@ describe('FraudCheckService', () => {
       provider.isConfigured.mockReturnValue(false);
       repo.addRow(id(1), { status: 'failed', attempts: 0 });
       await expect(service.requeueStale([id(1)])).resolves.toEqual([]);
+    });
+  });
+
+  describe('getSettings', () => {
+    it('returns the saved thresholds, or the defaults when unset or invalid', async () => {
+      expect(await service.getSettings()).toEqual(DEFAULT_FRAUD_CHECK_SETTINGS);
+      repo.settings = { safeFrom: 90, highBelow: 60, minParcels: 5 };
+      expect(await service.getSettings()).toEqual(repo.settings);
+      repo.settings = { safeFrom: 50, highBelow: 60, minParcels: 5 };
+      expect(await service.getSettings()).toEqual(DEFAULT_FRAUD_CHECK_SETTINGS);
     });
   });
 

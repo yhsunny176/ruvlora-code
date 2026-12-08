@@ -1,12 +1,60 @@
 import {
+  DEFAULT_FRAUD_CHECK_SETTINGS,
+  FraudCheckProviderEnum,
+  FraudCheckStatusEnum,
   OrderSourceEnum,
   OrderStatusEnum,
+  riskLevel,
+  type AdminFraudCheck,
   type AdminOrderDetail,
   type AdminOrderItemSummary,
   type AdminOrderListItem,
   type AdminOrderStatusCounts,
   type AdminReturnsSummary,
+  type CourierCheckRow,
+  type FraudCheckSettings,
 } from '@ruvlora/shared';
+
+/** The `order_fraud_checks` columns the admin shows (`couriers` only on the detail). */
+export interface FraudCheckDbRow {
+  status: string;
+  provider: string | null;
+  totalParcels: number;
+  delivered: number;
+  returned: number;
+  reports: number;
+  successRate: string | null;
+  checkedAt: Date | null;
+  lastError: string | null;
+  couriers?: CourierCheckRow[];
+}
+
+/** Risk is labelled on read from the current settings, so changing them re-labels old checks. */
+export function toAdminFraudCheck(
+  row: FraudCheckDbRow | null | undefined,
+  settings: FraudCheckSettings,
+): AdminFraudCheck | null {
+  const status = FraudCheckStatusEnum.safeParse(row?.status);
+  if (!row || !status.success) return null;
+  const provider = FraudCheckProviderEnum.safeParse(row.provider);
+  const successRate = row.successRate === null ? null : Number(row.successRate);
+  return {
+    status: status.data,
+    risk:
+      status.data === 'done'
+        ? riskLevel({ successRate, totalParcels: row.totalParcels, reports: row.reports }, settings)
+        : null,
+    provider: provider.success ? provider.data : null,
+    totalParcels: row.totalParcels,
+    delivered: row.delivered,
+    returned: row.returned,
+    successRate,
+    reports: row.reports,
+    checkedAt: row.checkedAt ? row.checkedAt.toISOString() : null,
+    error: status.data === 'failed' ? row.lastError : null,
+    ...(row.couriers ? { couriers: row.couriers } : {}),
+  };
+}
 
 /** One row of the admin order list query (numeric columns arrive as strings). */
 export interface AdminOrderListRow {
@@ -30,6 +78,8 @@ export interface AdminOrderListRow {
   itemDiscount: string | number | null;
   /** Cancel reason / return note (cancelled and returned orders only). */
   reason?: string | null;
+  /** Left-joined `order_fraud_checks` row; null when the order has none. */
+  fraudCheck?: FraudCheckDbRow | null;
 }
 
 const toMoney = (value: string | number | null | undefined): number => {
@@ -37,7 +87,10 @@ const toMoney = (value: string | number | null | undefined): number => {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
 };
 
-export function toAdminOrderListItem(row: AdminOrderListRow): AdminOrderListItem {
+export function toAdminOrderListItem(
+  row: AdminOrderListRow,
+  fraudSettings: FraudCheckSettings = DEFAULT_FRAUD_CHECK_SETTINGS,
+): AdminOrderListItem {
   const items = row.items ?? [];
   const status = OrderStatusEnum.safeParse(row.status);
   const source = OrderSourceEnum.safeParse(row.source);
@@ -60,6 +113,7 @@ export function toAdminOrderListItem(row: AdminOrderListRow): AdminOrderListItem
     createdAt: row.createdAt.toISOString(),
     deletedAt: row.deletedAt ? row.deletedAt.toISOString() : null,
     reason: row.reason?.trim() || null,
+    fraudCheck: toAdminFraudCheck(row.fraudCheck, fraudSettings),
   };
 }
 
@@ -217,9 +271,14 @@ export interface AdminOrderDetailRows {
   }>;
   /** Orders on the same phone, grouped by status (includes this order). */
   phoneStatusCounts: ReadonlyArray<{ status: string; count: number }>;
+  /** With `couriers`; null when the order has no check. */
+  fraudCheck?: FraudCheckDbRow | null;
 }
 
-export function toAdminOrderDetail(rows: AdminOrderDetailRows): AdminOrderDetail {
+export function toAdminOrderDetail(
+  rows: AdminOrderDetailRows,
+  fraudSettings: FraudCheckSettings = DEFAULT_FRAUD_CHECK_SETTINGS,
+): AdminOrderDetail {
   const { order } = rows;
   const items = rows.items.map((item) => ({
     id: item.id,
@@ -252,6 +311,7 @@ export function toAdminOrderDetail(rows: AdminOrderDetailRows): AdminOrderDetail
 
   return {
     ...summary,
+    fraudCheck: toAdminFraudCheck(rows.fraudCheck, fraudSettings),
     itemCount: items.length,
     deliveryAddress: order.deliveryAddress,
     deliveryCity: order.deliveryCity,

@@ -95,21 +95,21 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 ## Checkpoint B: Automatic check
 
-- [ ] Test API (:4100 recipe) + real key: one storefront order and one manual order with a test number each get a `done` row within 60 s; checkout timing unchanged. Clean up the test orders.
+- [x] Test API (:4100 recipe) + real key: one storefront order and one manual order with a test number each get a `done` row within 60 s; checkout timing unchanged. Clean up the test orders. (2026-12-08: both `done` ~6.6 s after creation, responses ~3.9 s; orders + test customers deleted, stock restored.)
 
 ---
 
 ## Phase 3: Show it to staff
 
-### Task FC-6: Order list/detail API returns `fraudCheck`
+### Task FC-6: Order list/detail API returns `fraudCheck` ✅ (2026-12-08)
 
 **Description:** Add `fraudCheck: AdminFraudCheck | null` to `AdminOrderListItemSchema` and `AdminOrderDetailSchema` (couriers on detail only) and `risk: safe|medium|high|new|unchecked` to `AdminOrderListQuerySchema`. In the repository, left-join `order_fraud_checks`, compute `risk` with `riskLevel` and the current settings (read once per request, defaults when unset), and build the `risk` filter in SQL from the same thresholds. In the service, call `requeueStale` for the page's ids without awaiting it.
 
 **Acceptance criteria:**
 
-- [ ] List and detail include the check (or null); risk labels follow the current settings.
-- [ ] `?risk=high` returns only high-risk orders and its `total` is correct (SQL filter matches `riskLevel`, tested on boundary rows).
-- [ ] A slow or failing re-queue never slows or fails the list request.
+- [x] List and detail include the check (or null); risk labels follow the current settings.
+- [x] `?risk=high` returns only high-risk orders and its `total` is correct (SQL filter matches `riskLevel`, tested on boundary rows). (`fraudRiskSql` vs `riskLevel`: 224 boundary rows checked once on the dev DB; no committed DB test.)
+- [x] A slow or failing re-queue never slows or fails the list request.
 
 **Verification:** shared build; `cd backend/api && pnpm test -- orders-admin`, typecheck, lint.
 **Dependencies:** FC-1, FC-4

@@ -40,6 +40,7 @@ import {
   coupons,
   adminUsers,
   brands,
+  orderFraudChecks,
 } from '../../database/schema';
 import {
   buildOrderVariantLabel,
@@ -70,6 +71,7 @@ import type {
   AdminReturnsSummary,
   AdminReturnsSummaryQuery,
   CreateOrderDto,
+  FraudCheckSettings,
   UpdateOrderStatusDto,
 } from '@ruvlora/shared';
 import {
@@ -84,6 +86,35 @@ import {
 } from './orders-admin.mappers';
 import { buildOrderNumber, formatDhakaDateTime } from './dhaka-time';
 import { isUniqueViolation } from '../../common/pg-errors';
+
+/**
+ * SQL twin of the shared `riskLevel` (same order of rules), plus `unchecked` when there is no
+ * `done` check, so `?risk=` filters and counts in the database. Keep the two in step.
+ */
+export function fraudRiskSql(settings: FraudCheckSettings): SQL<string> {
+  const f = orderFraudChecks;
+  return sql<string>`case
+    when ${f.status} is distinct from 'done' then 'unchecked'
+    when ${f.reports} > 0 then 'high'
+    when ${f.successRate} is null or ${f.totalParcels} < ${settings.minParcels} then 'new'
+    when ${f.successRate} < ${settings.highBelow} then 'high'
+    when ${f.successRate} < ${settings.safeFrom} then 'medium'
+    else 'safe'
+  end`;
+}
+
+/** The check columns the order list shows (no couriers). */
+const listFraudCheckColumns = {
+  status: orderFraudChecks.status,
+  provider: orderFraudChecks.provider,
+  totalParcels: orderFraudChecks.totalParcels,
+  delivered: orderFraudChecks.delivered,
+  returned: orderFraudChecks.returned,
+  reports: orderFraudChecks.reports,
+  successRate: orderFraudChecks.successRate,
+  checkedAt: orderFraudChecks.checkedAt,
+  lastError: orderFraudChecks.lastError,
+};
 
 /**
  * The zone must be the one the address belongs to (Dhaka city -> Inside Dhaka, outer Dhaka
@@ -673,7 +704,10 @@ export class OrdersRepository {
     };
   }
 
-  async listAdminOrders(query: AdminOrderListQuery): Promise<AdminOrderListResponse> {
+  async listAdminOrders(
+    query: AdminOrderListQuery,
+    fraudSettings: FraudCheckSettings,
+  ): Promise<AdminOrderListResponse> {
     const page = query.page;
     const limit = query.limit;
 
@@ -698,6 +732,7 @@ export class OrdersRepository {
     if (endExclusive) base.push(lt(orders.createdAt, endExclusive));
     if (query.zoneId) base.push(eq(orders.deliveryZoneId, query.zoneId));
     if (query.source) base.push(eq(orders.source, query.source));
+    if (query.risk) base.push(sql`${fraudRiskSql(fraudSettings)} = ${query.risk}`);
 
     const filtered = query.status?.length ? [...base, inArray(orders.status, query.status)] : base;
     const where = filtered.length ? and(...filtered) : undefined;
@@ -748,9 +783,11 @@ export class OrdersRepository {
           totalQuantity,
           itemDiscount,
           reason: orderReasonSql,
+          fraudCheck: listFraudCheckColumns,
         })
         .from(orders)
         .leftJoin(deliveryZones, eq(orders.deliveryZoneId, deliveryZones.id))
+        .leftJoin(orderFraudChecks, eq(orderFraudChecks.orderId, orders.id))
         .where(where)
         .orderBy(...sortOrder)
         .limit(limit)
@@ -758,17 +795,19 @@ export class OrdersRepository {
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(orders)
+        .leftJoin(orderFraudChecks, eq(orderFraudChecks.orderId, orders.id))
         .where(where),
       db
         .select({ status: orders.status, count: sql<number>`count(*)::int` })
         .from(orders)
+        .leftJoin(orderFraudChecks, eq(orderFraudChecks.orderId, orders.id))
         .where(baseWhere)
         .groupBy(orders.status),
     ]);
 
     const total = countRows[0]?.count ?? 0;
     return {
-      items: (rows as AdminOrderListRow[]).map(toAdminOrderListItem),
+      items: (rows as AdminOrderListRow[]).map((row) => toAdminOrderListItem(row, fraudSettings)),
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
       statusCounts: buildStatusCounts(statusRows),
     };
@@ -834,7 +873,10 @@ export class OrdersRepository {
     };
   }
 
-  async getAdminOrderDetail(orderId: string): Promise<AdminOrderDetail> {
+  async getAdminOrderDetail(
+    orderId: string,
+    fraudSettings: FraudCheckSettings,
+  ): Promise<AdminOrderDetail> {
     const [head] = await db
       .select({
         order: orders,
@@ -843,9 +885,11 @@ export class OrdersRepository {
         zoneCharge: deliveryZones.charge,
         createdByName: adminUsers.fullName,
         deletedByName: deletedBy.fullName,
+        fraudCheck: orderFraudChecks,
       })
       .from(orders)
       .leftJoin(deliveryZones, eq(orders.deliveryZoneId, deliveryZones.id))
+      .leftJoin(orderFraudChecks, eq(orderFraudChecks.orderId, orders.id))
       .leftJoin(adminUsers, eq(orders.createdByAdminId, adminUsers.id))
       .leftJoin(deletedBy, eq(orders.deletedByAdminId, deletedBy.id))
       .where(eq(orders.id, orderId))
@@ -889,18 +933,22 @@ export class OrdersRepository {
       image: images[productId] ?? null,
     }));
 
-    return toAdminOrderDetail({
-      order: head.order,
-      zone:
-        head.zoneId && head.zoneName && head.zoneCharge
-          ? { id: head.zoneId, name: head.zoneName, charge: head.zoneCharge }
-          : null,
-      createdByName: head.createdByName,
-      deletedByName: head.deletedByName,
-      items,
-      history,
-      phoneStatusCounts,
-    });
+    return toAdminOrderDetail(
+      {
+        order: head.order,
+        zone:
+          head.zoneId && head.zoneName && head.zoneCharge
+            ? { id: head.zoneId, name: head.zoneName, charge: head.zoneCharge }
+            : null,
+        createdByName: head.createdByName,
+        deletedByName: head.deletedByName,
+        items,
+        history,
+        phoneStatusCounts,
+        fraudCheck: head.fraudCheck,
+      },
+      fraudSettings,
+    );
   }
 
   /** Admin/courier notes only; no status history row (notes are not a status change). */

@@ -1,12 +1,21 @@
-import { AdminOrderListResponseSchema, AdminOrderListQuerySchema } from '@ruvlora/shared';
+import {
+  AdminOrderListResponseSchema,
+  AdminOrderListQuerySchema,
+  DEFAULT_FRAUD_CHECK_SETTINGS,
+} from '@ruvlora/shared';
 import {
   buildStatusCounts,
   dhakaDayRange,
   phoneSearchDigits,
+  toAdminFraudCheck,
   toAdminOrderListItem,
   type AdminOrderListRow,
+  type FraudCheckDbRow,
 } from '../src/modules/orders/orders-admin.mappers';
 import { OrdersRepository } from '../src/modules/orders/orders.repository';
+import { OrdersService } from '../src/modules/orders/orders.service';
+import type { AntiFraudService } from '../src/modules/orders/anti-fraud.service';
+import type { FraudCheckService } from '../src/modules/fraud-check/fraud-check.service';
 import { db } from '../src/database';
 
 const orderId = '123e4567-e89b-12d3-a456-426614174000';
@@ -123,12 +132,131 @@ describe('OrdersRepository.listAdminOrders', () => {
     jest.spyOn(db, 'select').mockImplementation((() => chain(results[call++])) as never);
 
     const response = await new OrdersRepository().listAdminOrders(
-      AdminOrderListQuerySchema.parse({ q: 'rahim', status: 'pending' }),
+      AdminOrderListQuerySchema.parse({ q: 'rahim', status: 'pending', risk: 'high' }),
+      DEFAULT_FRAUD_CHECK_SETTINGS,
     );
 
     expect(AdminOrderListResponseSchema.parse(response)).toEqual(response);
     expect(response.meta).toEqual({ page: 1, limit: 20, total: 1, totalPages: 1 });
     expect(response.statusCounts.pending).toBe(1);
     expect(response.items[0]?.discountTotal).toBe(600);
+    expect(response.items[0]?.fraudCheck).toBeNull();
+  });
+});
+
+const doneCheck: FraudCheckDbRow = {
+  status: 'done',
+  provider: 'smartpos',
+  totalParcels: 20,
+  delivered: 13,
+  returned: 7,
+  reports: 0,
+  successRate: '65.00',
+  checkedAt: new Date('2026-12-08T10:00:00.000Z'),
+  lastError: null,
+};
+
+describe('toAdminFraudCheck', () => {
+  it('returns null when the order has no check (left join miss) or an unknown status', () => {
+    expect(toAdminFraudCheck(null, DEFAULT_FRAUD_CHECK_SETTINGS)).toBeNull();
+    expect(
+      toAdminFraudCheck({ ...doneCheck, status: 'weird' }, DEFAULT_FRAUD_CHECK_SETTINGS),
+    ).toBeNull();
+  });
+
+  it('labels risk from the current settings, so new thresholds re-label old checks', () => {
+    expect(toAdminFraudCheck(doneCheck, DEFAULT_FRAUD_CHECK_SETTINGS)).toEqual({
+      status: 'done',
+      risk: 'medium',
+      provider: 'smartpos',
+      totalParcels: 20,
+      delivered: 13,
+      returned: 7,
+      successRate: 65,
+      reports: 0,
+      checkedAt: '2026-12-08T10:00:00.000Z',
+      error: null,
+    });
+    const strict = { safeFrom: 90, highBelow: 70, minParcels: 3 };
+    expect(toAdminFraudCheck(doneCheck, strict)?.risk).toBe('high');
+  });
+
+  it('shows the reason only for failed checks, with no risk until done', () => {
+    const failed = { ...doneCheck, status: 'failed', lastError: 'Rate limited' };
+    expect(toAdminFraudCheck(failed, DEFAULT_FRAUD_CHECK_SETTINGS)).toMatchObject({
+      risk: null,
+      error: 'Rate limited',
+    });
+    const pending = { ...doneCheck, status: 'pending', lastError: 'old' };
+    expect(toAdminFraudCheck(pending, DEFAULT_FRAUD_CHECK_SETTINGS)).toMatchObject({
+      risk: null,
+      error: null,
+    });
+  });
+
+  it('includes couriers only when the row carries them (detail)', () => {
+    const couriers = [{ name: 'Pathao', total: 20, delivered: 13, returned: 7 }];
+    expect(toAdminFraudCheck(doneCheck, DEFAULT_FRAUD_CHECK_SETTINGS)).not.toHaveProperty(
+      'couriers',
+    );
+    expect(
+      toAdminFraudCheck({ ...doneCheck, couriers }, DEFAULT_FRAUD_CHECK_SETTINGS)?.couriers,
+    ).toEqual(couriers);
+  });
+
+  it('flows through the list item', () => {
+    const item = toAdminOrderListItem({ ...row, fraudCheck: doneCheck });
+    expect(item.fraudCheck?.risk).toBe('medium');
+  });
+});
+
+describe('AdminOrderListQuerySchema risk', () => {
+  it('accepts the risk labels and unchecked, rejects anything else', () => {
+    expect(AdminOrderListQuerySchema.parse({ risk: 'unchecked' }).risk).toBe('unchecked');
+    expect(AdminOrderListQuerySchema.safeParse({ risk: 'bogus' }).success).toBe(false);
+  });
+});
+
+describe('OrdersService.listAdminOrders', () => {
+  const settings = { safeFrom: 90, highBelow: 60, minParcels: 5 };
+  const list = { items: [{ id: orderId }], meta: {}, statusCounts: {} };
+
+  function setup(requeueStale: jest.Mock) {
+    const repo = { listAdminOrders: jest.fn().mockResolvedValue(list) };
+    const fraud = { getSettings: jest.fn().mockResolvedValue(settings), requeueStale };
+    const service = new OrdersService(
+      repo as unknown as OrdersRepository,
+      {} as AntiFraudService,
+      fraud as unknown as FraudCheckService,
+    );
+    return { service, repo };
+  }
+
+  it('reads the settings once and passes them to the query', async () => {
+    const { service, repo } = setup(jest.fn().mockResolvedValue([]));
+    const query = AdminOrderListQuerySchema.parse({ risk: 'high' });
+    await expect(service.listAdminOrders(query)).resolves.toBe(list);
+    expect(repo.listAdminOrders).toHaveBeenCalledWith(query, settings);
+  });
+
+  it('re-queues the page without waiting, and a failing re-queue does not fail the list', async () => {
+    const never = jest.fn(() => new Promise<string[]>(() => undefined));
+    await expect(
+      setup(never).service.listAdminOrders(AdminOrderListQuerySchema.parse({})),
+    ).resolves.toBe(list);
+    expect(never).toHaveBeenCalledWith([orderId]);
+
+    const failing = jest.fn().mockRejectedValue(new Error('db down'));
+    await expect(
+      setup(failing).service.listAdminOrders(AdminOrderListQuerySchema.parse({})),
+    ).resolves.toBe(list);
+  });
+
+  it('does not re-queue Trash orders', async () => {
+    const requeue = jest.fn().mockResolvedValue([]);
+    await setup(requeue).service.listAdminOrders(
+      AdminOrderListQuerySchema.parse({ view: 'trash' }),
+    );
+    expect(requeue).not.toHaveBeenCalled();
   });
 });

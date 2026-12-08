@@ -1,6 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { waitUntil } from '@vercel/functions';
-import { bdPhoneSpellings, toLocalBdPhone } from '@ruvlora/shared';
+import {
+  bdPhoneSpellings,
+  DEFAULT_FRAUD_CHECK_SETTINGS,
+  FraudCheckSettingsSchema,
+  toLocalBdPhone,
+  type FraudCheckSettings,
+} from '@ruvlora/shared';
 import { FRAUD_CHECK_PROVIDER, type FraudCheckProvider } from './fraud-check.provider';
 import { FraudCheckRepository, type FraudCheckRow } from './fraud-check.repository';
 
@@ -51,6 +57,12 @@ export class FraudCheckService {
     private readonly repo: FraudCheckRepository,
     @Inject(FRAUD_CHECK_PROVIDER) private readonly provider: FraudCheckProvider,
   ) {}
+
+  /** The owner's risk thresholds; the defaults when unset or invalid. */
+  async getSettings(): Promise<FraudCheckSettings> {
+    const parsed = FraudCheckSettingsSchema.safeParse(await this.repo.findSettings());
+    return parsed.success ? parsed.data : DEFAULT_FRAUD_CHECK_SETTINGS;
+  }
 
   /**
    * Runs the check and stores the result. Returns the stored row, or null when the order is

@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { and, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
 import { bdPhoneSpellings } from '@ruvlora/shared';
 import { db } from '../../database';
-import { blockedEntities, orderFraudChecks, orders } from '../../database/schema';
+import { blockedEntities, orderFraudChecks, orders, siteSettings } from '../../database/schema';
+
+/** `site_settings` key of the owner's risk thresholds. */
+export const FRAUD_CHECK_SETTINGS_KEY = 'fraud_check';
 
 export type FraudCheckRow = typeof orderFraudChecks.$inferSelect;
 
@@ -95,6 +98,16 @@ export class FraudCheckRepository {
       .returning();
     if (!row) throw new Error('Fraud check row missing');
     return row;
+  }
+
+  /** The stored thresholds as saved (unvalidated), or null when never saved. */
+  async findSettings(): Promise<unknown> {
+    const [row] = await db
+      .select({ value: siteSettings.valueJson })
+      .from(siteSettings)
+      .where(eq(siteSettings.key, FRAUD_CHECK_SETTINGS_KEY))
+      .limit(1);
+    return row?.value ?? null;
   }
 
   async findByOrderIds(orderIds: string[]): Promise<FraudCheckRow[]> {
