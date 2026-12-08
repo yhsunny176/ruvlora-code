@@ -52,7 +52,7 @@
 }
 
 /*
- * Large brand mark centred on the sheet, barely there (1.5%). It sits above the content with
+ * Large brand mark centred on the sheet, barely there (2.5%). It sits above the content with
  * `multiply` so the tinted and dark boxes don't hide it, while text stays unchanged.
  */
 .invoice {
@@ -70,7 +70,7 @@
   max-width: 80%;
   height: auto;
   transform: translate(-50%, -50%);
-  opacity: 0.015;
+  opacity: 0.025;
   pointer-events: none;
   user-select: none;
 }
