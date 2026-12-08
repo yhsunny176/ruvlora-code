@@ -10,7 +10,9 @@ import {
   ArrowLeft,
   Ban,
   CircleCheck,
+  Combine,
   Loader2,
+  Pencil,
   PackageCheck,
   RefreshCw,
   ShieldCheck,
@@ -26,6 +28,12 @@ import { Modal } from '@/components/ui/modal';
 import { OrderStatusBadge } from '@/components/orders/order-status-badge';
 import { CustomerBlockBadge, CustomerOutcomes } from '@/components/customers/customers-table';
 import { CustomerBlockDialog } from '@/components/customers/customer-block-dialog';
+import {
+  CustomerAddressesCard,
+  CustomerPhonesCard,
+} from '@/components/customers/customer-contact-cards';
+import { CustomerEditDialog } from '@/components/customers/customer-edit-dialog';
+import { CustomerMergeDialog } from '@/components/customers/customer-merge-dialog';
 import {
   adminCustomerKeys,
   deleteAdminCustomer,
@@ -82,7 +90,9 @@ export default function CustomerDetailPage(): React.JSX.Element {
   const id = params?.id ?? '';
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [dialog, setDialog] = React.useState<'block' | 'unblock' | 'delete' | null>(null);
+  const [dialog, setDialog] = React.useState<
+    'block' | 'unblock' | 'delete' | 'edit' | 'merge' | null
+  >(null);
 
   const customerQuery = useQuery({
     queryKey: adminCustomerKeys.detail(id),
@@ -149,10 +159,16 @@ export default function CustomerDetailPage(): React.JSX.Element {
                 <CustomerBlockBadge isBlocked={customer.isBlocked} />
               </div>
               <p className="text-walnut mt-1 text-sm tabular-nums">
-                {customer.phone} · Customer since {formatListDate(customer.createdAt)}
+                {customer.phone}
+                {customer.phones.length > 1 ? ` (+${customer.phones.length - 1} more)` : ''} ·
+                Customer since {formatListDate(customer.createdAt)}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="lg" onClick={() => setDialog('merge')}>
+                <Combine className="h-4 w-4" aria-hidden="true" />
+                Merge duplicate
+              </Button>
               {customer.orders.total === 0 ? (
                 <Button
                   variant="outline"
@@ -258,21 +274,36 @@ export default function CustomerDetailPage(): React.JSX.Element {
                 </ul>
               )}
             </section>
-            <section className="border-strong bg-paper rounded-lg border p-5">
-              <h2 className="text-espresso mb-4 text-base font-semibold">Profile</h2>
-              <dl className="space-y-3">
-                <Field label="Phone" value={customer.phone} />
-                <Field label="Email" value={customer.email} />
-                <Field label="District" value={customer.district} />
-                <Field label="Area / city" value={customer.city} />
-                <Field label="Address" value={customer.address} />
-                <Field
-                  label="Last order"
-                  value={customer.lastOrderAt ? formatOrderDateTime(customer.lastOrderAt) : null}
-                />
-              </dl>
-            </section>
+            <div className="space-y-5">
+              <section className="border-strong bg-paper rounded-lg border p-5">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h2 className="text-espresso text-base font-semibold">Profile</h2>
+                  <Button variant="outline" size="sm" onClick={() => setDialog('edit')}>
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    Edit
+                  </Button>
+                </div>
+                <dl className="space-y-3">
+                  <Field label="Name" value={customer.name} />
+                  <Field label="Email" value={customer.email} />
+                  <Field
+                    label="Last order"
+                    value={customer.lastOrderAt ? formatOrderDateTime(customer.lastOrderAt) : null}
+                  />
+                </dl>
+              </section>
+              <CustomerPhonesCard customer={customer} />
+              <CustomerAddressesCard customer={customer} />
+            </div>
           </div>
+
+          {dialog === 'merge' ? (
+            <CustomerMergeDialog customer={customer} onClose={() => setDialog(null)} />
+          ) : null}
+
+          {dialog === 'edit' ? (
+            <CustomerEditDialog customer={customer} onClose={() => setDialog(null)} />
+          ) : null}
 
           {dialog === 'delete' ? (
             <Modal

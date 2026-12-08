@@ -9,7 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { AreaComboboxField } from '@/components/orders/manual/area-combobox-field';
+import { BANGLADESH_DISTRICTS, getUpazilasForDistrict } from '@ruvlora/shared';
 import {
   adminCustomerKeys,
   createAdminCustomer,
@@ -152,18 +155,40 @@ export function CustomerFormDialog({ onClose }: { onClose: () => void }): React.
           />,
           true,
         )}
-        {field(
-          'city',
-          'Area / thana',
-          <Input
-            {...inputProps('city')}
-            autoComplete="off"
-            placeholder="e.g. Mirpur"
-            value={values.city}
-            onChange={(e) => set('city', e.target.value)}
-          />,
-          true,
-        )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          {field(
+            'district',
+            'District',
+            <Select
+              {...inputProps('district')}
+              value={values.district}
+              onChange={(e) => {
+                set('district', e.target.value);
+                set('city', '');
+              }}
+            >
+              <option value="">Select a district</option>
+              {BANGLADESH_DISTRICTS.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </Select>,
+            true,
+          )}
+          {field(
+            'city',
+            'Area / thana',
+            <AreaComboboxField
+              {...inputProps('city')}
+              areas={getUpazilasForDistrict(values.district)}
+              placeholder={values.district ? 'Type or pick an area' : 'Pick a district first'}
+              value={values.city}
+              onValueChange={(city) => set('city', city)}
+            />,
+            true,
+          )}
+        </div>
         {field(
           'address',
           'Address',

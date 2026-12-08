@@ -266,3 +266,15 @@ export function customerSuggestionPatch(
   }
   return patch;
 }
+
+/** Delivery fields from one of the customer's saved addresses (district only if known). */
+export function savedAddressPatch(
+  saved: AdminCustomerSuggestion['addresses'][number],
+): Partial<ManualOrderDraft> {
+  const patch: Partial<ManualOrderDraft> = { deliveryAddress: saved.address };
+  if (saved.district && KNOWN_DISTRICTS.has(saved.district)) {
+    patch.deliveryDistrict = saved.district;
+    patch.deliveryCity = saved.city ?? '';
+  }
+  return patch;
+}

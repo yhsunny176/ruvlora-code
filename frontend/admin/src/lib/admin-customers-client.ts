@@ -1,17 +1,23 @@
 import {
+  AdminCustomerAddressInputSchema,
   AdminCustomerCreateSchema,
   AdminCustomerDetailSchema,
   AdminCustomerListResponseSchema,
   AdminCustomerSegmentEnum,
   AdminCustomerSortEnum,
   AdminCustomerStatsSchema,
+  type AdminCustomerAddress,
+  type AdminCustomerAddressInput,
   type AdminCustomerCreate,
   type AdminCustomerDetail,
   type AdminCustomerListItem,
   type AdminCustomerListResponse,
   type AdminCustomerSegment,
   type AdminCustomerSort,
+  type AdminCustomerPhoneInput,
+  type AdminCustomerPhoneUpdate,
   type AdminCustomerStats,
+  type AdminCustomerUpdate,
 } from '@ruvlora/shared';
 import { adminApiFetch } from './query-client';
 
@@ -132,6 +138,98 @@ export async function createAdminCustomer(input: AdminCustomerCreate): Promise<{
 
 export async function deleteAdminCustomer(id: string): Promise<void> {
   await adminApiFetch<unknown>(`/admin/customers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+const customerPath = (id: string, rest = ''): string =>
+  `/admin/customers/${encodeURIComponent(id)}${rest}`;
+
+const send = (path: string, method: string, body?: unknown) =>
+  adminApiFetch<unknown>(path, {
+    method,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+
+export const updateAdminCustomer = (id: string, input: AdminCustomerUpdate) =>
+  send(customerPath(id), 'PATCH', input);
+
+export const addAdminCustomerPhone = (id: string, input: AdminCustomerPhoneInput) =>
+  send(customerPath(id, '/phones'), 'POST', input);
+
+export const updateAdminCustomerPhone = (
+  id: string,
+  phoneId: string,
+  input: AdminCustomerPhoneUpdate,
+) => send(customerPath(id, `/phones/${encodeURIComponent(phoneId)}`), 'PATCH', input);
+
+export const removeAdminCustomerPhone = (id: string, phoneId: string) =>
+  send(customerPath(id, `/phones/${encodeURIComponent(phoneId)}`), 'DELETE');
+
+export const addAdminCustomerAddress = (id: string, input: AdminCustomerAddressInput) =>
+  send(customerPath(id, '/addresses'), 'POST', input);
+
+export const updateAdminCustomerAddress = (
+  id: string,
+  addressId: string,
+  input: AdminCustomerAddressInput,
+) => send(customerPath(id, `/addresses/${encodeURIComponent(addressId)}`), 'PUT', input);
+
+export const removeAdminCustomerAddress = (id: string, addressId: string) =>
+  send(customerPath(id, `/addresses/${encodeURIComponent(addressId)}`), 'DELETE');
+
+/** Folds `sourceId` (a duplicate) into customer `id`. */
+export const mergeAdminCustomers = (id: string, sourceId: string) =>
+  send(customerPath(id, '/merge'), 'POST', { sourceId });
+
+// ---------------------------------------------------------------------------
+// Address form
+// ---------------------------------------------------------------------------
+
+export interface AddressFormValues {
+  label: string;
+  district: string;
+  city: string;
+  address: string;
+  isDefault: boolean;
+}
+
+export type AddressFormField = keyof AddressFormValues;
+
+export const emptyAddressForm = (): AddressFormValues => ({
+  label: '',
+  district: '',
+  city: '',
+  address: '',
+  isDefault: false,
+});
+
+export const addressToForm = (a: AdminCustomerAddress): AddressFormValues => ({
+  label: a.label ?? '',
+  district: a.district ?? '',
+  city: a.city ?? '',
+  address: a.address,
+  isDefault: a.isDefault,
+});
+
+export type AddressFormResult =
+  | { ok: true; input: AdminCustomerAddressInput }
+  | { ok: false; errors: Partial<Record<AddressFormField, string>> };
+
+export function addressFormToInput(values: AddressFormValues): AddressFormResult {
+  const parsed = AdminCustomerAddressInputSchema.safeParse(values);
+  if (parsed.success) return { ok: true, input: parsed.data };
+  const errors: Partial<Record<AddressFormField, string>> = {};
+  for (const issue of parsed.error.issues) {
+    const field = issue.path[0] as AddressFormField | undefined;
+    if (field && !errors[field]) errors[field] = issue.message;
+  }
+  return { ok: false, errors };
+}
+
+/** "House 1, Road 2, Mirpur, Dhaka". */
+export function formatCustomerAddress(
+  a: Pick<AdminCustomerAddress, 'address' | 'city' | 'district'>,
+): string {
+  return [a.address, a.city, a.district].filter(Boolean).join(', ');
 }
 
 // ---------------------------------------------------------------------------

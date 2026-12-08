@@ -3,7 +3,11 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { AdminCustomerListItem } from '@ruvlora/shared';
 import {
+  addressFormToInput,
+  addressToForm,
   buildCustomerListSearch,
+  emptyAddressForm,
+  formatCustomerAddress,
   customerListHref,
   customerOutcomeTone,
   parseCustomerListUrl,
@@ -162,5 +166,55 @@ describe('CustomerSuggestionRow', () => {
     );
     expect(text(html)).toContain('No orders yet');
     expect(text(html)).toContain('01712345678 · Mirpur');
+  });
+});
+
+describe('address helpers', () => {
+  it('turns the form into API input (blank parts become null)', () => {
+    expect(
+      addressFormToInput({
+        label: ' Office ',
+        district: 'Dhaka',
+        city: '',
+        address: ' Plot 7, Road 90 ',
+        isDefault: true,
+      }),
+    ).toEqual({
+      ok: true,
+      input: {
+        label: 'Office',
+        district: 'Dhaka',
+        city: null,
+        address: 'Plot 7, Road 90',
+        isDefault: true,
+      },
+    });
+  });
+
+  it('reports a too-short address', () => {
+    const result = addressFormToInput({ ...emptyAddressForm(), address: 'ab' });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.address).toMatch(/full address/);
+  });
+
+  it('formats an address on one line and fills the edit form', () => {
+    const saved = {
+      id: '123e4567-e89b-12d3-a456-426614174060',
+      label: 'Home',
+      district: 'Dhaka',
+      city: 'Mirpur',
+      address: 'House 1, Road 2',
+      isDefault: false,
+      lastUsedAt: null,
+    };
+    expect(formatCustomerAddress(saved)).toBe('House 1, Road 2, Mirpur, Dhaka');
+    expect(formatCustomerAddress({ ...saved, city: null, district: null })).toBe('House 1, Road 2');
+    expect(addressToForm(saved)).toEqual({
+      label: 'Home',
+      district: 'Dhaka',
+      city: 'Mirpur',
+      address: 'House 1, Road 2',
+      isDefault: false,
+    });
   });
 });
