@@ -6,6 +6,7 @@ import {
   type AdminCustomerDetail,
   type AdminCustomerListQuery,
   type AdminCustomerListResponse,
+  type AdminCustomerStats,
 } from '@ruvlora/shared';
 import { db } from '../../database';
 import { customers } from '../../database/schema';
@@ -13,6 +14,7 @@ import { BlocklistService } from './blocklist.service';
 import {
   customerDetailSql,
   customerListSql,
+  customerStatsSql,
   toCustomerDetail,
   toCustomerListItem,
   type CustomerDetailRawRow,
@@ -35,6 +37,17 @@ export class CustomersService {
       total: rows.length ? Number(rows[0]?.totalRows) : 0,
       page: query.page,
       limit: query.limit,
+    };
+  }
+
+  async stats(): Promise<AdminCustomerStats> {
+    const result = await db.execute<Record<string, unknown>>(customerStatsSql());
+    const row = (result.rows[0] ?? {}) as Record<string, unknown>;
+    return {
+      total: Number(row.total ?? 0),
+      repeat: Number(row.repeat ?? 0),
+      risky: Number(row.risky ?? 0),
+      blocked: Number(row.blocked ?? 0),
     };
   }
 

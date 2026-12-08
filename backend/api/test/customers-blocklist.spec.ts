@@ -182,9 +182,21 @@ describe('customers directory', () => {
   it('lists customers with the total from the window count', async () => {
     jest.spyOn(db, 'execute').mockResolvedValue({ rows: [raw()] } as never);
     const service = new CustomersService(new BlocklistService());
-    const list = await service.list({ page: 1, limit: 20, sort: 'recent', blocked: 'all' });
+    const list = await service.list({ page: 1, limit: 20, sort: 'recent', segment: 'all' });
     expect(list.total).toBe(7);
     expect(list.items[0]?.phone).toBe('01712345678');
+  });
+
+  it('reads the stat-card counts as numbers', async () => {
+    jest
+      .spyOn(db, 'execute')
+      .mockResolvedValue({ rows: [{ total: '19', repeat: '3', risky: 2, blocked: '1' }] } as never);
+    await expect(new CustomersService(new BlocklistService()).stats()).resolves.toEqual({
+      total: 19,
+      repeat: 3,
+      risky: 2,
+      blocked: 1,
+    });
   });
 
   it('returns the detail with order history newest first', async () => {

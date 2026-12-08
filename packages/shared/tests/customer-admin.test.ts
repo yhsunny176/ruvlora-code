@@ -7,14 +7,14 @@ describe('AdminCustomerListQuerySchema', () => {
       page: 1,
       limit: 20,
       sort: 'recent',
-      blocked: 'all',
+      segment: 'all',
     });
   });
 
-  it('accepts a search, sort and blocked filter', () => {
+  it('accepts a search, sort and segment', () => {
     expect(
-      AdminCustomerListQuerySchema.parse({ q: ' 5678 ', sort: 'spent', blocked: 'blocked' }),
-    ).toMatchObject({ q: '5678', sort: 'spent', blocked: 'blocked' });
+      AdminCustomerListQuerySchema.parse({ q: ' 5678 ', sort: 'spent', segment: 'risky' }),
+    ).toMatchObject({ q: '5678', sort: 'spent', segment: 'risky' });
   });
 
   it('rejects an unknown sort', () => {

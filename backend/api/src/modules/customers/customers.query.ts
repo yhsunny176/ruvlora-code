@@ -168,12 +168,22 @@ const ORDER_BY: Record<AdminCustomerListQuery['sort'], SQL> = {
   spent: sql`s.spent desc, s.last_order_at desc nulls last, c.id`,
 };
 
+const isBlockedSql = sql`exists (select 1 from blocked_entities b where ${blockedMatch})`;
+
+/** Segment filters on the `s` lateral (see `AdminCustomerSegmentEnum`). */
+const SEGMENT_FILTER: Record<AdminCustomerListQuery['segment'], SQL | null> = {
+  all: null,
+  repeat: sql`s.delivered >= 2`,
+  risky: sql`(s.cancelled + s.returned) > 0`,
+  blocked: isBlockedSql,
+};
+
 /** Directory page; one statement (total via a window count). */
 export function customerListSql(query: AdminCustomerListQuery): SQL {
   const filters: SQL[] = [];
   if (query.q) filters.push(searchSql(query.q));
-  if (query.blocked === 'blocked')
-    filters.push(sql`exists (select 1 from blocked_entities b where ${blockedMatch})`);
+  const segment = SEGMENT_FILTER[query.segment];
+  if (segment) filters.push(segment);
   const where = filters.length ? sql`where ${sql.join(filters, sql` and `)}` : sql``;
   return sql`
     select ${customerColumns}, count(*) over () as "totalRows"
@@ -182,6 +192,18 @@ export function customerListSql(query: AdminCustomerListQuery): SQL {
     ${where}
     order by ${ORDER_BY[query.sort]}
     limit ${query.limit} offset ${(query.page - 1) * query.limit}`;
+}
+
+/** Stat-card counts over the whole directory; one statement. */
+export function customerStatsSql(): SQL {
+  return sql`
+    select
+      count(*) as "total",
+      count(*) filter (where ${SEGMENT_FILTER.repeat}) as "repeat",
+      count(*) filter (where ${SEGMENT_FILTER.risky}) as "risky",
+      count(*) filter (where ${isBlockedSql}) as "blocked"
+    from customers c
+    ${customerLaterals}`;
 }
 
 /** One customer with address, blocklist entry and recent orders; one statement. */

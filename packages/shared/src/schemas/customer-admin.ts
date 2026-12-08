@@ -3,11 +3,17 @@ import { OrderStatusEnum } from './order';
 
 export const AdminCustomerSortEnum = z.enum(['recent', 'orders', 'spent']);
 
+/**
+ * Directory tabs. `repeat` = 2+ delivered orders; `risky` = at least one cancelled or returned
+ * order; `blocked` = phone on the COD blocklist.
+ */
+export const AdminCustomerSegmentEnum = z.enum(['all', 'repeat', 'risky', 'blocked']);
+
 export const AdminCustomerListQuerySchema = z.object({
   /** Part of the phone (3+ digits) or the name. */
   q: z.string().trim().min(1).max(100).optional(),
   sort: AdminCustomerSortEnum.default('recent'),
-  blocked: z.enum(['all', 'blocked']).default('all'),
+  segment: AdminCustomerSegmentEnum.default('all'),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
@@ -69,11 +75,21 @@ export const AdminCustomerDetailSchema = AdminCustomerListItemSchema.extend({
   recentOrders: z.array(AdminCustomerOrderSchema),
 });
 
+/** Counts for the stat cards (whole directory, not the current filter). */
+export const AdminCustomerStatsSchema = z.object({
+  total: z.number().int(),
+  repeat: z.number().int(),
+  risky: z.number().int(),
+  blocked: z.number().int(),
+});
+
 export const AdminCustomerBlockSchema = z.object({
   reason: z.string().trim().min(1, 'Give a reason').max(500),
 });
 
 export type AdminCustomerSort = z.infer<typeof AdminCustomerSortEnum>;
+export type AdminCustomerSegment = z.infer<typeof AdminCustomerSegmentEnum>;
+export type AdminCustomerStats = z.infer<typeof AdminCustomerStatsSchema>;
 export type AdminCustomerListQuery = z.infer<typeof AdminCustomerListQuerySchema>;
 export type AdminCustomerOrderStats = z.infer<typeof AdminCustomerOrderStatsSchema>;
 export type AdminCustomerListItem = z.infer<typeof AdminCustomerListItemSchema>;

@@ -37,6 +37,12 @@ export class CustomersController {
     return this.customersService.list(query);
   }
 
+  /** Declared before `:id` so "stats" isn't read as an id. */
+  @Get('stats')
+  async stats() {
+    return this.customersService.stats();
+  }
+
   @Get(':id')
   async detail(@Param('id', ParseUUIDPipe) id: string) {
     return this.customersService.detail(id);
