@@ -2,6 +2,7 @@ import {
   AdminOrderBulkResultSchema,
   type AdminOrderBulkResult,
   AdminCustomerLookupSchema,
+  AdminCustomerSearchResponseSchema,
   AdminManualOrderResultSchema,
   AdminVariantSearchResponseSchema,
   type AdminCustomerLookup,
@@ -18,6 +19,7 @@ import {
   type AdminOrderSort,
   type OrderSource,
   type OrderStatus,
+  type AdminCustomerSuggestion,
 } from '@ruvlora/shared';
 import { adminApiFetch } from './query-client';
 
@@ -141,6 +143,7 @@ export async function listAdminDeliveryZones(): Promise<AdminDeliveryZoneOption[
 
 export const manualOrderKeys = {
   customer: (phone: string) => ['admin-orders', 'lookup', 'customer', phone] as const,
+  customers: (q: string) => ['admin-orders', 'lookup', 'customers', q] as const,
   variants: (q: string) => ['admin-orders', 'lookup', 'variants', q] as const,
 };
 
@@ -150,6 +153,14 @@ export async function lookupOrderCustomer(phone: string): Promise<AdminCustomerL
     `/admin/orders/lookup/customer?phone=${encodeURIComponent(phone)}`,
   );
   return parseOrThrow(AdminCustomerLookupSchema, data, 'the customer lookup');
+}
+
+/** Past customers whose phone contains 4+ typed digits or whose name contains 2+ letters. */
+export async function searchOrderCustomers(q: string): Promise<AdminCustomerSuggestion[]> {
+  const data = await adminApiFetch<unknown>(
+    `/admin/orders/lookup/customers?q=${encodeURIComponent(q)}`,
+  );
+  return parseOrThrow(AdminCustomerSearchResponseSchema, data, 'the customer search').items;
 }
 
 /** Variants matching a product, brand or SKU search (at least 2 characters). */

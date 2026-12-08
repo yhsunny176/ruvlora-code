@@ -3,9 +3,11 @@ import type { SalesReport } from '@ruvlora/shared';
 import {
   dhakaToday,
   getSalesReport,
+  parseSalesPeriodUrl,
   parseSalesReportUrl,
   salesRangePreset,
   salesReportFilename,
+  salesPeriodHref,
   salesReportHref,
 } from '@/lib/admin-reports-client';
 import * as queryClient from '@/lib/query-client';
@@ -115,5 +117,79 @@ describe('salesReportFilename', () => {
     expect(salesReportFilename({ ...report, groupBy: 'brand', to: '2026-11-30' })).toBe(
       'ruvlora-sales-by-brand-2026-11-01-to-2026-11-30.csv',
     );
+  });
+});
+
+describe('sales period URL', () => {
+  // Saturday 5 Dec 2026, 02:30 in Dhaka.
+  const now = new Date('2026-12-04T20:30:00.000Z');
+  const parse = (query: string) => parseSalesPeriodUrl(new URLSearchParams(query), now);
+
+  it('defaults to today, daily, grouped by day', () => {
+    expect(parse('')).toEqual({
+      period: { kind: 'day', from: '2026-12-05', to: '2026-12-05' },
+      groupBy: 'day',
+    });
+  });
+
+  it('reads day, week, month and custom periods', () => {
+    expect(parse('period=day&date=2026-12-01').period).toEqual({
+      kind: 'day',
+      from: '2026-12-01',
+      to: '2026-12-01',
+    });
+    expect(parse('period=week&date=2026-12-01').period).toEqual({
+      kind: 'week',
+      from: '2026-11-28',
+      to: '2026-12-04',
+    });
+    expect(parse('period=month&month=2026-11').period).toEqual({
+      kind: 'month',
+      from: '2026-11-01',
+      to: '2026-11-30',
+    });
+    expect(parse('period=custom&from=2026-11-10&to=2026-11-20&groupBy=brand')).toEqual({
+      period: { kind: 'custom', from: '2026-11-10', to: '2026-11-20' },
+      groupBy: 'brand',
+    });
+  });
+
+  it('uses the current week or month when no date is given', () => {
+    expect(parse('period=week').period).toMatchObject({ from: '2026-12-05', to: '2026-12-11' });
+    expect(parse('period=month').period).toMatchObject({ from: '2026-12-01', to: '2026-12-31' });
+  });
+
+  it('falls back safely on bad input', () => {
+    expect(parse('period=day&date=2026-02-30').period.from).toBe('2026-12-05');
+    expect(parse('period=month&month=2026-13').period.from).toBe('2026-12-01');
+    expect(parse('period=yearly').period.kind).toBe('day');
+    expect(parse('groupBy=nope').groupBy).toBe('day');
+    // Reversed custom range is swapped; too long or incomplete falls back to today.
+    expect(parse('period=custom&from=2026-11-20&to=2026-11-10').period).toEqual({
+      kind: 'custom',
+      from: '2026-11-10',
+      to: '2026-11-20',
+    });
+    expect(parse('period=custom&from=2024-01-01&to=2026-12-01').period.kind).toBe('day');
+    expect(parse('period=custom&from=2026-11-20').period.kind).toBe('day');
+  });
+
+  it('builds hrefs that parse back to the same state', () => {
+    const cases = [
+      'period=day&date=2026-12-01',
+      'period=week&date=2026-11-28',
+      'period=month&month=2026-11',
+      'period=custom&from=2026-11-10&to=2026-11-20&groupBy=zone',
+    ];
+    for (const query of cases) {
+      const state = parse(query);
+      const href = salesPeriodHref(state, now);
+      expect(href).toBe(`/sales/reports?${query}`);
+      expect(parseSalesPeriodUrl(new URL(href, 'http://x').searchParams, now)).toEqual(state);
+    }
+  });
+
+  it('today, daily, by day is the bare page URL', () => {
+    expect(salesPeriodHref(parse(''), now)).toBe('/sales/reports');
   });
 });

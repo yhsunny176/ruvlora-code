@@ -1,88 +1,160 @@
 import * as React from 'react';
-import { Banknote, ClipboardCheck, ReceiptText, Undo2, type LucideIcon } from 'lucide-react';
-import type { SalesReportMetrics } from '@ruvlora/shared';
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  Banknote,
+  ReceiptText,
+  TicketPercent,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
+import type { SalesOrdersReport, SalesPeriodKind } from '@ruvlora/shared';
 import { formatRate } from '@/lib/admin-reports-client';
+import { summarizeSales, type Change, type SalesCardKey } from '@/lib/sales-summary';
 import { cn, formatBdt } from '@/lib/utils';
 
-interface KpiCard {
-  label: string;
-  icon: LucideIcon;
-  tone: string;
-  value: (m: SalesReportMetrics) => string;
-  caption: (m: SalesReportMetrics) => string;
-}
+const PREVIOUS: Record<SalesPeriodKind, string> = {
+  day: 'yesterday',
+  week: 'last week',
+  month: 'last month',
+  custom: 'previous period',
+};
+
+const CARD_META: Record<SalesCardKey, { label: string; icon: LucideIcon; tone: string }> = {
+  orders: { label: 'Orders', icon: ReceiptText, tone: 'text-status-info-ink' },
+  net: { label: 'Net Sales', icon: Banknote, tone: 'text-status-success-ink' },
+  discounts: { label: 'Discounts', icon: TicketPercent, tone: 'text-status-warning-ink' },
+  collected: { label: 'Collected', icon: Wallet, tone: 'text-espresso' },
+};
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-const CARDS: KpiCard[] = [
-  {
-    label: 'Revenue',
-    icon: Banknote,
-    tone: 'text-status-success-ink',
-    value: (m) => formatBdt(m.revenue),
-    caption: (m) =>
-      `${plural(m.deliveredOrders, 'delivered order')} · ${formatBdt(m.discount)} off`,
-  },
-  {
-    label: 'Booked',
-    icon: ClipboardCheck,
-    tone: 'text-status-info-ink',
-    value: (m) => formatBdt(m.bookedRevenue),
-    caption: (m) => `${plural(m.bookedOrders, 'order')} confirmed or shipped`,
-  },
-  {
-    label: 'Average order',
-    icon: ReceiptText,
-    tone: 'text-status-warning-ink',
-    value: (m) => (m.averageOrderValue === null ? '—' : formatBdt(m.averageOrderValue)),
-    caption: (m) => `${plural(m.units, 'unit')} delivered`,
-  },
-  {
-    label: 'RTO rate',
-    icon: Undo2,
-    tone: 'text-status-danger-ink',
-    value: (m) => formatRate(m.rtoRate),
-    caption: (m) =>
-      `${m.returnedOrders} of ${m.deliveredOrders + m.returnedOrders} delivered or returned`,
-  },
-];
-
-/** Headline figures for the whole range (same card style as All Products). */
-export function SalesReportKpis({
-  totals,
+function ChangeLine({
+  change,
+  previousLabel,
+  neutral,
 }: {
-  totals: SalesReportMetrics | undefined;
+  change: Change | null;
+  previousLabel: string;
+  /** Discounts: a rise is neither good nor bad, so no colour. */
+  neutral: boolean;
 }): React.JSX.Element {
+  if (!change) return <span className="text-muted text-xs">Comparing with {previousLabel}…</span>;
+  const Icon =
+    change.direction === 'up'
+      ? ArrowUpRight
+      : change.direction === 'down'
+        ? ArrowDownRight
+        : ArrowRight;
+  const tone =
+    neutral || change.direction === 'flat'
+      ? 'text-walnut'
+      : change.direction === 'up'
+        ? 'text-status-success-ink'
+        : 'text-status-danger-ink';
+  const amount = change.percent === null ? 'New' : `${change.percent}%`;
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-      {CARDS.map((card) => {
-        const Icon = card.icon;
-        return (
-          <div key={card.label} className="bg-paper border-strong rounded-lg border p-1.5">
-            <p
-              className={cn(
-                'flex items-center gap-2 px-1.5 pt-1 pb-2 text-sm font-medium',
-                card.tone,
-              )}
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {card.label}
-            </p>
-            <div className="bg-linen flex min-h-20 flex-col justify-end gap-1 rounded-md px-3 pt-4 pb-2.5">
-              {totals ? (
-                <>
-                  <span className="text-espresso text-xl leading-none font-semibold tabular-nums sm:text-2xl">
-                    {card.value(totals)}
-                  </span>
-                  <span className="text-walnut text-xs">{card.caption(totals)}</span>
-                </>
-              ) : (
-                <span className="bg-ledger block h-7 w-24 animate-pulse rounded-sm" />
-              )}
+    <span className={cn('inline-flex items-center gap-1 text-xs font-medium', tone)}>
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+      <span className="sr-only">
+        {change.direction === 'up' ? 'Up' : change.direction === 'down' ? 'Down' : 'No change'}
+      </span>
+      {amount} vs {previousLabel}
+    </span>
+  );
+}
+
+export interface SalesReportKpisProps {
+  current: SalesOrdersReport | undefined;
+  previous: SalesOrdersReport | undefined;
+  periodKind: SalesPeriodKind;
+}
+
+/** Period headline figures (All Products card style) with change vs the previous period. */
+export function SalesReportKpis({
+  current,
+  previous,
+  periodKind,
+}: SalesReportKpisProps): React.JSX.Element {
+  if (!current) {
+    return (
+      <div
+        className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
+        aria-busy="true"
+        aria-label="Loading summary"
+      >
+        {Object.values(CARD_META).map((meta) => (
+          <div key={meta.label} className="bg-paper border-strong rounded-lg border p-1.5">
+            <p className={cn('px-1.5 pt-1 pb-2 text-sm font-medium', meta.tone)}>{meta.label}</p>
+            <div className="bg-linen min-h-24 rounded-md p-3">
+              <span className="bg-ledger block h-7 w-24 animate-pulse rounded-sm" />
             </div>
           </div>
-        );
-      })}
-    </div>
+        ))}
+      </div>
+    );
+  }
+
+  const summary = summarizeSales(current, previous);
+  const previousLabel = PREVIOUS[periodKind];
+  const captions: Record<SalesCardKey, string> = {
+    orders: `${plural(summary.units, 'unit')} sold`,
+    net:
+      summary.averageOrder === null
+        ? 'No orders yet'
+        : `Avg. order ${formatBdt(summary.averageOrder)}`,
+    discounts:
+      summary.discountShare === null
+        ? 'No discounts'
+        : `${formatRate(summary.discountShare)} of gross sales`,
+    collected: `${formatBdt(summary.toCollect)} still to collect`,
+  };
+  const { extra } = summary;
+
+  return (
+    <section aria-label="Period summary" className="space-y-2">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        {summary.cards.map((card) => {
+          const meta = CARD_META[card.key];
+          const Icon = meta.icon;
+          return (
+            <div key={card.key} className="bg-paper border-strong rounded-lg border p-1.5">
+              <p
+                className={cn(
+                  'flex items-center gap-2 px-1.5 pt-1 pb-2 text-sm font-medium',
+                  meta.tone,
+                )}
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {meta.label}
+              </p>
+              <div className="bg-linen flex min-h-24 flex-col justify-end gap-1 rounded-md px-3 pt-3 pb-2.5">
+                <span className="text-espresso text-xl leading-none font-semibold tabular-nums sm:text-2xl">
+                  {card.key === 'orders' ? card.value : formatBdt(card.value)}
+                </span>
+                <span className="text-walnut text-xs">{captions[card.key]}</span>
+                <ChangeLine
+                  change={card.change}
+                  previousLabel={previousLabel}
+                  neutral={card.key === 'discounts'}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-walnut flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs">
+        <span>Delivery charges {formatBdt(extra.deliveryCharge)}</span>
+        <span>
+          Cancelled {extra.cancelledOrders}
+          {extra.cancelledOrders > 0 ? ` (${formatBdt(extra.cancelledAmount)})` : ''}
+        </span>
+        <span>
+          Returned {extra.returnedOrders}
+          {extra.returnRate === null ? '' : ` · return rate ${formatRate(extra.returnRate)}`}
+        </span>
+      </p>
+    </section>
   );
 }

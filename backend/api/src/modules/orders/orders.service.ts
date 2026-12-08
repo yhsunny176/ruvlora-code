@@ -1,6 +1,7 @@
 import { Injectable, ConflictException, ForbiddenException } from '@nestjs/common';
 import { OrdersRepository } from './orders.repository';
 import { AntiFraudService } from './anti-fraud.service';
+import { searchOrderCustomers } from './customer-search.query';
 import { isValidOrderTransition } from '@ruvlora/shared';
 import type {
   AdminManualOrder,
@@ -136,6 +137,10 @@ export class OrdersService {
       this.antiFraudService.findBlockedPhone(phone),
     ]);
     return { ...lookup, blockedReason: blocked?.reason ?? null };
+  }
+
+  async searchCustomers(q: string) {
+    return searchOrderCustomers(q);
   }
 
   async searchVariants(q: string) {

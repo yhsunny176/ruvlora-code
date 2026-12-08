@@ -20,6 +20,8 @@ import { Roles, type AuthenticatedUser } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { z } from 'zod';
 import {
+  AdminCustomerSearchQuerySchema,
+  type AdminCustomerSearchQuery,
   AdminManualOrderSchema,
   AdminOrderIdsSchema,
   AdminOrderEditDetailsSchema,
@@ -82,6 +84,14 @@ export class OrdersAdminController {
       throw new BadRequestException('Enter a Bangladesh mobile number (01XXXXXXXXX)');
     }
     return this.ordersService.lookupCustomer(parsed.data);
+  }
+
+  /** Past customers by part of the phone (4+ digits) or the name (2+ letters), for autofill. */
+  @Get('lookup/customers')
+  async searchCustomers(
+    @Query(new ZodValidationPipe(AdminCustomerSearchQuerySchema)) query: AdminCustomerSearchQuery,
+  ) {
+    return this.ordersService.searchCustomers(query.q);
   }
 
   /** `?q=` search (2+ characters) or `?ids=a,b` for specific variants (order editing). */

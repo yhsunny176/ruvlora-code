@@ -27,11 +27,12 @@ describe('Shared Zod Contracts & Validation', () => {
     });
   });
 
-  describe('Default Delivery Zones (2 zones)', () => {
-    it('provides Inside Dhaka and Outside Dhaka, the only zones the district rule accepts', () => {
+  describe('Default Delivery Zones (3 zones)', () => {
+    it('provides Inside Dhaka, Sub Dhaka and Outside Dhaka, the only zones the district rule accepts', () => {
       expect(DEFAULT_DELIVERY_ZONES.map((z) => [z.name, z.charge])).toEqual([
-        ['Inside Dhaka', 80.0],
-        ['Outside Dhaka', 150.0],
+        ['Inside Dhaka', 70.0],
+        ['Sub Dhaka', 100.0],
+        ['Outside Dhaka', 120.0],
       ]);
       for (const zone of DEFAULT_DELIVERY_ZONES) {
         expect(zoneKindForZoneName(zone.name)).not.toBeNull();

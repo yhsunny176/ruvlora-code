@@ -56,6 +56,9 @@ const statusList = z
   .pipe(z.array(OrderStatusEnum).min(1))
   .transform((statuses) => [...new Set(statuses)]);
 
+/** Query param list of order statuses (`status=a,b` or repeated). */
+export const OrderStatusListQuerySchema = statusList;
+
 export const AdminOrderSortEnum = z.enum(['newest', 'oldest', 'total_desc', 'total_asc']);
 
 export const AdminOrderListQuerySchema = z
@@ -351,6 +354,30 @@ export const AdminCustomerLookupSchema = z.object({
   }),
   /** Blocklist reason when the phone is blocked, else null. */
   blockedReason: z.string().nullable(),
+});
+
+/** GET /admin/orders/lookup/customers?q= : past customers by part of the phone or the name. */
+export const AdminCustomerSearchQuerySchema = z.object({
+  q: z.string().trim().min(2, 'Type at least 2 characters').max(60),
+});
+
+/** A past customer with the details of their latest order (manual order autofill). */
+export const AdminCustomerSuggestionSchema = z.object({
+  /** Local form, 01XXXXXXXXX. */
+  phone: z.string(),
+  name: z.string(),
+  email: z.string().nullable(),
+  address: z.string().nullable(),
+  district: z.string().nullable(),
+  /** Upazila / area of the latest order. */
+  city: z.string().nullable(),
+  /** Orders not in Trash. */
+  orderCount: z.number().int(),
+  lastOrderAt: z.string(),
+});
+
+export const AdminCustomerSearchResponseSchema = z.object({
+  items: z.array(AdminCustomerSuggestionSchema),
 });
 
 /** GET /admin/orders/lookup/variants?q= */

@@ -2602,11 +2602,11 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Both endpoints are role-guarded; staff responses omit revenue fields.
+- [x] Both endpoints are role-guarded; staff responses omit revenue fields.
 
 **Verification:**
 
-- [ ] Tests pass: focused Jest specs.
+- [x] Tests pass: focused Jest specs (`test/dashboard-inventory.spec.ts`, shared `tests/dashboard.test.ts`).
 
 **Dependencies:** Checkpoint 5.3  
 **Files likely touched:**
@@ -2626,11 +2626,11 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Adjustments go through `POST /admin/inventory/adjust` and update the list; the note is required.
+- [x] Adjustments go through `POST /admin/inventory/adjust` and update the list; the note is required.
 
 **Verification:**
 
-- [ ] Manual check: restock a variant and see the new log entry.
+- [x] Manual check (Edge, 1280 + 360 px): list, filters and Adjust dialog verified on the dev DB; the restock itself was not saved (the API path is covered by Jest).
 
 **Dependencies:** Task 5.4a  
 **Files likely touched:**
@@ -2648,11 +2648,11 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Every stock increment and decrement is shown with its reference ID linked.
+- [x] Every stock increment and decrement is shown with its reference linked (order number -> order; manual -> admin name; hard-deleted orders show "Deleted order").
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`.
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build`.
 
 **Dependencies:** Task 5.4b  
 **Files likely touched:**
@@ -2669,12 +2669,12 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Action strip links to Pending orders (Orders filter), Orders, and Inventory; first-run state explains the order flow.
-- [ ] Charts bundle is split and lazy-loaded.
+- [x] Action strip links to Pending orders (Orders filter), Orders, and Inventory; first-run state explains the order flow.
+- [x] ~~Charts bundle is split and lazy-loaded.~~ Superseded: the owner design (`ruvlora-design/admin-panel/Dashboard.svg`) has no charts, so none were built. Excel/PDF libraries stay lazy-loaded.
 
 **Verification:**
 
-- [ ] Build succeeds; chart chunk loads separately.
+- [x] Build succeeds; verified in Edge at 1440/1280/1024/768/360 against the dev DB.
 
 **Dependencies:** Task 5.4c  
 **Files likely touched:**

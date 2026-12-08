@@ -2,26 +2,28 @@ import {
   CouponPreviewResponseSchema,
   CreateOrderDtoSchema,
   zoneKindForDistrict,
+  zoneKindForZoneName,
 } from '@ruvlora/shared';
 import { isAuthApiConfigured, resolveAuthApiUrl, type ApiFieldIssue } from '@/lib/auth-client';
 import { normalizeBangladeshPhone } from '@/lib/bangladesh-locations';
 import type { CartItem } from '@/stores/cart-store';
 
-export type DeliveryZoneSlug = 'inside-dhaka' | 'outside-dhaka';
+export type DeliveryZoneSlug = 'inside-dhaka' | 'sub-dhaka' | 'outside-dhaka';
 
 /**
- * The delivery zone follows the address district: Dhaka is Inside Dhaka, every other
- * district is Outside Dhaka. No district yet means no zone (and no delivery charge).
+ * The delivery zone follows the address: Dhaka city is Inside Dhaka; Savar, Keraniganj,
+ * Dhamrai, Dohar, Nawabganj, Gazipur and Narayanganj are Sub Dhaka; every other district is
+ * Outside Dhaka. No district yet means no zone (and no delivery charge).
  */
-export function zoneSlugForDistrict(district: string): DeliveryZoneSlug | null {
+export function zoneSlugForDistrict(district: string, area = ''): DeliveryZoneSlug | null {
   // Same rule the API enforces when the order is created.
-  return zoneKindForDistrict(district);
+  return zoneKindForDistrict(district, area);
 }
 
 export interface CheckoutDeliveryZone {
   readonly id: string;
   readonly slug: DeliveryZoneSlug;
-  readonly name: 'Inside Dhaka' | 'Outside Dhaka';
+  readonly name: 'Inside Dhaka' | 'Sub Dhaka' | 'Outside Dhaka';
   readonly charge: number;
   readonly estimatedDeliveryDays: string;
   readonly coverageNote: string;
@@ -106,17 +108,25 @@ export const FALLBACK_CHECKOUT_ZONES: readonly CheckoutDeliveryZone[] = [
     id: '00000000-0000-4000-8000-000000000001',
     slug: 'inside-dhaka',
     name: 'Inside Dhaka',
-    charge: 80,
+    charge: 70,
     estimatedDeliveryDays: '1–2 Days',
-    coverageNote: 'Dhaka City & Metro Areas',
+    coverageNote: 'Dhaka City',
+  },
+  {
+    id: '00000000-0000-4000-8000-000000000003',
+    slug: 'sub-dhaka',
+    name: 'Sub Dhaka',
+    charge: 100,
+    estimatedDeliveryDays: '1–2 Days',
+    coverageNote: 'Savar, Keraniganj, Dhamrai, Dohar, Nawabganj, Gazipur, Narayanganj',
   },
   {
     id: '00000000-0000-4000-8000-000000000002',
     slug: 'outside-dhaka',
     name: 'Outside Dhaka',
-    charge: 150,
+    charge: 120,
     estimatedDeliveryDays: '3–5 Days',
-    coverageNote: 'All 63 Other Districts',
+    coverageNote: 'All Other Districts',
   },
 ] as const;
 
@@ -174,8 +184,8 @@ function toPositiveNumber(value: string | number, fallback: number): number {
 }
 
 /**
- * Fetches active delivery zones from the API and maps them to strictly the two
- * checkout delivery cards (Inside Dhaka / Outside Dhaka), with reliable local fallback.
+ * Fetches active delivery zones from the API and maps them to strictly the three
+ * checkout delivery cards (Inside Dhaka / Sub Dhaka / Outside Dhaka), with local fallback.
  */
 export async function fetchCheckoutDeliveryZones(
   signal?: AbortSignal,
@@ -203,32 +213,19 @@ export async function fetchCheckoutDeliveryZones(
         : [];
 
     const activeRecords = records.filter((zone) => zone.isActive !== false);
-    const insideRecord = activeRecords.find((zone) => /inside\s*dhaka/i.test(zone.name));
-    const outsideRecord = activeRecords.find((zone) => /outside\s*dhaka/i.test(zone.name));
-
-    const insideZone: CheckoutDeliveryZone = insideRecord
-      ? {
-          id: insideRecord.id,
-          slug: 'inside-dhaka',
-          name: 'Inside Dhaka',
-          charge: toPositiveNumber(insideRecord.charge, 80),
-          estimatedDeliveryDays: insideRecord.estimatedDeliveryDays?.trim() || '1–2 Days',
-          coverageNote: insideRecord.coverageAreas?.trim() || 'Dhaka City & Metro Areas',
-        }
-      : FALLBACK_CHECKOUT_ZONES[0]!;
-
-    const outsideZone: CheckoutDeliveryZone = outsideRecord
-      ? {
-          id: outsideRecord.id,
-          slug: 'outside-dhaka',
-          name: 'Outside Dhaka',
-          charge: toPositiveNumber(outsideRecord.charge, 150),
-          estimatedDeliveryDays: outsideRecord.estimatedDeliveryDays?.trim() || '3–5 Days',
-          coverageNote: outsideRecord.coverageAreas?.trim() || 'All 63 Other Districts',
-        }
-      : FALLBACK_CHECKOUT_ZONES[1]!;
-
-    return [insideZone, outsideZone];
+    return FALLBACK_CHECKOUT_ZONES.map((fallback) => {
+      const record = activeRecords.find((zone) => zoneKindForZoneName(zone.name) === fallback.slug);
+      if (!record) return fallback;
+      return {
+        id: record.id,
+        slug: fallback.slug,
+        name: fallback.name,
+        charge: toPositiveNumber(record.charge, fallback.charge),
+        estimatedDeliveryDays:
+          record.estimatedDeliveryDays?.trim() || fallback.estimatedDeliveryDays,
+        coverageNote: record.coverageAreas?.trim() || fallback.coverageNote,
+      };
+    });
   } catch {
     return FALLBACK_CHECKOUT_ZONES;
   }

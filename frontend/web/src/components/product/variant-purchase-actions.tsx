@@ -98,7 +98,7 @@ export function VariantPurchaseActions({
         data-cod-delivery-note="true"
         className="text-secondary mt-4 text-center font-sans text-[12px] tabular-nums"
       >
-        Cash on Delivery nationwide · Inside Dhaka ৳80 · Outside Dhaka ৳150
+        Cash on Delivery nationwide · Inside Dhaka ৳70 · Sub Dhaka ৳100 · Outside Dhaka ৳120
       </p>
     </div>
   );

@@ -165,7 +165,7 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
   React.useEffect(() => {
     const controller = new AbortController();
     void fetchCheckoutDeliveryZones(controller.signal).then((fetchedZones) => {
-      if (!controller.signal.aborted && fetchedZones.length === 2) {
+      if (!controller.signal.aborted && fetchedZones.length === 3) {
         setZones(fetchedZones);
       }
     });
@@ -194,8 +194,8 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
 
   const itemCount = selectCartItemCount(items);
   const subtotalBdt = selectCartSubtotalBdt(items);
-  // The zone is set by the district, never picked by hand: no district, no zone yet.
-  const selectedZoneSlug = zoneSlugForDistrict(deliveryDistrict);
+  // The zone is set by the district and area, never picked by hand: no district, no zone yet.
+  const selectedZoneSlug = zoneSlugForDistrict(deliveryDistrict, deliveryThana);
   const selectedZone: CheckoutDeliveryZone | null = selectedZoneSlug
     ? (zones.find((zone) => zone.slug === selectedZoneSlug) ??
       FALLBACK_CHECKOUT_ZONES.find((zone) => zone.slug === selectedZoneSlug) ??
@@ -926,7 +926,7 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
           </section>
 
           {/* Delivery Area */}
-          <section aria-labelledby="delivery-area-heading" className="mt-8">
+          <section aria-labelledby="delivery-area-heading" className="@container mt-8">
             <h2
               id="delivery-area-heading"
               className="text-brand mb-3.5 font-sans text-[18px] font-semibold sm:text-[20px]"
@@ -940,8 +940,8 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
               className="text-secondary -mt-2 mb-3.5 font-sans text-[12.5px]"
             >
               {selectedZone
-                ? `Set to ${selectedZone.name} from your district (${deliveryDistrict}).`
-                : 'Choose your district above and the delivery area is selected automatically.'}
+                ? `Set to ${selectedZone.name} from your address (${deliveryThana.trim() ? `${deliveryThana.trim()}, ` : ''}${deliveryDistrict}).`
+                : 'Choose your district and area above and the delivery area is selected automatically.'}
             </p>
 
             <div
@@ -949,7 +949,7 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
               aria-labelledby="delivery-area-heading"
               aria-describedby="delivery-area-hint"
               aria-disabled="true"
-              className="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
+              className="grid grid-cols-1 gap-3.5 @3xl:grid-cols-3"
             >
               {zones.map((zone) => {
                 const isSelected = selectedZone?.slug === zone.slug;

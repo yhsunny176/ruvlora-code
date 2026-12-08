@@ -76,7 +76,7 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
     expect(html).toContain('Buy Now');
     expect(html).toContain('Order on WhatsApp');
     expect(html).toContain('https://wa.me/8801751832763');
-    expect(html).toContain('Inside Dhaka ৳80');
+    expect(html).toContain('Inside Dhaka ৳70 · Sub Dhaka ৳100 · Outside Dhaka ৳120');
   });
 
   it('lists the product FAQs from the API before the store FAQs, as plain text', () => {
@@ -109,12 +109,12 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
     expect(html.match(/<dt/g)).toHaveLength(2);
   });
 
-  it('quotes only the two real delivery zones in the store FAQ', () => {
+  it('quotes the three real delivery zones in the store FAQ', () => {
     const product = RAYHAAN_LION_DETAIL;
     const html = renderToStaticMarkup(<ProductDetailsAccordion product={product} faqs={[]} />);
-    expect(html).toContain('Inside Dhaka (Dhaka district) ৳80');
-    expect(html).toContain('Outside Dhaka (all other districts) ৳150');
-    expect(html).not.toContain('Sub-Dhaka');
+    expect(html).toContain('Inside Dhaka (Dhaka city) ৳70');
+    expect(html).toContain('Gazipur, Narayanganj) ৳100');
+    expect(html).toContain('Outside Dhaka (all other districts) ৳120');
   });
 
   it('renders pure RSC Features/Description/FAQ accordions, prominent Reviews, and SimilarProducts', () => {

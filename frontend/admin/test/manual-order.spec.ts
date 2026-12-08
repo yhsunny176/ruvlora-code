@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { AdminVariantSearchItem } from '@ruvlora/shared';
+import type { AdminCustomerSuggestion, AdminVariantSearchItem } from '@ruvlora/shared';
 import {
   buildManualOrderPayload,
   computeManualOrderSummary,
+  customerSearchText,
+  customerSuggestionPatch,
   emptyManualOrderDraft,
   zoneForDistrict,
   type ManualOrderDraft,
@@ -14,6 +16,7 @@ const zones = [
   { id: id(1), name: 'Inside Dhaka', charge: '80.00', isActive: true },
   { id: id(2), name: 'Outside Dhaka', charge: '150.00', isActive: true },
   { id: id(3), name: 'Old Outside Dhaka', charge: '200.00', isActive: false },
+  { id: id(4), name: 'Sub Dhaka', charge: '100.00', isActive: true },
 ];
 
 const variant = (overrides: Partial<AdminVariantSearchItem> = {}): AdminVariantSearchItem => ({
@@ -43,10 +46,15 @@ const draft = (overrides: Partial<ManualOrderDraft> = {}): ManualOrderDraft => (
 });
 
 describe('zoneForDistrict', () => {
-  it('picks the active zone the district belongs to', () => {
-    expect(zoneForDistrict('Dhaka', zones)?.id).toBe(id(1));
-    expect(zoneForDistrict('Chattogram', zones)?.id).toBe(id(2));
-    expect(zoneForDistrict('', zones)).toBeNull();
+  it('picks the active zone the address belongs to', () => {
+    expect(zoneForDistrict('Dhaka', 'Gulshan', zones)?.id).toBe(id(1));
+    expect(zoneForDistrict('Chattogram', 'Agrabad', zones)?.id).toBe(id(2));
+    expect(zoneForDistrict('', '', zones)).toBeNull();
+  });
+
+  it('picks Sub Dhaka for Savar and for Gazipur', () => {
+    expect(zoneForDistrict('Dhaka', 'Savar', zones)?.id).toBe(id(4));
+    expect(zoneForDistrict('Gazipur', 'Tongi', zones)?.id).toBe(id(4));
   });
 });
 
@@ -161,5 +169,67 @@ describe('buildManualOrderPayload orderDate', () => {
     const result = buildManualOrderPayload(draft({ orderDate: '2999-01-01T10:00' }), zones);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.errors.orderDate).toMatch(/future/);
+  });
+});
+
+describe('customer search helpers', () => {
+  const suggestion = (
+    overrides: Partial<AdminCustomerSuggestion> = {},
+  ): AdminCustomerSuggestion => ({
+    phone: '01712345678',
+    name: 'Rahim Uddin',
+    email: 'rahim@example.com',
+    address: 'House 12, Road 5',
+    district: 'Dhaka',
+    city: 'Mirpur',
+    orderCount: 3,
+    lastOrderAt: '2026-12-05T04:00:00.000Z',
+    ...overrides,
+  });
+
+  it('searches the phone field from 4 digits until the number is complete', () => {
+    expect(customerSearchText('phone', '017')).toBeNull();
+    expect(customerSearchText('phone', '5678')).toBe('5678');
+    expect(customerSearchText('phone', ' 0171 234 ')).toBe('0171 234');
+    expect(customerSearchText('phone', '01712345678')).toBeNull();
+    expect(customerSearchText('phone', '+8801712345678')).toBeNull();
+  });
+
+  it('searches the name field from 2 characters', () => {
+    expect(customerSearchText('name', 'R')).toBeNull();
+    expect(customerSearchText('name', ' Ra ')).toBe('Ra');
+  });
+
+  it('fills customer and delivery details from a suggestion', () => {
+    const draft = { ...emptyManualOrderDraft(), customerEmail: 'typed@example.com' };
+    expect(customerSuggestionPatch(suggestion(), draft)).toEqual({
+      customerPhone: '01712345678',
+      customerName: 'Rahim Uddin',
+      customerEmail: 'rahim@example.com',
+      deliveryAddress: 'House 12, Road 5',
+      deliveryDistrict: 'Dhaka',
+      deliveryCity: 'Mirpur',
+    });
+  });
+
+  it('keeps what was typed when the suggestion has no value, and skips unknown districts', () => {
+    const draft = {
+      ...emptyManualOrderDraft(),
+      customerEmail: 'typed@example.com',
+      deliveryAddress: 'Typed address',
+      deliveryDistrict: 'Sylhet',
+      deliveryCity: 'Zindabazar',
+    };
+    expect(
+      customerSuggestionPatch(
+        suggestion({ email: null, address: null, district: 'Atlantis', city: 'Nowhere' }),
+        draft,
+      ),
+    ).toEqual({
+      customerPhone: '01712345678',
+      customerName: 'Rahim Uddin',
+      customerEmail: 'typed@example.com',
+      deliveryAddress: 'Typed address',
+    });
   });
 });

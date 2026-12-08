@@ -1,5 +1,9 @@
 import {
   AdminManualOrderSchema,
+  BANGLADESH_DISTRICTS,
+  BangladeshPhoneRegex,
+  toLocalBdPhone,
+  type AdminCustomerSuggestion,
   zoneKindForDistrict,
   zoneKindForZoneName,
   type AdminManualOrderInput,
@@ -62,12 +66,16 @@ export function emptyManualOrderDraft(): ManualOrderDraft {
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
-/** The active zone the district belongs to (Dhaka -> Inside Dhaka, others -> Outside Dhaka). */
+/**
+ * The active zone the address belongs to: Dhaka city -> Inside Dhaka; Savar, Keraniganj,
+ * Dhamrai, Dohar, Nawabganj, Gazipur, Narayanganj -> Sub Dhaka; others -> Outside Dhaka.
+ */
 export function zoneForDistrict(
   district: string,
+  area: string,
   zones: readonly ManualOrderZone[],
 ): ManualOrderZone | null {
-  const kind = zoneKindForDistrict(district);
+  const kind = zoneKindForDistrict(district, area);
   if (!kind) return null;
   return zones.find((zone) => zone.isActive && zoneKindForZoneName(zone.name) === kind) ?? null;
 }
@@ -115,7 +123,7 @@ export function computeManualOrderSummary(
   }
 
   const override = parseAmount(draft.deliveryOverride);
-  const zone = zoneForDistrict(draft.deliveryDistrict, zones);
+  const zone = zoneForDistrict(draft.deliveryDistrict, draft.deliveryCity, zones);
   const delivery =
     override !== null && override >= 0 ? override : zone ? Number(zone.charge) : null;
 
@@ -140,7 +148,7 @@ export function buildManualOrderPayload(
   zones: readonly ManualOrderZone[],
 ): BuildManualOrderResult {
   const errors: ManualOrderFieldErrors = {};
-  const zone = zoneForDistrict(draft.deliveryDistrict, zones);
+  const zone = zoneForDistrict(draft.deliveryDistrict, draft.deliveryCity, zones);
 
   const discountValue = parseAmount(draft.discountValue);
   const override = parseAmount(draft.deliveryOverride);
@@ -208,4 +216,42 @@ export function buildManualOrderPayload(
       deliveryChargeOverride: parsed.data.deliveryChargeOverride,
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Past-customer search (phone and name fields)
+// ---------------------------------------------------------------------------
+
+/**
+ * Text to search past customers with, or null: the phone field searches from 4 digits until the
+ * number is complete (then the full lookup takes over); the name field from 2 characters.
+ */
+export function customerSearchText(field: 'phone' | 'name', value: string): string | null {
+  const text = value.trim();
+  if (field === 'name') return text.length >= 2 ? text : null;
+  const digits = text.replace(/\D/g, '');
+  if (digits.length < 4) return null;
+  if (BangladeshPhoneRegex.test(toLocalBdPhone(text))) return null;
+  return text;
+}
+
+const KNOWN_DISTRICTS: ReadonlySet<string> = new Set(BANGLADESH_DISTRICTS);
+
+/** Draft fields filled from a picked past customer; empty values keep what was typed. */
+export function customerSuggestionPatch(
+  suggestion: AdminCustomerSuggestion,
+  draft: ManualOrderDraft,
+): Partial<ManualOrderDraft> {
+  const patch: Partial<ManualOrderDraft> = {
+    customerPhone: suggestion.phone,
+    customerName: suggestion.name,
+    customerEmail: suggestion.email ?? draft.customerEmail,
+    deliveryAddress: suggestion.address ?? draft.deliveryAddress,
+  };
+  // The district decides the delivery zone, so only a known one is copied (with its area).
+  if (suggestion.district && KNOWN_DISTRICTS.has(suggestion.district)) {
+    patch.deliveryDistrict = suggestion.district;
+    patch.deliveryCity = suggestion.city ?? '';
+  }
+  return patch;
 }

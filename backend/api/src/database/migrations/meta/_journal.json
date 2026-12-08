@@ -99,6 +99,13 @@
       "when": 1796113041262,
       "tag": "0013_right_the_executioner",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796704530730,
+      "tag": "0014_delivery_zone_sub_dhaka",
+      "breakpoints": true
     }
   ]
 }

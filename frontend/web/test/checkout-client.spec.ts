@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CheckoutApiError,
   FALLBACK_CHECKOUT_ZONES,
+  fetchCheckoutDeliveryZones,
   previewCheckoutCoupon,
   submitCodCheckout,
   zoneSlugForDistrict,
@@ -83,15 +84,66 @@ describe('submitCodCheckout', () => {
 });
 
 describe('zoneSlugForDistrict', () => {
-  it('maps Dhaka district to Inside Dhaka and every other district to Outside Dhaka', () => {
+  it('maps Dhaka city to Inside Dhaka and far districts to Outside Dhaka', () => {
+    expect(zoneSlugForDistrict('Dhaka', 'Gulshan')).toBe('inside-dhaka');
     expect(zoneSlugForDistrict('Dhaka')).toBe('inside-dhaka');
-    expect(zoneSlugForDistrict('Gazipur')).toBe('outside-dhaka');
-    expect(zoneSlugForDistrict('Chattogram')).toBe('outside-dhaka');
+    expect(zoneSlugForDistrict('Chattogram', 'Agrabad')).toBe('outside-dhaka');
+  });
+
+  it('maps the outer Dhaka areas, Gazipur and Narayanganj to Sub Dhaka', () => {
+    expect(zoneSlugForDistrict('Dhaka', 'Savar')).toBe('sub-dhaka');
+    expect(zoneSlugForDistrict('Dhaka', 'Keraniganj')).toBe('sub-dhaka');
+    expect(zoneSlugForDistrict('Gazipur')).toBe('sub-dhaka');
+    expect(zoneSlugForDistrict('Narayanganj', 'Rupganj')).toBe('sub-dhaka');
   });
 
   it('selects no zone until a district is chosen', () => {
     expect(zoneSlugForDistrict('')).toBeNull();
     expect(zoneSlugForDistrict('   ')).toBeNull();
+  });
+});
+
+describe('fetchCheckoutDeliveryZones', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('falls back to 70 / 100 / 120 taka zones', () => {
+    expect(FALLBACK_CHECKOUT_ZONES.map((zone) => [zone.slug, zone.charge])).toEqual([
+      ['inside-dhaka', 70],
+      ['sub-dhaka', 100],
+      ['outside-dhaka', 120],
+    ]);
+  });
+
+  it('maps the three live zones in Inside, Sub, Outside order', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify([
+              { id: '123e4567-e89b-12d3-a456-426614174010', name: 'Inside Dhaka', charge: '70.00' },
+              { id: '123e4567-e89b-12d3-a456-426614174011', name: 'Sub Dhaka', charge: '100.00' },
+              {
+                id: '123e4567-e89b-12d3-a456-426614174012',
+                name: 'Outside Dhaka',
+                charge: '120.00',
+              },
+            ]),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          ),
+      ),
+    );
+
+    const zones = await fetchCheckoutDeliveryZones();
+    expect(zones.map((zone) => [zone.slug, zone.name, zone.charge])).toEqual([
+      ['inside-dhaka', 'Inside Dhaka', 70],
+      ['sub-dhaka', 'Sub Dhaka', 100],
+      ['outside-dhaka', 'Outside Dhaka', 120],
+    ]);
   });
 });
 
@@ -185,7 +237,7 @@ describe('submitCodCheckout before delivery zones have loaded', () => {
     vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
     const fetchSpy = vi.fn(async (url: string) =>
       String(url).includes('/settings/delivery-zones')
-        ? jsonResponse([{ id: liveInsideId, name: 'Inside Dhaka', charge: '80', isActive: true }])
+        ? jsonResponse([{ id: liveInsideId, name: 'Inside Dhaka', charge: '70', isActive: true }])
         : jsonResponse({ orderNumber: 'RL-2', breakdown: {} }, 201),
     );
     vi.stubGlobal('fetch', fetchSpy);

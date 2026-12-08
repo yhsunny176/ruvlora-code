@@ -17,7 +17,7 @@ export interface CartSummaryFolioProps {
 
 /**
  * Sticky warm-stone (`#F7F6F2`) Order Summary folio for `/cart`.
- * Houses the interactive Inside Dhaka / Outside Dhaka COD delivery estimator,
+ * Houses the interactive Inside Dhaka / Sub Dhaka / Outside Dhaka COD delivery estimator,
  * itemized BDT breakdown, checkout CTA, and authenticity/verification assurances.
  */
 export function CartSummaryFolio({
@@ -53,7 +53,7 @@ export function CartSummaryFolio({
           <span className="text-secondary font-sans text-[12px]">Select area</span>
         </div>
 
-        <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+        <div className="mt-2.5 grid grid-cols-1 gap-2">
           {zones.map((zone) => {
             const isSelected = zone.slug === activeZone.slug;
             return (
@@ -61,7 +61,7 @@ export function CartSummaryFolio({
                 key={zone.slug}
                 data-cart-zone-option={zone.slug}
                 className={cn(
-                  'ease-editorial has-[:focus-visible]:outline-focus flex min-h-[68px] cursor-pointer flex-col items-start justify-between rounded-[4px] border px-3 py-2.5 text-left transition-colors duration-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 motion-reduce:transition-none',
+                  'ease-editorial has-[:focus-visible]:outline-focus flex cursor-pointer flex-col items-start justify-between rounded-[4px] border px-3 py-2.5 text-left transition-colors duration-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 motion-reduce:transition-none',
                   isSelected
                     ? 'border-accent-gold bg-surface-elevated text-brand'
                     : 'border-hairline bg-surface/75 text-secondary hover:border-input-border hover:text-brand',

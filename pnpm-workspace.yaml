@@ -14,3 +14,5 @@ minimumReleaseAgeExclude:
 overrides:
   # GHSA-ghv9-86vm-4v8m (critical, fails `pnpm audit --audit-level=high` in CI); stay on major 7.
   'cross-spawn@>=7.0.0 <7.1.0': ^7.1.2
+  # GHSA-2756-j7rr-9464 (high, Zip Slip) via exceljs -> unzipper ^0.10; exceljs has no release with the fix.
+  'unzipper@<0.12.4': ^0.12.4

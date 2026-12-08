@@ -55,6 +55,21 @@
   --color-btn-gray: #f3f4f6;
   --color-btn-gray-hover: #e5e7eb;
 
+  /* Dashboard (owner design ruvlora-design/admin-panel/Dashboard.svg) */
+  --color-kpi-orange: #ff7346;
+  --color-kpi-purple: #6245d5;
+  --color-kpi-blue: #157afe;
+  --color-kpi-mint: #0edc9e;
+  --color-kpi-magenta: #d545bb;
+  --color-kpi-red: #e02a48;
+  --color-dash-green: #18a23b;
+  --color-dash-green-hover: #138a31;
+  --color-dash-orange: #e15718;
+  --color-dash-crimson: #c23336;
+  --color-dash-slate: #5c5858;
+  --color-dash-ink: #1b1b1b;
+  --color-dash-border: #e2dfe0;
+
   /* Semantic Operational State Tokens (WCAG AA compliant on white/grey) */
   --color-status-warning-bg: #fef9c3;
   --color-status-warning-ink: #854d0e;
