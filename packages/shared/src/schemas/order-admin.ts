@@ -356,6 +356,30 @@ export const AdminCustomerLookupSchema = z.object({
   blockedReason: z.string().nullable(),
 });
 
+/** GET /admin/orders/lookup/customers?q= : past customers by part of the phone or the name. */
+export const AdminCustomerSearchQuerySchema = z.object({
+  q: z.string().trim().min(2, 'Type at least 2 characters').max(60),
+});
+
+/** A past customer with the details of their latest order (manual order autofill). */
+export const AdminCustomerSuggestionSchema = z.object({
+  /** Local form, 01XXXXXXXXX. */
+  phone: z.string(),
+  name: z.string(),
+  email: z.string().nullable(),
+  address: z.string().nullable(),
+  district: z.string().nullable(),
+  /** Upazila / area of the latest order. */
+  city: z.string().nullable(),
+  /** Orders not in Trash. */
+  orderCount: z.number().int(),
+  lastOrderAt: z.string(),
+});
+
+export const AdminCustomerSearchResponseSchema = z.object({
+  items: z.array(AdminCustomerSuggestionSchema),
+});
+
 /** GET /admin/orders/lookup/variants?q= */
 export const AdminVariantSearchItemSchema = z.object({
   variantId: z.string().uuid(),

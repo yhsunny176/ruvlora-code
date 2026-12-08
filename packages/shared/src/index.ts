@@ -75,6 +75,9 @@ import type {
   AdminNewOrdersSchema,
   AdminOrderIdsSchema,
   AdminCustomerLookupSchema,
+  AdminCustomerSearchQuerySchema,
+  AdminCustomerSuggestionSchema,
+  AdminCustomerSearchResponseSchema,
   AdminManualOrderResultSchema,
   AdminManualOrderSchema,
   AdminVariantSearchItemSchema,
@@ -154,6 +157,9 @@ export type AdminManualOrderInput = z.input<typeof AdminManualOrderSchema>;
 export type AdminManualOrderResult = z.infer<typeof AdminManualOrderResultSchema>;
 export type ManualOrderSource = z.infer<typeof ManualOrderSourceEnum>;
 export type AdminCustomerLookup = z.infer<typeof AdminCustomerLookupSchema>;
+export type AdminCustomerSearchQuery = z.infer<typeof AdminCustomerSearchQuerySchema>;
+export type AdminCustomerSuggestion = z.infer<typeof AdminCustomerSuggestionSchema>;
+export type AdminCustomerSearchResponse = z.infer<typeof AdminCustomerSearchResponseSchema>;
 export type AdminVariantSearchItem = z.infer<typeof AdminVariantSearchItemSchema>;
 export type AdminVariantSearchResponse = z.infer<typeof AdminVariantSearchResponseSchema>;
 export type AdminOrderIds = z.infer<typeof AdminOrderIdsSchema>;
