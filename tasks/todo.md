@@ -2695,12 +2695,12 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Customer search by phone/name; detail includes order history outcomes.
-- [ ] Blocklist add/remove records `blocked_by` and reason; duplicates rejected.
+- [x] Customer search by phone/name; detail includes order history outcomes.
+- [x] Blocklist add/remove records `blocked_by` and reason; duplicates rejected.
 
 **Verification:**
 
-- [ ] Tests pass: focused Jest spec.
+- [x] Tests pass: focused Jest spec (`test/customers-blocklist.spec.ts`).
 
 **Dependencies:** Task 5.4d  
 **Files likely touched:**
