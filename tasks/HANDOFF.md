@@ -2,6 +2,7 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-08):**
+  - **FC-1 fraud-check shared contracts**: `packages/shared/src/schemas/fraud-check.ts` (status/risk/provider enums, `CourierCheckResultSchema`, `FraudCheckSettingsSchema` + `DEFAULT_FRAUD_CHECK_SETTINGS` 80/50/3, `AdminFraudCheckSchema`, `courierSuccessRate`, `riskLevel`). Tests `packages/shared/tests/fraud-check.test.ts`.
   - **5.5c Fraud Blocklist page** (`/customers/blocklist`, owner/manager). Customers-page layout: header + "Add to Blocklist", 2 count cards (Blocked Phones / Blocked IPs, via `limit=1` totals), Phone numbers / IP addresses tabs (`?type=ip`), debounced search in URL (a `+880…` phone search is sent as `01…`), table from `md`, cards below, paging. Add dialog: type switch, value + reason validated with shared `AdminBlocklistCreateSchema` (phone saved `01…`, IPv6 lowercased; both field errors shown at once), duplicate -> API 409 toast. Remove asks to confirm. Changes also refresh the customers cache (Blocked status). Nav: "Customers" is no longer highlighted on the blocklist page (`isNavHrefActive`). Code: `lib/admin-blocklist-client.ts`, `components/customers/blocklist-{table,dialogs}.tsx`, test `admin-blocklist.spec.tsx`. Checked in the browser (1440 + 375, no overflow) with a throwaway number: add via `+880…`, duplicate 409, checkout `/checkout/cod` with it -> 403, search, remove (cleaned up).
   - **Customer edit UI + numbers/addresses** (`0015_customer_phones_addresses`, applied to dev; prod on next migrate): profile edit, several numbers (one main), saved addresses, merge duplicates; manual order offers saved addresses. Helpers in `modules/customers/customer-contacts.ts`.
   - **Add/delete customers + manual-order customer picker**, **5.5b Customers pages**, **5.5a Customers & blocklist API**: see git log `efa3573..de6832a`.
@@ -15,7 +16,7 @@
 ## Next Task
 
 1. **[ ] Owner:** Checkpoint C on Sales Report (real day/week/month, Daily vs Monthly layout).
-2. **[ ] Next: Courier fraud check FC-1** (owner-approved 2026-12-08). Spec `spec/SPEC-courier-fraud-check.md`, plan `tasks/plan-fraud-check.md`, tasks `tasks/todo-fraud-check.md` (FC-1..FC-11, checkpoints A-C). SmartPOS free API only (no Steadfast account); `@vercel/functions` and migration 0016 approved; domain lock off (no domain yet). Owner has a SmartPOS account: needs `FRAUD_CHECK_SMARTPOS_API_KEY` in `backend/api/.env` by Checkpoint A.
+2. **[ ] Next: Courier fraud check FC-2** (table + migration 0016) (owner-approved 2026-12-08). Spec `spec/SPEC-courier-fraud-check.md`, plan `tasks/plan-fraud-check.md`, tasks `tasks/todo-fraud-check.md` (FC-1..FC-11, checkpoints A-C). SmartPOS free API only (no Steadfast account); `@vercel/functions` and migration 0016 approved; domain lock off (no domain yet). Owner has a SmartPOS account: needs `FRAUD_CHECK_SMARTPOS_API_KEY` in `backend/api/.env` by Checkpoint A.
 3. **[ ] Then:** 5.6 Banners/Settings (`tasks/todo.md` 2762-2850: 5.6a banners API, 5.6b banners page, 5.6c settings, 5.6d redirects). `@dnd-kit` is not installed in admin: ask before adding.
 4. Later: 5.7.3c Carts, 5.7.3d Wishlist, 4.7a/b SEO before Phase 6.
 5. Still open for the owner: 5.3f notice check; real CSV upload + publish switch on dev DB; converter Checkpoint C; O-13 owner check.

@@ -8,19 +8,19 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 ## Phase 1: Foundation
 
-### Task FC-1: Shared fraud-check contracts and `riskLevel`
+### Task FC-1: Shared fraud-check contracts and `riskLevel` ✅ (2026-12-08)
 
 **Description:** Add `packages/shared/src/schemas/fraud-check.ts`: `FraudCheckStatusEnum` (`pending | done | failed | disabled`), `FraudRiskEnum` (`safe | medium | high | new`), `CourierCheckResultSchema` (provider, totalParcels, delivered, returned, successRate nullable, reports, couriers[]), `FraudCheckSettingsSchema` + `DEFAULT_FRAUD_CHECK_SETTINGS` (`safeFrom 80, highBelow 50, minParcels 3`; `0 < highBelow < safeFrom ≤ 100`, `minParcels` 0–20), `AdminFraudCheckSchema` (what list/detail return; `couriers` optional), and the pure `riskLevel(summary, settings)`.
 
 **Acceptance criteria:**
 
-- [ ] `riskLevel` follows the spec table: reports ≥ 1 -> high; fewer than `minParcels` or null rate -> new; then < highBelow high, < safeFrom medium, else safe. Boundaries 49.99/50/79.99/80 tested.
-- [ ] The settings schema rejects `highBelow >= safeFrom`, values outside 0–100 and `minParcels` > 20.
-- [ ] Exported from the package index; `pnpm --filter @ruvlora/shared build` passes.
+- [x] `riskLevel` follows the spec table: reports ≥ 1 -> high; fewer than `minParcels` or null rate -> new; then < highBelow high, < safeFrom medium, else safe. Boundaries 49.99/50/79.99/80 tested.
+- [x] The settings schema rejects `highBelow >= safeFrom`, values outside 0–100 and `minParcels` > 20.
+- [x] Exported from the package index; `pnpm --filter @ruvlora/shared build` passes.
 
-**Verification:** `pnpm --filter @ruvlora/shared exec vitest run`, typecheck.
+**Verification:** `pnpm --filter @ruvlora/shared test`, typecheck.
 **Dependencies:** None
-**Files:** `packages/shared/src/schemas/fraud-check.ts`, `packages/shared/src/index.ts`, `packages/shared/test/fraud-check.spec.ts`
+**Files:** `packages/shared/src/schemas/fraud-check.ts`, `packages/shared/src/index.ts`, `packages/shared/tests/fraud-check.test.ts`
 **Scope:** S
 
 ### Task FC-2: `order_fraud_checks` table + migration 0016
