@@ -7,20 +7,35 @@ import {
   AdminReturnsSummaryQuerySchema,
   OrderSourceEnum,
   buildOrderVariantLabel,
+  AdminOrderBulkStatusSchema,
+  UpdateOrderStatusDtoSchema,
+  defaultOrderStatusNote,
   isValidOrderTransition,
   nextOrderStatuses,
+  orderStatusHoldsStock,
 } from '../src';
 
 const uuid = '123e4567-e89b-12d3-a456-426614174000';
 
 describe('order status transitions', () => {
-  it('keeps the existing state machine exactly', () => {
-    expect(nextOrderStatuses('pending')).toEqual(['confirmed', 'cancelled']);
-    expect(nextOrderStatuses('confirmed')).toEqual(['shipped', 'cancelled']);
-    expect(nextOrderStatuses('shipped')).toEqual(['delivered', 'returned', 'cancelled']);
-    expect(nextOrderStatuses('delivered')).toEqual(['returned']);
-    expect(nextOrderStatuses('returned')).toEqual([]);
-    expect(nextOrderStatuses('cancelled')).toEqual([]);
+  it('lets an order move from any status to any other status', () => {
+    expect(nextOrderStatuses('pending')).toEqual([
+      'confirmed',
+      'processing',
+      'shipped',
+      'delivered',
+      'returned',
+      'cancelled',
+    ]);
+    expect(nextOrderStatuses('cancelled')).toEqual([
+      'pending',
+      'confirmed',
+      'processing',
+      'shipped',
+      'delivered',
+      'returned',
+    ]);
+    expect(nextOrderStatuses('delivered')).not.toContain('delivered');
   });
 
   it('returns no next states for an unknown status', () => {
@@ -28,10 +43,56 @@ describe('order status transitions', () => {
   });
 
   it('validates a transition', () => {
-    expect(isValidOrderTransition('pending', 'confirmed')).toBe(true);
-    expect(isValidOrderTransition('pending', 'delivered')).toBe(false);
-    expect(isValidOrderTransition('cancelled', 'pending')).toBe(false);
+    expect(isValidOrderTransition('pending', 'delivered')).toBe(true);
+    expect(isValidOrderTransition('cancelled', 'processing')).toBe(true);
+    expect(isValidOrderTransition('shipped', 'shipped')).toBe(false);
     expect(isValidOrderTransition('nope', 'pending')).toBe(false);
+    expect(isValidOrderTransition('pending', 'lost')).toBe(false);
+  });
+
+  it('knows which statuses keep the items out of stock', () => {
+    expect(orderStatusHoldsStock('processing')).toBe(true);
+    expect(orderStatusHoldsStock('delivered')).toBe(true);
+    expect(orderStatusHoldsStock('cancelled')).toBe(false);
+    expect(orderStatusHoldsStock('returned')).toBe(false);
+  });
+
+  it('writes a default note for routine changes', () => {
+    expect(defaultOrderStatusNote('processing')).toBe('Marked as Processing');
+    expect(defaultOrderStatusNote('shipped')).toBe('Marked as Shipped');
+  });
+});
+
+describe('UpdateOrderStatusDtoSchema', () => {
+  it('makes the note optional for routine changes', () => {
+    expect(UpdateOrderStatusDtoSchema.safeParse({ status: 'processing' }).success).toBe(true);
+    expect(UpdateOrderStatusDtoSchema.safeParse({ status: 'shipped', note: '  ' }).success).toBe(
+      true,
+    );
+  });
+
+  it('still needs a reason to cancel or return', () => {
+    expect(UpdateOrderStatusDtoSchema.safeParse({ status: 'cancelled' }).success).toBe(false);
+    expect(UpdateOrderStatusDtoSchema.safeParse({ status: 'returned', note: 'x' }).success).toBe(
+      false,
+    );
+    expect(
+      UpdateOrderStatusDtoSchema.safeParse({ status: 'cancelled', note: 'Customer changed mind' })
+        .success,
+    ).toBe(true);
+  });
+});
+
+describe('AdminOrderBulkStatusSchema', () => {
+  it('takes several ids, a status and the same reason rules', () => {
+    const ok = AdminOrderBulkStatusSchema.parse({ ids: [uuid, uuid], status: 'delivered' });
+    expect(ok.ids).toEqual([uuid]);
+    expect(AdminOrderBulkStatusSchema.safeParse({ ids: [uuid], status: 'cancelled' }).success).toBe(
+      false,
+    );
+    expect(AdminOrderBulkStatusSchema.safeParse({ ids: [], status: 'shipped' }).success).toBe(
+      false,
+    );
   });
 });
 
@@ -122,6 +183,7 @@ describe('AdminOrderListResponseSchema', () => {
         all: 1,
         pending: 1,
         confirmed: 0,
+        processing: 0,
         shipped: 0,
         delivered: 0,
         returned: 0,
