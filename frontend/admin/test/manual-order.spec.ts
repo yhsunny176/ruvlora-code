@@ -16,6 +16,7 @@ const zones = [
   { id: id(1), name: 'Inside Dhaka', charge: '80.00', isActive: true },
   { id: id(2), name: 'Outside Dhaka', charge: '150.00', isActive: true },
   { id: id(3), name: 'Old Outside Dhaka', charge: '200.00', isActive: false },
+  { id: id(4), name: 'Sub Dhaka', charge: '100.00', isActive: true },
 ];
 
 const variant = (overrides: Partial<AdminVariantSearchItem> = {}): AdminVariantSearchItem => ({
@@ -45,10 +46,15 @@ const draft = (overrides: Partial<ManualOrderDraft> = {}): ManualOrderDraft => (
 });
 
 describe('zoneForDistrict', () => {
-  it('picks the active zone the district belongs to', () => {
-    expect(zoneForDistrict('Dhaka', zones)?.id).toBe(id(1));
-    expect(zoneForDistrict('Chattogram', zones)?.id).toBe(id(2));
-    expect(zoneForDistrict('', zones)).toBeNull();
+  it('picks the active zone the address belongs to', () => {
+    expect(zoneForDistrict('Dhaka', 'Gulshan', zones)?.id).toBe(id(1));
+    expect(zoneForDistrict('Chattogram', 'Agrabad', zones)?.id).toBe(id(2));
+    expect(zoneForDistrict('', '', zones)).toBeNull();
+  });
+
+  it('picks Sub Dhaka for Savar and for Gazipur', () => {
+    expect(zoneForDistrict('Dhaka', 'Savar', zones)?.id).toBe(id(4));
+    expect(zoneForDistrict('Gazipur', 'Tongi', zones)?.id).toBe(id(4));
   });
 });
 

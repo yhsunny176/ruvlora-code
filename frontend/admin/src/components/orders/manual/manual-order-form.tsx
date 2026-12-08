@@ -158,8 +158,8 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
     staleTime: 5 * 60_000,
   });
   const zones = zonesQuery.data ?? [];
-  const zone = zoneForDistrict(draft.deliveryDistrict, zones);
-  /** Zone shown in the Delivery header: the chosen district's, else the order's current one. */
+  const zone = zoneForDistrict(draft.deliveryDistrict, draft.deliveryCity, zones);
+  /** Zone shown in the Delivery header: the chosen address's, else the order's current one. */
   const headerZone =
     zone ??
     (editing?.order.zone && !draft.deliveryDistrict
@@ -538,7 +538,18 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
                         : 'Pick a district first'
                     }
                     value={draft.deliveryCity}
-                    onChange={(e) => update({ deliveryCity: e.target.value })}
+                    onChange={(e) => {
+                      const deliveryCity = e.target.value;
+                      // In an edit, an area that moves the order to another zone (e.g. Savar is
+                      // Sub Dhaka) brings that zone's charge, like a district change does.
+                      const zoneMoved =
+                        editing &&
+                        !itemsLocked &&
+                        draft.deliveryDistrict &&
+                        zoneForDistrict(draft.deliveryDistrict, deliveryCity, zones)?.id !==
+                          zone?.id;
+                      update(zoneMoved ? { deliveryCity, deliveryOverride: '' } : { deliveryCity });
+                    }}
                     aria-invalid={errors.deliveryCity ? true : undefined}
                     aria-describedby="manual-city-error"
                   />
