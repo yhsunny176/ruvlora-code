@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { BangladeshPhoneRegex, OrderItemDtoSchema, OrderStatusEnum } from './order';
+import {
+  BangladeshPhoneRegex,
+  OrderItemDtoSchema,
+  OrderStatusEnum,
+  RESTOCKING_ORDER_STATUSES,
+  requireReasonForRestock,
+  statusNoteField,
+} from './order';
 
 type OrderStatus = z.infer<typeof OrderStatusEnum>;
 
@@ -15,26 +22,38 @@ export const OrderSourceEnum = z.enum([
 ]);
 
 /**
- * The order state machine (unchanged; changes need owner approval).
- * Cancel/return restore stock in the API.
+ * Order statuses. Owner decision (2026-12-08): an admin can move an order from any status
+ * to any other. Stock follows the status in the API: moving into Cancelled/Returned puts the
+ * items back, moving out of them takes the items from stock again.
  */
-export const ORDER_STATUS_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatus[]>> = {
-  pending: ['confirmed', 'cancelled'],
-  confirmed: ['shipped', 'cancelled'],
-  shipped: ['delivered', 'returned', 'cancelled'],
-  delivered: ['returned'],
-  returned: [],
-  cancelled: [],
-};
-
 export function nextOrderStatuses(status: string): readonly OrderStatus[] {
-  return Object.hasOwn(ORDER_STATUS_TRANSITIONS, status)
-    ? ORDER_STATUS_TRANSITIONS[status as OrderStatus]
-    : [];
+  const parsed = OrderStatusEnum.safeParse(status);
+  return parsed.success ? OrderStatusEnum.options.filter((s) => s !== parsed.data) : [];
 }
 
 export function isValidOrderTransition(from: string, to: string): boolean {
   return nextOrderStatuses(from).some((status) => status === to);
+}
+
+/** True while the order's items are taken out of stock (everything but cancel/return). */
+export function orderStatusHoldsStock(status: string): boolean {
+  const parsed = OrderStatusEnum.safeParse(status);
+  return parsed.success && !RESTOCKING_ORDER_STATUSES.has(parsed.data);
+}
+
+const STATUS_NAMES: Record<OrderStatus, string> = {
+  pending: 'Pending',
+  confirmed: 'Confirmed',
+  processing: 'Processing',
+  shipped: 'Shipped',
+  delivered: 'Delivered',
+  returned: 'Returned',
+  cancelled: 'Cancelled',
+};
+
+/** History note used when the admin leaves the note blank. */
+export function defaultOrderStatusNote(status: OrderStatus): string {
+  return `Marked as ${STATUS_NAMES[status]}`;
 }
 
 const optionalSearch = z
@@ -126,6 +145,7 @@ export const AdminOrderStatusCountsSchema = z.object({
   all: z.number().int(),
   pending: z.number().int(),
   confirmed: z.number().int(),
+  processing: z.number().int(),
   shipped: z.number().int(),
   delivered: z.number().int(),
   returned: z.number().int(),
@@ -411,7 +431,13 @@ export const AdminOrderIdsSchema = z.object({
     .transform((ids) => [...new Set(ids)]),
 });
 
-/** Per-order outcome of a bulk trash / restore / delete. */
+/** POST /admin/orders/status — move several orders to one status (each order on its own). */
+export const AdminOrderBulkStatusSchema = AdminOrderIdsSchema.extend({
+  status: OrderStatusEnum,
+  note: statusNoteField,
+}).superRefine(requireReasonForRestock);
+
+/** Per-order outcome of a bulk trash / restore / delete / status change. */
 export const AdminOrderBulkResultSchema = z.object({
   done: z.array(z.object({ id: z.string().uuid(), orderNumber: z.string() })),
   skipped: z.array(z.object({ id: z.string().uuid(), reason: z.string() })),

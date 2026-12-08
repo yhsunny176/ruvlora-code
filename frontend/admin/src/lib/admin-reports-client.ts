@@ -285,7 +285,11 @@ export const SALES_VIEWS: ReadonlyArray<{
   { view: 'sales', label: 'Sales', statuses: undefined },
   { view: 'all', label: 'All', statuses: OrderStatusEnum.options },
   { view: 'pending', label: 'Pending', statuses: ['pending'] },
-  { view: 'in_progress', label: 'Confirmed & Shipped', statuses: ['confirmed', 'shipped'] },
+  {
+    view: 'in_progress',
+    label: 'In progress',
+    statuses: ['confirmed', 'processing', 'shipped'],
+  },
   { view: 'delivered', label: 'Delivered', statuses: ['delivered'] },
   { view: 'lost', label: 'Cancelled & Returned', statuses: ['cancelled', 'returned'] },
 ];

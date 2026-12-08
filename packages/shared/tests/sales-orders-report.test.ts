@@ -45,6 +45,7 @@ describe('SALES_DEFAULT_STATUSES', () => {
     expect(SALES_DEFAULT_STATUSES).toEqual([
       'pending',
       'confirmed',
+      'processing',
       'shipped',
       'delivered',
       'returned',

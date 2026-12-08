@@ -63,6 +63,7 @@ describe('buildDashboardSummary', () => {
     expect(summary.statusCounts).toEqual({
       pending: 3,
       confirmed: 0,
+      processing: 0,
       shipped: 0,
       delivered: 4,
       returned: 1,

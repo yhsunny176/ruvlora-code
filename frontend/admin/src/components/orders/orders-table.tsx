@@ -3,9 +3,11 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { Eye, Pencil, ReceiptText, RotateCcw, Trash2 } from 'lucide-react';
-import type { AdminOrderListItem } from '@ruvlora/shared';
+import type { AdminOrderListItem, OrderStatus } from '@ruvlora/shared';
 import { OrderRowMenu } from '@/components/orders/order-row-menu';
+import { OrderStatusMenu } from '@/components/orders/order-status-actions';
 import { OrderStatusBadge } from '@/components/orders/order-status-badge';
+import type { StatusTarget } from '@/components/orders/order-status-dialog';
 import type { OrderTrashAction } from '@/components/orders/order-trash-dialog';
 import { ORDER_SOURCE_LABELS, formatOrderDateTime } from '@/lib/order-list-format';
 import { cn, formatBdt } from '@/lib/utils';
@@ -52,6 +54,8 @@ export interface OrdersTableProps {
   onAction?: ((action: OrderTrashAction, order: AdminOrderListItem) => void) | undefined;
   /** Adds a Reason column (cancel reason / return note) after Status. */
   showReason?: boolean | undefined;
+  /** Makes the status chip a menu to move the order to any status. */
+  onStatusPick?: ((orders: readonly StatusTarget[], status: OrderStatus) => void) | undefined;
 }
 
 export function OrdersTable({
@@ -62,6 +66,7 @@ export function OrdersTable({
   mode = 'active',
   onAction,
   showReason = false,
+  onStatusPick,
 }: OrdersTableProps): React.JSX.Element {
   const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
   const selectable = Boolean(selectedIds && onToggle && onTogglePage);
@@ -295,7 +300,11 @@ export function OrdersTable({
                   {order.shippingMethod ?? <span className="text-muted">—</span>}
                 </td>
                 <td className={td}>
-                  <OrderStatusBadge status={order.status} />
+                  {onStatusPick && mode !== 'trash' ? (
+                    <OrderStatusMenu order={order} onPick={onStatusPick} />
+                  ) : (
+                    <OrderStatusBadge status={order.status} />
+                  )}
                 </td>
                 {showReason ? (
                   <td className={cn(td, 'max-w-48')}>

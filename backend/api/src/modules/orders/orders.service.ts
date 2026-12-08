@@ -5,6 +5,7 @@ import { searchOrderCustomers } from './customer-search.query';
 import { isValidOrderTransition } from '@ruvlora/shared';
 import type {
   AdminManualOrder,
+  AdminOrderBulkStatus,
   AdminOrderEditDetails,
   AdminOrderEditItems,
   AdminOrderListQuery,
@@ -31,17 +32,20 @@ export class OrdersService {
     private readonly antiFraudService: AntiFraudService,
   ) {}
 
-  /** The state machine lives in `@ruvlora/shared` so admin offers the same next states. */
+  /** Any status can move to any other (shared rule, owner decision 2026-12-08). */
   isValidTransition(fromStatus: string, toStatus: string): boolean {
     return isValidOrderTransition(fromStatus, toStatus);
   }
 
-  /** 409: the order's current status does not allow this change (incl. a repeat cancel/return). */
+  /** 409: same status again (so a cancel/return never restocks twice) or an unknown status. */
   validateTransition(fromStatus: string, toStatus: string): void {
-    if (!this.isValidTransition(fromStatus, toStatus)) {
+    if (fromStatus === toStatus) {
       throw new ConflictException(
-        `Order cannot move from '${fromStatus}' to '${toStatus}'. Refresh to see its current status.`,
+        `This order is already '${toStatus}'. Refresh to see its current status.`,
       );
+    }
+    if (!this.isValidTransition(fromStatus, toStatus)) {
+      throw new ConflictException(`Order cannot move from '${fromStatus}' to '${toStatus}'.`);
     }
   }
 
@@ -73,6 +77,11 @@ export class OrdersService {
       adminUserId,
       (fromStatus, toStatus) => this.validateTransition(fromStatus, toStatus),
     );
+  }
+
+  /** Several orders to one status; each order on its own, skipped ones come back with a reason. */
+  async bulkUpdateOrderStatus(input: AdminOrderBulkStatus, adminUserId: string) {
+    return this.ordersRepository.bulkTransitionOrderStatus(input, adminUserId);
   }
 
   /**
@@ -108,7 +117,7 @@ export class OrdersService {
     return this.ordersRepository.editOrderDetails(orderId, input, adminId);
   }
 
-  /** Products, extra discount and delivery charge (Pending/Confirmed only). */
+  /** Products, extra discount and delivery charge (Pending/Confirmed/Processing only). */
   async editOrderItems(orderId: string, input: AdminOrderEditItems, adminId: string) {
     return this.ordersRepository.editOrderItems(orderId, input, adminId);
   }

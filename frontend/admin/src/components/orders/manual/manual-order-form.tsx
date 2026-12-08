@@ -580,7 +580,8 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
             <CardBody className="space-y-3">
               {itemsLocked ? (
                 <p className="bg-linen text-walnut rounded-md p-3 text-sm">
-                  Products and prices can only change while the order is Pending or Confirmed.
+                  Products and prices can only change while the order is Pending, Confirmed or
+                  Processing.
                 </p>
               ) : (
                 <VariantPicker

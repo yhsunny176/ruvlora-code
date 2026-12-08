@@ -51,6 +51,30 @@
   margin: 0;
 }
 
+/*
+ * Large, faint brand mark centred on the sheet. It sits above the content with `multiply`
+ * so tinted boxes (the COD panel) don't cut it off, while dark text stays unchanged.
+ */
+.invoice {
+  position: relative;
+  isolation: isolate;
+}
+
+.invoice-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  mix-blend-mode: multiply;
+  width: 140mm;
+  max-width: 80%;
+  height: auto;
+  transform: translate(-50%, -50%);
+  opacity: 0.1;
+  pointer-events: none;
+  user-select: none;
+}
+
 .invoice-top {
   display: flex;
   justify-content: space-between;

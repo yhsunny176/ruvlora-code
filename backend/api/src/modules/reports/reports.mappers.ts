@@ -17,11 +17,11 @@ export interface SalesGroupStatusRow {
   discount: number | string | null;
 }
 
-const BOOKED = new Set(['confirmed', 'shipped']);
+const BOOKED = new Set(['confirmed', 'processing', 'shipped']);
 const toNumber = (value: number | string | null) => Number(value ?? 0) || 0;
 const paisa = (value: number) => Math.round(value * 100) / 100;
 
-/** Revenue = delivered only; booked = confirmed + shipped; RTO = returned / (delivered + returned). */
+/** Revenue = delivered only; booked = confirmed + processing + shipped; RTO = returned / (delivered + returned). */
 export function buildSalesMetrics(rows: readonly SalesGroupStatusRow[]): SalesReportMetrics {
   let deliveredOrders = 0;
   let revenue = 0;

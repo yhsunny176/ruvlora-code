@@ -10,6 +10,7 @@ import { buildOrderListSearch, type AdminOrderListParams } from './admin-orders-
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pending: 'Pending',
   confirmed: 'Confirmed',
+  processing: 'Processing',
   shipped: 'Shipped',
   delivered: 'Delivered',
   returned: 'Returned',
@@ -20,6 +21,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 export const ORDER_STATUS_TONES: Record<OrderStatus, { chip: string; dot: string }> = {
   pending: { chip: 'bg-status-warning-bg text-status-warning-ink', dot: 'bg-btn-yellow' },
   confirmed: { chip: 'bg-status-info-bg text-status-info-ink', dot: 'bg-btn-blue' },
+  processing: { chip: 'bg-status-info-bg text-status-info-ink', dot: 'bg-kpi-orange' },
   shipped: { chip: 'bg-status-info-bg text-status-info-ink', dot: 'bg-btn-purple' },
   delivered: { chip: 'bg-status-success-bg text-status-success-ink', dot: 'bg-status-success-ink' },
   returned: { chip: 'bg-status-danger-bg text-status-danger-ink', dot: 'bg-btn-red' },
@@ -85,6 +87,7 @@ export function parseOrderListUrl(search: URLSearchParams): AdminOrderListParams
 export const STOCK_HOLDING_STATUSES: ReadonlySet<OrderStatus> = new Set([
   'pending',
   'confirmed',
+  'processing',
   'shipped',
 ]);
 

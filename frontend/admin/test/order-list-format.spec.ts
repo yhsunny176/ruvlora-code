@@ -59,7 +59,7 @@ describe('orderListHref', () => {
 describe('formatting', () => {
   it('labels every status', () => {
     expect(ORDER_STATUS_LABELS.pending).toBe('Pending');
-    expect(Object.keys(ORDER_STATUS_LABELS)).toHaveLength(6);
+    expect(Object.keys(ORDER_STATUS_LABELS)).toHaveLength(7);
   });
 
   it('shows date and time in Bangladesh time', () => {

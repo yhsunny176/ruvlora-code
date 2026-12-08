@@ -66,6 +66,7 @@ import type {
 } from './schemas/order';
 import type {
   AdminOrderBulkResultSchema,
+  AdminOrderBulkStatusSchema,
   AdminOrderEditDetailsSchema,
   AdminOrderEditItemsSchema,
   AdminReturnsSummaryQuerySchema,
@@ -164,6 +165,7 @@ export type AdminVariantSearchItem = z.infer<typeof AdminVariantSearchItemSchema
 export type AdminVariantSearchResponse = z.infer<typeof AdminVariantSearchResponseSchema>;
 export type AdminOrderIds = z.infer<typeof AdminOrderIdsSchema>;
 export type AdminOrderBulkResult = z.infer<typeof AdminOrderBulkResultSchema>;
+export type AdminOrderBulkStatus = z.infer<typeof AdminOrderBulkStatusSchema>;
 export type AdminOrderEditDetails = z.infer<typeof AdminOrderEditDetailsSchema>;
 export type AdminOrderEditDetailsInput = z.input<typeof AdminOrderEditDetailsSchema>;
 export type AdminOrderEditItems = z.infer<typeof AdminOrderEditItemsSchema>;

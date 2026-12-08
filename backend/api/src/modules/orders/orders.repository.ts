@@ -40,7 +40,9 @@ import {
   buildOrderVariantLabel,
   computeNetVariantPrice,
   couponRejectionMessage,
+  defaultOrderStatusNote,
   evaluateCoupon,
+  orderStatusHoldsStock,
   deliveryZoneMatchesDistrict,
   toLocalBdPhone,
   zoneKindForDistrict,
@@ -51,7 +53,9 @@ import { couponNotFoundMessage, toCouponRules } from '../coupons/coupons.service
 import type {
   AdminManualOrder,
   AdminOrderBulkResult,
+  AdminOrderBulkStatus,
   AdminOrderEditDetails,
+  OrderStatus,
   AdminOrderEditItems,
   AdminOrderDetail,
   AdminOrderListQuery,
@@ -91,8 +95,15 @@ export function assertZoneMatchesDistrict(zoneName: string, district: string, ar
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** Orders whose items are still taken from stock (cancelled when moved to trash). */
-const ACTIVE_STOCK_STATUSES: ReadonlySet<string> = new Set(['pending', 'confirmed', 'shipped']);
+const ACTIVE_STOCK_STATUSES: ReadonlySet<string> = new Set([
+  'pending',
+  'confirmed',
+  'processing',
+  'shipped',
+]);
 const TRASH_NOTE = 'Moved to trash';
+
+const statusName = (status: OrderStatus) => status.charAt(0).toUpperCase() + status.slice(1);
 
 /** Second admin_users join (who moved the order to trash). */
 const deletedBy = alias(adminUsers, 'deleted_by_admin');
@@ -100,7 +111,7 @@ const deletedBy = alias(adminUsers, 'deleted_by_admin');
 type BulkOutcome = { done: string } | { skipped: string };
 
 /** Statuses in which products, discount and delivery charge can still be changed. */
-const ITEM_EDITABLE_STATUSES: ReadonlySet<string> = new Set(['pending', 'confirmed']);
+const ITEM_EDITABLE_STATUSES: ReadonlySet<string> = new Set(['pending', 'confirmed', 'processing']);
 
 /** Customer, delivery and items for one order (shared by checkout and manual orders). */
 interface PlaceOrderInput {
@@ -879,7 +890,7 @@ export class OrdersRepository {
         tx,
         order,
         dto.status,
-        dto.note,
+        dto.note ?? defaultOrderStatusNote(dto.status),
         adminUserId,
         dto.courierNotes,
       );
@@ -899,8 +910,57 @@ export class OrdersRepository {
   }
 
   /**
-   * Sets the status, writes history and, for cancel/return, puts every item back in stock
-   * (variants locked FOR UPDATE, one inventory log per item). Caller holds the order lock.
+   * Move several orders to one status. Each order is its own transaction, so an order that
+   * cannot change (in trash, already there, not enough stock) is skipped with the reason.
+   */
+  async bulkTransitionOrderStatus(
+    input: AdminOrderBulkStatus,
+    adminUserId: string,
+  ): Promise<AdminOrderBulkResult> {
+    const result: AdminOrderBulkResult = { done: [], skipped: [] };
+    const note = input.note ?? defaultOrderStatusNote(input.status);
+    for (const orderId of input.ids) {
+      let orderNumber: string | null = null;
+      try {
+        const outcome = await db.transaction(async (tx): Promise<BulkOutcome> => {
+          const [order] = await tx
+            .select()
+            .from(orders)
+            .where(eq(orders.id, orderId))
+            .for('update');
+          if (!order) return { skipped: 'Order not found' };
+          orderNumber = order.orderNumber;
+          if (order.deletedAt) return { skipped: `${order.orderNumber} is in the trash` };
+          if (order.status === input.status) {
+            return { skipped: `${order.orderNumber} is already ${statusName(input.status)}` };
+          }
+          await this.applyStatusChangeInTx(tx, order, input.status, note, adminUserId);
+          return { done: order.orderNumber };
+        });
+        if ('done' in outcome) result.done.push({ id: orderId, orderNumber: outcome.done });
+        else result.skipped.push({ id: orderId, reason: outcome.skipped });
+      } catch (error) {
+        const message = error instanceof ConflictException ? error.message : 'Could not update';
+        result.skipped.push({
+          id: orderId,
+          reason: orderNumber ? `${orderNumber}: ${message}` : message,
+        });
+        if (!(error instanceof ConflictException)) {
+          this.logger.error(`Bulk status change failed for order ${orderId}`, error as Error);
+        }
+      }
+    }
+    this.logger.log(
+      `Bulk status -> ${input.status}: ${result.done.length} done, ${result.skipped.length} skipped by admin ${adminUserId}`,
+    );
+    return result;
+  }
+
+  /**
+   * Sets the status and writes history. Stock follows the status (owner decision 2026-12-08):
+   * moving into Cancelled/Returned puts every item back; moving out of them takes the items
+   * again and refuses (409) when any variant is short. Variants are locked FOR UPDATE and each
+   * item gets an inventory log. Caller holds the order lock.
    */
   private async applyStatusChangeInTx(
     tx: Tx,
@@ -911,8 +971,10 @@ export class OrdersRepository {
     courierNotes?: string | null,
   ): Promise<number> {
     let restockedItemsCount = 0;
+    const heldStock = orderStatusHoldsStock(order.status);
+    const holdsStock = orderStatusHoldsStock(toStatus);
 
-    if (toStatus === 'cancelled' || toStatus === 'returned') {
+    if (heldStock !== holdsStock) {
       const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, order.id));
 
       if (items.length > 0) {
@@ -924,8 +986,32 @@ export class OrdersRepository {
           .for('update');
 
         const variantMap = new Map(lockedVariants.map((v) => [v.id, v]));
-        const changeType =
-          toStatus === 'cancelled' ? 'order_cancelled_restock' : 'order_returned_restock';
+
+        if (holdsStock) {
+          // Reopening a cancelled/returned order: every item must be in stock before any write.
+          const needed = new Map<string, { quantity: number; name: string }>();
+          for (const item of items) {
+            const entry = needed.get(item.variantId);
+            needed.set(item.variantId, {
+              quantity: (entry?.quantity ?? 0) + item.quantity,
+              name: `${item.productName} (${item.variantVolumeMl}ml)`,
+            });
+          }
+          for (const [variantId, { quantity, name }] of needed) {
+            const variant = variantMap.get(variantId);
+            if (variant && variant.stockQuantity < quantity) {
+              throw new ConflictException(
+                `Not enough stock for "${name}": needs ${quantity}, only ${variant.stockQuantity} left.`,
+              );
+            }
+          }
+        }
+
+        const changeType = holdsStock
+          ? 'order_reopened_reserve'
+          : toStatus === 'cancelled'
+            ? 'order_cancelled_restock'
+            : 'order_returned_restock';
 
         for (const item of items) {
           const variant = variantMap.get(item.variantId);
@@ -933,8 +1019,9 @@ export class OrdersRepository {
             continue;
           }
 
+          const quantityChange = holdsStock ? -item.quantity : item.quantity;
           const previousStock = variant.stockQuantity;
-          const newStock = previousStock + item.quantity;
+          const newStock = previousStock + quantityChange;
           variant.stockQuantity = newStock;
 
           await tx
@@ -945,14 +1032,14 @@ export class OrdersRepository {
           await tx.insert(inventoryLogs).values({
             variantId: variant.id,
             changeType,
-            quantityChange: item.quantity,
+            quantityChange,
             previousStock,
             newStock,
             referenceId: order.id,
-            note: `Order ${order.orderNumber} ${toStatus}: ${note}`,
+            note: `Order ${order.orderNumber} ${order.status} -> ${toStatus}: ${note}`,
           });
 
-          restockedItemsCount += 1;
+          if (!holdsStock) restockedItemsCount += 1;
         }
       }
     }
@@ -980,7 +1067,7 @@ export class OrdersRepository {
 
   /**
    * Edit customer, delivery and notes (any status, not while in trash). A district moves the
-   * order to that district's zone; the delivery charge follows only while Pending/Confirmed.
+   * order to that district's zone; the delivery charge follows only while Pending/Confirmed/Processing.
    */
   async editOrderDetails(orderId: string, input: AdminOrderEditDetails, adminUserId: string) {
     return db.transaction(async (tx) => {
@@ -1091,7 +1178,7 @@ export class OrdersRepository {
   }
 
   /**
-   * Replace an order's items, extra discount and delivery charge (Pending/Confirmed only).
+   * Replace an order's items, extra discount and delivery charge (Pending/Confirmed/Processing only).
    * Stock moves by the difference per variant under row locks; lines already in the order
    * keep their sold price, new lines use today's net price.
    */
@@ -1104,7 +1191,7 @@ export class OrdersRepository {
       }
       if (!ITEM_EDITABLE_STATUSES.has(order.status)) {
         throw new ConflictException(
-          `Products can only be changed while the order is Pending or Confirmed (it is ${order.status}).`,
+          `Products can only be changed while the order is Pending, Confirmed or Processing (it is ${order.status}).`,
         );
       }
 

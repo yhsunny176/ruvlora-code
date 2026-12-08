@@ -73,6 +73,7 @@ describe('buildStatusCounts', () => {
       all: 5,
       pending: 3,
       confirmed: 0,
+      processing: 0,
       shipped: 0,
       delivered: 2,
       returned: 0,

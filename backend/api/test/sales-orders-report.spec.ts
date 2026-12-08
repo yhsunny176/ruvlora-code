@@ -106,6 +106,7 @@ describe('buildSalesOrdersReport', () => {
     expect(report.statusCounts).toEqual({
       pending: 0,
       confirmed: 2,
+      processing: 0,
       shipped: 0,
       delivered: 1,
       returned: 0,
@@ -114,6 +115,7 @@ describe('buildSalesOrdersReport', () => {
     expect(report.statusAmounts).toEqual({
       pending: 0,
       confirmed: 9000,
+      processing: 0,
       shipped: 0,
       delivered: 5610,
       returned: 0,
@@ -157,7 +159,14 @@ describe('ReportsService.getSalesOrders', () => {
     const report = await new ReportsService().getSalesOrders(query);
 
     expect(execute).toHaveBeenCalledTimes(2);
-    expect(report.statuses).toEqual(['pending', 'confirmed', 'shipped', 'delivered', 'returned']);
+    expect(report.statuses).toEqual([
+      'pending',
+      'confirmed',
+      'processing',
+      'shipped',
+      'delivered',
+      'returned',
+    ]);
     expect(report.items).toHaveLength(1);
     expect(report.totals.total).toBe(5750);
   });

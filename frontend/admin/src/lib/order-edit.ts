@@ -16,7 +16,11 @@ import {
 import { toDateTimeLocal } from './order-date';
 
 /** Statuses in which products, discount and delivery charge can still change (API rule). */
-export const ITEM_EDITABLE_STATUSES: ReadonlySet<string> = new Set(['pending', 'confirmed']);
+export const ITEM_EDITABLE_STATUSES: ReadonlySet<string> = new Set([
+  'pending',
+  'confirmed',
+  'processing',
+]);
 
 /** Manual order form state plus the courier note (only shown when editing). */
 export type OrderEditDraft = ManualOrderDraft & { courierNote: string };
@@ -166,7 +170,7 @@ export function buildOrderEditRequests(
   let itemsPayload: AdminOrderEditItemsInput | undefined;
   if (itemsChanged || discountChanged || chargeChanged) {
     if (!ITEM_EDITABLE_STATUSES.has(order.status)) {
-      errors.items = `Products and prices can only change while the order is Pending or Confirmed (it is ${order.status}).`;
+      errors.items = `Products and prices can only change while the order is Pending, Confirmed or Processing (it is ${order.status}).`;
     } else {
       const discountValue = parseAmount(draft.discountValue);
       if (draft.discountType !== 'none' && (discountValue === null || discountValue <= 0)) {

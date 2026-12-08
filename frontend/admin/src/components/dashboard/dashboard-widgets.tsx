@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   Hourglass,
   PackageCheck,
+  PackageOpen,
   PackageX,
   ReceiptText,
   Truck,
@@ -260,6 +261,7 @@ export const STATUS_OVERVIEW: ReadonlyArray<{
 }> = [
   { status: 'pending', label: 'Pending', icon: Hourglass, tone: 'text-kpi-magenta' },
   { status: 'confirmed', label: 'Confirmed', icon: ClipboardCheck, tone: 'text-dash-green' },
+  { status: 'processing', label: 'Processing', icon: PackageOpen, tone: 'text-kpi-purple' },
   { status: 'shipped', label: 'Shipped', icon: Truck, tone: 'text-kpi-orange' },
   { status: 'delivered', label: 'Delivered', icon: PackageCheck, tone: 'text-kpi-blue' },
   { status: 'returned', label: 'Returned', icon: Undo2, tone: 'text-dash-slate' },
@@ -304,7 +306,7 @@ export function OrderOverviewPanel(): React.JSX.Element {
       ) : query.isError ? (
         <p className="text-dash-slate text-sm">Couldn’t load the order counts.</p>
       ) : (
-        <PanelSkeleton rows={6} />
+        <PanelSkeleton rows={7} />
       )}
     </Panel>
   );

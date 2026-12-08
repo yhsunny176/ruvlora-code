@@ -93,15 +93,15 @@ describe('OrdersService (Order Lifecycle & Stock Restoration)', () => {
       expect(result.restockedItemsCount).toBe(1);
     });
 
-    it('rejects invalid state jump (delivered -> pending) with 409 ConflictException', async () => {
-      expect(service.isValidTransition('delivered', 'pending')).toBe(false);
-      expect(service.isValidTransition('cancelled', 'confirmed')).toBe(false);
-      expect(service.isValidTransition('pending', 'delivered')).toBe(false);
+    it('rejects moving to the same status (pending -> pending) with 409 ConflictException', async () => {
+      // Any status may move to any other (owner decision 2026-12-08); only a repeat is refused.
+      expect(service.isValidTransition('delivered', 'pending')).toBe(true);
+      expect(service.isValidTransition('cancelled', 'confirmed')).toBe(true);
       expect(service.isValidTransition('pending', 'pending')).toBe(false);
 
       mockOrdersRepository.transitionOrderStatusAtomic.mockImplementation(
         async (_id, dto, _admin, validateTransition) => {
-          validateTransition('delivered', dto.status);
+          validateTransition('pending', dto.status);
           return {} as any;
         },
       );
@@ -109,7 +109,7 @@ describe('OrdersService (Order Lifecycle & Stock Restoration)', () => {
       await expect(
         service.updateOrderStatus(
           orderId,
-          { status: 'pending', note: 'Attempt invalid rollback' },
+          { status: 'pending', note: 'Same status again' },
           adminId,
         ),
       ).rejects.toThrow(ConflictException);

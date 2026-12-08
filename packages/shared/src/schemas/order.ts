@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const OrderStatusEnum = z.enum([
   'pending',
   'confirmed',
+  'processing',
   'shipped',
   'delivered',
   'returned',
@@ -46,11 +47,45 @@ export const CreateOrderDtoSchema = z.object({
   turnstileToken: z.string().min(10, 'Security verification token required'),
 });
 
-export const UpdateOrderStatusDtoSchema = z.object({
-  status: OrderStatusEnum,
-  note: z.string().min(2, 'Reason or note required for status transition').max(500),
-  courierNotes: z.string().max(500).optional().nullable(),
-});
+type OrderStatusValue = z.infer<typeof OrderStatusEnum>;
+
+/** Cancel and return put the items back in stock and must say why. */
+export const RESTOCKING_ORDER_STATUSES: ReadonlySet<OrderStatusValue> = new Set([
+  'cancelled',
+  'returned',
+]);
+
+/** Optional note (blank means "use the default"); cancel/return need a 2+ character reason. */
+export const statusNoteField = z
+  .string()
+  .trim()
+  .max(500, 'Keep the note under 500 characters')
+  .optional()
+  .transform((note) => (note ? note : undefined));
+
+export function requireReasonForRestock(
+  value: { status: OrderStatusValue; note?: string | undefined },
+  ctx: z.RefinementCtx,
+): void {
+  if (RESTOCKING_ORDER_STATUSES.has(value.status) && (value.note?.length ?? 0) < 2) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['note'],
+      message:
+        value.status === 'cancelled'
+          ? 'Enter a reason for cancelling'
+          : 'Enter a reason for the return',
+    });
+  }
+}
+
+export const UpdateOrderStatusDtoSchema = z
+  .object({
+    status: OrderStatusEnum,
+    note: statusNoteField,
+    courierNotes: z.string().max(500).optional().nullable(),
+  })
+  .superRefine(requireReasonForRestock);
 
 export const CouponSchema = z.object({
   id: z.string().uuid().optional(),
