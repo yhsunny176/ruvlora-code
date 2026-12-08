@@ -8,6 +8,7 @@ import {
   Ban,
   ChevronLeft,
   ChevronRight,
+  Plus,
   RefreshCw,
   Repeat,
   Search,
@@ -18,6 +19,7 @@ import {
 import type { AdminCustomerSort, AdminCustomerStats } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
+import { CustomerFormDialog } from '@/components/customers/customer-form-dialog';
 import { CustomersTable } from '@/components/customers/customers-table';
 import {
   CUSTOMER_SORTS,
@@ -101,6 +103,7 @@ function CustomersListing(): React.JSX.Element {
   const filters = React.useMemo(() => parseCustomerListUrl(new URLSearchParams(urlKey)), [urlKey]);
   const segment = filters.segment ?? 'all';
   const [search, setSearch] = React.useState(filters.q ?? '');
+  const [adding, setAdding] = React.useState(false);
 
   /** Any change except paging goes back to page 1 (callers pass `page: undefined`). */
   const navigate = React.useCallback(
@@ -141,9 +144,15 @@ function CustomersListing(): React.JSX.Element {
 
   return (
     <div className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 space-y-5 px-4 py-6 pb-28 sm:px-8 sm:py-7">
-      <div>
-        <h1 className="text-espresso text-2xl font-bold tracking-tight">Customers</h1>
-        <p className="text-walnut mt-1 text-sm">Customers / All Customers</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-espresso text-2xl font-bold tracking-tight">Customers</h1>
+          <p className="text-walnut mt-1 text-sm">Customers / All Customers</p>
+        </div>
+        <Button variant="save" size="lg" className="h-11" onClick={() => setAdding(true)}>
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Add Customer
+        </Button>
       </div>
 
       <CustomerStatsCards stats={statsQuery.data} />
@@ -241,14 +250,19 @@ function CustomersListing(): React.JSX.Element {
               <p className="text-walnut text-sm">
                 {hasNarrowing
                   ? 'Try another phone number, name or tab.'
-                  : 'Everyone who places an order appears here.'}
+                  : 'Everyone who places an order appears here, or add one yourself.'}
               </p>
             </div>
             {hasNarrowing ? (
               <Button variant="outline" size="sm" onClick={() => navigate({})}>
                 Clear search
               </Button>
-            ) : null}
+            ) : (
+              <Button variant="save" size="md" onClick={() => setAdding(true)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add Customer
+              </Button>
+            )}
           </div>
         ) : (
           <>
@@ -287,6 +301,7 @@ function CustomersListing(): React.JSX.Element {
           </>
         )}
       </div>
+      {adding ? <CustomerFormDialog onClose={() => setAdding(false)} /> : null}
     </div>
   );
 }

@@ -7,8 +7,12 @@ import {
   customerListHref,
   customerOutcomeTone,
   parseCustomerListUrl,
+  customerFormToInput,
+  emptyCustomerForm,
   validateBlockReason,
 } from '@/lib/admin-customers-client';
+import { customerPickerQuery } from '@/lib/manual-order';
+import { CustomerSuggestionRow } from '@/components/orders/manual/customer-search-field';
 import { CustomersTable } from '@/components/customers/customers-table';
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -93,5 +97,61 @@ describe('CustomersTable', () => {
     expect(t).toContain('1 returned');
     expect(t).toContain('Blocked');
     expect(t).toContain('Active');
+  });
+});
+
+describe('customerFormToInput', () => {
+  it('returns the parsed input when the form is valid', () => {
+    expect(
+      customerFormToInput({
+        ...emptyCustomerForm(),
+        name: 'Rahim',
+        phone: '+8801712345678',
+        city: 'Mirpur',
+      }),
+    ).toEqual({
+      ok: true,
+      input: { name: 'Rahim', phone: '01712345678', email: null, address: null, city: 'Mirpur' },
+    });
+  });
+
+  it('returns one message per bad field', () => {
+    const result = customerFormToInput({ ...emptyCustomerForm(), name: 'R', phone: '123' });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(Object.keys(result.errors).sort()).toEqual(['name', 'phone']);
+    }
+  });
+});
+
+describe('customerPickerQuery', () => {
+  it('lists recent customers when empty, searches 4+ digits or 2+ letters, else waits', () => {
+    expect(customerPickerQuery('')).toBe('');
+    expect(customerPickerQuery('  ')).toBe('');
+    expect(customerPickerQuery('017')).toBeNull();
+    expect(customerPickerQuery('5678')).toBe('5678');
+    expect(customerPickerQuery('R')).toBeNull();
+    expect(customerPickerQuery(' Ra ')).toBe('Ra');
+  });
+});
+
+describe('CustomerSuggestionRow', () => {
+  it('says "No orders yet" for a customer added by hand', () => {
+    const html = renderToStaticMarkup(
+      <CustomerSuggestionRow
+        customer={{
+          phone: '01712345678',
+          name: 'Rahim',
+          email: null,
+          address: null,
+          district: null,
+          city: 'Mirpur',
+          orderCount: 0,
+          lastOrderAt: null,
+        }}
+      />,
+    );
+    expect(text(html)).toContain('No orders yet');
+    expect(text(html)).toContain('01712345678 · Mirpur');
   });
 });

@@ -2,27 +2,35 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useParams, useRouter } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   AlertCircle,
   ArrowLeft,
   Ban,
   CircleCheck,
+  Loader2,
   PackageCheck,
   RefreshCw,
   ShieldCheck,
   ShoppingBag,
+  Trash2,
   Undo2,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import type { AdminCustomerDetail } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/ui/modal';
 import { OrderStatusBadge } from '@/components/orders/order-status-badge';
 import { CustomerBlockBadge, CustomerOutcomes } from '@/components/customers/customers-table';
 import { CustomerBlockDialog } from '@/components/customers/customer-block-dialog';
-import { adminCustomerKeys, getAdminCustomer } from '@/lib/admin-customers-client';
+import {
+  adminCustomerKeys,
+  deleteAdminCustomer,
+  getAdminCustomer,
+} from '@/lib/admin-customers-client';
 import { formatOrderDateTime } from '@/lib/order-list-format';
 import { formatListDate } from '@/lib/product-list-format';
 import { ApiError } from '@/lib/query-client';
@@ -72,7 +80,9 @@ function Field({ label, value }: { label: string; value: React.ReactNode }): Rea
 export default function CustomerDetailPage(): React.JSX.Element {
   const params = useParams<{ id: string }>();
   const id = params?.id ?? '';
-  const [dialog, setDialog] = React.useState<'block' | 'unblock' | null>(null);
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [dialog, setDialog] = React.useState<'block' | 'unblock' | 'delete' | null>(null);
 
   const customerQuery = useQuery({
     queryKey: adminCustomerKeys.detail(id),
@@ -81,6 +91,20 @@ export default function CustomerDetailPage(): React.JSX.Element {
     retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
   });
   const customer = customerQuery.data;
+
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteAdminCustomer(id),
+    onSuccess: async () => {
+      toast.success(`${customer?.name ?? 'Customer'} deleted.`);
+      setDialog(null);
+      router.push('/customers');
+      await queryClient.invalidateQueries({ queryKey: adminCustomerKeys.all });
+    },
+    onError: (error) =>
+      toast.error(
+        error instanceof Error && error.message ? error.message : 'Couldn’t delete the customer.',
+      ),
+  });
 
   return (
     <div className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 space-y-5 px-4 py-6 pb-28 sm:px-8 sm:py-7">
@@ -128,17 +152,30 @@ export default function CustomerDetailPage(): React.JSX.Element {
                 {customer.phone} · Customer since {formatListDate(customer.createdAt)}
               </p>
             </div>
-            {customer.isBlocked ? (
-              <Button variant="outline" size="lg" onClick={() => setDialog('unblock')}>
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                Unblock
-              </Button>
-            ) : (
-              <Button variant="danger" size="lg" onClick={() => setDialog('block')}>
-                <Ban className="h-4 w-4" aria-hidden="true" />
-                Block customer
-              </Button>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {customer.orders.total === 0 ? (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="text-status-danger-ink"
+                  onClick={() => setDialog('delete')}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  Delete
+                </Button>
+              ) : null}
+              {customer.isBlocked ? (
+                <Button variant="outline" size="lg" onClick={() => setDialog('unblock')}>
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  Unblock
+                </Button>
+              ) : (
+                <Button variant="danger" size="lg" onClick={() => setDialog('block')}>
+                  <Ban className="h-4 w-4" aria-hidden="true" />
+                  Block customer
+                </Button>
+              )}
+            </div>
           </div>
 
           {customer.block ? (
@@ -185,7 +222,7 @@ export default function CustomerDetailPage(): React.JSX.Element {
               {customer.recentOrders.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 p-10 text-center">
                   <CircleCheck className="text-muted h-8 w-8" aria-hidden="true" />
-                  <p className="text-walnut text-sm">No orders outside the trash.</p>
+                  <p className="text-walnut text-sm">No orders yet.</p>
                 </div>
               ) : (
                 <ul className="divide-ledger divide-y">
@@ -237,7 +274,42 @@ export default function CustomerDetailPage(): React.JSX.Element {
             </section>
           </div>
 
-          {dialog ? (
+          {dialog === 'delete' ? (
+            <Modal
+              title={`Delete ${customer.name}?`}
+              onClose={() => setDialog(null)}
+              locked={deleteMutation.isPending}
+              className="sm:max-w-md"
+              footer={
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={() => setDialog(null)}
+                    disabled={deleteMutation.isPending}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="danger"
+                    disabled={deleteMutation.isPending}
+                    onClick={() => deleteMutation.mutate()}
+                  >
+                    {deleteMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : null}
+                    Delete
+                  </Button>
+                </>
+              }
+            >
+              <p className="text-walnut text-sm">
+                {customer.name} ({customer.phone}) has no orders and will be removed from the
+                customer list. {customer.isBlocked ? 'Their phone stays on the blocklist.' : ''}
+              </p>
+            </Modal>
+          ) : null}
+
+          {dialog === 'block' || dialog === 'unblock' ? (
             <CustomerBlockDialog
               customer={customer}
               action={dialog}

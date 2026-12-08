@@ -35,6 +35,7 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { AreaComboboxField } from '@/components/orders/manual/area-combobox-field';
 import { CustomerSearchField } from '@/components/orders/manual/customer-search-field';
+import { ExistingCustomerPicker } from '@/components/orders/manual/existing-customer-picker';
 import { OrderDateField } from '@/components/orders/manual/order-date-field';
 import { OrderSummaryPanel } from '@/components/orders/manual/order-summary-panel';
 import { VariantPicker } from '@/components/orders/manual/variant-picker';
@@ -344,6 +345,15 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
               <CardTitle>Customer</CardTitle>
             </CardHeader>
             <CardBody className="space-y-4">
+              {!isEdit ? (
+                <div className="border-ledger space-y-1.5 border-b pb-4">
+                  <Label htmlFor="manual-existing-customer">Find existing customer</Label>
+                  <ExistingCustomerPicker id="manual-existing-customer" onPick={pickCustomer} />
+                  <p className="text-walnut text-xs">
+                    Picking one fills the details below. For a new customer, just fill them in.
+                  </p>
+                </div>
+              ) : null}
               <div className="space-y-1.5">
                 <Label htmlFor="manual-phone">Phone number</Label>
                 <div className="max-w-xs">

@@ -1,11 +1,13 @@
 import {
   AdminBlockedEntitySchema,
+  AdminCustomerCreateSchema,
   AdminCustomerDetailSchema,
   AdminCustomerListResponseSchema,
   AdminCustomerSegmentEnum,
   AdminCustomerSortEnum,
   AdminCustomerStatsSchema,
   type AdminBlockedEntity,
+  type AdminCustomerCreate,
   type AdminCustomerDetail,
   type AdminCustomerListItem,
   type AdminCustomerListResponse,
@@ -120,6 +122,56 @@ export async function unblockAdminCustomer(id: string): Promise<void> {
   await adminApiFetch<unknown>(`/admin/customers/${encodeURIComponent(id)}/unblock`, {
     method: 'POST',
   });
+}
+
+export async function createAdminCustomer(input: AdminCustomerCreate): Promise<{ id: string }> {
+  const data = await adminApiFetch<{ id: string }>('/admin/customers', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  return { id: data.id };
+}
+
+export async function deleteAdminCustomer(id: string): Promise<void> {
+  await adminApiFetch<unknown>(`/admin/customers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+// ---------------------------------------------------------------------------
+// Add-customer form
+// ---------------------------------------------------------------------------
+
+export interface CustomerFormValues {
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  city: string;
+}
+
+export type CustomerFormField = keyof CustomerFormValues;
+
+export const emptyCustomerForm = (): CustomerFormValues => ({
+  name: '',
+  phone: '',
+  email: '',
+  address: '',
+  city: '',
+});
+
+export type CustomerFormResult =
+  | { ok: true; input: AdminCustomerCreate }
+  | { ok: false; errors: Partial<Record<CustomerFormField, string>> };
+
+/** Validates with the API's own schema; one message per field. */
+export function customerFormToInput(values: CustomerFormValues): CustomerFormResult {
+  const parsed = AdminCustomerCreateSchema.safeParse(values);
+  if (parsed.success) return { ok: true, input: parsed.data };
+  const errors: Partial<Record<CustomerFormField, string>> = {};
+  for (const issue of parsed.error.issues) {
+    const field = issue.path[0] as CustomerFormField | undefined;
+    if (field && !errors[field]) errors[field] = issue.message;
+  }
+  return { ok: false, errors };
 }
 
 // ---------------------------------------------------------------------------
