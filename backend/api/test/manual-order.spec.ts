@@ -3,6 +3,7 @@ import { AdminManualOrderSchema, type AdminManualOrder } from '@ruvlora/shared';
 import { OrdersRepository } from '../src/modules/orders/orders.repository';
 import { OrdersService } from '../src/modules/orders/orders.service';
 import type { AntiFraudService } from '../src/modules/orders/anti-fraud.service';
+import type { FraudCheckService } from '../src/modules/fraud-check/fraud-check.service';
 import { db } from '../src/database';
 import {
   customers,
@@ -206,7 +207,12 @@ describe('OrdersService.createManualOrder blocklist', () => {
   const blockedFraud = {
     findBlockedPhone: jest.fn().mockResolvedValue({ reason: 'Fake orders' }),
   } as unknown as AntiFraudService;
-  const service = new OrdersService(repo as unknown as OrdersRepository, blockedFraud);
+  const noFraudCheck = { scheduleForOrder: jest.fn() } as unknown as FraudCheckService;
+  const service = new OrdersService(
+    repo as unknown as OrdersRepository,
+    blockedFraud,
+    noFraudCheck,
+  );
 
   beforeEach(() => repo.createManualOrder.mockClear());
 
@@ -241,6 +247,7 @@ describe('OrdersService.createManualOrder blocklist', () => {
       {
         findBlockedPhone: jest.fn().mockResolvedValue(null),
       } as unknown as AntiFraudService,
+      noFraudCheck,
     );
     await clean.createManualOrder(input({ source: 'whatsapp' }), { id: adminId, role: 'staff' });
     expect(repo.createManualOrder).toHaveBeenCalledWith(expect.anything(), {
@@ -253,6 +260,7 @@ describe('OrdersService.createManualOrder blocklist', () => {
     const clean = new OrdersService(
       repo as unknown as OrdersRepository,
       { findBlockedPhone: jest.fn().mockResolvedValue(null) } as unknown as AntiFraudService,
+      noFraudCheck,
     );
     const orderDate = new Date(Date.now() - 86_400_000);
     orderDate.setUTCHours(8, 15, 0, 0); // 14:15 in Dhaka
@@ -264,5 +272,40 @@ describe('OrdersService.createManualOrder blocklist', () => {
       adminId,
       historyNote: expect.stringMatching(/Phone order\)\. Order date set to .*14:15/),
     });
+  });
+});
+
+describe('OrdersService.createManualOrder fraud check', () => {
+  const repo = { createManualOrder: jest.fn().mockResolvedValue({ orderId: id(5) }) };
+  const fraud = {
+    findBlockedPhone: jest.fn().mockResolvedValue(null),
+  } as unknown as AntiFraudService;
+  const scheduleForOrder = jest.fn();
+  const service = new OrdersService(repo as unknown as OrdersRepository, fraud, {
+    scheduleForOrder,
+  } as unknown as FraudCheckService);
+  const admin = { id: adminId, role: 'staff' };
+
+  beforeEach(() => {
+    scheduleForOrder.mockReset();
+    repo.createManualOrder.mockClear();
+  });
+
+  it('schedules exactly one check for the new order', async () => {
+    await service.createManualOrder(input(), admin);
+    expect(scheduleForOrder).toHaveBeenCalledTimes(1);
+    expect(scheduleForOrder).toHaveBeenCalledWith(id(5));
+  });
+
+  it('still returns the order when scheduling throws', async () => {
+    scheduleForOrder.mockImplementation(() => {
+      throw new Error('boom');
+    });
+    await expect(service.createManualOrder(input(), admin)).resolves.toEqual({ orderId: id(5) });
+  });
+
+  it('does not wait for the check to finish', async () => {
+    scheduleForOrder.mockReturnValue(new Promise(() => undefined));
+    await expect(service.createManualOrder(input(), admin)).resolves.toEqual({ orderId: id(5) });
   });
 });

@@ -1,4 +1,5 @@
 import type { AntiFraudService } from '../src/modules/orders/anti-fraud.service';
+import type { FraudCheckService } from '../src/modules/fraud-check/fraud-check.service';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { AdminOrderDetailSchema } from '@ruvlora/shared';
 import { OrdersService } from '../src/modules/orders/orders.service';
@@ -12,7 +13,11 @@ import { db } from '../src/database';
 const id = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStart(2, '0')}`;
 
 describe('order transitions use the shared state machine', () => {
-  const service = new OrdersService({} as OrdersRepository, {} as AntiFraudService);
+  const service = new OrdersService(
+    {} as OrdersRepository,
+    {} as AntiFraudService,
+    {} as FraudCheckService,
+  );
 
   it('rejects an unknown status with 409 Conflict', () => {
     expect(() => service.validateTransition('pending', 'lost')).toThrow(ConflictException);

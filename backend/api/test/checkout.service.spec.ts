@@ -2,12 +2,14 @@ import { BadRequestException, ForbiddenException, ConflictException } from '@nes
 import { CheckoutService } from '../src/modules/orders/checkout.service';
 import { AntiFraudService } from '../src/modules/orders/anti-fraud.service';
 import { OrdersRepository } from '../src/modules/orders/orders.repository';
+import type { FraudCheckService } from '../src/modules/fraud-check/fraud-check.service';
 import type { CreateOrderDto } from '@ruvlora/shared';
 
 describe('CheckoutService', () => {
   let service: CheckoutService;
   let mockAntiFraudService: jest.Mocked<AntiFraudService>;
   let mockOrdersRepository: jest.Mocked<OrdersRepository>;
+  let scheduleForOrder: jest.Mock;
 
   const validDto: CreateOrderDto = {
     customerName: 'Rahim Khan',
@@ -38,7 +40,10 @@ describe('CheckoutService', () => {
       }),
     } as any;
 
-    service = new CheckoutService(mockAntiFraudService, mockOrdersRepository);
+    scheduleForOrder = jest.fn();
+    service = new CheckoutService(mockAntiFraudService, mockOrdersRepository, {
+      scheduleForOrder,
+    } as unknown as FraudCheckService);
   });
 
   it('should throw BadRequestException if Turnstile verification fails', async () => {
@@ -85,5 +90,37 @@ describe('CheckoutService', () => {
     expect(result.paymentMethod).toBe('COD');
     expect(result.breakdown.total).toBe(14580);
     expect(mockOrdersRepository.createAtomicOrder).toHaveBeenCalledTimes(1);
+  });
+
+  it('schedules exactly one fraud check for the new order', async () => {
+    await service.processCodCheckout(validDto, '127.0.0.1');
+
+    expect(scheduleForOrder).toHaveBeenCalledTimes(1);
+    expect(scheduleForOrder).toHaveBeenCalledWith('order-123');
+  });
+
+  it('does not schedule a check when the order fails', async () => {
+    mockOrdersRepository.createAtomicOrder.mockRejectedValue(new ConflictException('No stock'));
+
+    await expect(service.processCodCheckout(validDto, '127.0.0.1')).rejects.toThrow();
+    expect(scheduleForOrder).not.toHaveBeenCalled();
+  });
+
+  it('still returns the order when scheduling throws', async () => {
+    scheduleForOrder.mockImplementation(() => {
+      throw new Error('boom');
+    });
+
+    const result = await service.processCodCheckout(validDto, '127.0.0.1');
+    expect(result.success).toBe(true);
+    expect(result.orderNumber).toBe('RL-20261123-ABCD');
+  });
+
+  it('does not wait for the check to finish', async () => {
+    scheduleForOrder.mockReturnValue(new Promise(() => undefined));
+
+    await expect(service.processCodCheckout(validDto, '127.0.0.1')).resolves.toMatchObject({
+      success: true,
+    });
   });
 });

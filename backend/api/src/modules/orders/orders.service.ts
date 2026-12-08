@@ -1,6 +1,7 @@
-import { Injectable, ConflictException, ForbiddenException } from '@nestjs/common';
+import { Injectable, ConflictException, ForbiddenException, Logger } from '@nestjs/common';
 import { OrdersRepository } from './orders.repository';
 import { AntiFraudService } from './anti-fraud.service';
+import { FraudCheckService } from '../fraud-check/fraud-check.service';
 import { searchOrderCustomers } from './customer-search.query';
 import { isValidOrderTransition } from '@ruvlora/shared';
 import type {
@@ -27,9 +28,12 @@ const SOURCE_LABELS: Record<ManualOrderSource, string> = {
 
 @Injectable()
 export class OrdersService {
+  private readonly logger = new Logger(OrdersService.name);
+
   constructor(
     private readonly ordersRepository: OrdersRepository,
     private readonly antiFraudService: AntiFraudService,
+    private readonly fraudCheckService: FraudCheckService,
   ) {}
 
   /** Any status can move to any other (shared rule, owner decision 2026-12-08). */
@@ -109,7 +113,17 @@ export class OrdersService {
       historyNote += `. Order date set to ${formatDhakaDateTime(new Date(input.orderDate))}`;
     }
 
-    return this.ordersRepository.createManualOrder(input, { adminId: admin.id, historyNote });
+    const order = await this.ordersRepository.createManualOrder(input, {
+      adminId: admin.id,
+      historyNote,
+    });
+    // The order is committed; a fraud-check problem must never fail the request.
+    try {
+      this.fraudCheckService.scheduleForOrder(order.orderId);
+    } catch (error) {
+      this.logger.error(`Fraud check not scheduled for ${order.orderId}: ${String(error)}`);
+    }
+    return order;
   }
 
   /** Customer, delivery and notes (any status, not in trash). */

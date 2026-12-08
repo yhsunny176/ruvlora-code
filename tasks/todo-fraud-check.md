@@ -84,9 +84,9 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 **Acceptance criteria:**
 
-- [ ] Both paths schedule exactly one check with the new order id.
-- [ ] When scheduling throws synchronously, the order is still created and the response is unchanged (both paths tested).
-- [ ] The checkout response does not wait for the check (the schedule mock returns a never-resolving promise; the test still completes).
+- [x] Both paths schedule exactly one check with the new order id.
+- [x] When scheduling throws synchronously, the order is still created and the response is unchanged (both paths tested).
+- [x] The checkout response does not wait for the check (the schedule mock returns a never-resolving promise; the test still completes).
 
 **Verification:** `cd backend/api && pnpm test -- checkout.service manual-order`, typecheck, lint.
 **Dependencies:** FC-4

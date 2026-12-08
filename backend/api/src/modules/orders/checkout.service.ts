@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { AntiFraudService } from './anti-fraud.service';
 import { OrdersRepository } from './orders.repository';
+import { FraudCheckService } from '../fraud-check/fraud-check.service';
 import type { CreateOrderDto } from '@ruvlora/shared';
 
 @Injectable()
@@ -10,6 +11,7 @@ export class CheckoutService {
   constructor(
     private readonly antiFraudService: AntiFraudService,
     private readonly ordersRepository: OrdersRepository,
+    private readonly fraudCheckService: FraudCheckService,
   ) {}
 
   async processCodCheckout(dto: CreateOrderDto, clientIp: string, userAgent?: string) {
@@ -27,6 +29,12 @@ export class CheckoutService {
     const result = await this.ordersRepository.createAtomicOrder(dto, clientIp, userAgent);
 
     this.logger.log(`COD Checkout succeeded for order: ${result.orderNumber}`);
+    // The order is committed; a fraud-check problem must never fail or slow the checkout.
+    try {
+      this.fraudCheckService.scheduleForOrder(result.orderId);
+    } catch (error) {
+      this.logger.error(`Fraud check not scheduled for ${result.orderNumber}: ${String(error)}`);
+    }
 
     return {
       success: true,

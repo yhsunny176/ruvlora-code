@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import type { AntiFraudService } from '../src/modules/orders/anti-fraud.service';
+import type { FraudCheckService } from '../src/modules/fraud-check/fraud-check.service';
 import { OrdersRepository } from '../src/modules/orders/orders.repository';
 import { OrdersService } from '../src/modules/orders/orders.service';
 import { db } from '../src/database';
@@ -76,7 +77,8 @@ describe('order status changes (any status to any status)', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  const service = () => new OrdersService(new OrdersRepository(), {} as AntiFraudService);
+  const service = () =>
+    new OrdersService(new OrdersRepository(), {} as AntiFraudService, {} as FraudCheckService);
   const order = (n: number, status: string, deletedAt: Date | null = null) => ({
     id: id(n),
     orderNumber: `RL-${n}`,
