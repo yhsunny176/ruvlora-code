@@ -1,10 +1,9 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (2026-12-08):** **Sales Report SR-5 done** (delta spec `spec/SPEC-sales-report-mobile-export.md`, implemented).
-  - Below `md` the orders table becomes cards (`components/reports/sales-orders-cards.tsx`) + a whole-period totals card; toolbar/tabs/pager are 44 px on phones. Phone stays plain text (owner: no `tel:`).
-  - Header has CSV · PDF · Excel buttons exporting **every order matching the current filters** (period + tab + search + source + zone), 100/request, cap 5,000 with a warning toast (`lib/sales-report-export.ts`). Excel adds a Summary sheet via new `exportRows` option `extraSheets`. File `ruvlora-sales-<period>`. Old grouped CSV kept as **Breakdown CSV** button until SR-6 (owner decision).
-  - Checked with Playwright on the dev DB at 320–1440: no page overflow; CSV/Excel/PDF totals = cards = footer (Dec 2026: 4 orders, ৳23,560). Checkpoint B ticked.
+- **Last Completed (2026-12-08):**
+  - **Manual Order: past-customer search** (owner request). Phone field suggests past customers from any 4+ digits (e.g. last 4, `+880` ok); Name field from 2+ letters. Picking fills phone, name, email, district, area, address from their latest order; the full-number lookup (blocklist, counts) then runs as before. New orders only, not edit. API `GET /admin/orders/lookup/customers?q=` (`modules/orders/customer-search.query.ts`, one statement, 8 max, customers with an order outside Trash). Admin `components/orders/manual/customer-search-field.tsx`, helpers `customerSearchText` / `customerSuggestionPatch` in `lib/manual-order.ts`. Unknown districts are not copied.
+  - **Sales Report SR-5** (`spec/SPEC-sales-report-mobile-export.md`): mobile cards, CSV/PDF/Excel export of the filtered orders (cap 5,000), Breakdown CSV kept until SR-6.
 - **E2E/test API recipe:** in `backend/api`: `PORT=4100 CLOUDFLARE_TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA pnpm exec nest start`; then `E2E_API_URL=http://localhost:4100 pnpm --filter @ruvlora/web exec playwright test` (web :3000 + admin :3001 running). Test admin: `pnpm --filter @ruvlora/api db:seed:test-admin`.
 - **API has no global prefix** (`/checkout/...`, `/admin/...`); `/api/v1` is only the frontends' proxy path.
 - **Open owner questions:** coupon use back on cancel/return? Per-customer coupon limits need a schema change. Two-factor reset for other admins needs an admin-users page. Dashboard: confirm Download Reports should export the selected tab's orders; Cancelled card got a period dropdown (design had none).

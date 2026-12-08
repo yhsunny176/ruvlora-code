@@ -22,6 +22,7 @@ import {
   ManualOrderSourceEnum,
   getUpazilasForDistrict,
   toLocalBdPhone,
+  type AdminCustomerSuggestion,
   type AdminOrderDetail,
   type AdminVariantSearchItem,
   type ManualOrderSource,
@@ -32,6 +33,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { CustomerSearchField } from '@/components/orders/manual/customer-search-field';
 import { OrderDateField } from '@/components/orders/manual/order-date-field';
 import { OrderSummaryPanel } from '@/components/orders/manual/order-summary-panel';
 import { VariantPicker } from '@/components/orders/manual/variant-picker';
@@ -47,6 +49,7 @@ import {
 import {
   buildManualOrderPayload,
   computeManualOrderSummary,
+  customerSuggestionPatch,
   emptyManualOrderDraft,
   zoneForDistrict,
   type ManualOrderFieldErrors,
@@ -205,6 +208,9 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
     });
   };
 
+  const pickCustomer = (customer: AdminCustomerSuggestion): void =>
+    update(customerSuggestionPatch(customer, draft));
+
   const mutation = useMutation({
     mutationFn: createManualOrder,
     onSuccess: async (result) => {
@@ -339,18 +345,28 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
             <CardBody className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="manual-phone">Phone number</Label>
-                <Input
-                  id="manual-phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="off"
-                  placeholder="01XXXXXXXXX"
-                  value={draft.customerPhone}
-                  onChange={(e) => update({ customerPhone: e.target.value })}
-                  aria-invalid={errors.customerPhone ? true : undefined}
-                  aria-describedby="manual-phone-error"
-                  className="max-w-xs tabular-nums"
-                />
+                <div className="max-w-xs">
+                  <CustomerSearchField
+                    field="phone"
+                    searchEnabled={!isEdit}
+                    id="manual-phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="off"
+                    placeholder="01XXXXXXXXX"
+                    value={draft.customerPhone}
+                    onValueChange={(customerPhone) => update({ customerPhone })}
+                    onPick={pickCustomer}
+                    aria-invalid={errors.customerPhone ? true : undefined}
+                    aria-describedby="manual-phone-hint manual-phone-error"
+                    className="tabular-nums"
+                  />
+                </div>
+                {isEdit ? null : (
+                  <p id="manual-phone-hint" className="text-walnut text-xs">
+                    Type any 4+ digits (e.g. the last 4) or a name below to find a past customer.
+                  </p>
+                )}
                 <FieldError id="manual-phone-error" message={errors.customerPhone} />
               </div>
 
@@ -424,11 +440,14 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="manual-name">Name</Label>
-                  <Input
+                  <CustomerSearchField
+                    field="name"
+                    searchEnabled={!isEdit}
                     id="manual-name"
                     autoComplete="off"
                     value={draft.customerName}
-                    onChange={(e) => update({ customerName: e.target.value })}
+                    onValueChange={(customerName) => update({ customerName })}
+                    onPick={pickCustomer}
                     aria-invalid={errors.customerName ? true : undefined}
                     aria-describedby="manual-name-error"
                   />
