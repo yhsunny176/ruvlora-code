@@ -33,6 +33,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { AreaComboboxField } from '@/components/orders/manual/area-combobox-field';
 import { CustomerSearchField } from '@/components/orders/manual/customer-search-field';
 import { OrderDateField } from '@/components/orders/manual/order-date-field';
 import { OrderSummaryPanel } from '@/components/orders/manual/order-summary-panel';
@@ -527,10 +528,9 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="manual-city">Area / thana</Label>
-                  <Input
+                  <AreaComboboxField
                     id="manual-city"
-                    list="manual-city-options"
-                    autoComplete="off"
+                    areas={upazilas}
                     disabled={!draft.deliveryDistrict && !isEdit}
                     placeholder={
                       draft.deliveryDistrict || isEdit
@@ -538,8 +538,7 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
                         : 'Pick a district first'
                     }
                     value={draft.deliveryCity}
-                    onChange={(e) => {
-                      const deliveryCity = e.target.value;
+                    onValueChange={(deliveryCity) => {
                       // In an edit, an area that moves the order to another zone (e.g. Savar is
                       // Sub Dhaka) brings that zone's charge, like a district change does.
                       const zoneMoved =
@@ -553,11 +552,6 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
                     aria-invalid={errors.deliveryCity ? true : undefined}
                     aria-describedby="manual-city-error"
                   />
-                  <datalist id="manual-city-options">
-                    {upazilas.map((area) => (
-                      <option key={area} value={area} />
-                    ))}
-                  </datalist>
                   <FieldError id="manual-city-error" message={errors.deliveryCity} />
                 </div>
               </div>
