@@ -42,7 +42,7 @@ FC-1 shared contracts ──┬── FC-2 table + migration ──┐
 
 ### Phase 2: Automatic check
 
-- [ ] FC-4: `FraudCheckService` (run, reuse, retry bookkeeping, schedule via `waitUntil`)
+- [x] FC-4: `FraudCheckService` (run, reuse, retry bookkeeping, schedule via `waitUntil`)
 - [ ] FC-5: Schedule after storefront checkout and manual order
 
 ### Checkpoint B: Automatic check

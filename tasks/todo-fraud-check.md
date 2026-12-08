@@ -68,10 +68,10 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 **Acceptance criteria:**
 
-- [ ] Reuse: a second order from `+8801…` within 24 h of a `01…` check makes no provider call (mock asserted).
-- [ ] Failures are stored with a reason and never thrown; `attempts` capped at 3 for automatic retries.
-- [ ] A `Quota used up` row is not re-queued before the next reset (20 checks/day on the free plan).
-- [ ] Two concurrent `runCheck` calls for one order make one provider call (row claim).
+- [x] Reuse: a second order from `+8801…` within 24 h of a `01…` check makes no provider call (mock asserted).
+- [x] Failures are stored with a reason and never thrown; `attempts` capped at 3 for automatic retries.
+- [x] A `Quota used up` row is not re-queued before the next reset (20 checks/day on the free plan).
+- [x] Two concurrent `runCheck` calls for one order make one provider call (row claim).
 
 **Verification:** `cd backend/api && pnpm test -- fraud-check.service`, typecheck, lint.
 **Dependencies:** FC-2, FC-3

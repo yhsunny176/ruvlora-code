@@ -1,0 +1,104 @@
+import { Injectable } from '@nestjs/common';
+import { and, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
+import { bdPhoneSpellings } from '@ruvlora/shared';
+import { db } from '../../database';
+import { blockedEntities, orderFraudChecks, orders } from '../../database/schema';
+
+export type FraudCheckRow = typeof orderFraudChecks.$inferSelect;
+
+export type FraudCheckPatch = Partial<Omit<FraudCheckRow, 'orderId' | 'createdAt' | 'updatedAt'>>;
+
+export interface FraudCheckOrder {
+  id: string;
+  phone: string;
+  /** Moved to Trash (soft-deleted). */
+  trashed: boolean;
+  /** The phone is on the blocklist (any spelling). */
+  blocked: boolean;
+}
+
+/** Database access for `order_fraud_checks`; the service holds the rules. */
+@Injectable()
+export class FraudCheckRepository {
+  async findOrder(orderId: string): Promise<FraudCheckOrder | null> {
+    const [order] = await db
+      .select({ id: orders.id, phone: orders.customerPhone, deletedAt: orders.deletedAt })
+      .from(orders)
+      .where(eq(orders.id, orderId))
+      .limit(1);
+    if (!order) return null;
+
+    const [blocked] = await db
+      .select({ id: blockedEntities.id })
+      .from(blockedEntities)
+      .where(
+        and(
+          eq(blockedEntities.type, 'phone'),
+          inArray(blockedEntities.value, bdPhoneSpellings(order.phone)),
+        ),
+      )
+      .limit(1);
+
+    return {
+      id: order.id,
+      phone: order.phone,
+      trashed: order.deletedAt !== null,
+      blocked: !!blocked,
+    };
+  }
+
+  /**
+   * Takes the order's row for one run by setting it to `pending` in a single upsert, so two
+   * concurrent runs cannot both call the provider. Returns the claimed row (attempts unchanged), or
+   * null while another run holds it (`pending` and updated after `staleBefore`).
+   */
+  async claim(orderId: string, phone: string, staleBefore: Date): Promise<FraudCheckRow | null> {
+    const [row] = await db
+      .insert(orderFraudChecks)
+      .values({ orderId, phone, status: 'pending' })
+      .onConflictDoUpdate({
+        target: orderFraudChecks.orderId,
+        set: { status: 'pending', phone, updatedAt: sql`now()` },
+        setWhere: sql`${orderFraudChecks.status} <> 'pending' or ${orderFraudChecks.updatedAt} < ${staleBefore}`,
+      })
+      .returning();
+    return row ?? null;
+  }
+
+  /** The newest `done` check of another order for any of these phone spellings since `since`. */
+  async findReusable(
+    phones: string[],
+    since: Date,
+    excludeOrderId: string,
+  ): Promise<FraudCheckRow | null> {
+    const [row] = await db
+      .select()
+      .from(orderFraudChecks)
+      .where(
+        and(
+          inArray(orderFraudChecks.phone, phones),
+          eq(orderFraudChecks.status, 'done'),
+          gte(orderFraudChecks.checkedAt, since),
+          ne(orderFraudChecks.orderId, excludeOrderId),
+        ),
+      )
+      .orderBy(desc(orderFraudChecks.checkedAt))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async save(orderId: string, patch: FraudCheckPatch): Promise<FraudCheckRow> {
+    const [row] = await db
+      .update(orderFraudChecks)
+      .set({ ...patch, updatedAt: sql`now()` })
+      .where(eq(orderFraudChecks.orderId, orderId))
+      .returning();
+    if (!row) throw new Error('Fraud check row missing');
+    return row;
+  }
+
+  async findByOrderIds(orderIds: string[]): Promise<FraudCheckRow[]> {
+    if (orderIds.length === 0) return [];
+    return db.select().from(orderFraudChecks).where(inArray(orderFraudChecks.orderId, orderIds));
+  }
+}
