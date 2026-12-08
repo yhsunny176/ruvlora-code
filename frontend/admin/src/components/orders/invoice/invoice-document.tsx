@@ -16,7 +16,6 @@ export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Elem
       aria-label={`Invoice ${view.invoiceNumber}`}
       {...{ [INVOICE_IMAGE_ATTRIBUTE]: view.orderNumber }}
     >
-      <img className="invoice-watermark" src="/logo/ruvlora-watermark.webp" alt="" aria-hidden />
       <header className="invoice-top">
         <div>
           <img

@@ -51,30 +51,6 @@
   margin: 0;
 }
 
-/*
- * Large brand mark centred on the sheet, barely there (2.5%). It sits above the content with
- * `multiply` so the tinted and dark boxes don't hide it, while text stays unchanged.
- */
-.invoice {
-  position: relative;
-  isolation: isolate;
-}
-
-.invoice-watermark {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 1;
-  mix-blend-mode: multiply;
-  width: 140mm;
-  max-width: 80%;
-  height: auto;
-  transform: translate(-50%, -50%);
-  opacity: 0.025;
-  pointer-events: none;
-  user-select: none;
-}
-
 .invoice-top {
   display: flex;
   justify-content: space-between;

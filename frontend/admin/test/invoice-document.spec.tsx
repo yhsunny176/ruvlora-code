@@ -59,11 +59,8 @@ describe('InvoiceDocument', () => {
     expect(t).not.toMatch(/check the parcel/i);
   });
 
-  it('has a large decorative watermark centred on the sheet, not in the footer', () => {
-    expect(html).toMatch(
-      /<article class="invoice"[^>]*><img class="invoice-watermark" src="\/logo\/ruvlora-watermark.webp" alt="" aria-hidden="true"\/>/,
-    );
-    expect(html).not.toMatch(/<footer class="invoice-foot">.*invoice-watermark/);
+  it('has no watermark', () => {
+    expect(html).not.toContain('watermark');
   });
 
   it('leads with the key figures: pieces, order amount, delivery and the amount to pay', () => {
