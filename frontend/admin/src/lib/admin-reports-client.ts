@@ -112,7 +112,8 @@ export function parseSalesPeriodUrl(
   const date = search.get('date');
   const anchor = isRealIsoDay(date) ? date : today;
 
-  let period: SalesPeriod = resolveSalesPeriod('day', today);
+  // Default: the current month (owner request 2026-12-08).
+  let period: SalesPeriod = resolveSalesPeriod('month', today);
   switch (search.get('period')) {
     case 'day':
       period = resolveSalesPeriod('day', anchor);
@@ -140,11 +141,12 @@ export function parseSalesPeriodUrl(
   return { period, groupBy };
 }
 
-/** URL for a period state; today + daily + by day is the bare page. */
+/** URL for a period state; this month + by day is the bare page. */
 export function salesPeriodHref(state: SalesPeriodState, now: Date = new Date()): string {
   const { period, groupBy } = state;
   const qs = new URLSearchParams();
-  const isDefault = period.kind === 'day' && period.from === todayInDhaka(now);
+  const isDefault =
+    period.kind === 'month' && period.from === resolveSalesPeriod('month', todayInDhaka(now)).from;
   if (!isDefault) {
     qs.set('period', period.kind);
     if (period.kind === 'day' || period.kind === 'week') qs.set('date', period.from);

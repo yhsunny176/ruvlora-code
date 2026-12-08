@@ -125,9 +125,9 @@ describe('sales period URL', () => {
   const now = new Date('2026-12-04T20:30:00.000Z');
   const parse = (query: string) => parseSalesPeriodUrl(new URLSearchParams(query), now);
 
-  it('defaults to today, daily, grouped by day', () => {
+  it('defaults to the current month, grouped by day', () => {
     expect(parse('')).toEqual({
-      period: { kind: 'day', from: '2026-12-05', to: '2026-12-05' },
+      period: { kind: 'month', from: '2026-12-01', to: '2026-12-31' },
       groupBy: 'day',
     });
   });
@@ -162,16 +162,16 @@ describe('sales period URL', () => {
   it('falls back safely on bad input', () => {
     expect(parse('period=day&date=2026-02-30').period.from).toBe('2026-12-05');
     expect(parse('period=month&month=2026-13').period.from).toBe('2026-12-01');
-    expect(parse('period=yearly').period.kind).toBe('day');
+    expect(parse('period=yearly').period.kind).toBe('month');
     expect(parse('groupBy=nope').groupBy).toBe('day');
-    // Reversed custom range is swapped; too long or incomplete falls back to today.
+    // Reversed custom range is swapped; too long or incomplete falls back to this month.
     expect(parse('period=custom&from=2026-11-20&to=2026-11-10').period).toEqual({
       kind: 'custom',
       from: '2026-11-10',
       to: '2026-11-20',
     });
-    expect(parse('period=custom&from=2024-01-01&to=2026-12-01').period.kind).toBe('day');
-    expect(parse('period=custom&from=2026-11-20').period.kind).toBe('day');
+    expect(parse('period=custom&from=2024-01-01&to=2026-12-01').period.kind).toBe('month');
+    expect(parse('period=custom&from=2026-11-20').period.kind).toBe('month');
   });
 
   it('builds hrefs that parse back to the same state', () => {
@@ -189,7 +189,10 @@ describe('sales period URL', () => {
     }
   });
 
-  it('today, daily, by day is the bare page URL', () => {
+  it('this month, by day is the bare page URL; today needs the period in the URL', () => {
     expect(salesPeriodHref(parse(''), now)).toBe('/sales/reports');
+    const today = parse('period=day');
+    expect(today.period).toEqual({ kind: 'day', from: '2026-12-05', to: '2026-12-05' });
+    expect(salesPeriodHref(today, now)).toBe('/sales/reports?period=day&date=2026-12-05');
   });
 });

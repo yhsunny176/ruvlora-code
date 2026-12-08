@@ -133,10 +133,11 @@ describe('sales table URL state', () => {
     const search = new URL(href, 'http://x').searchParams;
     expect(parseSalesTableUrl(search)).toEqual(table);
     expect(parseSalesPeriodUrl(search, now).period.kind).toBe('week');
-    // Defaults add nothing.
-    expect(salesPeriodHref({ period: day, groupBy: 'day', table: SALES_TABLE_DEFAULT }, now)).toBe(
-      '/sales/reports',
-    );
+    // Defaults (this month, by day, default table) add nothing.
+    const month: SalesPeriod = { kind: 'month', from: '2026-12-01', to: '2026-12-31' };
+    expect(
+      salesPeriodHref({ period: month, groupBy: 'day', table: SALES_TABLE_DEFAULT }, now),
+    ).toBe('/sales/reports');
   });
 
   it('maps views to statuses and counts', () => {

@@ -16,7 +16,7 @@ export function compareValues(current: number, previous: number | undefined): Ch
   return { direction: current > previous ? 'up' : 'down', percent };
 }
 
-export type SalesCardKey = 'orders' | 'net' | 'discounts' | 'collected';
+export type SalesCardKey = 'orders' | 'revenue' | 'discounts' | 'collected';
 
 export interface SalesCard {
   key: SalesCardKey;
@@ -32,7 +32,7 @@ export interface SalesSummary {
   discountShare: number | null;
   orderDiscount: number;
   markdownDiscount: number;
-  /** Pending + confirmed + shipped order totals: still to be collected. */
+  /** Pending + confirmed + processing + shipped order totals: still to be collected. */
   toCollect: number;
   extra: {
     deliveryCharge: number;
@@ -44,9 +44,13 @@ export interface SalesSummary {
   };
 }
 
+/** Goods after every discount, without delivery charges (= subtotal - order discount). */
+const revenueOf = (r: SalesOrdersReport): number =>
+  Math.round((r.totals.total - r.totals.deliveryCharge) * 100) / 100;
+
 const cardValues = (r: SalesOrdersReport): Record<SalesCardKey, number> => ({
   orders: r.totals.orders,
-  net: r.totals.total,
+  revenue: revenueOf(r),
   discounts: r.totals.orderDiscount + r.totals.markdownDiscount,
   collected: r.statusAmounts.delivered,
 });
@@ -58,7 +62,7 @@ export function summarizeSales(
 ): SalesSummary {
   const now = cardValues(current);
   const before = previous ? cardValues(previous) : undefined;
-  const keys: SalesCardKey[] = ['orders', 'net', 'discounts', 'collected'];
+  const keys: SalesCardKey[] = ['orders', 'revenue', 'discounts', 'collected'];
   const { totals, statusCounts, statusAmounts } = current;
   const gross = totals.subtotal + totals.markdownDiscount;
   const outcomes = statusCounts.delivered + statusCounts.returned;
@@ -70,11 +74,15 @@ export function summarizeSales(
       change: compareValues(now[key], before?.[key]),
     })),
     units: totals.units,
-    averageOrder: totals.orders > 0 ? Math.round(totals.total / totals.orders) : null,
+    averageOrder: totals.orders > 0 ? Math.round(now.revenue / totals.orders) : null,
     discountShare: gross > 0 ? now.discounts / gross : null,
     orderDiscount: totals.orderDiscount,
     markdownDiscount: totals.markdownDiscount,
-    toCollect: statusAmounts.pending + statusAmounts.confirmed + statusAmounts.shipped,
+    toCollect:
+      statusAmounts.pending +
+      statusAmounts.confirmed +
+      statusAmounts.processing +
+      statusAmounts.shipped,
     extra: {
       deliveryCharge: totals.deliveryCharge,
       cancelledOrders: statusCounts.cancelled,
