@@ -38,15 +38,15 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 **Files:** `backend/api/src/database/schema/orders.ts`, `backend/api/src/database/migrations/0016_order_fraud_checks.sql` (+ generated `meta/`)
 **Scope:** S
 
-### Task FC-3: SmartPOS provider
+### Task FC-3: SmartPOS provider ✅ (2026-12-08)
 
 **Description:** In `backend/api/src/modules/fraud-check/`: `fraud-check.provider.ts` (the `FraudCheckProvider` interface, a typed `ProviderOutcome = { ok: true, result } | { ok: false, reason, retryable }`, `fetchWithTimeout`) and `smartpos.provider.ts` (`POST https://fraudchecker.smartposbd.com/api/v1/fraud-check` with `X-API-KEY`, `Accept`, `Content-Type`, and `X-Domain` only when `FRAUD_CHECK_SMARTPOS_DOMAIN` is set; `getQuota()` via `GET /api/v1/quota`; 8 s timeout). Map the response with `safeParse` into `CourierCheckResult` (per-courier rows from `response.*.data`, totals from `total_parcel`/`success_parcel`/`cancel_parcel`, `reports` = `unresolved_reports`, successRate null when total is 0). Document the env vars in `.env.example` with dummy values.
 
 **Acceptance criteria:**
 
-- [ ] The documented sample maps to the exact expected result, including couriers with 0 parcels and missing `rating`.
-- [ ] 401/403 -> `failed` ("API key rejected", not retryable); 429 -> retryable "Rate limited"; 5xx / timeout / bad JSON / unknown shape -> retryable; quota 0 -> "Quota used up". Never throws.
-- [ ] No outcome reason, error or log line contains the API key (asserted); no key configured -> `isConfigured()` false.
+- [x] The documented sample maps to the exact expected result, including couriers with 0 parcels and missing `rating`.
+- [x] 401/403 -> `failed` ("API key rejected", not retryable); 429 -> retryable "Rate limited"; 5xx / timeout / bad JSON / unknown shape -> retryable; quota 0 -> "Quota used up". Never throws.
+- [x] No outcome reason, error or log line contains the API key (asserted); no key configured -> `isConfigured()` false.
 
 **Verification:** `cd backend/api && pnpm test -- fraud-check-smartpos`, typecheck, lint.
 **Dependencies:** FC-1
@@ -55,8 +55,8 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 ## Checkpoint A: Foundation
 
-- [ ] Shared + API tests green, migration 0016 on dev.
-- [ ] Owner's key in `backend/api/.env` (owner adds it); one live `GET /api/v1/quota` call; record the real monthly quota in HANDOFF.
+- [x] Shared + API tests green, migration 0016 on dev.
+- [x] Owner's key in `backend/api/.env` (owner adds it); one live `GET /api/v1/quota` call: key works, free plan = **20 checks/day** (`merchant_daily`, resets 23:59 Dhaka).
 
 ---
 
@@ -64,12 +64,13 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 ### Task FC-4: `FraudCheckService`
 
-**Description:** `fraud-check.service.ts` + `fraud-check.module.ts`. `runCheck(orderId)`: load the order (skip Trash and blocked numbers), insert/claim the row as `pending`, reuse a `done` row for any spelling of the phone (`bdPhoneSpellings`) checked in the last 24 h, otherwise call the provider; write `done` with counts or `failed` with reason, `attempts + 1`; `disabled` when no key. `scheduleForOrder(orderId)`: `waitUntil(runCheck(...).catch(log))` from `@vercel/functions` (add the dependency), with a plain unawaited promise when not on Vercel. `requeueStale(orderIds)`: re-run `pending` older than 2 min or `failed` with attempts < 3, max 5.
+**Description:** `fraud-check.service.ts` + `fraud-check.module.ts`. `runCheck(orderId)`: load the order (skip Trash and blocked numbers), insert/claim the row as `pending`, reuse a `done` row for any spelling of the phone (`bdPhoneSpellings`) checked in the last 24 h, otherwise call the provider; write `done` with counts or `failed` with reason, `attempts + 1`; `disabled` when no key. `scheduleForOrder(orderId)`: `waitUntil(runCheck(...).catch(log))` from `@vercel/functions` (add the dependency), with a plain unawaited promise when not on Vercel. `requeueStale(orderIds)`: re-run `pending` older than 2 min or `failed` with attempts < 3, max 5; a `Quota used up` failure is only retried after the next daily reset (23:59 Asia/Dhaka).
 
 **Acceptance criteria:**
 
 - [ ] Reuse: a second order from `+8801…` within 24 h of a `01…` check makes no provider call (mock asserted).
 - [ ] Failures are stored with a reason and never thrown; `attempts` capped at 3 for automatic retries.
+- [ ] A `Quota used up` row is not re-queued before the next reset (20 checks/day on the free plan).
 - [ ] Two concurrent `runCheck` calls for one order make one provider call (row claim).
 
 **Verification:** `cd backend/api && pnpm test -- fraud-check.service`, typecheck, lint.

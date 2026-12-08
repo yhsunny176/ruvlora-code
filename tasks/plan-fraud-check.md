@@ -34,11 +34,11 @@ FC-1 shared contracts ──┬── FC-2 table + migration ──┐
 
 - [x] FC-1: Shared fraud-check contracts and `riskLevel`
 - [x] FC-2: `order_fraud_checks` table + migration 0016 (dev DB)
-- [ ] FC-3: SmartPOS provider (mapping, timeout, errors, quota)
+- [x] FC-3: SmartPOS provider (mapping, timeout, errors, quota)
 
 ### Checkpoint A: Foundation
 
-- [ ] Shared + API tests green; migration applied on dev; one live `GET /quota` call with the owner's key records the real free quota in HANDOFF
+- [x] Shared + API tests green; migration applied on dev; live `GET /quota`: free plan = 20 checks/day
 
 ### Phase 2: Automatic check
 
