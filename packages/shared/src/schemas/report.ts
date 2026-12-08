@@ -28,9 +28,10 @@ export const SalesReportQuerySchema = z
 
 /**
  * Figures for one group (or the whole range). Revenue counts only delivered orders;
- * "booked" is confirmed + shipped (not yet paid). RTO rate = returned / (delivered + returned).
+ * "booked" is confirmed + processing + shipped (not yet paid). RTO = returned / (delivered + returned).
  *
- * Order-level figures (totals, day, zone): revenue = order total (goods - discount + delivery),
+ * Order-level figures (totals, day, zone): revenue = order total - delivery charge (goods after
+ * every discount; delivery charges are not revenue),
  * discount = coupon/manual order discount + product markdowns.
  * Item-level figures (product, brand): revenue = item price x quantity, discount = markdowns
  * only, orders = orders containing the product/brand.
