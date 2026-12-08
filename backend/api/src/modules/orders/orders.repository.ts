@@ -809,10 +809,11 @@ export class OrdersRepository {
       throw new NotFoundException(`Order not found: ${orderId}`);
     }
 
-    const [items, history, phoneStatusCounts] = await Promise.all([
+    const [itemRows, history, phoneStatusCounts] = await Promise.all([
       db
-        .select()
+        .select({ item: orderItems, productId: productVariants.productId })
         .from(orderItems)
+        .innerJoin(productVariants, eq(orderItems.variantId, productVariants.id))
         .where(eq(orderItems.orderId, orderId))
         .orderBy(asc(orderItems.productName), asc(orderItems.id)),
       db
@@ -835,6 +836,12 @@ export class OrdersRepository {
         .where(and(eq(orders.customerPhone, head.order.customerPhone), isNull(orders.deletedAt)))
         .groupBy(orders.status),
     ]);
+
+    const images = await loadPrimaryImageUrls([...new Set(itemRows.map((r) => r.productId))]);
+    const items = itemRows.map(({ item, productId }) => ({
+      ...item,
+      image: images[productId] ?? null,
+    }));
 
     return toAdminOrderDetail({
       order: head.order,

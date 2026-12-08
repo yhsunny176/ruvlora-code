@@ -203,6 +203,8 @@ export interface AdminOrderDetailRows {
     originalUnitPrice: string | null;
     quantity: number;
     totalPrice: string;
+    /** Primary product image; looked up separately, null when the product has none. */
+    image: string | null;
   }>;
   history: ReadonlyArray<{
     id: string;
@@ -230,6 +232,7 @@ export function toAdminOrderDetail(rows: AdminOrderDetailRows): AdminOrderDetail
     originalUnitPrice: item.originalUnitPrice === null ? null : toMoney(item.originalUnitPrice),
     quantity: item.quantity,
     totalPrice: toMoney(item.totalPrice),
+    image: item.image,
   }));
   const itemDiscount = items.reduce(
     (sum, item) =>

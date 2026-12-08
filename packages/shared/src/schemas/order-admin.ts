@@ -176,6 +176,8 @@ export const AdminOrderDetailItemSchema = z.object({
   originalUnitPrice: money.nullable(),
   quantity: z.number().int(),
   totalPrice: money,
+  /** The product's primary image URL (current, not a snapshot); null when it has none. */
+  image: z.string().nullable(),
 });
 
 export const AdminOrderHistoryEntrySchema = z.object({
