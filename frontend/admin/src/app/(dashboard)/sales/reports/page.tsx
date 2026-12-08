@@ -3,7 +3,8 @@
 import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, BarChart3, Download, RefreshCw } from 'lucide-react';
+import { AlertCircle, BarChart3, Download, Loader2, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   SalesReportGroupByEnum,
   previousSalesPeriod,
@@ -31,6 +32,8 @@ import {
   type SalesReportParams,
   type SalesTableState,
 } from '@/lib/admin-reports-client';
+import { EXPORT_FORMAT_LABELS, type ProductExportFormat } from '@/lib/product-export';
+import { SALES_EXPORT_MAX_ROWS, exportSalesOrders } from '@/lib/sales-report-export';
 import { cn } from '@/lib/utils';
 
 const errorMessage = (error: unknown, fallback: string): string =>
@@ -92,6 +95,28 @@ function SalesReportContent(): React.JSX.Element {
     placeholderData: (previous) => previous,
     enabled: params.groupBy !== 'day',
   });
+  const [exporting, setExporting] = React.useState<ProductExportFormat | null>(null);
+  const runExport = async (format: ProductExportFormat): Promise<void> => {
+    setExporting(format);
+    try {
+      const result = await exportSalesOrders(period, table, format);
+      const label = EXPORT_FORMAT_LABELS[format];
+      if (result.exported === 0) toast.info('No orders to export for the current filters.');
+      else if (result.truncated)
+        toast.warning(
+          `Exported the first ${SALES_EXPORT_MAX_ROWS.toLocaleString('en-US')} of ${result.total.toLocaleString('en-US')} orders as ${label}. Narrow the period for the rest.`,
+        );
+      else
+        toast.success(
+          `Exported ${result.exported} ${result.exported === 1 ? 'order' : 'orders'} as ${label}.`,
+        );
+    } catch (error) {
+      toast.error(errorMessage(error, 'Export failed. Please try again.'));
+    } finally {
+      setExporting(null);
+    }
+  };
+
   const tableQuery = params.groupBy === 'day' ? dayQuery : groupQuery;
   const tableReport = tableQuery.data?.groupBy === params.groupBy ? tableQuery.data : undefined;
 
@@ -102,16 +127,37 @@ function SalesReportContent(): React.JSX.Element {
           <h1 className="text-espresso text-2xl font-bold tracking-tight">Sales Report</h1>
           <p className="text-walnut mt-1 text-sm">Sales / Sales Report</p>
         </div>
-        <Button
-          variant="outline"
-          size="lg"
-          className="h-11"
-          disabled={!tableReport}
-          onClick={() => tableReport && downloadSalesReportCsv(tableReport)}
-        >
-          <Download className="h-4 w-4" aria-hidden="true" />
-          CSV
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {(['csv', 'pdf', 'xlsx'] as const).map((format) => (
+            <Button
+              key={format}
+              variant="outline"
+              size="lg"
+              className="h-11"
+              disabled={exporting !== null}
+              onClick={() => void runExport(format)}
+              aria-label={`Export orders as ${EXPORT_FORMAT_LABELS[format]}`}
+            >
+              {exporting === format ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="h-4 w-4" aria-hidden="true" />
+              )}
+              {EXPORT_FORMAT_LABELS[format]}
+            </Button>
+          ))}
+          {/* Grouped breakdown file; moves into the Breakdown section in SR-6. */}
+          <Button
+            variant="ghost"
+            size="lg"
+            className="h-11"
+            disabled={!tableReport}
+            onClick={() => tableReport && downloadSalesReportCsv(tableReport)}
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Breakdown CSV
+          </Button>
+        </div>
       </div>
 
       <SalesPeriodBar period={period} onChange={setPeriod} />

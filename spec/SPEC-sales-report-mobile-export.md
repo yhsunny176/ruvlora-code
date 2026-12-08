@@ -1,6 +1,6 @@
 # Spec Delta: Sales Report — mobile cards + order export (SR-5)
 
-Status: approved (2026-12-08)
+Status: implemented (2026-12-08)
 
 Parent: [`SPEC-admin-pages.md`](SPEC-admin-pages.md) §4.5a (Sales Report row) · Plan:
 [`tasks/plan-sales-report.md`](../tasks/plan-sales-report.md) · Task: SR-5 in
@@ -47,23 +47,23 @@ Order discount, Markdown, Delivery, Total, Status, Source`. Products = lines joi
   existing callers are unchanged.
 - File name: `ruvlora-sales-<period>` e.g. `ruvlora-sales-2026-12-05`,
   `ruvlora-sales-2026-11-29_2026-12-05`, `ruvlora-sales-2026-12`.
-- Button shows a spinner and is disabled while exporting; failure shows an error toast; zero orders
-  → button disabled.
+- Button shows a spinner and all export buttons are disabled while exporting; failure shows an
+  error toast; zero orders → "No orders to export" toast (same as All Products).
 - The breakdown CSV (`downloadSalesReportCsv`) moves into the breakdown section in SR-6; until then it
   stays reachable as a "Breakdown CSV" button next to them (owner decision 2026-12-08).
 
 ## Success criteria
 
-- [ ] At 320, 360, 640 px: no horizontal page scroll; every tap target ≥ 44 px; all data from the
+- [x] At 320, 360, 640 px: no horizontal page scroll; every tap target ≥ 44 px; all data from the
       table is present on the card.
-- [ ] At ≥ 768 px the table is unchanged (SR-4 tests still pass).
-- [ ] Mapping spec (`test/sales-report-export.spec.ts`): column order, product-line joining, coupon +
+- [x] At ≥ 768 px the table is unchanged (SR-4 tests still pass).
+- [x] Mapping spec (`test/sales-report-export.spec.ts`): column order, product-line joining, coupon +
       markdown split, Dhaka date/time near midnight UTC, totals row equals API totals, file-name for
       day/week/month/custom.
-- [ ] Pager spec: requests pages until `totalPages` or 5,000 rows, reports `truncated` + total.
-- [ ] Manual (Edge, dev DB): open the CSV in Excel (৳/Bangla names readable), Excel has Orders +
+- [x] Pager spec: requests pages until `totalPages` or 5,000 rows, reports `truncated` + total.
+- [x] Manual (Edge, dev DB): open the CSV in Excel (৳/Bangla names readable), Excel has Orders +
       Summary sheets, PDF readable landscape; export totals = card totals = table footer.
-- [ ] Admin typecheck, lint, Vitest pass; Products and Dashboard exports still work.
+- [x] Admin typecheck, lint, Vitest pass; Products and Dashboard exports still work.
 
 ## Boundaries (deltas only; everything else inherits from CLAUDE.md / parent spec)
 

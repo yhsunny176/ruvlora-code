@@ -126,13 +126,13 @@ matching the current filters (Excel adds a Summary sheet), reusing `exportRows`.
 
 **Acceptance criteria:**
 
-- [ ] No horizontal page scroll at 320–767 px; touch targets ≥ 44 px.
-- [ ] Export loads every page (cap 5,000 rows with a notice) and names the file after the period.
+- [x] No horizontal page scroll at 320–767 px; touch targets ≥ 44 px.
+- [x] Export loads every page (cap 5,000 rows with a notice) and names the file after the period.
 
 **Verification:**
 
-- [ ] Tests pass: export-row mapping spec.
-- [ ] Manual: Edge 360/768; open the Excel and CSV files.
+- [x] Tests pass: export-row mapping spec.
+- [x] Manual: Edge 360/768; open the Excel and CSV files.
 
 **Dependencies:** SR-4
 **Files likely touched:** `frontend/admin/src/components/reports/sales-orders-cards.tsx`,
@@ -144,8 +144,8 @@ matching the current filters (Excel adds a Summary sheet), reusing `exportRows`.
 
 ## Checkpoint B: Table-first page
 
-- [ ] All admin tests, typecheck, lint, `pnpm --filter @ruvlora/admin build` pass.
-- [ ] Edge at 1440 / 1024 / 768 / 360 on the dev DB; card totals = table footer.
+- [x] All admin tests, typecheck, lint, `pnpm --filter @ruvlora/admin build` pass.
+- [x] Edge at 1440 / 1024 / 768 / 360 on the dev DB; card totals = table footer.
 
 ---
 

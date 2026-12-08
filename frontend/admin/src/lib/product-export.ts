@@ -27,6 +27,8 @@ export interface ExportRowsOptions {
   title: string;
   /** Excel sheet name (max 31 characters). */
   sheet: string;
+  /** More Excel sheets after the main one (ignored for CSV and PDF). */
+  extraSheets?: ReadonlyArray<{ name: string; rows: ProductExportRow[] }>;
 }
 
 /**
@@ -61,6 +63,18 @@ export async function exportRows(
     sheet.addRows(rows);
     sheet.getRow(1).font = { bold: true };
     sheet.views = [{ state: 'frozen', ySplit: 1 }];
+    for (const extra of options.extraSheets ?? []) {
+      const [extraFirst] = extra.rows;
+      if (!extraFirst) continue;
+      const extraSheet = workbook.addWorksheet(extra.name.slice(0, 31));
+      extraSheet.columns = Object.keys(extraFirst).map((header) => ({
+        header,
+        key: header,
+        width: Math.max(16, header.length + 2),
+      }));
+      extraSheet.addRows([...extra.rows]);
+      extraSheet.getRow(1).font = { bold: true };
+    }
     const buffer = await workbook.xlsx.writeBuffer();
     downloadBlob(
       new Blob([buffer], {
