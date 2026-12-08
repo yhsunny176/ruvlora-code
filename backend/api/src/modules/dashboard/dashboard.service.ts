@@ -62,7 +62,7 @@ export class DashboardService {
         (select json_build_object(
             'pending', count(*) filter (where o.status = 'pending'),
             'oldestPendingAt', min(o.created_at) filter (where o.status = 'pending'),
-            'awaitingShipment', count(*) filter (where o.status = 'confirmed'),
+            'awaitingShipment', count(*) filter (where o.status in ('confirmed', 'processing')),
             'hasOrders', count(*) > 0,
             'lowStock', (select count(*) from ${productVariants} v
                          where v.is_active and v.stock_quantity > 0

@@ -14,9 +14,9 @@ const id = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStar
 describe('order transitions use the shared state machine', () => {
   const service = new OrdersService({} as OrdersRepository, {} as AntiFraudService);
 
-  it('rejects an invalid jump with 409 Conflict', () => {
-    expect(() => service.validateTransition('pending', 'delivered')).toThrow(ConflictException);
-    expect(() => service.validateTransition('delivered', 'pending')).toThrow(ConflictException);
+  it('rejects an unknown status with 409 Conflict', () => {
+    expect(() => service.validateTransition('pending', 'lost')).toThrow(ConflictException);
+    expect(() => service.validateTransition('lost', 'pending')).toThrow(ConflictException);
   });
 
   it('rejects a repeated cancel or return with 409, so stock is restored only once', () => {
@@ -24,7 +24,10 @@ describe('order transitions use the shared state machine', () => {
     expect(() => service.validateTransition('returned', 'returned')).toThrow(ConflictException);
   });
 
-  it('allows every transition in the shared map', () => {
+  it('allows any status to move to any other status', () => {
+    expect(() => service.validateTransition('pending', 'delivered')).not.toThrow();
+    expect(() => service.validateTransition('delivered', 'processing')).not.toThrow();
+    expect(() => service.validateTransition('cancelled', 'pending')).not.toThrow();
     expect(() => service.validateTransition('pending', 'confirmed')).not.toThrow();
     expect(() => service.validateTransition('shipped', 'returned')).not.toThrow();
     expect(() => service.validateTransition('delivered', 'returned')).not.toThrow();

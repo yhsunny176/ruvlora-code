@@ -23,11 +23,13 @@ import {
   AdminCustomerSearchQuerySchema,
   type AdminCustomerSearchQuery,
   AdminManualOrderSchema,
+  AdminOrderBulkStatusSchema,
   AdminOrderIdsSchema,
   AdminOrderEditDetailsSchema,
   AdminOrderEditItemsSchema,
   type AdminOrderEditDetails,
   type AdminOrderEditItems,
+  type AdminOrderBulkStatus,
   type AdminOrderIds,
   BangladeshPhoneRegex,
   toLocalBdPhone,
@@ -103,6 +105,15 @@ export class OrdersAdminController {
       return this.ordersService.variantsByIds(parsed.data);
     }
     return this.ordersService.searchVariants((q ?? '').slice(0, 120));
+  }
+
+  /** Move several orders to one status (any status to any other). */
+  @Post('status')
+  async bulkUpdateOrderStatus(
+    @Body(new ZodValidationPipe(AdminOrderBulkStatusSchema)) body: AdminOrderBulkStatus,
+    @Req() req: FastifyRequest & { user: AuthenticatedUser },
+  ) {
+    return this.ordersService.bulkUpdateOrderStatus(body, req.user.id);
   }
 
   @Post('trash')
