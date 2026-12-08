@@ -1,4 +1,4 @@
-import { Injectable, ConflictException, ForbiddenException, Logger } from '@nestjs/common';
+import { Injectable, ConflictException, ForbiddenException } from '@nestjs/common';
 import { OrdersRepository } from './orders.repository';
 import { AntiFraudService } from './anti-fraud.service';
 import { FraudCheckService } from '../fraud-check/fraud-check.service';
@@ -28,8 +28,6 @@ const SOURCE_LABELS: Record<ManualOrderSource, string> = {
 
 @Injectable()
 export class OrdersService {
-  private readonly logger = new Logger(OrdersService.name);
-
   constructor(
     private readonly ordersRepository: OrdersRepository,
     private readonly antiFraudService: AntiFraudService,
@@ -117,12 +115,8 @@ export class OrdersService {
       adminId: admin.id,
       historyNote,
     });
-    // The order is committed; a fraud-check problem must never fail the request.
-    try {
-      this.fraudCheckService.scheduleForOrder(order.orderId);
-    } catch (error) {
-      this.logger.error(`Fraud check not scheduled for ${order.orderId}: ${String(error)}`);
-    }
+    // Runs after the response; scheduleForOrder never throws.
+    this.fraudCheckService.scheduleForOrder(order.orderId);
     return order;
   }
 

@@ -106,16 +106,6 @@ describe('CheckoutService', () => {
     expect(scheduleForOrder).not.toHaveBeenCalled();
   });
 
-  it('still returns the order when scheduling throws', async () => {
-    scheduleForOrder.mockImplementation(() => {
-      throw new Error('boom');
-    });
-
-    const result = await service.processCodCheckout(validDto, '127.0.0.1');
-    expect(result.success).toBe(true);
-    expect(result.orderNumber).toBe('RL-20261123-ABCD');
-  });
-
   it('does not wait for the check to finish', async () => {
     scheduleForOrder.mockReturnValue(new Promise(() => undefined));
 

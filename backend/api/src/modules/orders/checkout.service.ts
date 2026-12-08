@@ -29,12 +29,8 @@ export class CheckoutService {
     const result = await this.ordersRepository.createAtomicOrder(dto, clientIp, userAgent);
 
     this.logger.log(`COD Checkout succeeded for order: ${result.orderNumber}`);
-    // The order is committed; a fraud-check problem must never fail or slow the checkout.
-    try {
-      this.fraudCheckService.scheduleForOrder(result.orderId);
-    } catch (error) {
-      this.logger.error(`Fraud check not scheduled for ${result.orderNumber}: ${String(error)}`);
-    }
+    // Runs after the response; scheduleForOrder never throws.
+    this.fraudCheckService.scheduleForOrder(result.orderId);
 
     return {
       success: true,

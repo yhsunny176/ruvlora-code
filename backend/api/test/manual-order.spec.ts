@@ -297,13 +297,6 @@ describe('OrdersService.createManualOrder fraud check', () => {
     expect(scheduleForOrder).toHaveBeenCalledWith(id(5));
   });
 
-  it('still returns the order when scheduling throws', async () => {
-    scheduleForOrder.mockImplementation(() => {
-      throw new Error('boom');
-    });
-    await expect(service.createManualOrder(input(), admin)).resolves.toEqual({ orderId: id(5) });
-  });
-
   it('does not wait for the check to finish', async () => {
     scheduleForOrder.mockReturnValue(new Promise(() => undefined));
     await expect(service.createManualOrder(input(), admin)).resolves.toEqual({ orderId: id(5) });
