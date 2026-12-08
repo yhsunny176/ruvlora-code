@@ -1,5 +1,6 @@
 import { DEFAULT_FRAUD_CHECK_SETTINGS } from '@ruvlora/shared';
 import { waitUntil } from '@vercel/functions';
+import { HttpStatus, NotFoundException } from '@nestjs/common';
 import { FraudCheckService, lastQuotaReset } from '../src/modules/fraud-check/fraud-check.service';
 import type {
   FraudCheckOrder,
@@ -16,6 +17,7 @@ jest.mock('@vercel/functions', () => ({ waitUntil: jest.fn() }));
 const NOW = new Date('2026-12-08T10:00:00.000Z');
 const MIN = 60_000;
 const HOUR = 60 * MIN;
+const ago = (ms: number) => new Date(NOW.getTime() - ms);
 const id = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStart(2, '0')}`;
 
 const RESULT = {
@@ -96,6 +98,9 @@ class FakeRepository {
 
   settings: unknown = null;
   findSettings = jest.fn(async () => this.settings);
+  saveSettings = jest.fn(async (value: unknown) => {
+    this.settings = value;
+  });
 
   findByOrderIds = jest.fn(async (ids: string[]) =>
     ids.flatMap((orderId) => (this.rows.has(orderId) ? [this.rows.get(orderId)!] : [])),
@@ -307,8 +312,6 @@ describe('FraudCheckService', () => {
   });
 
   describe('requeueStale', () => {
-    const ago = (ms: number) => new Date(NOW.getTime() - ms);
-
     it('re-runs stale pending and retryable failed rows, at most 5', () => {
       repo.addRow(id(1), { status: 'pending', updatedAt: ago(3 * MIN) });
       repo.addRow(id(2), { status: 'pending', updatedAt: ago(MIN) });
@@ -364,6 +367,62 @@ describe('FraudCheckService', () => {
       expect(await service.getSettings()).toEqual(repo.settings);
       repo.settings = { safeFrom: 50, highBelow: 60, minParcels: 5 };
       expect(await service.getSettings()).toEqual(DEFAULT_FRAUD_CHECK_SETTINGS);
+    });
+  });
+
+  describe('recheck', () => {
+    it('checks an old order with no row yet and returns the labelled result', async () => {
+      repo.addOrder(id(1), '01712345678');
+      const result = await service.recheck(id(1));
+
+      expect(provider.check).toHaveBeenCalledTimes(1);
+      expect(result).toMatchObject({ status: 'done', risk: 'safe', successRate: 90 });
+    });
+
+    it('runs for Trash orders and skips the 24 h reuse', async () => {
+      repo.addOrder(id(1), '01712345678', { trashed: true });
+      repo.addRow(id(2), { status: 'done', checkedAt: ago(HOUR), updatedAt: ago(HOUR) });
+      await service.recheck(id(1));
+      expect(provider.check).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses with 429 when the order was checked under a minute ago', async () => {
+      repo.addOrder(id(1), '01712345678');
+      repo.addRow(id(1), { status: 'done', updatedAt: ago(30_000) });
+
+      await expect(service.recheck(id(1))).rejects.toMatchObject({
+        status: HttpStatus.TOO_MANY_REQUESTS,
+      });
+      expect(provider.check).not.toHaveBeenCalled();
+    });
+
+    it('allows a re-check once the minute has passed', async () => {
+      repo.addOrder(id(1), '01712345678');
+      repo.addRow(id(1), { status: 'done', updatedAt: ago(MIN + 1) });
+      await expect(service.recheck(id(1))).resolves.toMatchObject({ status: 'done' });
+    });
+
+    it('returns 404 for an unknown order', async () => {
+      await expect(service.recheck(id(9))).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('settings view and update', () => {
+    it('returns settings, whether SmartPOS is configured, and the quota', async () => {
+      const quota = { period: 'day' as const, total: 20, used: 2, remaining: 18, resetsAt: null };
+      provider.getQuota.mockResolvedValue(quota);
+      await expect(service.getSettingsView()).resolves.toEqual({
+        settings: DEFAULT_FRAUD_CHECK_SETTINGS,
+        configured: { smartpos: true },
+        quota,
+      });
+    });
+
+    it('saves new thresholds with the admin and IP for the audit log', async () => {
+      const next = { safeFrom: 90, highBelow: 60, minParcels: 5 };
+      await expect(service.updateSettings(next, 'admin-1', '203.0.113.9')).resolves.toEqual(next);
+      expect(repo.saveSettings).toHaveBeenCalledWith(next, 'admin-1', '203.0.113.9');
+      expect(await service.getSettings()).toEqual(next);
     });
   });
 

@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { DeliveryZonesService } from '../src/modules/settings/delivery-zones.service';
 import { SettingsService } from '../src/modules/settings/settings.service';
 import { RedirectsService } from '../src/modules/settings/redirects.service';
@@ -159,6 +164,15 @@ describe('Settings Module (Delivery Zones, Site Settings & 301 Redirects)', () =
       expect(result.tracking.ga4MeasurementId).toBe('G-ABCD1234');
       expect(result.tracking.metaPixelId).toBeNull();
       expect(result.tracking.gtmContainerId).toBe('GTM-XYZ123');
+    });
+
+    it('refuses the reserved fraud_check key in any spelling', async () => {
+      for (const key of ['fraud_check', ' FRAUD_CHECK ']) {
+        await expect(
+          service.upsertSetting(key, { safeFrom: 10, highBelow: 5, minParcels: 0 }, 'admin-uuid-1'),
+        ).rejects.toThrow(ForbiddenException);
+      }
+      expect(mockedDb.insert).not.toHaveBeenCalled();
     });
 
     it('rejects invalid tracking IDs on upsertSetting', async () => {

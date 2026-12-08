@@ -1,13 +1,26 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { waitUntil } from '@vercel/functions';
 import {
   bdPhoneSpellings,
   DEFAULT_FRAUD_CHECK_SETTINGS,
   FraudCheckSettingsSchema,
   toLocalBdPhone,
+  type AdminFraudCheck,
   type FraudCheckSettings,
 } from '@ruvlora/shared';
-import { FRAUD_CHECK_PROVIDER, type FraudCheckProvider } from './fraud-check.provider';
+import { toAdminFraudCheck } from '../orders/orders-admin.mappers';
+import {
+  FRAUD_CHECK_PROVIDER,
+  type FraudCheckProvider,
+  type ProviderQuota,
+} from './fraud-check.provider';
 import { FraudCheckRepository, type FraudCheckRow } from './fraud-check.repository';
 
 const MINUTE = 60_000;
@@ -15,6 +28,8 @@ const DAY = 24 * 60 * MINUTE;
 
 /** A `pending` row older than this belongs to a run that died (e.g. a killed function). */
 export const PENDING_STALE_MS = 2 * MINUTE;
+/** An order's check (automatic or manual) can be re-run by hand once per this long. */
+export const RECHECK_COOLDOWN_MS = MINUTE;
 /** A `done` check of the same phone is reused for this long. */
 export const REUSE_WINDOW_MS = DAY;
 /** Automatic runs stop after this many attempts; "Check again" still works. */
@@ -35,6 +50,13 @@ export function lastQuotaReset(now: Date): Date {
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 17, 59),
   );
   return reset.getTime() > now.getTime() ? new Date(reset.getTime() - DAY) : reset;
+}
+
+export interface FraudCheckSettingsView {
+  settings: FraudCheckSettings;
+  configured: { smartpos: boolean };
+  /** Null without a key or when SmartPOS does not answer. */
+  quota: ProviderQuota | null;
 }
 
 export interface RunCheckOptions {
@@ -62,6 +84,44 @@ export class FraudCheckService {
   async getSettings(): Promise<FraudCheckSettings> {
     const parsed = FraudCheckSettingsSchema.safeParse(await this.repo.findSettings());
     return parsed.success ? parsed.data : DEFAULT_FRAUD_CHECK_SETTINGS;
+  }
+
+  async getSettingsView(): Promise<FraudCheckSettingsView> {
+    const [settings, quota] = await Promise.all([this.getSettings(), this.provider.getQuota()]);
+    return { settings, configured: { smartpos: this.provider.isConfigured() }, quota };
+  }
+
+  async updateSettings(
+    settings: FraudCheckSettings,
+    adminId: string,
+    ipAddress: string,
+  ): Promise<FraudCheckSettings> {
+    await this.repo.saveSettings(settings, adminId, ipAddress);
+    return settings;
+  }
+
+  /**
+   * An admin's "Check again" (also "Check now" on old orders with no row). 429 when the order
+   * was checked or is being checked within the last minute, so clicks cannot burn the quota.
+   */
+  async recheck(orderId: string): Promise<AdminFraudCheck | null> {
+    const tooSoon = () =>
+      new HttpException(
+        'This order was checked less than a minute ago. Try again shortly.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    const [existing] = await this.repo.findByOrderIds([orderId]);
+    if (existing && existing.updatedAt.getTime() > Date.now() - RECHECK_COOLDOWN_MS) {
+      throw tooSoon();
+    }
+
+    const row = await this.runCheck(orderId, { manual: true });
+    if (!row) {
+      // Manual runs skip nothing, so null means an unknown order or a concurrent run.
+      const [raced] = await this.repo.findByOrderIds([orderId]);
+      throw raced ? tooSoon() : new NotFoundException('Order not found');
+    }
+    return toAdminFraudCheck(row, await this.getSettings());
   }
 
   /**

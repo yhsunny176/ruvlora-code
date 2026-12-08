@@ -1,7 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { db } from '../../database';
 import { siteSettings } from '../../database/schema';
+import { FRAUD_CHECK_SETTINGS_KEY } from '../fraud-check/fraud-check.repository';
 
 const optionalNonEmptyString = (regex: RegExp, message: string) =>
   z
@@ -109,6 +110,10 @@ export class SettingsService {
     const normalizedKey = key.trim().toLowerCase();
     if (!/^[a-z0-9_-]{2,100}$/.test(normalizedKey)) {
       throw new BadRequestException('Invalid setting key format');
+    }
+    // Owner-only and audit-logged via PUT /admin/fraud-check/settings; managers must not bypass it.
+    if (normalizedKey === FRAUD_CHECK_SETTINGS_KEY) {
+      throw new ForbiddenException('Use the courier check settings to change this');
     }
 
     let validatedValue: Record<string, unknown> = value;

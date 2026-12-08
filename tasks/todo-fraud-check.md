@@ -116,15 +116,15 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 **Files:** `packages/shared/src/schemas/order-admin.ts`, `backend/api/src/modules/orders/orders.repository.ts`, `backend/api/src/modules/orders/orders-admin.mappers.ts`, `backend/api/src/modules/orders/orders.service.ts`, `backend/api/test/orders-admin.spec.ts`
 **Scope:** M
 
-### Task FC-7: Re-check and settings endpoints
+### Task FC-7: Re-check and settings endpoints ✅ (2026-12-08)
 
 **Description:** `fraud-check.controller.ts`: `POST /admin/orders/:id/fraud-check` (owner, manager, staff; 60 s per-order limit -> 429; returns the new `AdminFraudCheck`), `GET /admin/fraud-check/settings` (owner, manager; returns settings + `configured.smartpos` + quota when available) and `PUT` (owner only, Zod-validated, audit-logged). `SettingsService.upsertSetting` refuses the reserved key `fraud_check`.
 
 **Acceptance criteria:**
 
-- [ ] Roles are enforced (staff can re-check but not read settings; manager cannot PUT).
-- [ ] A bad body returns 400; the generic `PUT /settings/admin/fraud_check` returns 400/403.
-- [ ] The re-check works on old orders that have no row yet.
+- [x] Roles are enforced (staff can re-check but not read settings; manager cannot PUT).
+- [x] A bad body returns 400; the generic `PUT /settings/admin/fraud_check` returns 400/403.
+- [x] The re-check works on old orders that have no row yet.
 
 **Verification:** `cd backend/api && pnpm test -- fraud-check.controller settings.service`, typecheck, lint.
 **Dependencies:** FC-4, FC-6

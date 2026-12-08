@@ -1,8 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
-import { bdPhoneSpellings } from '@ruvlora/shared';
+import { bdPhoneSpellings, type FraudCheckSettings } from '@ruvlora/shared';
 import { db } from '../../database';
-import { blockedEntities, orderFraudChecks, orders, siteSettings } from '../../database/schema';
+import {
+  auditLogs,
+  blockedEntities,
+  orderFraudChecks,
+  orders,
+  siteSettings,
+} from '../../database/schema';
 
 /** `site_settings` key of the owner's risk thresholds. */
 export const FRAUD_CHECK_SETTINGS_KEY = 'fraud_check';
@@ -108,6 +114,31 @@ export class FraudCheckRepository {
       .where(eq(siteSettings.key, FRAUD_CHECK_SETTINGS_KEY))
       .limit(1);
     return row?.value ?? null;
+  }
+
+  /** Saves the thresholds and writes an audit row (old and new values) in one transaction. */
+  async saveSettings(value: FraudCheckSettings, adminId: string, ipAddress: string): Promise<void> {
+    await db.transaction(async (tx) => {
+      const [before] = await tx
+        .select({ value: siteSettings.valueJson })
+        .from(siteSettings)
+        .where(eq(siteSettings.key, FRAUD_CHECK_SETTINGS_KEY))
+        .for('update');
+      await tx
+        .insert(siteSettings)
+        .values({ key: FRAUD_CHECK_SETTINGS_KEY, valueJson: value, updatedBy: adminId })
+        .onConflictDoUpdate({
+          target: siteSettings.key,
+          set: { valueJson: value, updatedBy: adminId, updatedAt: new Date() },
+        });
+      await tx.insert(auditLogs).values({
+        adminId,
+        action: 'fraud_check.settings.update',
+        entity: 'site_settings',
+        diffJson: { key: FRAUD_CHECK_SETTINGS_KEY, before: before?.value ?? null, after: value },
+        ipAddress: ipAddress.slice(0, 45),
+      });
+    });
   }
 
   async findByOrderIds(orderIds: string[]): Promise<FraudCheckRow[]> {
