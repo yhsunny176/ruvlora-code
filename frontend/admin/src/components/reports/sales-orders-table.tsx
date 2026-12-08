@@ -11,9 +11,10 @@ const num = 'text-right tabular-nums whitespace-nowrap';
 /** First column stays put while the wide table scrolls sideways. */
 const sticky = 'bg-paper sticky left-0 z-10 pl-4';
 
-const sizeOf = (line: SalesOrderLine): string => line.variantLabel ?? `${line.volumeMl} ml`;
+export const sizeOf = (line: SalesOrderLine): string => line.variantLabel ?? `${line.volumeMl} ml`;
 
-function DiscountCell({
+/** Coupon/manual discount (with code) over the product markdown; "—" when neither. */
+export function DiscountCell({
   orderDiscount,
   couponCode,
   markdown,

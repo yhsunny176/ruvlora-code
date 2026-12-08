@@ -12,6 +12,7 @@ import {
   Search,
 } from 'lucide-react';
 import { OrderSourceEnum, salesPeriodLabel, type SalesPeriod } from '@ruvlora/shared';
+import { SalesOrdersCards } from '@/components/reports/sales-orders-cards';
 import { SalesOrdersTable } from '@/components/reports/sales-orders-table';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -159,12 +160,13 @@ export function SalesOrdersSection({
             placeholder="Search order ID, name or phone"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="border-strong bg-paper text-espresso placeholder:text-muted focus-visible:ring-focus-ring h-10 w-full rounded-md border pr-3 pl-9 text-sm focus-visible:ring-2 focus-visible:outline-none"
+            className="border-strong bg-paper text-espresso placeholder:text-muted focus-visible:ring-focus-ring h-11 w-full rounded-md border pr-3 pl-9 text-sm focus-visible:ring-2 focus-visible:outline-none md:h-10"
           />
         </div>
         <Button
           variant="outline"
           size="lg"
+          className="h-11 md:h-10"
           aria-expanded={filtersOpen}
           aria-controls={`${panelId}-filters`}
           onClick={() => setFiltersOpen((open) => !open)}
@@ -192,7 +194,7 @@ export function SalesOrdersSection({
                 aria-selected={selected}
                 onClick={() => onTableChange({ ...table, view, page: 1 })}
                 className={cn(
-                  'focus-visible:ring-focus-ring h-8 shrink-0 cursor-pointer rounded-sm px-3 text-sm whitespace-nowrap transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none',
+                  'focus-visible:ring-focus-ring h-11 shrink-0 cursor-pointer rounded-sm px-3 text-sm whitespace-nowrap transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none md:h-8',
                   selected
                     ? 'bg-paper text-espresso font-medium shadow-sm'
                     : 'text-walnut hover:text-espresso',
@@ -268,7 +270,12 @@ export function SalesOrdersSection({
           </div>
         ) : (
           <>
-            <SalesOrdersTable report={report} />
+            <div className="hidden md:block">
+              <SalesOrdersTable report={report} />
+            </div>
+            <div className="md:hidden">
+              <SalesOrdersCards report={report} />
+            </div>
             {meta && meta.totalPages > 1 ? (
               <div className="border-ledger text-walnut flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
                 <span className="tabular-nums">
@@ -279,6 +286,7 @@ export function SalesOrdersSection({
                   <Button
                     variant="outline"
                     size="sm"
+                    className="h-11 w-11 md:h-8 md:w-auto"
                     disabled={meta.page <= 1 || query.isFetching}
                     onClick={() => go(meta.page - 1)}
                     aria-label="Previous page"
@@ -291,6 +299,7 @@ export function SalesOrdersSection({
                   <Button
                     variant="outline"
                     size="sm"
+                    className="h-11 w-11 md:h-8 md:w-auto"
                     disabled={meta.page >= meta.totalPages || query.isFetching}
                     onClick={() => go(meta.page + 1)}
                     aria-label="Next page"
