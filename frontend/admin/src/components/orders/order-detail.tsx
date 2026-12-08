@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { FraudCheckCard } from '@/components/orders/fraud-check-card';
 import { OrderTimeline } from '@/components/orders/order-timeline';
 import { adminOrderKeys, updateAdminOrderNotes } from '@/lib/admin-orders-client';
 import { ORDER_SOURCE_LABELS, formatOrderDateTime } from '@/lib/order-list-format';
@@ -331,6 +332,7 @@ export function OrderDetail({ order }: { order: AdminOrderDetail }): React.JSX.E
       </div>
       <div className="min-w-0 space-y-5">
         <CustomerCard order={order} />
+        <FraudCheckCard order={order} />
         <DeliveryCard order={order} />
         <NotesCard order={order} />
         <OrderInfoCard order={order} />

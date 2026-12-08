@@ -152,8 +152,8 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 **Acceptance criteria:**
 
-- [ ] All states render (done, pending, failed, disabled, not checked).
-- [ ] "Check again" updates the card and the list cache.
+- [x] All states render (done, pending, failed, disabled, not checked).
+- [x] "Check again" updates the card and the list cache.
 
 **Verification:** admin Vitest, typecheck, lint; browser check at 1440 + 375 on a real dev order.
 **Dependencies:** FC-7, FC-8

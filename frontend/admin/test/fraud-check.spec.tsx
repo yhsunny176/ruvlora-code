@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { AdminFraudCheck } from '@ruvlora/shared';
-import { fraudBadge } from '@/lib/admin-fraud-check-client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { AdminOrderDetail } from '@ruvlora/shared';
+import { checkedAgo, fraudBadge } from '@/lib/admin-fraud-check-client';
+import { FraudCheckCard } from '@/components/orders/fraud-check-card';
 import { FraudCheckBadge } from '@/components/orders/fraud-check-badge';
 
 const done = (over: Partial<AdminFraudCheck>): AdminFraudCheck => ({
@@ -52,5 +55,64 @@ describe('FraudCheckBadge', () => {
     expect(
       renderToStaticMarkup(<FraudCheckBadge check={done({ status: 'disabled', risk: null })} />),
     ).toBe('');
+  });
+});
+
+describe('checkedAgo', () => {
+  const now = Date.parse('2026-12-08T10:00:00.000Z');
+  it.each([
+    ['2026-12-08T09:59:30.000Z', 'just now'],
+    ['2026-12-08T09:55:00.000Z', '5 min ago'],
+    ['2026-12-08T07:00:00.000Z', '3 h ago'],
+    ['2026-12-07T09:00:00.000Z', '1 day ago'],
+    ['2026-12-05T09:00:00.000Z', '3 days ago'],
+  ])('%s -> %s', (iso, label) => expect(checkedAgo(iso, now)).toBe(label));
+});
+
+describe('FraudCheckCard', () => {
+  const render = (fraudCheck: AdminFraudCheck | null) =>
+    renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <FraudCheckCard order={{ id: 'o1', fraudCheck } as AdminOrderDetail} />
+      </QueryClientProvider>,
+    );
+
+  it('shows the rate, counts, couriers and source when done', () => {
+    const html = render(
+      done({ couriers: [{ name: 'Pathao', total: 25, delivered: 24, returned: 1 }] }),
+    );
+    expect(html).toContain('96%');
+    expect(html).toContain('Safe 96%');
+    expect(html).toContain('Pathao');
+    expect(html).toContain('via SmartPOS');
+    expect(html).toContain('Check again');
+  });
+
+  it('shows fraud reports', () => {
+    expect(render(done({ risk: 'high', reports: 2 }))).toContain('2 fraud reports');
+  });
+
+  it('disables the button while checking', () => {
+    const html = render(done({ status: 'pending', risk: null, checkedAt: null }));
+    expect(html).toContain('Checking the courier history');
+    expect(html).toMatch(/<button[^>]*disabled/);
+  });
+
+  it('shows the failure reason', () => {
+    expect(render(done({ status: 'failed', risk: null, error: 'Timed out' }))).toContain(
+      'Check failed: Timed out',
+    );
+  });
+
+  it('says the check is off without a button when disabled', () => {
+    const html = render(done({ status: 'disabled', risk: null, checkedAt: null }));
+    expect(html).toContain('Courier check is off');
+    expect(html).not.toContain('<button');
+  });
+
+  it('offers Check now when the order has no check', () => {
+    const html = render(null);
+    expect(html).toContain('not been checked yet');
+    expect(html).toContain('Check now');
   });
 });
