@@ -97,6 +97,13 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ['@ruvlora/shared'],
+  turbopack: {
+    resolveAlias: {
+      // unzipper >= 0.12 (exceljs, forced by a security override) requires the AWS SDK inside an
+      // S3 helper that exceljs never calls; the admin does not ship the SDK.
+      '@aws-sdk/client-s3': './src/lib/empty-module.ts',
+    },
+  },
   images: {
     remotePatterns: mediaRemotePattern ? [mediaRemotePattern] : [],
   },
