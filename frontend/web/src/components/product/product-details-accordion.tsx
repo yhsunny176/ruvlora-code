@@ -98,8 +98,9 @@ export function ProductDetailsAccordion({
               How do Cash on Delivery and delivery times work?
             </dt>
             <dd className="text-secondary mt-1">
-              Pay in BDT on delivery across all 64 districts: Inside Dhaka (Dhaka district) ৳80, 1–2
-              days; Outside Dhaka (all other districts) ৳150, 3–5 days.
+              Pay in BDT on delivery across all 64 districts: Inside Dhaka (Dhaka city) ৳70, 1–2
+              days; Sub Dhaka (Savar, Keraniganj, Dhamrai, Dohar, Nawabganj, Gazipur, Narayanganj)
+              ৳100, 1–2 days; Outside Dhaka (all other districts) ৳120, 3–5 days.
             </dd>
           </div>
         </dl>
