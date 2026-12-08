@@ -39,6 +39,24 @@ export const GROUP_BY_LABELS: Record<SalesReportGroupBy, string> = {
   zone: 'Delivery zone',
 };
 
+/** "By day" and the revenue chart only make sense when the period covers 2+ days. */
+export const showsDailyTrend = (period: Pick<SalesPeriod, 'from' | 'to'>): boolean =>
+  salesPeriodDays(period) > 1;
+
+/** Breakdown tabs for a period: no "By day" on a single day. */
+export function breakdownGroups(period: Pick<SalesPeriod, 'from' | 'to'>): SalesReportGroupBy[] {
+  const all = SalesReportGroupByEnum.options;
+  return showsDailyTrend(period) ? [...all] : all.filter((group) => group !== 'day');
+}
+
+/** The grouping actually shown: a single day grouped "by day" falls back to products. */
+export function breakdownGroupBy(
+  period: Pick<SalesPeriod, 'from' | 'to'>,
+  groupBy: SalesReportGroupBy,
+): SalesReportGroupBy {
+  return breakdownGroups(period).includes(groupBy) ? groupBy : 'product';
+}
+
 export const RANGE_PRESETS = [
   { days: 7, label: 'Last 7 days' },
   { days: 30, label: 'Last 30 days' },

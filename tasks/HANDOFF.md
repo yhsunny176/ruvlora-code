@@ -2,6 +2,7 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-08):**
+  - **Sales Report SR-6:** page order is now cards -> orders table -> Breakdown -> chart. Breakdown is its own section (`components/reports/sales-breakdown-section.tsx`) with the tabs and the Breakdown CSV button (moved out of the header). Single-day periods (`showsDailyTrend` false) hide the "Day" tab and the chart and skip the day query; `?groupBy=day` on a single day falls back to Product (`breakdownGroups` / `breakdownGroupBy` in `lib/admin-reports-client.ts`). A chart error no longer hides the whole page.
   - **Sales Report revenue + monthly default** (owner request): Revenue = order total - delivery charge (= subtotal - order discount; markdowns already out of the subtotal). Summary card "Net Sales" is now "Revenue"; the day/zone breakdown and chart use the same rule (`reports.service.ts` orderMetrics). Page opens on the current month (bare `/sales/reports`); Daily needs `?period=day`. "Still to collect" now includes Processing. Dashboard "Revenue" card unchanged (still order totals).
   - **Order status: any to any + Processing + bulk** (owner decision, changes the state machine). New `processing` status (Confirmed -> Processing -> Shipped). `nextOrderStatuses` = every other status. Stock follows the status (`orderStatusHoldsStock`): into Cancelled/Returned restocks, out of them re-reserves with `FOR UPDATE` (409 "Not enough stock" if short; log type `order_reopened_reserve`); Cancelled<->Returned no stock change. Note optional (default "Marked as X") except cancel/return reason. API `POST /admin/orders/status` {ids,status,note?} per-order transactions, skipped reasons. Admin: status chip in table/cards is a menu (routine = instant, cancel/return = reason dialog), bulk bar "Mark as" menu, detail dialog offers all statuses (`order-status-actions.tsx`, `order-status-dialog.tsx`). Processing is "booked" in reports and "awaiting shipment" on the dashboard; items still editable while Processing.
   - **Invoice watermark** (owner request): A4 invoice shows the stacked Ruvlora logo large and centred at 10% opacity (`public/logo/ruvlora-watermark.webp`, 1400px lossless WebP from web `Ruvlora-Logo-2.png`; `.invoice-watermark` in `print-invoice.css`, `multiply` blend so the COD box doesn't cut it). Thermal receipt unchanged.
@@ -18,8 +19,8 @@
 
 ## Next Task
 
-1. **[ ] Next (owner priority):** Sales Report **SR-6** (`tasks/todo-sales-report.md`): move breakdown tabs + chart under the orders table, chart only for 2+ day periods; move the Breakdown CSV button into that section. Then Checkpoint C (owner checks a real day/week/month). SR-1…SR-5 done; plan `tasks/plan-sales-report.md`.
-2. Then: Phase 5.5 Customers & Fraud (5.5a API customers directory + blocklist CRUD).
+1. **[ ] Owner:** Checkpoint C on Sales Report (real day/week/month, Daily vs Monthly layout).
+2. **[ ] Next:** Phase 5.5 Customers & Fraud (5.5a API customers directory + blocklist CRUD).
 3. Later: 5.6 Banners/Settings UI, 5.7.3c Carts, 5.7.3d Wishlist, 4.7a/b SEO before Phase 6.
 4. Still open for the owner: 5.3f notice check; real CSV upload + publish switch on dev DB; converter Checkpoint C; O-13 owner check.
 

@@ -3,23 +3,18 @@
 import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, BarChart3, Download, Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, Download, Loader2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
-import {
-  SalesReportGroupByEnum,
-  previousSalesPeriod,
-  type SalesPeriod,
-  type SalesReportGroupBy,
-} from '@ruvlora/shared';
+import { previousSalesPeriod, type SalesPeriod } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
 import { RevenueChart } from '@/components/reports/revenue-chart';
+import { SalesBreakdownSection } from '@/components/reports/sales-breakdown-section';
 import { SalesOrdersSection } from '@/components/reports/sales-orders-section';
 import { SalesPeriodBar } from '@/components/reports/sales-period-bar';
 import { SalesReportKpis } from '@/components/reports/sales-report-kpis';
-import { SalesReportTable } from '@/components/reports/sales-report-table';
 import {
-  GROUP_BY_LABELS,
-  downloadSalesReportCsv,
+  breakdownGroupBy,
+  breakdownGroups,
   getSalesOrders,
   getSalesReport,
   parseSalesPeriodUrl,
@@ -27,6 +22,7 @@ import {
   salesOrdersKeys,
   salesPeriodHref,
   salesReportKeys,
+  showsDailyTrend,
   type SalesOrdersParams,
   type SalesPeriodState,
   type SalesReportParams,
@@ -34,7 +30,6 @@ import {
 } from '@/lib/admin-reports-client';
 import { EXPORT_FORMAT_LABELS, type ProductExportFormat } from '@/lib/product-export';
 import { SALES_EXPORT_MAX_ROWS, exportSalesOrders } from '@/lib/sales-report-export';
-import { cn } from '@/lib/utils';
 
 const errorMessage = (error: unknown, fallback: string): string =>
   error instanceof Error && error.message ? error.message : fallback;
@@ -49,7 +44,13 @@ function SalesReportContent(): React.JSX.Element {
   }, [urlKey]);
   const { period } = state;
   const table = state.table!;
-  const params: SalesReportParams = { from: period.from, to: period.to, groupBy: state.groupBy };
+  // A single day has no "By day" tab or chart; its breakdown falls back to products.
+  const dailyTrend = showsDailyTrend(period);
+  const params: SalesReportParams = {
+    from: period.from,
+    to: period.to,
+    groupBy: breakdownGroupBy(period, state.groupBy),
+  };
 
   const navigate = React.useCallback(
     (next: SalesPeriodState): void => router.replace(salesPeriodHref(next), { scroll: false }),
@@ -82,12 +83,13 @@ function SalesReportContent(): React.JSX.Element {
     queryFn: () => getSalesOrders(previousParams),
   });
 
-  // The chart and headline figures always need the day view; the table follows the grouping.
+  // The chart needs the day view (2+ day periods only); the breakdown follows the grouping.
   const dayParams: SalesReportParams = { ...params, groupBy: 'day' };
   const dayQuery = useQuery({
     queryKey: salesReportKeys.report(dayParams),
     queryFn: () => getSalesReport(dayParams),
     placeholderData: (previous) => previous,
+    enabled: dailyTrend,
   });
   const groupQuery = useQuery({
     queryKey: salesReportKeys.report(params),
@@ -146,132 +148,64 @@ function SalesReportContent(): React.JSX.Element {
               {EXPORT_FORMAT_LABELS[format]}
             </Button>
           ))}
-          {/* Grouped breakdown file; moves into the Breakdown section in SR-6. */}
-          <Button
-            variant="ghost"
-            size="lg"
-            className="h-11"
-            disabled={!tableReport}
-            onClick={() => tableReport && downloadSalesReportCsv(tableReport)}
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Breakdown CSV
-          </Button>
         </div>
       </div>
 
       <SalesPeriodBar period={period} onChange={setPeriod} />
 
-      {dayQuery.isError ? (
-        <div className="border-strong bg-paper flex flex-col items-center justify-center gap-3 rounded-lg border p-10 text-center">
-          <AlertCircle className="text-status-danger-ink h-8 w-8" aria-hidden="true" />
-          <div className="space-y-1">
-            <p className="text-espresso text-sm font-semibold">Couldn’t load the sales report</p>
-            <p className="text-walnut text-xs">
-              {errorMessage(dayQuery.error, 'Check the API connection and retry.')}
-            </p>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => void dayQuery.refetch()}>
+      {summaryQuery.isError ? (
+        <div className="border-strong bg-paper flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 text-sm">
+          <span className="text-espresso">
+            {errorMessage(summaryQuery.error, 'Couldn’t load the summary.')}
+          </span>
+          <Button variant="outline" size="sm" onClick={() => void summaryQuery.refetch()}>
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             Retry
           </Button>
         </div>
       ) : (
-        <>
-          {summaryQuery.isError ? (
-            <div className="border-strong bg-paper flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 text-sm">
-              <span className="text-espresso">
-                {errorMessage(summaryQuery.error, 'Couldn’t load the summary.')}
-              </span>
-              <Button variant="outline" size="sm" onClick={() => void summaryQuery.refetch()}>
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                Retry
-              </Button>
-            </div>
-          ) : (
-            <SalesReportKpis
-              current={summaryQuery.data}
-              previous={previousQuery.data}
-              periodKind={period.kind}
-            />
-          )}
-          <SalesOrdersSection period={period} table={table} onTableChange={setTable} />
-          {dayQuery.data ? (
-            <RevenueChart rows={dayQuery.data.rows} />
-          ) : (
-            <div
-              className="bg-paper border-strong h-80 animate-pulse rounded-lg border"
-              role="status"
-              aria-label="Loading chart"
-            />
-          )}
-        </>
+        <SalesReportKpis
+          current={summaryQuery.data}
+          previous={previousQuery.data}
+          periodKind={period.kind}
+        />
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-espresso text-base font-semibold">Breakdown</h2>
-        <div
-          role="tablist"
-          aria-label="Group sales by"
-          className="bg-linen inline-flex max-w-full overflow-x-auto rounded-md p-1"
-        >
-          {SalesReportGroupByEnum.options.map((groupBy: SalesReportGroupBy) => (
-            <button
-              key={groupBy}
-              type="button"
-              role="tab"
-              aria-selected={params.groupBy === groupBy}
-              onClick={() => navigate({ ...state, groupBy })}
-              className={cn(
-                'focus-visible:ring-focus-ring h-8 shrink-0 cursor-pointer rounded-sm px-4 text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none',
-                params.groupBy === groupBy
-                  ? 'bg-paper text-espresso font-medium shadow-sm'
-                  : 'text-walnut hover:text-espresso',
-              )}
-            >
-              {GROUP_BY_LABELS[groupBy]}
-            </button>
-          ))}
-        </div>
-      </div>
+      <SalesOrdersSection period={period} table={table} onTableChange={setTable} />
 
-      <div className="border-strong bg-paper overflow-hidden rounded-lg border">
-        {tableQuery.isError ? (
-          <div className="flex flex-col items-center justify-center gap-3 p-10 text-center">
+      <SalesBreakdownSection
+        groups={breakdownGroups(period)}
+        groupBy={params.groupBy}
+        onGroupByChange={(groupBy) => navigate({ ...state, groupBy })}
+        report={tableReport}
+        error={tableQuery.isError ? tableQuery.error : undefined}
+        onRetry={() => void tableQuery.refetch()}
+      />
+
+      {dailyTrend &&
+        (dayQuery.isError ? (
+          <div className="border-strong bg-paper flex flex-col items-center justify-center gap-3 rounded-lg border p-10 text-center">
             <AlertCircle className="text-status-danger-ink h-8 w-8" aria-hidden="true" />
-            <p className="text-espresso text-sm font-semibold">
-              {errorMessage(tableQuery.error, 'Couldn’t load the breakdown.')}
-            </p>
-            <Button variant="outline" size="sm" onClick={() => void tableQuery.refetch()}>
+            <div className="space-y-1">
+              <p className="text-espresso text-sm font-semibold">Couldn’t load the chart</p>
+              <p className="text-walnut text-xs">
+                {errorMessage(dayQuery.error, 'Check the API connection and retry.')}
+              </p>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => void dayQuery.refetch()}>
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               Retry
             </Button>
           </div>
-        ) : !tableReport ? (
-          <div
-            className="space-y-3 p-6"
-            role="status"
-            aria-busy="true"
-            aria-label="Loading breakdown"
-          >
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="bg-linen h-12 animate-pulse rounded-md" />
-            ))}
-          </div>
-        ) : tableReport.rows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-3 p-12 text-center">
-            <BarChart3 className="text-muted h-10 w-10" aria-hidden="true" />
-            <div className="space-y-1">
-              <h3 className="text-espresso text-base font-semibold">No sales in this range</h3>
-              <p className="text-walnut text-sm">
-                Orders placed between these dates will show here once they are confirmed.
-              </p>
-            </div>
-          </div>
+        ) : dayQuery.data ? (
+          <RevenueChart rows={dayQuery.data.rows} />
         ) : (
-          <SalesReportTable report={tableReport} />
-        )}
-      </div>
+          <div
+            className="bg-paper border-strong h-80 animate-pulse rounded-lg border"
+            role="status"
+            aria-label="Loading chart"
+          />
+        ))}
     </div>
   );
 }
