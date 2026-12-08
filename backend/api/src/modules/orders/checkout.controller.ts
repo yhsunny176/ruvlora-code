@@ -3,6 +3,7 @@ import type { FastifyRequest } from 'fastify';
 import { Throttle } from '@nestjs/throttler';
 import { CheckoutService } from './checkout.service';
 import { Public } from '../auth/roles.decorator';
+import { clientIp } from '../../common/client-ip';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { CreateOrderDtoSchema, type CreateOrderDto } from '@ruvlora/shared';
 
@@ -17,14 +18,6 @@ export class CheckoutController {
     @Body(new ZodValidationPipe(CreateOrderDtoSchema)) dto: CreateOrderDto,
     @Req() req: FastifyRequest,
   ) {
-    const clientIp =
-      (req.headers['cf-connecting-ip'] as string) ||
-      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-      req.ip ||
-      '127.0.0.1';
-
-    const userAgent = req.headers['user-agent'];
-
-    return this.checkoutService.processCodCheckout(dto, clientIp, userAgent);
+    return this.checkoutService.processCodCheckout(dto, clientIp(req), req.headers['user-agent']);
   }
 }
