@@ -23,15 +23,15 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 **Files:** `packages/shared/src/schemas/fraud-check.ts`, `packages/shared/src/index.ts`, `packages/shared/tests/fraud-check.test.ts`
 **Scope:** S
 
-### Task FC-2: `order_fraud_checks` table + migration 0016
+### Task FC-2: `order_fraud_checks` table + migration 0016 ✅ (2026-12-08)
 
 **Description:** Add the `orderFraudChecks` Drizzle table to `schema/orders.ts` exactly as in the spec (PK `order_id` FK cascade, `phone` indexed, `status`, `provider` varchar, counts, `success_rate` numeric(5,2), `couriers` jsonb, `attempts`, `last_error` varchar(200), `checked_at`, timestamps). Generate `0016_order_fraud_checks` and apply it to the dev DB. No backfill.
 
 **Acceptance criteria:**
 
-- [ ] The migration creates only this table and its index (review the SQL); existing tables are untouched.
-- [ ] Applied on the dev DB (`pnpm db:migrate`); `\d order_fraud_checks` matches the spec.
-- [ ] Deleting an order removes its check row (cascade).
+- [x] The migration creates only this table and its index (review the SQL); existing tables are untouched.
+- [x] Applied on the dev DB (`pnpm db:migrate`); `\d order_fraud_checks` matches the spec.
+- [x] Deleting an order removes its check row (cascade).
 
 **Verification:** `cd backend/api && pnpm db:generate && pnpm db:migrate`, `pnpm typecheck`, `pnpm test`.
 **Dependencies:** FC-1 (status/provider values)

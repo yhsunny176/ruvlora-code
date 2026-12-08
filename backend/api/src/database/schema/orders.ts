@@ -9,6 +9,7 @@ import {
   timestamp,
   index,
   uniqueIndex,
+  jsonb,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { productVariants } from './catalog';
@@ -213,6 +214,40 @@ export const orderStatusHistory = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index('idx_order_history_order_id').on(table.orderId)],
+);
+
+// Courier fraud check: the customer's delivery record across couriers, one row per order
+// (spec/SPEC-courier-fraud-check.md). Flag only; never changes the order.
+export const orderFraudChecks = pgTable(
+  'order_fraud_checks',
+  {
+    orderId: uuid('order_id')
+      .primaryKey()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    // Local 01… form; a fresh `done` row for the same phone is reused for 24 h.
+    phone: varchar('phone', { length: 20 }).notNull(),
+    // 'pending' | 'done' | 'failed' | 'disabled'
+    status: varchar('status', { length: 20 }).default('pending').notNull(),
+    // 'smartpos' (varchar so later providers need no migration)
+    provider: varchar('provider', { length: 30 }),
+    totalParcels: integer('total_parcels').default(0).notNull(),
+    delivered: integer('delivered').default(0).notNull(),
+    returned: integer('returned').default(0).notNull(),
+    reports: integer('reports').default(0).notNull(),
+    successRate: numeric('success_rate', { precision: 5, scale: 2 }),
+    // Normalized per-courier rows ({ name, total, delivered, returned }); no raw provider payload.
+    couriers: jsonb('couriers')
+      .$type<Array<{ name: string; total: number; delivered: number; returned: number }>>()
+      .default(sql`'[]'::jsonb`)
+      .notNull(),
+    attempts: integer('attempts').default(0).notNull(),
+    // Short failure reason; never contains the API key.
+    lastError: varchar('last_error', { length: 200 }),
+    checkedAt: timestamp('checked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('idx_order_fraud_checks_phone').on(table.phone, table.checkedAt)],
 );
 
 // Inventory Logs (Ledger of Every Stock Mutation)

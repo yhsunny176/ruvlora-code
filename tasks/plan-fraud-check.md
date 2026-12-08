@@ -33,7 +33,7 @@ FC-1 shared contracts ──┬── FC-2 table + migration ──┐
 ### Phase 1: Foundation
 
 - [x] FC-1: Shared fraud-check contracts and `riskLevel`
-- [ ] FC-2: `order_fraud_checks` table + migration 0016 (dev DB)
+- [x] FC-2: `order_fraud_checks` table + migration 0016 (dev DB)
 - [ ] FC-3: SmartPOS provider (mapping, timeout, errors, quota)
 
 ### Checkpoint A: Foundation
