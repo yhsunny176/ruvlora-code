@@ -46,6 +46,12 @@ describe('InvoiceDocument', () => {
     expect(t).not.toMatch(/check the parcel/i);
   });
 
+  it('has a decorative brand watermark that screen readers skip', () => {
+    expect(html).toMatch(
+      /<img class="invoice-watermark" src="\/logo\/ruvlora-watermark.webp" alt="" aria-hidden="true"\/>/,
+    );
+  });
+
   it('has the invoice header, parties, item line and totals', () => {
     expect(t).toContain('Invoice no. INV-20261130-ZA7G');
     expect(t).toContain('Order ID RL-20261130-ZA7G');

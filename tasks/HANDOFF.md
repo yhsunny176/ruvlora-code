@@ -2,6 +2,7 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-08):**
+  - **Invoice watermark** (owner request): A4 invoice shows the stacked Ruvlora logo large and centred at 10% opacity (`public/logo/ruvlora-watermark.webp`, 1400px lossless WebP from web `Ruvlora-Logo-2.png`; `.invoice-watermark` in `print-invoice.css`, `multiply` blend so the COD box doesn't cut it). Thermal receipt unchanged.
   - **CI fix:** shared `tests/schemas.test.ts` still expected the old 2-zone charges (80/150) and failed CI + PR #26. Now 70/100/120. Before pushing, run the full CI gate locally: `pnpm turbo run lint typecheck test build`.
   - **Manual Order area field:** Area / thana uses the panel's own dropdown (`components/orders/manual/area-combobox-field.tsx`, filter in `lib/area-filter.ts`) instead of the browser's native datalist popup. Free text still allowed.
   - **Delivery zones: Sub Dhaka + new COD charges** (owner request). Inside Dhaka ৳70, Sub Dhaka ৳100 (1-2 days), Outside Dhaka ৳120. Sub Dhaka = Dhaka upazilas Savar/Keraniganj/Dhamrai/Dohar/Nawabganj + all of Gazipur and Narayanganj (`zoneKindForDistrict(district, area)` in shared `schemas/delivery.ts`). API checks zone vs district+area on create; edits re-zone on district or area change. Data migration `0014_delivery_zone_sub_dhaka.sql` (applied to dev DB; prod gets it on next migrate). Checkout shows 3 zone cards; cart estimator stacks 3 options.
