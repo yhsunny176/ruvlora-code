@@ -131,14 +131,15 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 **Files:** `backend/api/src/modules/fraud-check/fraud-check.controller.ts`, `backend/api/src/modules/fraud-check/fraud-check.service.ts`, `backend/api/src/modules/fraud-check/fraud-check.module.ts`, `backend/api/src/modules/settings/settings.service.ts`, `backend/api/test/fraud-check.controller.spec.ts`
 **Scope:** M
 
-### Task FC-8: Risk badge in the orders table and cards
+### Task FC-8: Risk badge in the orders table and cards ✅ (2026-12-08)
 
 **Description:** `lib/admin-fraud-check-client.ts` (badge label/tone per status+risk: `Safe 96%`, `Medium 64%`, `High 30%`, `New`, `Checking…`, `Check failed`, `Not checked`; re-check and settings calls) and `components/orders/fraud-check-badge.tsx`; show it under the customer in `orders-table.tsx` and `order-card-list.tsx`.
 
 **Acceptance criteria:**
 
-- [ ] Every state has colour + text; `null` / `disabled` shows nothing in the list.
-- [ ] Table and cards show the badge; no overflow at 375 px.
+- [x] Every state has colour + text; `null` / `disabled` shows nothing in the list.
+- [x] Table and cards show the badge; no overflow at 375 px.
+- Note: the re-check and settings client calls were left for FC-9 / FC-11, which first use them.
 
 **Verification:** `cd frontend/admin && pnpm exec vitest run`, typecheck, lint; browser check at 1440 + 375.
 **Dependencies:** FC-6

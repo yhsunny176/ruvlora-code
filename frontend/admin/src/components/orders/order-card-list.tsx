@@ -6,6 +6,7 @@ import { Eye, ReceiptText, RotateCcw, Trash2 } from 'lucide-react';
 import type { AdminOrderListItem, OrderStatus } from '@ruvlora/shared';
 import { OrderStatusMenu } from '@/components/orders/order-status-actions';
 import { OrderStatusBadge } from '@/components/orders/order-status-badge';
+import { FraudCheckBadge } from '@/components/orders/fraud-check-badge';
 import type { StatusTarget } from '@/components/orders/order-status-dialog';
 import { OrderRowMenu } from '@/components/orders/order-row-menu';
 import type { OrderTrashAction } from '@/components/orders/order-trash-dialog';
@@ -85,6 +86,7 @@ export function OrderCardList({
             </p>
             {/* Plain text on purpose (owner request): no tel: link. */}
             <p className="text-espresso text-sm tabular-nums">{order.customerPhone}</p>
+            <FraudCheckBadge check={order.fraudCheck} className="mt-1" />
             {order.customerEmail ? (
               <p className="text-walnut truncate text-sm">{order.customerEmail}</p>
             ) : null}

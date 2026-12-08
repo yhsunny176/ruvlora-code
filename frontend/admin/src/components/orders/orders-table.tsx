@@ -7,6 +7,7 @@ import type { AdminOrderListItem, OrderStatus } from '@ruvlora/shared';
 import { OrderRowMenu } from '@/components/orders/order-row-menu';
 import { OrderStatusMenu } from '@/components/orders/order-status-actions';
 import { OrderStatusBadge } from '@/components/orders/order-status-badge';
+import { FraudCheckBadge } from '@/components/orders/fraud-check-badge';
 import type { StatusTarget } from '@/components/orders/order-status-dialog';
 import type { OrderTrashAction } from '@/components/orders/order-trash-dialog';
 import { ORDER_SOURCE_LABELS, formatOrderDateTime } from '@/lib/order-list-format';
@@ -206,6 +207,7 @@ export function OrdersTable({
                       {ORDER_SOURCE_LABELS[order.source]}
                     </span>
                   ) : null}
+                  <FraudCheckBadge check={order.fraudCheck} className="mt-1 flex w-fit" />
                 </td>
                 <td className={cn(td, 'hidden min-[1400px]:table-cell')}>
                   {order.customerEmail ? (
