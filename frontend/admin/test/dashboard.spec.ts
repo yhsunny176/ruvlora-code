@@ -76,6 +76,7 @@ describe('getDashboardSummary', () => {
     statusCounts: {
       pending: 0,
       confirmed: 0,
+      processing: 0,
       shipped: 0,
       delivered: 0,
       returned: 0,

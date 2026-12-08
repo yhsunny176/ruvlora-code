@@ -2,6 +2,8 @@
 
 import * as React from 'react';
 import { Printer, RotateCcw, Trash2, X } from 'lucide-react';
+import type { OrderStatus } from '@ruvlora/shared';
+import { BulkStatusMenu } from '@/components/orders/order-status-actions';
 import { MAX_BULK_INVOICES, bulkInvoicesHref } from '@/lib/invoice-batch';
 import { cn } from '@/lib/utils';
 
@@ -16,6 +18,8 @@ export interface OrdersBulkBarProps {
   onTrash?: (() => void) | undefined;
   onRestore?: (() => void) | undefined;
   onDelete?: (() => void) | undefined;
+  /** Shows a "Mark as" menu to move every selected order to one status. */
+  onMarkStatus?: ((status: OrderStatus) => void) | undefined;
 }
 
 /** Floating bar for selected orders (same look as the All Products bulk bar). */
@@ -26,6 +30,7 @@ export function OrdersBulkBar({
   onTrash,
   onRestore,
   onDelete,
+  onMarkStatus,
 }: OrdersBulkBarProps): React.JSX.Element {
   const count = selectedIds.length;
   const tooManyToPrint = count > MAX_BULK_INVOICES;
@@ -51,6 +56,7 @@ export function OrdersBulkBar({
         </>
       ) : (
         <>
+          {onMarkStatus ? <BulkStatusMenu onPick={onMarkStatus} className={barButton} /> : null}
           {tooManyToPrint ? (
             <span className="text-sidebar-muted px-1 text-xs">
               Print up to {MAX_BULK_INVOICES} at a time

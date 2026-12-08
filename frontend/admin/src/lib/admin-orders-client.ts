@@ -108,9 +108,10 @@ export interface AdminOrderTransitionResult {
   restockedItemsCount: number;
 }
 
+/** `note` may be left out for routine changes (the API writes "Marked as …"). */
 export async function updateAdminOrderStatus(
   id: string,
-  input: { status: OrderStatus; note: string },
+  input: { status: OrderStatus; note?: string | undefined },
 ): Promise<AdminOrderTransitionResult> {
   return adminApiFetch<AdminOrderTransitionResult>(
     `/admin/orders/${encodeURIComponent(id)}/status`,
@@ -194,6 +195,19 @@ export function trashAdminOrders(ids: readonly string[]): Promise<AdminOrderBulk
   return postIds('/admin/orders/trash', ids, 'the trash result');
 }
 
+/** Move several orders to one status; orders that cannot change come back in `skipped`. */
+export async function bulkUpdateAdminOrderStatus(input: {
+  ids: readonly string[];
+  status: OrderStatus;
+  note?: string | undefined;
+}): Promise<AdminOrderBulkResult> {
+  const data = await adminApiFetch<unknown>('/admin/orders/status', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  return parseOrThrow(AdminOrderBulkResultSchema, data, 'the status change result');
+}
+
 export function restoreAdminOrders(ids: readonly string[]): Promise<AdminOrderBulkResult> {
   return postIds('/admin/orders/restore', ids, 'the restore result');
 }
@@ -231,7 +245,7 @@ export async function editAdminOrderDetails(
   });
 }
 
-/** Products, extra discount and delivery charge (Pending/Confirmed only). */
+/** Products, extra discount and delivery charge (Pending/Confirmed/Processing only). */
 export async function editAdminOrderItems(
   id: string,
   items: AdminOrderEditItemsInput,

@@ -3,8 +3,10 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { Eye, ReceiptText, RotateCcw, Trash2 } from 'lucide-react';
-import type { AdminOrderListItem } from '@ruvlora/shared';
+import type { AdminOrderListItem, OrderStatus } from '@ruvlora/shared';
+import { OrderStatusMenu } from '@/components/orders/order-status-actions';
 import { OrderStatusBadge } from '@/components/orders/order-status-badge';
+import type { StatusTarget } from '@/components/orders/order-status-dialog';
 import { OrderRowMenu } from '@/components/orders/order-row-menu';
 import type { OrderTrashAction } from '@/components/orders/order-trash-dialog';
 import { INVOICE_PAGE_READY, orderMenuItems } from '@/components/orders/orders-table';
@@ -22,6 +24,7 @@ export function OrderCardList({
   mode = 'active',
   onAction,
   showReason = false,
+  onStatusPick,
 }: {
   items: AdminOrderListItem[];
   selectedIds?: ReadonlySet<string> | undefined;
@@ -30,6 +33,8 @@ export function OrderCardList({
   onAction?: ((action: OrderTrashAction, order: AdminOrderListItem) => void) | undefined;
   /** Shows the cancel reason / return note. */
   showReason?: boolean | undefined;
+  /** Makes the status chip a menu to move the order to any status. */
+  onStatusPick?: ((orders: readonly StatusTarget[], status: OrderStatus) => void) | undefined;
 }): React.JSX.Element {
   return (
     <ul className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4">
@@ -50,7 +55,11 @@ export function OrderCardList({
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <OrderStatusBadge status={order.status} />
+              {onStatusPick && mode !== 'trash' ? (
+                <OrderStatusMenu order={order} onPick={onStatusPick} />
+              ) : (
+                <OrderStatusBadge status={order.status} />
+              )}
               {selectedIds && onToggle ? (
                 <label className="-m-2 inline-flex cursor-pointer p-2">
                   <input

@@ -24,6 +24,7 @@ export async function getDashboardSummary(range: DashboardRange): Promise<Dashbo
 export const DASHBOARD_ORDER_TABS: ReadonlyArray<{ status: OrderStatus; label: string }> = [
   { status: 'pending', label: 'Pending' },
   { status: 'confirmed', label: 'Order Confirmed' },
+  { status: 'processing', label: 'Processing' },
   { status: 'shipped', label: 'Shipped' },
   { status: 'delivered', label: 'Delivered' },
   { status: 'cancelled', label: 'Cancelled' },

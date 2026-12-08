@@ -20,6 +20,7 @@ const EXPORT_MAX = 2000;
 export const DASH_STATUS_PILL: Record<OrderStatus, string> = {
   pending: 'bg-kpi-magenta',
   confirmed: 'bg-dash-green',
+  processing: 'bg-kpi-purple',
   shipped: 'bg-dash-orange',
   delivered: 'bg-kpi-blue',
   returned: 'bg-dash-slate',

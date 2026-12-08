@@ -16,7 +16,15 @@ import {
   type SalesTableState,
 } from '@/lib/admin-reports-client';
 
-const zeros = { pending: 0, confirmed: 0, shipped: 0, delivered: 0, returned: 0, cancelled: 0 };
+const zeros = {
+  pending: 0,
+  confirmed: 0,
+  processing: 0,
+  shipped: 0,
+  delivered: 0,
+  returned: 0,
+  cancelled: 0,
+};
 
 const row = (overrides: Partial<SalesOrderRow> = {}): SalesOrderRow => ({
   id: '11111111-1111-4111-8111-111111111111',
@@ -78,6 +86,7 @@ const report = (overrides: Partial<SalesOrdersReport> = {}): SalesOrdersReport =
     ...zeros,
     pending: 2,
     confirmed: 5,
+    processing: 0,
     shipped: 1,
     delivered: 3,
     returned: 1,
@@ -140,9 +149,10 @@ describe('sales table URL state', () => {
     });
     expect(salesTableParams(day, { ...base, view: 'in_progress', q: 'x' }).status).toEqual([
       'confirmed',
+      'processing',
       'shipped',
     ]);
-    expect(salesTableParams(day, { ...base, view: 'all' }).status).toHaveLength(6);
+    expect(salesTableParams(day, { ...base, view: 'all' }).status).toHaveLength(7);
     const counts = report().statusCounts;
     expect(salesViewCount('sales', counts)).toBe(12);
     expect(salesViewCount('all', counts)).toBe(16);

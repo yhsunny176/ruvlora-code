@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { MoreHorizontal, type LucideIcon } from 'lucide-react';
+import { Check, MoreHorizontal, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface OrderMenuItem {
@@ -15,6 +15,10 @@ export interface OrderMenuItem {
   to?: string | undefined;
   onSelect?: (() => void) | undefined;
   danger?: boolean | undefined;
+  /** Current choice (e.g. the order's status): shown with a tick and not selectable. */
+  current?: boolean | undefined;
+  /** Small colour dot before the label instead of the icon. */
+  dotClassName?: string | undefined;
 }
 
 /**
@@ -25,14 +29,29 @@ export function OrderRowMenu({
   label,
   items,
   className,
+  trigger,
+  triggerClassName,
+  side = 'bottom',
+  align = 'right',
+  heading,
 }: {
   /** Accessible name, e.g. "More actions for RL-…". */
   label: string;
   items: readonly OrderMenuItem[];
   className?: string | undefined;
+  /** Button content; defaults to the "⋯" icon. */
+  trigger?: React.ReactNode;
+  /** Replaces the default icon-button classes when a custom trigger is used. */
+  triggerClassName?: string | undefined;
+  /** `top` opens the menu above the button (e.g. from the bottom bulk bar). */
+  side?: 'top' | 'bottom' | undefined;
+  /** Which button edge the menu lines up with. */
+  align?: 'left' | 'right' | undefined;
+  /** Optional small title at the top of the menu. */
+  heading?: string | undefined;
 }): React.JSX.Element {
   const [open, setOpen] = React.useState(false);
-  const [position, setPosition] = React.useState<{ top: number; right: number } | null>(null);
+  const [position, setPosition] = React.useState<React.CSSProperties | null>(null);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
   const menuRef = React.useRef<HTMLDivElement>(null);
   const menuId = React.useId();
@@ -45,13 +64,20 @@ export function OrderRowMenu({
   const toggle = (): void => {
     if (open) return close();
     const rect = buttonRef.current?.getBoundingClientRect();
-    if (rect) setPosition({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
+    if (rect) {
+      setPosition({
+        ...(side === 'top'
+          ? { bottom: window.innerHeight - rect.top + 4 }
+          : { top: rect.bottom + 4 }),
+        ...(align === 'left' ? { left: rect.left } : { right: window.innerWidth - rect.right }),
+      });
+    }
     setOpen(true);
   };
 
   React.useEffect(() => {
     if (!open) return;
-    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')?.focus();
     const onPointer = (event: PointerEvent): void => {
       const target = event.target as Node;
       if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) close();
@@ -69,7 +95,8 @@ export function OrderRowMenu({
 
   const onMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     const entries = [
-      ...(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []),
+      ...(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ??
+        []),
     ];
     const index = entries.indexOf(document.activeElement as HTMLElement);
     if (event.key === 'ArrowDown') {
@@ -103,11 +130,12 @@ export function OrderRowMenu({
         aria-controls={open ? menuId : undefined}
         onClick={toggle}
         className={cn(
-          'text-walnut hover:bg-btn-gray hover:text-espresso focus-visible:ring-focus-ring inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none',
+          triggerClassName ??
+            'text-walnut hover:bg-btn-gray hover:text-espresso focus-visible:ring-focus-ring inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md focus-visible:ring-2 focus-visible:outline-none',
           className,
         )}
       >
-        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+        {trigger ?? <MoreHorizontal className="h-4 w-4" aria-hidden="true" />}
       </button>
       {open && position
         ? createPortal(
@@ -117,11 +145,22 @@ export function OrderRowMenu({
               role="menu"
               aria-label={label}
               onKeyDown={onMenuKeyDown}
-              style={{ top: position.top, right: position.right }}
+              style={position}
               className="border-strong bg-paper fixed z-50 min-w-44 rounded-md border p-1 shadow-lg"
             >
+              {heading ? (
+                <p className="text-muted px-3 pt-1.5 pb-1 text-xs font-medium">{heading}</p>
+              ) : null}
               {items.map((item) => {
                 const Icon = item.icon;
+                const lead = item.dotClassName ? (
+                  <span
+                    className={cn('h-2 w-2 shrink-0 rounded-full', item.dotClassName)}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                );
                 return item.to ? (
                   <Link
                     key={item.label}
@@ -130,7 +169,7 @@ export function OrderRowMenu({
                     onClick={() => close()}
                     className={itemClass(item.danger)}
                   >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {lead}
                     {item.label}
                   </Link>
                 ) : item.href ? (
@@ -143,7 +182,7 @@ export function OrderRowMenu({
                     onClick={() => close()}
                     className={itemClass(item.danger)}
                   >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {lead}
                     {item.label}
                   </a>
                 ) : (
@@ -151,14 +190,22 @@ export function OrderRowMenu({
                     key={item.label}
                     type="button"
                     role="menuitem"
+                    disabled={item.current}
+                    aria-current={item.current ? 'true' : undefined}
                     onClick={() => {
                       close();
                       item.onSelect?.();
                     }}
-                    className={itemClass(item.danger)}
+                    className={cn(
+                      itemClass(item.danger),
+                      item.current && 'text-muted cursor-default hover:bg-transparent',
+                    )}
                   >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {lead}
                     {item.label}
+                    {item.current ? (
+                      <Check className="ml-auto h-4 w-4 shrink-0" aria-label="Current" />
+                    ) : null}
                   </button>
                 );
               })}

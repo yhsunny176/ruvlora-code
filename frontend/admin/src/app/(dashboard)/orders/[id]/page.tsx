@@ -162,7 +162,7 @@ export default function OrderDetailPage(): React.JSX.Element {
           <OrderDetail order={order} />
 
           {changingStatus ? (
-            <OrderStatusDialog order={order} onClose={() => setChangingStatus(false)} />
+            <OrderStatusDialog orders={[order]} onClose={() => setChangingStatus(false)} />
           ) : null}
           {trashAction ? (
             <OrderTrashDialog

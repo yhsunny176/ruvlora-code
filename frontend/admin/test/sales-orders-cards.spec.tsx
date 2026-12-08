@@ -7,7 +7,15 @@ import { SalesOrdersCards } from '@/components/reports/sales-orders-cards';
 import { SalesOrdersSection } from '@/components/reports/sales-orders-section';
 import { SALES_TABLE_DEFAULT, salesOrdersKeys, salesTableParams } from '@/lib/admin-reports-client';
 
-const zeros = { pending: 0, confirmed: 0, shipped: 0, delivered: 0, returned: 0, cancelled: 0 };
+const zeros = {
+  pending: 0,
+  confirmed: 0,
+  processing: 0,
+  shipped: 0,
+  delivered: 0,
+  returned: 0,
+  cancelled: 0,
+};
 
 const row = (overrides: Partial<SalesOrderRow> = {}): SalesOrderRow => ({
   id: '11111111-1111-4111-8111-111111111111',

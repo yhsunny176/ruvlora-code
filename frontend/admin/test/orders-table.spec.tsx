@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { AdminOrderListItem } from '@ruvlora/shared';
 import { OrdersTable } from '@/components/orders/orders-table';
 import { OrderStatsCards } from '@/components/orders/order-stats-cards';
+import { OrdersBulkBar } from '@/components/orders/orders-bulk-bar';
 
 const order: AdminOrderListItem = {
   id: '123e4567-e89b-12d3-a456-426614174000',
@@ -106,6 +107,35 @@ describe('OrdersTable actions', () => {
   });
 });
 
+describe('status changes from the table', () => {
+  const noop = () => undefined;
+
+  it('turns the status chip into a "change status" menu button on active orders', () => {
+    const html = renderToStaticMarkup(<OrdersTable items={[order]} onStatusPick={noop} />);
+    expect(html).toContain('aria-label="Change status of RL-20261130-AB12 (now Pending)"');
+    expect(html).toContain('aria-haspopup="menu"');
+  });
+
+  it('keeps a plain chip without the handler and in trash mode', () => {
+    expect(renderToStaticMarkup(<OrdersTable items={[order]} />)).not.toContain('Change status');
+    expect(
+      renderToStaticMarkup(<OrdersTable items={[order]} mode="trash" onStatusPick={noop} />),
+    ).not.toContain('Change status');
+  });
+
+  it('adds a "Mark as" menu to the bulk bar only when status changes are allowed', () => {
+    const withMenu = renderToStaticMarkup(
+      <OrdersBulkBar selectedIds={[order.id]} onClear={noop} onMarkStatus={noop} />,
+    );
+    expect(text(withMenu)).toContain('Mark as');
+    expect(withMenu).toContain('aria-label="Mark selected orders as"');
+    const withoutMenu = renderToStaticMarkup(
+      <OrdersBulkBar selectedIds={[order.id]} onClear={noop} />,
+    );
+    expect(text(withoutMenu)).not.toContain('Mark as');
+  });
+});
+
 describe('OrderStatsCards', () => {
   it('shows counts and marks the matching card pressed', () => {
     const html = renderToStaticMarkup(
@@ -114,6 +144,7 @@ describe('OrderStatsCards', () => {
           all: 9,
           pending: 3,
           confirmed: 1,
+          processing: 0,
           shipped: 1,
           delivered: 2,
           returned: 1,

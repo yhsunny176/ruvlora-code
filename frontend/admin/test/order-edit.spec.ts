@@ -194,7 +194,7 @@ describe('buildOrderEditRequests', () => {
       zones,
     );
     expect(blocked.ok).toBe(false);
-    if (!blocked.ok) expect(blocked.errors.items).toMatch(/Pending or Confirmed/);
+    if (!blocked.ok) expect(blocked.errors.items).toMatch(/Pending, Confirmed or Processing/);
 
     const bad = buildOrderEditRequests(
       { ...initial, customerPhone: '123', items: [{ ...initial.items[0]!, quantity: 9 }] },

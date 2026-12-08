@@ -36,6 +36,7 @@ const listResponse = {
     all: 1,
     pending: 1,
     confirmed: 0,
+    processing: 0,
     shipped: 0,
     delivered: 0,
     returned: 0,

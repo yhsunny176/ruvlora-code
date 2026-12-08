@@ -22,6 +22,7 @@ import {
 import { NewOrdersNotice } from '@/components/orders/new-orders-notice';
 import { OrderStatsCards } from '@/components/orders/order-stats-cards';
 import { OrdersBulkBar } from '@/components/orders/orders-bulk-bar';
+import { useOrderStatusChanger } from '@/components/orders/order-status-actions';
 import {
   OrderTrashDialog,
   type OrderTrashAction,
@@ -44,6 +45,7 @@ const STATUS_TABS: ReadonlyArray<OrderStatus | 'all'> = [
   'all',
   'pending',
   'confirmed',
+  'processing',
   'shipped',
   'delivered',
   'returned',
@@ -71,6 +73,12 @@ function OrdersPageContent(): React.JSX.Element {
     action: OrderTrashAction;
     orders: readonly OrderTrashTarget[];
   } | null>(null);
+
+  /** Status changes keep the selection (e.g. to print next) with the new status. */
+  const statusChanger = useOrderStatusChanger({
+    onDone: (doneIds, status) =>
+      setSelected((prev) => prev.map((o) => (doneIds.includes(o.id) ? { ...o, status } : o))),
+  });
 
   /** Replace the URL with new filters; any change except paging goes back to page 1. */
   const navigate = React.useCallback(
@@ -307,6 +315,7 @@ function OrdersPageContent(): React.JSX.Element {
                 onToggle={toggleOne}
                 onTogglePage={togglePage}
                 onAction={openAction}
+                onStatusPick={statusChanger.request}
               />
             </div>
             <div className="min-[1360px]:hidden">
@@ -315,6 +324,7 @@ function OrdersPageContent(): React.JSX.Element {
                 selectedIds={selectedSet}
                 onToggle={toggleOne}
                 onAction={openAction}
+                onStatusPick={statusChanger.request}
               />
             </div>
             {meta && meta.totalPages > 1 ? (
@@ -356,8 +366,10 @@ function OrdersPageContent(): React.JSX.Element {
           selectedIds={selectedIds}
           onClear={() => setSelected([])}
           onTrash={() => setDialog({ action: 'trash', orders: selected })}
+          onMarkStatus={(status) => statusChanger.request(selected, status)}
         />
       ) : null}
+      {statusChanger.element}
       {dialog ? (
         <OrderTrashDialog
           action={dialog.action}

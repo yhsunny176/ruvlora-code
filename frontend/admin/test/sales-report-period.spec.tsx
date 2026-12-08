@@ -8,7 +8,15 @@ import { getSalesOrders, salesOrdersSearch } from '@/lib/admin-reports-client';
 import { compareValues, summarizeSales } from '@/lib/sales-summary';
 import * as queryClient from '@/lib/query-client';
 
-const zeros = { pending: 0, confirmed: 0, shipped: 0, delivered: 0, returned: 0, cancelled: 0 };
+const zeros = {
+  pending: 0,
+  confirmed: 0,
+  processing: 0,
+  shipped: 0,
+  delivered: 0,
+  returned: 0,
+  cancelled: 0,
+};
 
 const report = (overrides: Partial<SalesOrdersReport> = {}): SalesOrdersReport => ({
   from: '2026-11-29',
@@ -24,11 +32,20 @@ const report = (overrides: Partial<SalesOrdersReport> = {}): SalesOrdersReport =
     deliveryCharge: 900,
     total: 39900,
   },
-  statusCounts: { ...zeros, pending: 2, confirmed: 3, delivered: 4, returned: 1, cancelled: 2 },
+  statusCounts: {
+    ...zeros,
+    pending: 2,
+    confirmed: 3,
+    processing: 0,
+    delivered: 4,
+    returned: 1,
+    cancelled: 2,
+  },
   statusAmounts: {
     ...zeros,
     pending: 8000,
     confirmed: 12000,
+    processing: 0,
     delivered: 16000,
     returned: 3900,
     cancelled: 5000,
