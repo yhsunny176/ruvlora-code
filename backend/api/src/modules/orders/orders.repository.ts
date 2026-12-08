@@ -83,6 +83,7 @@ import {
   type ReturnsSummaryRow,
 } from './orders-admin.mappers';
 import { buildOrderNumber, formatDhakaDateTime } from './dhaka-time';
+import { isUniqueViolation } from '../../common/pg-errors';
 
 /**
  * The zone must be the one the address belongs to (Dhaka city -> Inside Dhaka, outer Dhaka
@@ -112,6 +113,21 @@ const statusName = (status: OrderStatus) => status.charAt(0).toUpperCase() + sta
 
 /** Second admin_users join (who moved the order to trash). */
 const deletedBy = alias(adminUsers, 'deleted_by_admin');
+
+/**
+ * Re-runs an order-placement transaction (at most 3 tries) when a unique key clashes: a repeated
+ * random order number, or two first orders from the same new phone at once. Postgres aborts the
+ * transaction on the clash, so nothing from the failed try is kept.
+ */
+async function retryOnUniqueClash<T>(place: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await place();
+    } catch (error) {
+      if (attempt >= 3 || !isUniqueViolation(error)) throw error;
+    }
+  }
+}
 
 type BulkOutcome = { done: string } | { skipped: string };
 
@@ -183,40 +199,44 @@ export class OrdersRepository {
 
   /** Storefront COD checkout (Turnstile and blocklist already checked by CheckoutService). */
   async createAtomicOrder(dto: CreateOrderDto, clientIp: string, userAgent?: string) {
-    return db.transaction((tx) =>
-      this.placeOrderInTx(
-        tx,
-        { ...dto, note: dto.orderNotes ?? null, customerEmail: dto.customerEmail ?? null },
-        {
-          source: 'web',
-          createdByAdminId: null,
-          initialStatus: 'pending',
-          ipAddress: clientIp,
-          userAgent: userAgent ?? null,
-          turnstileVerified: true,
-        },
+    return retryOnUniqueClash(() =>
+      db.transaction((tx) =>
+        this.placeOrderInTx(
+          tx,
+          { ...dto, note: dto.orderNotes ?? null, customerEmail: dto.customerEmail ?? null },
+          {
+            source: 'web',
+            createdByAdminId: null,
+            initialStatus: 'pending',
+            ipAddress: clientIp,
+            userAgent: userAgent ?? null,
+            turnstileVerified: true,
+          },
+        ),
       ),
     );
   }
 
   /** Order taken by an admin (phone, WhatsApp…): no Turnstile, records the admin and history. */
   async createManualOrder(input: AdminManualOrder, ctx: { adminId: string; historyNote: string }) {
-    return db.transaction((tx) =>
-      this.placeOrderInTx(
-        tx,
-        { ...input, couponCode: null },
-        {
-          source: input.source,
-          createdByAdminId: ctx.adminId,
-          initialStatus: input.initialStatus,
-          ipAddress: null,
-          userAgent: null,
-          turnstileVerified: false,
-          manualDiscount: input.discount,
-          deliveryChargeOverride: input.deliveryChargeOverride,
-          historyNote: ctx.historyNote,
-          orderDate: input.orderDate ? new Date(input.orderDate) : null,
-        },
+    return retryOnUniqueClash(() =>
+      db.transaction((tx) =>
+        this.placeOrderInTx(
+          tx,
+          { ...input, couponCode: null },
+          {
+            source: input.source,
+            createdByAdminId: ctx.adminId,
+            initialStatus: input.initialStatus,
+            ipAddress: null,
+            userAgent: null,
+            turnstileVerified: false,
+            manualDiscount: input.discount,
+            deliveryChargeOverride: input.deliveryChargeOverride,
+            historyNote: ctx.historyNote,
+            orderDate: input.orderDate ? new Date(input.orderDate) : null,
+          },
+        ),
       ),
     );
   }

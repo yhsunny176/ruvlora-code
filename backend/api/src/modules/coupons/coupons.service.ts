@@ -21,6 +21,7 @@ import {
 } from '@ruvlora/shared';
 import { db } from '../../database';
 import { coupons, orders, productVariants } from '../../database/schema';
+import { isUniqueViolation } from '../../common/pg-errors';
 
 type CouponRow = typeof coupons.$inferSelect;
 type CouponWrite = Partial<typeof coupons.$inferInsert>;
@@ -28,13 +29,6 @@ type CouponWrite = Partial<typeof coupons.$inferInsert>;
 const money = (value: number) => value.toFixed(2);
 const optionalMoney = (value: number | null) => (value === null ? null : money(value));
 const optionalDate = (value: string | null) => (value === null ? null : new Date(value));
-
-function isUniqueViolation(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false;
-  const direct = (error as { code?: unknown }).code;
-  const cause = (error as { cause?: { code?: unknown } }).cause?.code;
-  return direct === '23505' || cause === '23505';
-}
 
 /** The stored row in the shape the shared coupon rules take. */
 export function toCouponRules(row: CouponRow): CouponRuleInput {
