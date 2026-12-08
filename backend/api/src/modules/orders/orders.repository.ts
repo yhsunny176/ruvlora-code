@@ -82,7 +82,7 @@ import {
   type AdminOrderListRow,
   type ReturnsSummaryRow,
 } from './orders-admin.mappers';
-import { formatDhakaDateTime } from './dhaka-time';
+import { buildOrderNumber, formatDhakaDateTime } from './dhaka-time';
 
 /**
  * The zone must be the one the address belongs to (Dhaka city -> Inside Dhaka, outer Dhaka
@@ -433,9 +433,7 @@ export class OrdersRepository {
     }
 
     // 6. Generate Human-Readable Order Number (RL-YYYYMMDD-XXXX)
-    const dateStr = (options.orderDate ?? new Date()).toISOString().slice(0, 10).replace(/-/g, '');
-    const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
-    const orderNumber = `RL-${dateStr}-${randomSuffix}`;
+    const orderNumber = buildOrderNumber(options.orderDate ?? new Date());
 
     // 7. Insert Order
     const [newOrder] = await tx
