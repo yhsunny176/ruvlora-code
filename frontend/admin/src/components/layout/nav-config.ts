@@ -193,6 +193,12 @@ export function isNavHrefActive(
       const segment = pathname.match(/^\/orders\/([^/]+)/)?.[1];
       return segment !== undefined && !ORDER_SUBPAGES.has(segment);
     }
+    case '/customers':
+      // The blocklist lives under /customers but has its own nav item.
+      return (
+        pathname === '/customers' ||
+        (pathname.startsWith('/customers/') && !pathname.startsWith('/customers/blocklist'))
+      );
     default:
       return pathname === href || pathname.startsWith(`${href}/`);
   }

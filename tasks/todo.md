@@ -2742,11 +2742,11 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Phone numbers and IPs can be added and removed from the COD blocklist.
+- [x] Phone numbers and IPs can be added and removed from the COD blocklist.
 
 **Verification:**
 
-- [ ] Manual check: add a test phone; checkout with it is rejected.
+- [x] Manual check: add a test phone; checkout with it is rejected.
 
 **Dependencies:** Task 5.5b  
 **Files likely touched:**
