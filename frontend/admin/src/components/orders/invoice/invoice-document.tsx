@@ -16,6 +16,7 @@ export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Elem
       aria-label={`Invoice ${view.invoiceNumber}`}
       {...{ [INVOICE_IMAGE_ATTRIBUTE]: view.orderNumber }}
     >
+      <img className="invoice-watermark" src="/logo/ruvlora-watermark.webp" alt="" aria-hidden />
       <header className="invoice-top">
         <div>
           <img
@@ -174,15 +175,7 @@ export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Elem
       ) : null}
 
       <footer className="invoice-foot">
-        <div className="invoice-foot-main">
-          <p className="invoice-thanks">Thank you for choosing {INVOICE_STORE.name}.</p>
-          <img
-            className="invoice-watermark"
-            src="/logo/ruvlora-watermark.webp"
-            alt=""
-            aria-hidden
-          />
-        </div>
+        <p className="invoice-thanks">Thank you for choosing {INVOICE_STORE.name}.</p>
         <div className="invoice-foot-row">
           <span>Questions about your order? {INVOICE_STORE.email}</span>
           <span>

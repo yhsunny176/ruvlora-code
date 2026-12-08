@@ -51,6 +51,30 @@
   margin: 0;
 }
 
+/*
+ * Large brand mark centred on the sheet, barely there (1.5%). It sits above the content with
+ * `multiply` so the tinted and dark boxes don't hide it, while text stays unchanged.
+ */
+.invoice {
+  position: relative;
+  isolation: isolate;
+}
+
+.invoice-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  mix-blend-mode: multiply;
+  width: 140mm;
+  max-width: 80%;
+  height: auto;
+  transform: translate(-50%, -50%);
+  opacity: 0.015;
+  pointer-events: none;
+  user-select: none;
+}
+
 .invoice-top {
   display: flex;
   justify-content: space-between;
@@ -379,23 +403,6 @@
   break-inside: avoid;
 }
 
-.invoice-foot-main {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8mm;
-}
-
-/* Faint brand mark in the footer's empty corner, clear of any text. */
-.invoice-watermark {
-  display: block;
-  width: 42mm;
-  height: auto;
-  opacity: 0.04;
-  pointer-events: none;
-  user-select: none;
-}
-
 .invoice-thanks {
   font-family: var(--font-invoice-serif), Georgia, serif;
   font-size: 17pt;
@@ -451,9 +458,6 @@
   .invoice-key-cell:nth-child(n + 3),
   .invoice-key-pay {
     border-top: 1px solid #e3e1db;
-  }
-  .invoice-watermark {
-    width: 28mm;
   }
 }
 
