@@ -49,6 +49,7 @@ const order: AdminOrderDetail = {
       originalUnitPrice: 4500,
       quantity: 2,
       totalPrice: 8400,
+      image: null,
     },
   ],
   statusHistory: [],

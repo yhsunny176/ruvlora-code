@@ -8,6 +8,7 @@ import {
   emptyManualOrderDraft,
   zoneForDistrict,
   type ManualOrderDraft,
+  savedAddressPatch,
 } from '@/lib/manual-order';
 
 const id = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStart(2, '0')}`;
@@ -176,6 +177,8 @@ describe('customer search helpers', () => {
   const suggestion = (
     overrides: Partial<AdminCustomerSuggestion> = {},
   ): AdminCustomerSuggestion => ({
+    customerId: '123e4567-e89b-12d3-a456-426614174020',
+    addresses: [],
     phone: '01712345678',
     name: 'Rahim Uddin',
     email: 'rahim@example.com',
@@ -230,6 +233,34 @@ describe('customer search helpers', () => {
       customerName: 'Rahim Uddin',
       customerEmail: 'typed@example.com',
       deliveryAddress: 'Typed address',
+    });
+  });
+});
+
+describe('savedAddressPatch', () => {
+  const saved = {
+    id: '123e4567-e89b-12d3-a456-426614174070',
+    label: 'Office',
+    district: 'Dhaka',
+    city: 'Gulshan',
+    address: 'Plot 7, Road 90',
+    isDefault: false,
+  };
+
+  it('fills district, area and address from a saved address', () => {
+    expect(savedAddressPatch(saved)).toEqual({
+      deliveryDistrict: 'Dhaka',
+      deliveryCity: 'Gulshan',
+      deliveryAddress: 'Plot 7, Road 90',
+    });
+  });
+
+  it('leaves district and area alone when the saved district is unknown or missing', () => {
+    expect(savedAddressPatch({ ...saved, district: null })).toEqual({
+      deliveryAddress: 'Plot 7, Road 90',
+    });
+    expect(savedAddressPatch({ ...saved, district: 'Atlantis' })).toEqual({
+      deliveryAddress: 'Plot 7, Road 90',
     });
   });
 });

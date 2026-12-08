@@ -76,6 +76,7 @@ const rows: AdminOrderDetailRows = {
       originalUnitPrice: '2500.00',
       quantity: 2,
       totalPrice: '4500.00',
+      image: 'https://media.example.com/rayhaan-lion.webp',
     },
     {
       id: id(5),
@@ -88,6 +89,7 @@ const rows: AdminOrderDetailRows = {
       originalUnitPrice: null,
       quantity: 1,
       totalPrice: '2500.00',
+      image: null,
     },
   ],
   history: [
@@ -121,7 +123,12 @@ describe('toAdminOrderDetail', () => {
       discountTotal: 600,
       phoneHistory: { total: 5, delivered: 3, returned: 1, cancelled: 0 },
     });
-    expect(detail.items[0]).toMatchObject({ unitPrice: 2250, originalUnitPrice: 2500 });
+    expect(detail.items[0]).toMatchObject({
+      unitPrice: 2250,
+      originalUnitPrice: 2500,
+      image: 'https://media.example.com/rayhaan-lion.webp',
+    });
+    expect(detail.items[1]?.image).toBeNull();
     expect(detail.statusHistory[0]?.changedByName).toBe('Sani');
   });
 

@@ -9,7 +9,11 @@ import {
   type CustomerSearchRawRow,
 } from '../src/modules/orders/customer-search.query';
 
+const customerId = '123e4567-e89b-12d3-a456-426614174040';
+const addressId = '123e4567-e89b-12d3-a456-426614174041';
+
 const raw = (overrides: Partial<CustomerSearchRawRow> = {}): CustomerSearchRawRow => ({
+  customerId,
   phone: '+8801712345678',
   fullName: 'Rahim',
   email: null,
@@ -46,41 +50,58 @@ describe('customerSearchTerm', () => {
 });
 
 describe('toCustomerSuggestion', () => {
-  it('prefers the latest order details and returns the local phone', () => {
-    expect(toCustomerSuggestion(raw())).toEqual({
+  it('uses the saved name and default address, with the local phone', () => {
+    const suggestion = toCustomerSuggestion(
+      raw({
+        email: 'saved@example.com',
+        addresses: [
+          {
+            id: addressId,
+            label: 'Office',
+            district: 'Dhaka',
+            city: 'Gulshan',
+            address: 'Plot 7, Road 90',
+            isDefault: true,
+          },
+        ],
+      }),
+    );
+    expect(suggestion).toEqual({
+      customerId,
       phone: '01712345678',
+      name: 'Rahim',
+      email: 'saved@example.com',
+      address: 'Plot 7, Road 90',
+      district: 'Dhaka',
+      city: 'Gulshan',
+      orderCount: 3,
+      lastOrderAt: '2026-12-05T04:00:00.000Z',
+      addresses: [
+        {
+          id: addressId,
+          label: 'Office',
+          district: 'Dhaka',
+          city: 'Gulshan',
+          address: 'Plot 7, Road 90',
+          isDefault: true,
+        },
+      ],
+    });
+  });
+
+  it('falls back to the latest order when nothing is saved', () => {
+    expect(toCustomerSuggestion(raw({ fullName: '', addresses: null }))).toMatchObject({
       name: 'Rahim Uddin',
       email: 'rahim@example.com',
       address: 'House 12, Road 5',
       district: 'Dhaka',
       city: 'Mirpur',
-      orderCount: 3,
-      lastOrderAt: '2026-12-05T04:00:00.000Z',
+      addresses: [],
     });
   });
 
-  it('falls back to the saved customer details', () => {
-    const suggestion = toCustomerSuggestion(
-      raw({
-        lastName: null,
-        lastEmail: null,
-        lastAddress: null,
-        lastCity: null,
-        lastDistrict: null,
-        email: 'saved@example.com',
-        lastOrderAt: new Date('2026-12-01T10:00:00.000Z'),
-        orderCount: 1,
-      }),
-    );
-    expect(suggestion).toMatchObject({
-      name: 'Rahim',
-      email: 'saved@example.com',
-      address: 'Old address',
-      city: 'Old city',
-      district: null,
-      orderCount: 1,
-      lastOrderAt: '2026-12-01T10:00:00.000Z',
-    });
+  it('shows the number that matched a phone search', () => {
+    expect(toCustomerSuggestion(raw({ matchedPhone: '01812345678' })).phone).toBe('01812345678');
   });
 });
 
@@ -103,14 +124,26 @@ describe('searchOrderCustomers', () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
+  it('lists the most recent customers for an empty search (picker opened)', async () => {
+    const execute = jest
+      .spyOn(db, 'execute')
+      .mockResolvedValue({ rows: [raw({ lastOrderAt: null, orderCount: 0 })] } as never);
+    const result = await searchOrderCustomers('');
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(result.items[0]).toMatchObject({ orderCount: 0, lastOrderAt: null });
+    expect(AdminCustomerSearchResponseSchema.safeParse(result).success).toBe(true);
+  });
+
   it('caps the list', () => {
     expect(CUSTOMER_SEARCH_LIMIT).toBe(8);
   });
 });
 
 describe('AdminCustomerSearchQuerySchema', () => {
-  it('trims and requires 2–60 characters', () => {
+  it('trims, allows empty (recent customers) and otherwise requires 2–60 characters', () => {
     expect(AdminCustomerSearchQuerySchema.parse({ q: '  ra ' })).toEqual({ q: 'ra' });
+    expect(AdminCustomerSearchQuerySchema.parse({})).toEqual({ q: '' });
+    expect(AdminCustomerSearchQuerySchema.parse({ q: '  ' })).toEqual({ q: '' });
     expect(AdminCustomerSearchQuerySchema.safeParse({ q: 'r' }).success).toBe(false);
     expect(AdminCustomerSearchQuerySchema.safeParse({ q: 'x'.repeat(61) }).success).toBe(false);
   });

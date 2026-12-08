@@ -8,7 +8,10 @@ import {
   integer,
   timestamp,
   index,
+  uniqueIndex,
+  jsonb,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { productVariants } from './catalog';
 
 // Customers Table
@@ -32,6 +35,56 @@ export const customers = pgTable(
   (table) => [
     index('idx_customers_phone').on(table.phone),
     index('idx_customers_auth_user_id').on(table.authUserId),
+  ],
+);
+
+// Every number a customer uses (one primary). `customers.phone` mirrors the primary.
+// Phones are stored in the local 01… form and belong to one customer at most.
+export const customerPhones = pgTable(
+  'customer_phones',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    phone: varchar('phone', { length: 20 }).notNull().unique(),
+    label: varchar('label', { length: 30 }),
+    isPrimary: boolean('is_primary').default(false).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_customer_phones_customer_id').on(table.customerId),
+    uniqueIndex('uq_customer_phones_one_primary')
+      .on(table.customerId)
+      .where(sql`${table.isPrimary}`),
+  ],
+);
+
+// Saved delivery addresses. Orders keep their own copy, so editing these never changes an order.
+// `address_key` = normalized district|area|address, to skip near-duplicates.
+export const customerAddresses = pgTable(
+  'customer_addresses',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    label: varchar('label', { length: 40 }),
+    district: varchar('district', { length: 100 }),
+    city: varchar('city', { length: 100 }),
+    address: text('address').notNull(),
+    addressKey: varchar('address_key', { length: 800 }).notNull(),
+    isDefault: boolean('is_default').default(false).notNull(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_customer_addresses_customer_id').on(table.customerId),
+    uniqueIndex('uq_customer_addresses_key').on(table.customerId, table.addressKey),
+    uniqueIndex('uq_customer_addresses_one_default')
+      .on(table.customerId)
+      .where(sql`${table.isDefault}`),
   ],
 );
 
@@ -161,6 +214,40 @@ export const orderStatusHistory = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index('idx_order_history_order_id').on(table.orderId)],
+);
+
+// Courier fraud check: the customer's delivery record across couriers, one row per order
+// (spec/SPEC-courier-fraud-check.md). Flag only; never changes the order.
+export const orderFraudChecks = pgTable(
+  'order_fraud_checks',
+  {
+    orderId: uuid('order_id')
+      .primaryKey()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    // Local 01… form; a fresh `done` row for the same phone is reused for 24 h.
+    phone: varchar('phone', { length: 20 }).notNull(),
+    // 'pending' | 'done' | 'failed' | 'disabled'
+    status: varchar('status', { length: 20 }).default('pending').notNull(),
+    // 'smartpos' (varchar so later providers need no migration)
+    provider: varchar('provider', { length: 30 }),
+    totalParcels: integer('total_parcels').default(0).notNull(),
+    delivered: integer('delivered').default(0).notNull(),
+    returned: integer('returned').default(0).notNull(),
+    reports: integer('reports').default(0).notNull(),
+    successRate: numeric('success_rate', { precision: 5, scale: 2 }),
+    // Normalized per-courier rows ({ name, total, delivered, returned }); no raw provider payload.
+    couriers: jsonb('couriers')
+      .$type<Array<{ name: string; total: number; delivered: number; returned: number }>>()
+      .default(sql`'[]'::jsonb`)
+      .notNull(),
+    attempts: integer('attempts').default(0).notNull(),
+    // Short failure reason; never contains the API key.
+    lastError: varchar('last_error', { length: 200 }),
+    checkedAt: timestamp('checked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('idx_order_fraud_checks_phone').on(table.phone, table.checkedAt)],
 );
 
 // Inventory Logs (Ledger of Every Stock Mutation)

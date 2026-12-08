@@ -235,6 +235,17 @@ export function customerSearchText(field: 'phone' | 'name', value: string): stri
   return text;
 }
 
+/**
+ * Search text for the "Find existing customer" picker: '' lists the most recent customers;
+ * 4+ digits = part of a phone; 2+ other characters = name; anything shorter waits (null).
+ */
+export function customerPickerQuery(value: string): string | null {
+  const text = value.trim();
+  if (!text) return '';
+  if (/^\+?[\d\s-]+$/.test(text)) return text.replace(/\D/g, '').length >= 4 ? text : null;
+  return text.length >= 2 ? text : null;
+}
+
 const KNOWN_DISTRICTS: ReadonlySet<string> = new Set(BANGLADESH_DISTRICTS);
 
 /** Draft fields filled from a picked past customer; empty values keep what was typed. */
@@ -252,6 +263,18 @@ export function customerSuggestionPatch(
   if (suggestion.district && KNOWN_DISTRICTS.has(suggestion.district)) {
     patch.deliveryDistrict = suggestion.district;
     patch.deliveryCity = suggestion.city ?? '';
+  }
+  return patch;
+}
+
+/** Delivery fields from one of the customer's saved addresses (district only if known). */
+export function savedAddressPatch(
+  saved: AdminCustomerSuggestion['addresses'][number],
+): Partial<ManualOrderDraft> {
+  const patch: Partial<ManualOrderDraft> = { deliveryAddress: saved.address };
+  if (saved.district && KNOWN_DISTRICTS.has(saved.district)) {
+    patch.deliveryDistrict = saved.district;
+    patch.deliveryCity = saved.city ?? '';
   }
   return patch;
 }

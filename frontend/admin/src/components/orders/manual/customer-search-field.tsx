@@ -16,6 +16,39 @@ const lastOrderDate = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
 });
 
+/** One saved customer in a suggestion list: name, phone · area, order count and last order. */
+export function CustomerSuggestionRow({
+  customer,
+}: {
+  customer: AdminCustomerSuggestion;
+}): React.JSX.Element {
+  const area = [customer.city, customer.district].filter(Boolean).join(', ');
+  return (
+    <>
+      <History className="text-muted h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="text-espresso block truncate text-sm font-medium">{customer.name}</span>
+        <span className="text-walnut block truncate text-xs tabular-nums">
+          {customer.phone}
+          {area ? ` · ${area}` : ''}
+        </span>
+      </span>
+      <span className="text-walnut shrink-0 text-right text-xs tabular-nums">
+        {customer.lastOrderAt ? (
+          <>
+            <span className="text-espresso block">
+              {customer.orderCount} {customer.orderCount === 1 ? 'order' : 'orders'}
+            </span>
+            {lastOrderDate.format(new Date(customer.lastOrderAt))}
+          </>
+        ) : (
+          'No orders yet'
+        )}
+      </span>
+    </>
+  );
+}
+
 export interface CustomerSearchFieldProps extends Omit<
   InputProps,
   'value' | 'onChange' | 'role' | 'onKeyDown'
@@ -124,41 +157,23 @@ export function CustomerSearchField({
               Customer search failed. Type the full number instead.
             </li>
           ) : (
-            items.map((customer, i) => {
-              const area = [customer.city, customer.district].filter(Boolean).join(', ');
-              return (
-                <li
-                  key={customer.phone}
-                  id={`${listId}-${i}`}
-                  role="option"
-                  aria-selected={i === active}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onMouseEnter={() => setActive(i)}
-                  onClick={() => pick(customer)}
-                  className={cn(
-                    'flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-2 py-2',
-                    i === active && 'bg-linen',
-                  )}
-                >
-                  <History className="text-muted h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="text-espresso block truncate text-sm font-medium">
-                      {customer.name}
-                    </span>
-                    <span className="text-walnut block truncate text-xs tabular-nums">
-                      {customer.phone}
-                      {area ? ` · ${area}` : ''}
-                    </span>
-                  </span>
-                  <span className="text-walnut shrink-0 text-right text-xs tabular-nums">
-                    <span className="text-espresso block">
-                      {customer.orderCount} {customer.orderCount === 1 ? 'order' : 'orders'}
-                    </span>
-                    {lastOrderDate.format(new Date(customer.lastOrderAt))}
-                  </span>
-                </li>
-              );
-            })
+            items.map((customer, i) => (
+              <li
+                key={customer.phone}
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={i === active}
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => pick(customer)}
+                className={cn(
+                  'flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-2 py-2',
+                  i === active && 'bg-linen',
+                )}
+              >
+                <CustomerSuggestionRow customer={customer} />
+              </li>
+            ))
           )}
         </ul>
       ) : null}

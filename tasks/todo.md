@@ -2695,12 +2695,12 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Customer search by phone/name; detail includes order history outcomes.
-- [ ] Blocklist add/remove records `blocked_by` and reason; duplicates rejected.
+- [x] Customer search by phone/name; detail includes order history outcomes.
+- [x] Blocklist add/remove records `blocked_by` and reason; duplicates rejected.
 
 **Verification:**
 
-- [ ] Tests pass: focused Jest spec.
+- [x] Tests pass: focused Jest spec (`test/customers-blocklist.spec.ts`).
 
 **Dependencies:** Task 5.4d  
 **Files likely touched:**
@@ -2720,11 +2720,11 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Return/cancel history is visible at a glance; block action requires a reason.
+- [x] Return/cancel history is visible at a glance; block action requires a reason.
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`.
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build`.
 
 **Dependencies:** Task 5.5a  
 **Files likely touched:**
@@ -2742,11 +2742,11 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Phone numbers and IPs can be added and removed from the COD blocklist.
+- [x] Phone numbers and IPs can be added and removed from the COD blocklist.
 
 **Verification:**
 
-- [ ] Manual check: add a test phone; checkout with it is rejected.
+- [x] Manual check: add a test phone; checkout with it is rejected.
 
 **Dependencies:** Task 5.5b  
 **Files likely touched:**

@@ -12,6 +12,9 @@ import {
   productVariants,
 } from '../src/database/schema';
 
+// Customer numbers/addresses are covered by customers-edit.spec; here they are stubs.
+jest.mock('../src/modules/customers/customer-contacts');
+
 const id = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStart(2, '0')}`;
 const adminId = id(90);
 const A = id(11);

@@ -176,6 +176,8 @@ export const AdminOrderDetailItemSchema = z.object({
   originalUnitPrice: money.nullable(),
   quantity: z.number().int(),
   totalPrice: money,
+  /** The product's primary image URL (current, not a snapshot); null when it has none. */
+  image: z.string().nullable(),
 });
 
 export const AdminOrderHistoryEntrySchema = z.object({
@@ -377,13 +379,20 @@ export const AdminCustomerLookupSchema = z.object({
 });
 
 /** GET /admin/orders/lookup/customers?q= : past customers by part of the phone or the name. */
+/** Empty `q` = the most recent customers (picker just opened). */
 export const AdminCustomerSearchQuerySchema = z.object({
-  q: z.string().trim().min(2, 'Type at least 2 characters').max(60),
+  q: z
+    .string()
+    .trim()
+    .max(60)
+    .default('')
+    .refine((q) => q === '' || q.length >= 2, 'Type at least 2 characters'),
 });
 
-/** A past customer with the details of their latest order (manual order autofill). */
+/** A saved customer with the details of their latest order, if any (manual order autofill). */
 export const AdminCustomerSuggestionSchema = z.object({
-  /** Local form, 01XXXXXXXXX. */
+  customerId: z.string().uuid(),
+  /** Local form, 01XXXXXXXXX: the number that matched, else the primary. */
   phone: z.string(),
   name: z.string(),
   email: z.string().nullable(),
@@ -391,9 +400,23 @@ export const AdminCustomerSuggestionSchema = z.object({
   district: z.string().nullable(),
   /** Upazila / area of the latest order. */
   city: z.string().nullable(),
-  /** Orders not in Trash. */
+  /** Orders not in Trash (0 for a customer added by hand). */
   orderCount: z.number().int(),
-  lastOrderAt: z.string(),
+  /** Null when the customer has no orders yet. */
+  lastOrderAt: z.string().nullable(),
+  /** Saved addresses, default first then most recently used (max 10). */
+  addresses: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        label: z.string().nullable(),
+        district: z.string().nullable(),
+        city: z.string().nullable(),
+        address: z.string(),
+        isDefault: z.boolean(),
+      }),
+    )
+    .default([]),
 });
 
 export const AdminCustomerSearchResponseSchema = z.object({

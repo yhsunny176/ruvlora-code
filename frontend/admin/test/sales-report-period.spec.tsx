@@ -78,17 +78,19 @@ describe('summarizeSales', () => {
       report(),
       report({ totals: { ...report().totals, total: 30000 } }),
     );
+    // Revenue = goods after all discounts, without delivery charges (subtotal - order discount).
     expect(summary.cards.map((c) => [c.key, c.value])).toEqual([
       ['orders', 10],
-      ['net', 39900],
+      ['revenue', 39000],
       ['discounts', 4000],
       ['collected', 16000],
     ]);
-    expect(summary.cards[1]?.change).toEqual({ direction: 'up', percent: 33 });
+    // Previous: total 30000 - delivery 900 = 29100.
+    expect(summary.cards[1]?.change).toEqual({ direction: 'up', percent: 34 });
     // Gross goods value = charged subtotal + markdowns.
     expect(summary.discountShare).toBeCloseTo(4000 / 43000);
-    expect(summary.averageOrder).toBe(3990);
-    expect(summary.toCollect).toBe(20000); // pending + confirmed + shipped
+    expect(summary.averageOrder).toBe(3900);
+    expect(summary.toCollect).toBe(20000); // pending + confirmed + processing + shipped
     expect(summary.extra).toEqual({
       deliveryCharge: 900,
       cancelledOrders: 2,
@@ -96,6 +98,14 @@ describe('summarizeSales', () => {
       returnedOrders: 1,
       returnRate: 0.2,
     });
+  });
+
+  it('counts processing orders as still to collect', () => {
+    const summary = summarizeSales(
+      report({ statusAmounts: { ...report().statusAmounts, processing: 2500 } }),
+      undefined,
+    );
+    expect(summary.toCollect).toBe(22500);
   });
 
   it('copes with an empty period', () => {
@@ -212,7 +222,8 @@ describe('SalesReportKpis', () => {
     );
     const body = text(html);
     expect(body).toContain('Orders');
-    expect(body).toContain('Net Sales');
+    expect(body).toContain('Revenue');
+    expect(body).toContain('After discounts, excl. delivery');
     expect(body).toContain('Discounts');
     expect(body).toContain('Collected');
     expect(body).toContain('25% vs last week');

@@ -37,7 +37,7 @@ export class DashboardService {
 
     const result = await db.execute<Record<string, unknown>>(sql`
       with range_orders as (
-        select o.id, o.status, o.total_amount, o.customer_phone
+        select o.id, o.status, o.total_amount, o.customer_phone, o.customer_id
         from ${orders} o
         where o.deleted_at is null
           and o.created_at >= ${start!.toISOString()}::timestamptz
@@ -58,7 +58,7 @@ export class DashboardService {
           select status, count(*)::int as orders, coalesce(sum(total_amount), 0)::text as amount
           from range_orders group by status
         ) s) as "statusRows",
-        (select count(distinct customer_phone)::int from range_orders) as "customers",
+        (select count(distinct customer_id)::int from range_orders) as "customers",
         (select json_build_object(
             'pending', count(*) filter (where o.status = 'pending'),
             'oldestPendingAt', min(o.created_at) filter (where o.status = 'pending'),

@@ -23,7 +23,7 @@ const PREVIOUS: Record<SalesPeriodKind, string> = {
 
 const CARD_META: Record<SalesCardKey, { label: string; icon: LucideIcon; tone: string }> = {
   orders: { label: 'Orders', icon: ReceiptText, tone: 'text-status-info-ink' },
-  net: { label: 'Net Sales', icon: Banknote, tone: 'text-status-success-ink' },
+  revenue: { label: 'Revenue', icon: Banknote, tone: 'text-status-success-ink' },
   discounts: { label: 'Discounts', icon: TicketPercent, tone: 'text-status-warning-ink' },
   collected: { label: 'Collected', icon: Wallet, tone: 'text-espresso' },
 };
@@ -100,10 +100,10 @@ export function SalesReportKpis({
   const previousLabel = PREVIOUS[periodKind];
   const captions: Record<SalesCardKey, string> = {
     orders: `${plural(summary.units, 'unit')} sold`,
-    net:
+    revenue:
       summary.averageOrder === null
-        ? 'No orders yet'
-        : `Avg. order ${formatBdt(summary.averageOrder)}`,
+        ? 'After discounts, excl. delivery'
+        : `After discounts, excl. delivery · Avg. ${formatBdt(summary.averageOrder)}`,
     discounts:
       summary.discountShare === null
         ? 'No discounts'

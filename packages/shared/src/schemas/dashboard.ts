@@ -84,7 +84,7 @@ export const DashboardSummarySchema = z.object({
   /** Orders placed in the range (trash excluded), by current status. */
   orders: z.number(),
   statusCounts: z.record(OrderStatusEnum, z.number()),
-  /** Distinct customer phones that ordered in the range. */
+  /** Distinct customers (people, not numbers) that ordered in the range. */
   customers: z.number(),
   /** cancelled / orders, null when no orders. */
   cancelRate: z.number().nullable(),

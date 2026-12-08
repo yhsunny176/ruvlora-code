@@ -18,8 +18,9 @@ import {
   type ForgotPasswordSchema,
 } from '@ruvlora/shared';
 import type { z } from 'zod';
-import { and, eq, gt, isNull, ne } from 'drizzle-orm';
+import { and, eq, gt, isNull } from 'drizzle-orm';
 import { db } from '../../database';
+import { addCustomerPhone, findCustomerIdByPhone } from '../customers/customer-contacts';
 import {
   authSessions,
   customerProfiles,
@@ -162,11 +163,11 @@ class DrizzleCustomerAuthRepository implements CustomerAuthRepositoryPort {
       let linkedCustomerId: string | null = null;
 
       if (input.phone) {
-        const existingCustomer = await tx
-          .select()
-          .from(customers)
-          .where(eq(customers.phone, input.phone))
-          .limit(1);
+        // Any of a customer's numbers links the account (01… or +880…).
+        const ownerId = await findCustomerIdByPhone(tx, input.phone);
+        const existingCustomer = ownerId
+          ? await tx.select().from(customers).where(eq(customers.id, ownerId)).limit(1)
+          : [];
 
         if (existingCustomer[0]) {
           linkedCustomerId = existingCustomer[0].id;
@@ -409,15 +410,15 @@ class DrizzleCustomerAuthRepository implements CustomerAuthRepositoryPort {
           updatedAt: params.now,
         };
 
-        // `customers.phone` is NOT NULL + UNIQUE: only mirror a new number when no other COD record owns it
+        // A new account number becomes the customer's primary number, unless another customer
+        // owns it (then the admin can merge them). Old numbers stay on the customer.
         if (params.phoneChanged && params.phone) {
-          const clash = await tx
-            .select({ id: customers.id })
-            .from(customers)
-            .where(and(eq(customers.phone, params.phone), ne(customers.id, profile.customerId)))
-            .limit(1);
-          if (!clash[0]) {
-            customerChanges.phone = params.phone;
+          const ownerId = await findCustomerIdByPhone(tx, params.phone);
+          if (!ownerId || ownerId === profile.customerId) {
+            await addCustomerPhone(tx, profile.customerId, {
+              phone: params.phone,
+              isPrimary: true,
+            });
           }
         }
 

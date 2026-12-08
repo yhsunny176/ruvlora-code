@@ -9,6 +9,9 @@ import {
 } from '../src/database/schema';
 import type { CreateOrderDto } from '@ruvlora/shared';
 
+// Customer numbers/addresses are covered by customers-edit.spec; here they are stubs.
+jest.mock('../src/modules/customers/customer-contacts');
+
 const variantId = '123e4567-e89b-12d3-a456-426614174001';
 const zoneId = '123e4567-e89b-12d3-a456-426614174002';
 const orderId = '123e4567-e89b-12d3-a456-426614174003';

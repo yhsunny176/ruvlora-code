@@ -35,6 +35,8 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { AreaComboboxField } from '@/components/orders/manual/area-combobox-field';
 import { CustomerSearchField } from '@/components/orders/manual/customer-search-field';
+import { ExistingCustomerPicker } from '@/components/orders/manual/existing-customer-picker';
+import { SavedAddressChooser } from '@/components/orders/manual/saved-address-chooser';
 import { OrderDateField } from '@/components/orders/manual/order-date-field';
 import { OrderSummaryPanel } from '@/components/orders/manual/order-summary-panel';
 import { VariantPicker } from '@/components/orders/manual/variant-picker';
@@ -51,6 +53,7 @@ import {
   buildManualOrderPayload,
   computeManualOrderSummary,
   customerSuggestionPatch,
+  savedAddressPatch,
   emptyManualOrderDraft,
   zoneForDistrict,
   type ManualOrderFieldErrors,
@@ -209,8 +212,26 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
     });
   };
 
-  const pickCustomer = (customer: AdminCustomerSuggestion): void =>
+  /** The picked customer's saved addresses and which one fills the delivery fields. */
+  const [savedAddresses, setSavedAddresses] = React.useState<AdminCustomerSuggestion['addresses']>(
+    [],
+  );
+  const [savedAddressId, setSavedAddressId] = React.useState<string | null>(null);
+
+  const pickCustomer = (customer: AdminCustomerSuggestion): void => {
     update(customerSuggestionPatch(customer, draft));
+    setSavedAddresses(customer.addresses);
+    setSavedAddressId(customer.addresses[0]?.id ?? null);
+  };
+
+  const pickSavedAddress = (saved: AdminCustomerSuggestion['addresses'][number] | null): void => {
+    setSavedAddressId(saved?.id ?? null);
+    update(
+      saved
+        ? savedAddressPatch(saved)
+        : { deliveryDistrict: '', deliveryCity: '', deliveryAddress: '' },
+    );
+  };
 
   const mutation = useMutation({
     mutationFn: createManualOrder,
@@ -344,6 +365,15 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
               <CardTitle>Customer</CardTitle>
             </CardHeader>
             <CardBody className="space-y-4">
+              {!isEdit ? (
+                <div className="border-ledger space-y-1.5 border-b pb-4">
+                  <Label htmlFor="manual-existing-customer">Find existing customer</Label>
+                  <ExistingCustomerPicker id="manual-existing-customer" onPick={pickCustomer} />
+                  <p className="text-walnut text-xs">
+                    Picking one fills the details below. For a new customer, just fill them in.
+                  </p>
+                </div>
+              ) : null}
               <div className="space-y-1.5">
                 <Label htmlFor="manual-phone">Phone number</Label>
                 <div className="max-w-xs">
@@ -356,7 +386,12 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
                     autoComplete="off"
                     placeholder="01XXXXXXXXX"
                     value={draft.customerPhone}
-                    onValueChange={(customerPhone) => update({ customerPhone })}
+                    onValueChange={(customerPhone) => {
+                      update({ customerPhone });
+                      // A retyped number may be someone else: drop the picked customer's addresses.
+                      setSavedAddresses([]);
+                      setSavedAddressId(null);
+                    }}
                     onPick={pickCustomer}
                     aria-invalid={errors.customerPhone ? true : undefined}
                     aria-describedby="manual-phone-hint manual-phone-error"
@@ -482,6 +517,13 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
               ) : null}
             </CardHeader>
             <CardBody className="space-y-4">
+              {!isEdit && savedAddresses.length > 0 ? (
+                <SavedAddressChooser
+                  addresses={savedAddresses}
+                  selectedId={savedAddressId}
+                  onSelect={pickSavedAddress}
+                />
+              ) : null}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="manual-district">District</Label>

@@ -40,7 +40,8 @@ const orderDiscountSql = sql<string>`${orders.discountAmount} + (
 const orderMetrics = {
   status: orders.status,
   orders: sql<number>`count(*)::int`,
-  amount: sql<string>`coalesce(sum(${orders.totalAmount}), 0)`,
+  // Revenue excludes delivery charges: order total - delivery = goods after every discount.
+  amount: sql<string>`coalesce(sum(${orders.totalAmount} - ${orders.deliveryCharge}), 0)`,
   units: sql<number>`coalesce(sum(${orderUnitsSql}), 0)::int`,
   discount: sql<string>`coalesce(sum(${orderDiscountSql}), 0)`,
 };

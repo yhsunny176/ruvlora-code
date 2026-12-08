@@ -21,11 +21,24 @@ const view: InvoiceView = {
       unitPrice: '৳4,200',
       originalUnitPrice: '৳4,500',
       amount: '৳8,400',
+      image: 'https://media.example.com/khamrah.webp',
+    },
+    {
+      index: 2,
+      productName: 'Rayhaan Lion',
+      detail: '50 ml · SKU RL-50',
+      quantity: 1,
+      unitPrice: '৳0',
+      originalUnitPrice: null,
+      amount: '৳0',
+      image: null,
     },
   ],
+  quantity: '3 pieces · 2 products',
   totals: {
     subtotal: '৳8,400',
     discount: '− ৳600',
+    orderAmount: '৳7,800',
     deliveryLabel: 'Delivery (Inside Dhaka)',
     delivery: '৳80',
     total: '৳7,880',
@@ -46,10 +59,24 @@ describe('InvoiceDocument', () => {
     expect(t).not.toMatch(/check the parcel/i);
   });
 
-  it('has a decorative brand watermark that screen readers skip', () => {
-    expect(html).toMatch(
-      /<img class="invoice-watermark" src="\/logo\/ruvlora-watermark.webp" alt="" aria-hidden="true"\/>/,
+  it('has no watermark', () => {
+    expect(html).not.toContain('watermark');
+  });
+
+  it('leads with the key figures: pieces, order amount, delivery and the amount to pay', () => {
+    expect(t).toContain('Quantity 3 pieces · 2 products');
+    expect(t).toContain('Order amount ৳7,800');
+    expect(t).toContain('Delivery (Inside Dhaka) ৳80');
+    expect(t).toContain('Amount to pay ৳7,880');
+    // The amount to pay comes before the item table.
+    expect(t.indexOf('Amount to pay')).toBeLessThan(t.indexOf('Unit price'));
+  });
+
+  it('shows a square thumbnail beside each product, or an empty frame without an image', () => {
+    expect(html).toContain(
+      '<img class="invoice-thumb-img" src="https://media.example.com/khamrah.webp" alt=""/>',
     );
+    expect(html.match(/class="invoice-thumb"/g)).toHaveLength(2);
   });
 
   it('has the invoice header, parties, item line and totals', () => {
