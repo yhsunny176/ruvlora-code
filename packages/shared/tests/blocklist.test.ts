@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  AdminBlocklistCreateSchema,
-  AdminBlocklistQuerySchema,
-  blockedPhoneSpellings,
-} from '../src';
+import { AdminBlocklistCreateSchema, AdminBlocklistQuerySchema, bdPhoneSpellings } from '../src';
 
 describe('AdminBlocklistCreateSchema', () => {
   it('stores phones in the local 01… form orders use', () => {
@@ -63,9 +59,9 @@ describe('AdminBlocklistQuerySchema', () => {
   });
 });
 
-describe('blockedPhoneSpellings', () => {
+describe('bdPhoneSpellings', () => {
   it('covers the local and +880 spellings of one number', () => {
-    expect(blockedPhoneSpellings('+8801712345678')).toEqual(['+8801712345678', '01712345678']);
-    expect(blockedPhoneSpellings('01712345678')).toEqual(['01712345678', '+8801712345678']);
+    expect(bdPhoneSpellings('+8801712345678')).toEqual(['+8801712345678', '01712345678']);
+    expect(bdPhoneSpellings('01712345678')).toEqual(['01712345678', '+8801712345678']);
   });
 });

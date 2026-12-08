@@ -37,6 +37,7 @@ import {
   brands,
 } from '../../database/schema';
 import {
+  bdPhoneSpellings,
   buildOrderVariantLabel,
   computeNetVariantPrice,
   couponRejectionMessage,
@@ -379,7 +380,8 @@ export class OrdersRepository {
     let [customer] = await tx
       .select()
       .from(customers)
-      .where(eq(customers.phone, dto.customerPhone))
+      // 01… and +8801… are the same customer (admin-added customers are stored as 01…).
+      .where(inArray(customers.phone, bdPhoneSpellings(dto.customerPhone)))
       .limit(1);
 
     if (!customer) {

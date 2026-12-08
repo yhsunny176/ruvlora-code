@@ -32,8 +32,8 @@ export interface CustomerSearchRawRow {
   lastAddress: string | null;
   lastCity: string | null;
   lastDistrict: string | null;
-  lastOrderAt: Date | string;
-  orderCount: number | string;
+  lastOrderAt: Date | string | null;
+  orderCount: number | string | null;
 }
 
 /** Latest order details first; the saved customer record fills the gaps. */
@@ -45,26 +45,28 @@ export function toCustomerSuggestion(row: CustomerSearchRawRow): AdminCustomerSu
     address: row.lastAddress ?? row.defaultAddress,
     district: row.lastDistrict,
     city: row.lastCity ?? row.defaultCity,
-    orderCount: Number(row.orderCount),
-    lastOrderAt: new Date(row.lastOrderAt).toISOString(),
+    orderCount: Number(row.orderCount ?? 0),
+    lastOrderAt: row.lastOrderAt ? new Date(row.lastOrderAt).toISOString() : null,
   };
 }
 
 const escapeLike = (text: string): string => text.replace(/[\\%_]/g, '\\$&');
 
-function matchSql(term: CustomerSearchTerm): SQL {
+function matchSql(term: CustomerSearchTerm | null): SQL {
+  if (!term) return sql`true`; // empty search: the most recent customers
   if (term.kind === 'phone') return sql`c.phone ilike ${`%${term.digits}%`}`;
   const pattern = `%${escapeLike(term.text)}%`;
   return sql`(c.full_name ilike ${pattern} or lo.customer_name ilike ${pattern})`;
 }
 
 /**
- * Customers with at least one order outside Trash whose phone contains the digits or whose name
- * contains the text, newest order first. One statement (Supabase pooler budget).
+ * Saved customers (with or without orders outside Trash) whose phone contains the digits or whose
+ * name contains the text; an empty search lists the most recent. Newest activity first.
+ * One statement (Supabase pooler budget).
  */
 export async function searchOrderCustomers(q: string): Promise<AdminCustomerSearchResponse> {
-  const term = customerSearchTerm(q);
-  if (!term) return { items: [] };
+  const term = q.trim() ? customerSearchTerm(q) : null;
+  if (q.trim() && !term) return { items: [] };
   const result = await db.execute<Record<string, unknown>>(sql`
     select
       c.phone as "phone",
@@ -80,7 +82,7 @@ export async function searchOrderCustomers(q: string): Promise<AdminCustomerSear
       lo.created_at as "lastOrderAt",
       lo.order_count as "orderCount"
     from customers c
-    join lateral (
+    left join lateral (
       select
         o.customer_name,
         o.customer_email,
@@ -95,7 +97,7 @@ export async function searchOrderCustomers(q: string): Promise<AdminCustomerSear
       limit 1
     ) lo on true
     where ${matchSql(term)}
-    order by lo.created_at desc
+    order by coalesce(lo.created_at, c.created_at) desc, c.id
     limit ${CUSTOMER_SEARCH_LIMIT}
   `);
   return {

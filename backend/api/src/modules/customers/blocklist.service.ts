@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, desc, eq, ilike, inArray, sql, type SQL } from 'drizzle-orm';
 import {
-  blockedPhoneSpellings,
+  bdPhoneSpellings,
   type AdminBlockedEntity,
   type AdminBlocklistCreate,
   type AdminBlocklistQuery,
@@ -76,7 +76,7 @@ export class BlocklistService {
         .where(
           and(
             eq(blockedEntities.type, 'phone'),
-            inArray(blockedEntities.value, blockedPhoneSpellings(input.value)),
+            inArray(blockedEntities.value, bdPhoneSpellings(input.value)),
           ),
         )
         .limit(1);
@@ -101,7 +101,7 @@ export class BlocklistService {
       .where(
         and(
           eq(blockedEntities.type, 'phone'),
-          inArray(blockedEntities.value, blockedPhoneSpellings(phone)),
+          inArray(blockedEntities.value, bdPhoneSpellings(phone)),
         ),
       )
       .returning({ id: blockedEntities.id });

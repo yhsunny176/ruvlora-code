@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { AdminCustomerBlockSchema, AdminCustomerListQuerySchema } from '../src';
+import {
+  AdminCustomerBlockSchema,
+  AdminCustomerCreateSchema,
+  AdminCustomerListQuerySchema,
+} from '../src';
 
 describe('AdminCustomerListQuerySchema', () => {
   it('defaults to the most recent customers, 20 per page', () => {
@@ -28,5 +32,41 @@ describe('AdminCustomerBlockSchema', () => {
     expect(AdminCustomerBlockSchema.parse({ reason: ' Fake orders ' })).toEqual({
       reason: 'Fake orders',
     });
+  });
+});
+
+describe('AdminCustomerCreateSchema', () => {
+  it('stores the phone as 01… and blank optional fields as null', () => {
+    expect(
+      AdminCustomerCreateSchema.parse({
+        name: ' Rahim Uddin ',
+        phone: '+880 1712-345678',
+        email: '',
+        address: '  ',
+        city: 'Mirpur',
+      }),
+    ).toEqual({
+      name: 'Rahim Uddin',
+      phone: '01712345678',
+      email: null,
+      address: null,
+      city: 'Mirpur',
+    });
+  });
+
+  it('rejects a bad phone, a short name and a bad email', () => {
+    expect(AdminCustomerCreateSchema.safeParse({ name: 'Rahim', phone: '0123' }).success).toBe(
+      false,
+    );
+    expect(AdminCustomerCreateSchema.safeParse({ name: 'R', phone: '01712345678' }).success).toBe(
+      false,
+    );
+    expect(
+      AdminCustomerCreateSchema.safeParse({
+        name: 'Rahim',
+        phone: '01712345678',
+        email: 'not-an-email',
+      }).success,
+    ).toBe(false);
   });
 });

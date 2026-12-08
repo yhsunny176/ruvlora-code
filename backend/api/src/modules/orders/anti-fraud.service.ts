@@ -1,7 +1,7 @@
 import { Injectable, Logger, ForbiddenException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { eq, or, and, inArray } from 'drizzle-orm';
-import { blockedPhoneSpellings } from '@ruvlora/shared';
+import { bdPhoneSpellings } from '@ruvlora/shared';
 import { db } from '../../database';
 import { blockedEntities } from '../../database/schema';
 
@@ -66,7 +66,7 @@ export class AntiFraudService {
       conditions.push(
         and(
           eq(blockedEntities.type, 'phone'),
-          inArray(blockedEntities.value, blockedPhoneSpellings(phone)),
+          inArray(blockedEntities.value, bdPhoneSpellings(phone)),
         ),
       );
     }
@@ -102,7 +102,7 @@ export class AntiFraudService {
       .where(
         and(
           eq(blockedEntities.type, 'phone'),
-          inArray(blockedEntities.value, blockedPhoneSpellings(phone)),
+          inArray(blockedEntities.value, bdPhoneSpellings(phone)),
         ),
       )
       .limit(1);

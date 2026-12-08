@@ -103,14 +103,26 @@ describe('searchOrderCustomers', () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
+  it('lists the most recent customers for an empty search (picker opened)', async () => {
+    const execute = jest
+      .spyOn(db, 'execute')
+      .mockResolvedValue({ rows: [raw({ lastOrderAt: null, orderCount: 0 })] } as never);
+    const result = await searchOrderCustomers('');
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(result.items[0]).toMatchObject({ orderCount: 0, lastOrderAt: null });
+    expect(AdminCustomerSearchResponseSchema.safeParse(result).success).toBe(true);
+  });
+
   it('caps the list', () => {
     expect(CUSTOMER_SEARCH_LIMIT).toBe(8);
   });
 });
 
 describe('AdminCustomerSearchQuerySchema', () => {
-  it('trims and requires 2–60 characters', () => {
+  it('trims, allows empty (recent customers) and otherwise requires 2–60 characters', () => {
     expect(AdminCustomerSearchQuerySchema.parse({ q: '  ra ' })).toEqual({ q: 'ra' });
+    expect(AdminCustomerSearchQuerySchema.parse({})).toEqual({ q: '' });
+    expect(AdminCustomerSearchQuerySchema.parse({ q: '  ' })).toEqual({ q: '' });
     expect(AdminCustomerSearchQuerySchema.safeParse({ q: 'r' }).success).toBe(false);
     expect(AdminCustomerSearchQuerySchema.safeParse({ q: 'x'.repeat(61) }).success).toBe(false);
   });

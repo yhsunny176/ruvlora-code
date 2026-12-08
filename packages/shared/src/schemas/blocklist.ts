@@ -7,8 +7,8 @@ export const BlockedEntityTypeEnum = z.enum(['phone', 'ip']);
 
 const ipAddress = z.union([z.ipv4(), z.ipv6()]);
 
-/** Both stored spellings of a phone (as given, plus 01… / +8801…), so old rows still match. */
-export function blockedPhoneSpellings(phone: string): string[] {
+/** Every stored spelling of a BD phone (as given, 01… and +8801…), so rows saved either way match. */
+export function bdPhoneSpellings(phone: string): string[] {
   const local = toLocalBdPhone(phone);
   return [...new Set([phone, local, `+88${local}`])];
 }

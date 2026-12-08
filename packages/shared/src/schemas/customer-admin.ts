@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { OrderStatusEnum } from './order';
+import { BangladeshPhoneRegex, OrderStatusEnum } from './order';
+import { toLocalBdPhone } from './order-admin';
 
 export const AdminCustomerSortEnum = z.enum(['recent', 'orders', 'spent']);
 
@@ -83,6 +84,27 @@ export const AdminCustomerStatsSchema = z.object({
   blocked: z.number().int(),
 });
 
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((v) => (v ? v : null));
+
+/** POST /admin/customers — a customer added by hand (phone stored as 01…). */
+export const AdminCustomerCreateSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(150),
+  phone: z
+    .string()
+    .transform(toLocalBdPhone)
+    .pipe(z.string().regex(BangladeshPhoneRegex, 'Enter a Bangladesh mobile number (01XXXXXXXXX)')),
+  email: optionalText(255).pipe(z.email('Enter a valid email address').nullable()),
+  address: optionalText(500),
+  /** Area / upazila / city. */
+  city: optionalText(100),
+});
+
 export const AdminCustomerBlockSchema = z.object({
   reason: z.string().trim().min(1, 'Give a reason').max(500),
 });
@@ -96,4 +118,6 @@ export type AdminCustomerListItem = z.infer<typeof AdminCustomerListItemSchema>;
 export type AdminCustomerListResponse = z.infer<typeof AdminCustomerListResponseSchema>;
 export type AdminCustomerOrder = z.infer<typeof AdminCustomerOrderSchema>;
 export type AdminCustomerDetail = z.infer<typeof AdminCustomerDetailSchema>;
+export type AdminCustomerCreate = z.infer<typeof AdminCustomerCreateSchema>;
+export type AdminCustomerCreateInput = z.input<typeof AdminCustomerCreateSchema>;
 export type AdminCustomerBlock = z.infer<typeof AdminCustomerBlockSchema>;
