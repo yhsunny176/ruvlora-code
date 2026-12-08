@@ -3,3 +3,6 @@
 # (replace_with_64_char_hex_...); the file was deleted in 2eedf58.
 b74b490b9a683682e780759aac7ca5d59f13f2b9:backend/api/.env.vercel.example:generic-api-key:35
 b74b490b9a683682e780759aac7ca5d59f13f2b9:backend/api/.env.vercel.example:generic-api-key:37
+# 456bbf6 used a made-up test key ('fraud_live_secret_key_123') in the SmartPOS provider test;
+# replaced with a runtime low-entropy value in the next commit (test(api): scanner-safe fake key).
+456bbf69f932313919268787b367758235972270:backend/api/test/fraud-check-smartpos.spec.ts:generic-api-key:3
