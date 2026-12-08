@@ -24,7 +24,7 @@
 4. Later: 5.7.3c Carts, 5.7.3d Wishlist, 4.7a/b SEO before Phase 6.
 5. Still open for the owner: 5.3f notice check; real CSV upload + publish switch on dev DB; converter Checkpoint C; O-13 owner check.
 
-- **Skills to Use:** `ruvlora-workflow`, `test-driven-development`, `frontend-ui-engineering`
+- **Skills to Use (invoke before coding):** `ruvlora-workflow`; FC-5: `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:security-and-hardening`; 5.6 admin pages: add `/agent-skills:frontend-ui-engineering`, `/agent-skills:api-and-interface-design`; before push: `/agent-skills:code-review-and-quality`.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 
