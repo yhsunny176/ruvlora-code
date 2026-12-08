@@ -54,3 +54,4 @@ This skill contains the standing project-specific rules and development procedur
 ## 6. Session Handoff Rule
 
 - Before committing and pushing a completed task, overwrite `tasks/HANDOFF.md` (keep it under 40 lines) with the last completed task/commit, the next task ID and `tasks/todo.md` line range, files likely touched, relevant skills, and any environment quirks.
+- Every handoff must include a **Skills to Use** line telling the next session to invoke the relevant `/agent-skills:*` skills for the next task (e.g. `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:frontend-ui-engineering`, `/agent-skills:api-and-interface-design`, `/agent-skills:security-and-hardening`, `/agent-skills:code-review-and-quality`), plus `ruvlora-workflow`.
