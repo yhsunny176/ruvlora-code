@@ -1,6 +1,7 @@
 import { SmartposProvider } from '../src/modules/fraud-check/smartpos.provider';
 
-const KEY = 'fraud_live_secret_key_123';
+// Built at runtime and low-entropy so secret scanners don't mistake the test value for a real key.
+const KEY = 'x'.repeat(24);
 
 /** Sample from https://fraudchecker.smartposbd.com/api-docs (2026-12-08), trimmed. */
 const SAMPLE = {
