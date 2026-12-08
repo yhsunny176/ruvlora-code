@@ -15,9 +15,10 @@
 ## Next Task
 
 1. **[ ] Owner:** Checkpoint C on Sales Report (real day/week/month, Daily vs Monthly layout).
-2. **[ ] Next:** 5.6 Banners/Settings (`tasks/todo.md` 2762-2850: 5.6a banners API, 5.6b banners page, 5.6c settings, 5.6d redirects). `@dnd-kit` is not installed in admin: ask before adding.
-3. Later: 5.7.3c Carts, 5.7.3d Wishlist, 4.7a/b SEO before Phase 6.
-4. Still open for the owner: 5.3f notice check; real CSV upload + publish switch on dev DB; converter Checkpoint C; O-13 owner check.
+2. **[ ] Next: Courier fraud check FC-1** (owner-approved 2026-12-08). Spec `spec/SPEC-courier-fraud-check.md`, plan `tasks/plan-fraud-check.md`, tasks `tasks/todo-fraud-check.md` (FC-1..FC-11, checkpoints A-C). SmartPOS free API only (no Steadfast account); `@vercel/functions` and migration 0016 approved; domain lock off (no domain yet). Owner has a SmartPOS account: needs `FRAUD_CHECK_SMARTPOS_API_KEY` in `backend/api/.env` by Checkpoint A.
+3. **[ ] Then:** 5.6 Banners/Settings (`tasks/todo.md` 2762-2850: 5.6a banners API, 5.6b banners page, 5.6c settings, 5.6d redirects). `@dnd-kit` is not installed in admin: ask before adding.
+4. Later: 5.7.3c Carts, 5.7.3d Wishlist, 4.7a/b SEO before Phase 6.
+5. Still open for the owner: 5.3f notice check; real CSV upload + publish switch on dev DB; converter Checkpoint C; O-13 owner check.
 
 - **Skills to Use:** `ruvlora-workflow`, `test-driven-development`, `frontend-ui-engineering`
 
