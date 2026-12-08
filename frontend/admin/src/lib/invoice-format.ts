@@ -11,6 +11,8 @@ export interface InvoiceLine {
   /** Pre-discount price, only when the item was actually discounted. */
   originalUnitPrice: string | null;
   amount: string;
+  /** Product image URL for the small square thumbnail; null shows an empty frame. */
+  image: string | null;
 }
 
 export interface InvoiceView {
@@ -23,9 +25,13 @@ export interface InvoiceView {
   shipTo: string[];
   delivery: string | null;
   lines: InvoiceLine[];
+  /** "3 pieces · 2 products" */
+  quantity: string;
   totals: {
     subtotal: string;
     discount: string | null;
+    /** What the products cost after every discount: total minus delivery. */
+    orderAmount: string;
     deliveryLabel: string;
     delivery: string;
     total: string;
@@ -59,6 +65,8 @@ function areaLine(area: string, district: string | null): string {
   return a ? `${a}, ${d}` : d;
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 /** Everything the printed invoice shows, already formatted. */
 export function buildInvoiceView(order: AdminOrderDetail): InvoiceView {
   const zoneName = order.zone?.name ?? order.shippingMethod;
@@ -87,10 +95,16 @@ export function buildInvoiceView(order: AdminOrderDetail): InvoiceView {
           ? formatBdt(item.originalUnitPrice)
           : null,
       amount: formatBdt(item.totalPrice),
+      image: item.image,
     })),
+    quantity: `${plural(
+      order.items.reduce((sum, item) => sum + item.quantity, 0),
+      'piece',
+    )} · ${plural(order.items.length, 'product')}`,
     totals: {
       subtotal: formatBdt(order.subtotalAmount),
       discount: order.discountTotal > 0 ? `− ${formatBdt(order.discountTotal)}` : null,
+      orderAmount: formatBdt(order.totalAmount - order.deliveryCharge),
       deliveryLabel: zoneName ? `Delivery (${zoneName})` : 'Delivery',
       delivery: formatBdt(order.deliveryCharge),
       total: formatBdt(order.totalAmount),

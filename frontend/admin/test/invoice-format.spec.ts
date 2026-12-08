@@ -44,6 +44,7 @@ const order: AdminOrderDetail = {
       originalUnitPrice: 4500,
       quantity: 2,
       totalPrice: 8400,
+      image: 'https://media.example.com/khamrah-qahwa.webp',
     },
     {
       id: id(5),
@@ -56,6 +57,7 @@ const order: AdminOrderDetail = {
       originalUnitPrice: 4500,
       quantity: 1,
       totalPrice: 4500,
+      image: null,
     },
   ],
   statusHistory: [],
@@ -89,6 +91,7 @@ describe('buildInvoiceView', () => {
         unitPrice: '৳4,200',
         originalUnitPrice: '৳4,500',
         amount: '৳8,400',
+        image: 'https://media.example.com/khamrah-qahwa.webp',
       },
       {
         index: 2,
@@ -98,6 +101,7 @@ describe('buildInvoiceView', () => {
         unitPrice: '৳4,500',
         originalUnitPrice: null,
         amount: '৳4,500',
+        image: null,
       },
     ]);
   });
@@ -106,10 +110,17 @@ describe('buildInvoiceView', () => {
     expect(view.totals).toEqual({
       subtotal: '৳12,900',
       discount: '− ৳600',
+      orderAmount: '৳12,900',
       deliveryLabel: 'Delivery (Inside Dhaka)',
       delivery: '৳80',
       total: '৳12,980',
     });
+  });
+
+  it('sums up how many pieces and products the parcel holds', () => {
+    expect(view.quantity).toBe('3 pieces · 2 products');
+    const single = buildInvoiceView({ ...order, items: [order.items[1]!], totalQuantity: 1 });
+    expect(single.quantity).toBe('1 piece · 1 product');
   });
 
   it('prints the customer note (trimmed) but never the courier note', () => {

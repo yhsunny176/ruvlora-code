@@ -16,7 +16,6 @@ export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Elem
       aria-label={`Invoice ${view.invoiceNumber}`}
       {...{ [INVOICE_IMAGE_ATTRIBUTE]: view.orderNumber }}
     >
-      <img className="invoice-watermark" src="/logo/ruvlora-watermark.webp" alt="" aria-hidden />
       <header className="invoice-top">
         <div>
           <img
@@ -53,6 +52,27 @@ export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Elem
 
       <div className="invoice-rule" />
 
+      {/* What the customer looks for first: how much is in the parcel and what to pay. */}
+      <section className="invoice-key" aria-label="Order summary">
+        <div className="invoice-key-cell">
+          <p className="invoice-label">Quantity</p>
+          <p className="invoice-key-value">{view.quantity}</p>
+        </div>
+        <div className="invoice-key-cell">
+          <p className="invoice-label">Order amount</p>
+          <p className="invoice-key-value">{view.totals.orderAmount}</p>
+        </div>
+        <div className="invoice-key-cell">
+          <p className="invoice-label">{view.totals.deliveryLabel}</p>
+          <p className="invoice-key-value">{view.totals.delivery}</p>
+        </div>
+        <div className="invoice-key-pay">
+          <p className="invoice-label">Amount to pay</p>
+          <p className="invoice-key-amount">{view.totals.total}</p>
+          <p className="invoice-key-note">Cash on Delivery</p>
+        </div>
+      </section>
+
       <section className="invoice-parties">
         <div>
           <p className="invoice-label">Bill to</p>
@@ -87,17 +107,26 @@ export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Elem
             <tr key={line.index}>
               <td className="idx">{line.index}</td>
               <td>
-                <div className="invoice-product">{line.productName}</div>
-                <div className="invoice-sub">{line.detail}</div>
+                <div className="invoice-item">
+                  <span className="invoice-thumb">
+                    {line.image ? (
+                      <img className="invoice-thumb-img" src={line.image} alt="" />
+                    ) : null}
+                  </span>
+                  <div>
+                    <div className="invoice-product">{line.productName}</div>
+                    <div className="invoice-sub">{line.detail}</div>
+                  </div>
+                </div>
               </td>
-              <td className="num">{line.quantity}</td>
+              <td className="num invoice-qty">{line.quantity}</td>
               <td className="num">
                 {line.originalUnitPrice ? (
                   <span className="invoice-strike">{line.originalUnitPrice}</span>
                 ) : null}
                 {line.unitPrice}
               </td>
-              <td className="num">{line.amount}</td>
+              <td className="num invoice-amount">{line.amount}</td>
             </tr>
           ))}
         </tbody>
@@ -105,7 +134,6 @@ export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Elem
 
       <section className="invoice-summary">
         <div className="invoice-pay">
-          <p className="invoice-label">Cash on Delivery</p>
           <p className="invoice-pay-amount">
             Please pay {view.totals.total} to the delivery person.
           </p>
@@ -146,7 +174,15 @@ export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Elem
       ) : null}
 
       <footer className="invoice-foot">
-        <p className="invoice-thanks">Thank you for choosing {INVOICE_STORE.name}.</p>
+        <div className="invoice-foot-main">
+          <p className="invoice-thanks">Thank you for choosing {INVOICE_STORE.name}.</p>
+          <img
+            className="invoice-watermark"
+            src="/logo/ruvlora-watermark.webp"
+            alt=""
+            aria-hidden
+          />
+        </div>
         <div className="invoice-foot-row">
           <span>Questions about your order? {INVOICE_STORE.email}</span>
           <span>
