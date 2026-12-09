@@ -172,7 +172,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] 5 draft pages on dev with summaries, sections and `[CONFIRM]` markers; no copied text; sources in `docs/policy-research.md`.
+- [x] 5 draft pages on dev with summaries, sections and `[CONFIRM]` markers; no copied text; sources in `docs/policy-research.md`.
 - [ ] Owner confirms the facts before publishing (Checkpoint R3). Not legal advice; a lawyer's review is recommended.
 
 **Verification:** Owner review; published pages render via R3.1c.
