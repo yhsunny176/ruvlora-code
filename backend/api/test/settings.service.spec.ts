@@ -255,6 +255,26 @@ describe('Settings Module (Delivery Zones, Site Settings & 301 Redirects)', () =
       );
     });
 
+    it('revalidates the storefront site-settings tag once per successful write only', async () => {
+      process.env.REVALIDATE_SECRET = 'x'.repeat(24);
+      const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(new Response(null));
+      try {
+        mockTransaction(undefined);
+        await service.upsertSetting('footer', validFooter, manager, '1.2.3.4');
+        await service.upsertSetting('menu', { items: 'bad' }, manager, '1.2.3.4').catch(() => {});
+
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        expect(String(fetchSpy.mock.calls[0][0])).toMatch(/\/api\/revalidate\?tag=site-settings$/);
+        expect(fetchSpy.mock.calls[0][1]).toMatchObject({
+          method: 'POST',
+          headers: { 'x-revalidate-secret': 'x'.repeat(24) },
+        });
+      } finally {
+        fetchSpy.mockRestore();
+        delete process.env.REVALIDATE_SECRET;
+      }
+    });
+
     it('refuses the reserved fraud_check key in any spelling', async () => {
       for (const key of ['fraud_check', ' FRAUD_CHECK ']) {
         await expect(

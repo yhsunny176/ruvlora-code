@@ -38,8 +38,8 @@ Shared verification commands: API `pnpm --filter @ruvlora/api exec jest <spec>`;
 
 **Acceptance criteria:**
 
-- [ ] API down -> `null`; malformed key -> that key `undefined`, others intact.
-- [ ] A settings write triggers exactly one revalidation call.
+- [x] API down -> `null`; malformed key -> that key `undefined`, others intact.
+- [x] A settings write triggers exactly one revalidation call.
 
 **Verification:** Vitest `site-content.spec.ts`, `revalidate-route.spec.ts`; Jest assertion on the revalidate call.
 

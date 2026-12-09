@@ -1,0 +1,37 @@
+import {
+  PUBLIC_SITE_CONTENT_KEYS,
+  SITE_CONTENT_SCHEMAS,
+  type PublicSiteContent,
+} from '@ruvlora/shared';
+import { cache } from 'react';
+import { resolveServerApiBaseUrl } from '@/lib/catalog-api';
+
+/**
+ * Admin-edited site content (footer, menu, popups, ...) from `GET /settings/public`, once per
+ * request. `null` means the API could not be reached; a key that fails to parse is left
+ * `undefined`. Either way components fall back to their built-in constants.
+ */
+export const fetchSiteContent = cache(async (): Promise<PublicSiteContent | null> => {
+  const apiUrl = resolveServerApiBaseUrl();
+  if (!apiUrl) return null;
+
+  try {
+    const response = await fetch(`${apiUrl}/settings/public`, {
+      next: { revalidate: 300, tags: ['site-settings'] },
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!response.ok) return null;
+
+    const body: unknown = await response.json();
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+
+    const content: Record<string, unknown> = {};
+    for (const key of PUBLIC_SITE_CONTENT_KEYS) {
+      const parsed = SITE_CONTENT_SCHEMAS[key].safeParse((body as Record<string, unknown>)[key]);
+      if (parsed.success) content[key] = parsed.data;
+    }
+    return content as PublicSiteContent;
+  } catch {
+    return null;
+  }
+});

@@ -93,7 +93,7 @@ export class SettingsService {
     }
     const after = parsed.data;
 
-    return db.transaction(async (tx) => {
+    const saved = await db.transaction(async (tx) => {
       const [before] = await tx
         .select({ value: siteSettings.valueJson })
         .from(siteSettings)
@@ -117,5 +117,20 @@ export class SettingsService {
       });
       return saved;
     });
+    this.revalidateStorefront();
+    return saved;
+  }
+
+  /** Fire-and-forget, like banners: the storefront refetches site content on its next request. */
+  private revalidateStorefront(): void {
+    const storefrontUrl = process.env.STOREFRONT_URL || 'http://localhost:3000';
+    const secret = process.env.REVALIDATE_SECRET || '';
+    if (!secret) return;
+    void fetch(`${storefrontUrl}/api/revalidate?tag=site-settings`, {
+      method: 'POST',
+      headers: { 'x-revalidate-secret': secret },
+    }).catch(() =>
+      this.logger.warn('Failed to dispatch storefront revalidation for tag: site-settings'),
+    );
   }
 }
