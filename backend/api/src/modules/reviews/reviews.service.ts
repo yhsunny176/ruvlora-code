@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { aliasedTable, and, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { aliasedTable, and, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import {
   bdPhoneSpellings,
   type AdminReview,
@@ -203,7 +203,7 @@ export class ReviewsService {
     };
   }
 
-  /** Offline feedback typed in by an admin: needs a real customer; approved and audit-logged. */
+  /** Offline feedback typed in by an admin: needs a customer who ordered; approved and audit-logged. */
   async createManual(input: AdminReviewCreate, actor: Actor, ip: string): Promise<{ id: string }> {
     const created = await db.transaction(async (tx) => {
       const [customer] = await tx
@@ -212,6 +212,13 @@ export class ReviewsService {
         .where(eq(customers.id, input.customerId))
         .limit(1);
       if (!customer) throw new BadRequestException('Pick an existing customer');
+      // Only someone who actually ordered can have given us feedback.
+      const [anyOrder] = await tx
+        .select({ id: orders.id })
+        .from(orders)
+        .where(and(eq(orders.customerId, customer.id), isNull(orders.deletedAt)))
+        .limit(1);
+      if (!anyOrder) throw new BadRequestException('This customer has no orders');
       const [product] = await tx
         .select({ id: products.id })
         .from(products)

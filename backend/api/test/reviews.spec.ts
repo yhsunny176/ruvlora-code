@@ -191,8 +191,16 @@ describe('ReviewsService', () => {
       expect(inserted).toHaveLength(0);
     });
 
-    it('400s on an unknown product', async () => {
+    it('400s when the customer has never ordered', async () => {
       selects = [[{ id: customerId, fullName: 'Karim', phone: '01812345678' }], []];
+      await expect(service.createManual(input, { id: adminId }, '2.2.2.2')).rejects.toThrow(
+        'This customer has no orders',
+      );
+      expect(inserted).toHaveLength(0);
+    });
+
+    it('400s on an unknown product', async () => {
+      selects = [[{ id: customerId, fullName: 'Karim', phone: '01812345678' }], [{ id: 'o1' }], []];
       await expect(service.createManual(input, { id: adminId }, '2.2.2.2')).rejects.toBeInstanceOf(
         BadRequestException,
       );
@@ -201,6 +209,7 @@ describe('ReviewsService', () => {
     it('stores an approved admin review with the author and an audit log', async () => {
       selects = [
         [{ id: customerId, fullName: 'Karim Ahmed', phone: '01812345678' }],
+        [{ id: 'o1' }],
         [{ id: productId }],
         [{ phone: '01812345678' }],
         [],
