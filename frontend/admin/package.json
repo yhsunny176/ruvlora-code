@@ -13,6 +13,9 @@
   },
   "dependencies": {
     "@deemlol/next-icons": "^0.3.0",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
     "@ruvlora/shared": "workspace:*",
     "@tanstack/react-query": "5.108.4",
     "@tiptap/pm": "^3.35.0",

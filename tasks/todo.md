@@ -2788,11 +2788,11 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Banners can be reordered (mouse and keyboard) and activated or deactivated.
+- [x] Banners can be reordered (mouse and keyboard) and activated or deactivated.
 
 **Verification:**
 
-- [ ] Build succeeds: `pnpm --filter @ruvlora/admin build`.
+- [x] Build succeeds: `pnpm --filter @ruvlora/admin build`.
 
 **Dependencies:** Task 5.6a  
 **Files likely touched:**
