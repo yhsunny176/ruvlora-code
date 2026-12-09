@@ -13,6 +13,7 @@ import {
   ShoppingBag,
 } from 'lucide-react';
 import type { AdminOrderListItem, OrderStatus } from '@ruvlora/shared';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
   OrderFilterPanel,
@@ -35,6 +36,7 @@ import {
   listAdminOrders,
   type AdminOrderListParams,
 } from '@/lib/admin-orders-client';
+import { recheckFraud } from '@/lib/admin-fraud-check-client';
 import { listShowsNewOrders, useNewOrders } from '@/lib/new-orders';
 import { ORDER_STATUS_LABELS, orderListHref, parseOrderListUrl } from '@/lib/order-list-format';
 import { cn } from '@/lib/utils';
@@ -129,6 +131,15 @@ function OrdersPageContent(): React.JSX.Element {
       void queryClient.invalidateQueries({ queryKey: [...adminOrderKeys.all, 'list'] });
     } else {
       navigate({});
+    }
+  };
+
+  const runFraudCheck = async (order: AdminOrderListItem): Promise<void> => {
+    try {
+      await recheckFraud(order.id);
+      await queryClient.invalidateQueries({ queryKey: [...adminOrderKeys.all, 'list'] });
+    } catch (error) {
+      toast.error(errorMessage(error, 'Could not run the courier check.'));
     }
   };
 
@@ -316,6 +327,7 @@ function OrdersPageContent(): React.JSX.Element {
                 onTogglePage={togglePage}
                 onAction={openAction}
                 onStatusPick={statusChanger.request}
+                onFraudCheck={runFraudCheck}
               />
             </div>
             <div className="min-[1360px]:hidden">

@@ -38,8 +38,8 @@ describe('OrdersTable', () => {
     expect(headers).toEqual([
       'Order ID',
       'Customer',
-      'Email',
       'Phone',
+      'Fraud Status',
       'Product',
       'Variant',
       'Qty',
@@ -76,10 +76,21 @@ describe('OrdersTable', () => {
     expect(html).toContain(`aria-label="View order ${order.orderNumber}"`);
   });
 
-  it('shows "None" when there is no discount and a dash when there is no email', () => {
+  it('shows "None" when there is no discount', () => {
     const t = text(renderToStaticMarkup(<OrdersTable items={[{ ...order, discountTotal: 0 }]} />));
     expect(t).toContain('None');
-    expect(t).toContain('—');
+  });
+
+  it('offers a fraud "Check" button only with a handler and no usable result', () => {
+    const check = async () => undefined;
+    expect(text(html)).toContain('Not checked');
+    expect(renderToStaticMarkup(<OrdersTable items={[order]} onFraudCheck={check} />)).toContain(
+      `aria-label="Run fraud check for ${order.orderNumber}"`,
+    );
+    const trash = renderToStaticMarkup(
+      <OrdersTable items={[order]} mode="trash" onFraudCheck={check} />,
+    );
+    expect(trash).not.toContain('Run fraud check');
   });
 });
 
