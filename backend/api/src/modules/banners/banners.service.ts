@@ -1,5 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { asc, eq, max } from 'drizzle-orm';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { and, asc, eq, gt, isNull, lte, max, or } from 'drizzle-orm';
 import {
   AdminBannerCreateSchema,
   type AdminBanner,
@@ -7,10 +7,12 @@ import {
   type AdminBannerList,
   type AdminBannerReorder,
   type AdminBannerUpdate,
+  type BannerLocation,
   type BannerStatus,
+  type PublicBanner,
 } from '@ruvlora/shared';
 import { db } from '../../database';
-import { banners } from '../../database/schema';
+import { banners, mediaAssets } from '../../database/schema';
 
 type BannerRow = typeof banners.$inferSelect;
 type BannerWrite = Partial<typeof banners.$inferInsert>;
@@ -61,6 +63,33 @@ function toWrite(patch: AdminBannerUpdate): BannerWrite {
 /** Banners for the storefront hero/promotion slots; order is per display location. */
 @Injectable()
 export class BannersService {
+  private readonly logger = new Logger(BannersService.name);
+
+  /** Live banners for one storefront slot, in order. Alt text is the desktop image's gallery alt. */
+  async listLive(location: BannerLocation, now: Date = new Date()): Promise<PublicBanner[]> {
+    return db
+      .select({
+        id: banners.id,
+        title: banners.title,
+        linkUrl: banners.linkUrl,
+        buttonText: banners.buttonText,
+        desktopImageUrl: banners.desktopImageUrl,
+        mobileImageUrl: banners.mobileImageUrl,
+        altText: mediaAssets.altText,
+      })
+      .from(banners)
+      .leftJoin(mediaAssets, eq(mediaAssets.fullUrl, banners.desktopImageUrl))
+      .where(
+        and(
+          eq(banners.displayLocation, location),
+          eq(banners.isActive, true),
+          or(isNull(banners.validFrom), lte(banners.validFrom, now)),
+          or(isNull(banners.validUntil), gt(banners.validUntil, now)),
+        ),
+      )
+      .orderBy(asc(banners.sortOrder));
+  }
+
   async list(): Promise<AdminBannerList> {
     const rows = await db
       .select()
@@ -82,6 +111,7 @@ export class BannersService {
       })
       .returning();
     if (!created) throw new Error('Failed to create banner');
+    this.revalidateStorefront();
     return toAdminBanner(created);
   }
 
@@ -99,6 +129,7 @@ export class BannersService {
     }
     const [updated] = await db.update(banners).set(write).where(eq(banners.id, id)).returning();
     if (!updated) throw new NotFoundException('Banner not found');
+    this.revalidateStorefront();
     return toAdminBanner(updated);
   }
 
@@ -109,6 +140,7 @@ export class BannersService {
       .where(eq(banners.id, id))
       .returning();
     if (!updated) throw new NotFoundException('Banner not found');
+    this.revalidateStorefront();
     return toAdminBanner(updated);
   }
 
@@ -118,6 +150,7 @@ export class BannersService {
       .where(eq(banners.id, id))
       .returning({ id: banners.id });
     if (deleted.length === 0) throw new NotFoundException('Banner not found');
+    this.revalidateStorefront();
     return { id };
   }
 
@@ -142,7 +175,19 @@ export class BannersService {
         await tx.update(banners).set({ sortOrder: index }).where(eq(banners.id, bannerId));
       }
     });
+    this.revalidateStorefront();
     return this.list();
+  }
+
+  /** Fire-and-forget, like brands/products: the storefront refetches on its next request. */
+  private revalidateStorefront(): void {
+    const storefrontUrl = process.env.STOREFRONT_URL || 'http://localhost:3000';
+    const secret = process.env.REVALIDATE_SECRET || '';
+    if (!secret) return;
+    void fetch(`${storefrontUrl}/api/revalidate?tag=banners`, {
+      method: 'POST',
+      headers: { 'x-revalidate-secret': secret },
+    }).catch(() => this.logger.warn('Failed to dispatch storefront revalidation for tag: banners'));
   }
 
   private async nextSortOrder(reader: Reader, location: string): Promise<number> {

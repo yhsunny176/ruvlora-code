@@ -117,3 +117,20 @@ export type AdminBannerActive = z.infer<typeof AdminBannerActiveSchema>;
 export type AdminBannerReorder = z.infer<typeof AdminBannerReorderSchema>;
 export type AdminBanner = z.infer<typeof AdminBannerSchema>;
 export type AdminBannerList = z.infer<typeof AdminBannerListSchema>;
+
+/** Storefront query: live banners for one slot. */
+export const PublicBannerQuerySchema = z.object({ location: BannerLocationEnum.default('hero') });
+
+/** A live banner as the storefront gets it; altText comes from the image's media gallery entry. */
+export const PublicBannerSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  linkUrl: z.string().nullable(),
+  buttonText: z.string().nullable(),
+  desktopImageUrl: z.string(),
+  mobileImageUrl: z.string().nullable(),
+  altText: z.string().nullable(),
+});
+
+export type PublicBannerQuery = z.infer<typeof PublicBannerQuerySchema>;
+export type PublicBanner = z.infer<typeof PublicBannerSchema>;

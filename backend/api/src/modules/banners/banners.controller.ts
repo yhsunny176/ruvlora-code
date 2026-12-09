@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -15,14 +16,16 @@ import {
   AdminBannerCreateSchema,
   AdminBannerReorderSchema,
   AdminBannerUpdateSchema,
+  PublicBannerQuerySchema,
   type AdminBannerActive,
   type AdminBannerCreate,
   type AdminBannerReorder,
   type AdminBannerUpdate,
+  type PublicBannerQuery,
 } from '@ruvlora/shared';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
+import { Public, Roles } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { BannersService } from './banners.service';
 
@@ -68,5 +71,17 @@ export class BannersController {
   @Delete(':id')
   async remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.bannersService.remove(id);
+  }
+}
+
+/** Storefront: live banners for one slot (`?location=hero|promotion`). */
+@Controller('banners')
+export class BannersPublicController {
+  constructor(private readonly bannersService: BannersService) {}
+
+  @Get()
+  @Public()
+  async listLive(@Query(new ZodValidationPipe(PublicBannerQuerySchema)) query: PublicBannerQuery) {
+    return this.bannersService.listLive(query.location);
   }
 }

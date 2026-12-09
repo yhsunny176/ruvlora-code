@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { BannersController } from './banners.controller';
+import { BannersController, BannersPublicController } from './banners.controller';
 import { BannersService } from './banners.service';
 
 @Module({
-  controllers: [BannersController],
+  controllers: [BannersController, BannersPublicController],
   providers: [BannersService],
 })
 export class BannersModule {}

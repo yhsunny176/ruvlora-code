@@ -153,6 +153,22 @@ describe('BannersService', () => {
     expect(updated).toEqual([{ sortOrder: 0 }, { sortOrder: 1 }]);
   });
 
+  it('asks the storefront to refresh its banners after a change', async () => {
+    process.env.REVALIDATE_SECRET = 'x'.repeat(24);
+    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(new Response(null));
+    try {
+      selectResults = [[{ id }]];
+      await service().setActive(id, false);
+      await service().remove(id);
+      await service().reorder({ displayLocation: 'hero', ids: [id] });
+      const urls = fetchSpy.mock.calls.map(([url]) => String(url));
+      expect(urls).toHaveLength(3);
+      expect(urls.every((url) => url.endsWith('/api/revalidate?tag=banners'))).toBe(true);
+    } finally {
+      delete process.env.REVALIDATE_SECRET;
+    }
+  });
+
   it('refuses a reorder that misses or adds banners', async () => {
     selectResults = [[{ id }, { id: id2 }]];
     await expect(service().reorder({ displayLocation: 'hero', ids: [id] })).rejects.toBeInstanceOf(
