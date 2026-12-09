@@ -2,6 +2,7 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-09):**
+  - **R3.5b Homepage sections.** Shared `DEFAULT_HOMEPAGE_SETTINGS` (enum order, visible, title null). Web `lib/home-layout.ts` `resolveHomeSections()` (saved order wins, unmentioned sections appended visible) + `fetchHomeSections()`; `(home)/page.tsx` renders sections in that order via a switch, hero always first; hidden sections skip their fetch (`fetchHomeCatalog(options, include)`, marquee, promotion). Titles rename best_selling/seasonal/men/women only (`BestSellingSection` got a `title` prop). Empty store shows "coming soon" in place of the first visible product section. `reviews` renders nothing until R4.3. Admin `/content/homepage`: `components/content/homepage-editor.tsx` (@dnd-kit, Switch, title input with built-in placeholder) + `lib/admin-homepage-client.ts`. Web 272 / admin 466 tests. Live: storefront default order OK; owner save NOT done (needs admin login).
   - **R3.5a Promotion banner.** `lib/hero-banners.ts` now shares `fetchLiveBanners(location)`; `fetchPromotionBanners()` maps title -> heading, button/link (built-in CTA when unset), desktop/mobile image (`<picture>` below lg), alt. Home page: null (API down) -> built-in section, [] -> hidden, else first live. Banners have no body text, so the description stays built-in. Dev DB seeded: promotion banner 'Scent for Everyone' on R2 (`banners/656926c6-…-full.webp`) via a one-off Nest app-context script (MediaService + BannersService). **Prod needs the same banner created in admin before merging to `main`.** Web 268 tests.
   - **R3.4 Hero Badges.** Shared `DEFAULT_HERO_BADGES_SETTINGS` (the 4 built-in Our Services pillars) and `HeroBadgesSettingsSchema` now needs **1–4** items (API validates with it too). Web `lib/site-content.ts` `fetchHeroBadges()` (saved list wins whole; none/invalid/API down -> default); `OurServicesSection` takes shared items (`icon/title/text`, icons may repeat, keyed by index); home page passes `pillars={heroBadges}`. Admin `/content/hero-badges`: `components/content/hero-badges-form.tsx` (@dnd-kit rows: icon select, title ≤40, text ≤120, remove, add max 4) + `lib/admin-hero-badges-client.ts`. Web 266 / admin 462 / shared 164 tests. Live: storefront renders 4 badges; owner save NOT done (needs admin login).
   - **R3.2 Footer & Contact.** Shared `DEFAULT_FOOTER_SETTINGS`; web footer is an async server component (GSAP in `footer-reveal.tsx`). Page tests that render a page synchronously must `vi.mock('@/components/layout/footer')`. Admin `/content/footer-contact` tabs General + Policy Pages.
@@ -17,11 +18,11 @@
 
 All remaining work is **Phase R** in `tasks/plan.md` and `tasks/todo.md` (top of file).
 
-1. **[ ] Next: R3.5b** Homepage sections (`tasks/todo.md` "Task R3.5b"): show/hide, drag reorder, rename home section titles from the `homepage` setting; hero stays first; hidden sections not fetched. Then R3.6a Popup Ads.
+1. **[ ] Next: R3.6a** Popup Ads admin (`tasks/todo.md` "Task R3.6a"), then R3.6b storefront popup.
 2. Checkpoints R2 (owner walkthrough) and R3 (owner fills policy `[CONFIRM]` markers, publishes) open. Owner answers Q1–Q7 are in `plan.md` R.9.
-3. **[ ] Owner:** Sales Report + fraud-check Checkpoint C; prod banners before merging to `main`; live save checks for footer/menu/badges.
+3. **[ ] Owner:** Sales Report + fraud-check Checkpoint C; prod banners before merging to `main`; live save checks for footer/menu/badges/homepage.
 
-- **Skills to Use (invoke before coding):** `ruvlora-workflow`; R3.5b: `/agent-skills:frontend-ui-engineering`, `/agent-skills:test-driven-development`, `/agent-skills:incremental-implementation`; security-touching tasks (R4.1, R5.3): `/agent-skills:security-and-hardening`; before push: `/agent-skills:code-review-and-quality`.
+- **Skills to Use (invoke before coding):** `ruvlora-workflow`; R3.6a: `/agent-skills:frontend-ui-engineering`, `/agent-skills:test-driven-development`, `/agent-skills:incremental-implementation`; security-touching tasks (R4.1, R5.3): `/agent-skills:security-and-hardening`; before push: `/agent-skills:code-review-and-quality`.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 

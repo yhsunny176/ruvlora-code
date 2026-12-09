@@ -235,7 +235,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Hidden section not rendered (and its data not fetched); order respected.
+- [x] Hidden section not rendered (and its data not fetched); order respected.
 
 **Verification:** Vitest page-config spec; live; Lighthouse unchanged.
 
