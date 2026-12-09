@@ -2,7 +2,7 @@ import * as React from 'react';
 import { StorefrontHeader } from '@/components/layout/header';
 import { MenuNavBar } from '@/components/layout/menu-nav-bar';
 import { fetchBrandsMenu } from '@/lib/brands-menu';
-import { fetchMenuNavItems } from '@/lib/site-content';
+import { fetchHeroBadges, fetchMenuNavItems } from '@/lib/site-content';
 import { HeroBanner } from '@/components/home/hero-banner';
 import { BrandLogoMarquee } from '@/components/home/brand-logo-marquee';
 import { BestSellingSection } from '@/components/home/best-selling-section';
@@ -20,11 +20,12 @@ import { fetchHeroSlides } from '@/lib/hero-banners';
 
 export default async function StorefrontHomePage(): Promise<React.JSX.Element> {
   // Product sections show live catalog data only; a section with nothing to show is hidden.
-  const [marqueeBrands, home, brandsMenu, liveSlides] = await Promise.all([
+  const [marqueeBrands, home, brandsMenu, liveSlides, heroBadges] = await Promise.all([
     fetchMarqueeBrands(),
     fetchHomeCatalog(),
     fetchBrandsMenu(),
     fetchHeroSlides(),
+    fetchHeroBadges(),
   ]);
 
   return (
@@ -43,7 +44,7 @@ export default async function StorefrontHomePage(): Promise<React.JSX.Element> {
         {home.bestSelling.length > 0 ? <BestSellingSection products={home.bestSelling} /> : null}
         {home.winter.length > 0 ? <SeasonalFragrancesSection products={home.winter} /> : null}
         <TextSection />
-        <OurServicesSection />
+        <OurServicesSection pillars={heroBadges} />
         {home.men.length > 0 ? <MenCollectionSection products={home.men} /> : null}
         <PromotionBannerSection />
         {home.women.length > 0 ? <WomenCollectionSection products={home.women} /> : null}

@@ -1,5 +1,7 @@
 import {
+  DEFAULT_HERO_BADGES_SETTINGS,
   DEFAULT_MENU_SETTINGS,
+  type HeroBadgesSettings,
   PUBLIC_SITE_CONTENT_KEYS,
   SITE_CONTENT_SCHEMAS,
   type MenuSettings,
@@ -42,4 +44,9 @@ export const fetchSiteContent = cache(async (): Promise<PublicSiteContent | null
 export async function fetchMenuNavItems(): Promise<MenuSettings['items']> {
   const menu = (await fetchSiteContent())?.menu ?? DEFAULT_MENU_SETTINGS;
   return menu.items.filter((item) => item.visible);
+}
+
+/** Our Services badges: the saved list wins whole; none saved or API down -> built-in four. */
+export async function fetchHeroBadges(): Promise<HeroBadgesSettings['items']> {
+  return ((await fetchSiteContent())?.hero_badges ?? DEFAULT_HERO_BADGES_SETTINGS).items;
 }

@@ -98,7 +98,10 @@ export const MenuSettingsSchema = z.object({
 export const HeroBadgeIconEnum = z.enum(['source', 'delivery', 'brands', 'cod']);
 
 export const HeroBadgesSettingsSchema = z.object({
-  items: z.array(z.object({ icon: HeroBadgeIconEnum, title: text(40), text: text(120) })).max(4),
+  items: z
+    .array(z.object({ icon: HeroBadgeIconEnum, title: text(40), text: text(120) }))
+    .min(1, 'Add at least one badge')
+    .max(4),
 });
 
 // The hero always renders first, so it is not part of the configurable list.
@@ -229,5 +232,27 @@ export const DEFAULT_MENU_SETTINGS: MenuSettings = {
     { id: 'men', label: 'MEN', href: '/shop?gender=male', visible: true },
     { id: 'women', label: 'WOMEN', href: '/shop?gender=female', visible: true },
     { id: 'sale', label: 'SALE', href: '/shop?sale=true', visible: true },
+  ],
+};
+
+/** Built-in Our Services badges: the storefront's fallback when none is saved, and the admin form's starting values. */
+export const DEFAULT_HERO_BADGES_SETTINGS: HeroBadgesSettings = {
+  items: [
+    {
+      icon: 'source',
+      title: 'Straight From The Source',
+      text: '100% Genuine Fragrances, From Trusted Suppliers.',
+    },
+    {
+      icon: 'delivery',
+      title: 'Delivered To Your Doorstep',
+      text: 'Anywhere Across Bangladesh, All 64 Districts.',
+    },
+    {
+      icon: 'brands',
+      title: 'Top Brands, One Place',
+      text: 'Designer, Niche & Arabian Perfumes In One Store.',
+    },
+    { icon: 'cod', title: 'Cash On Delivery', text: 'Pay When It Reaches You.' },
   ],
 };

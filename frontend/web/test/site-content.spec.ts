@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchMenuNavItems, fetchSiteContent } from '@/lib/site-content';
+import { fetchHeroBadges, fetchMenuNavItems, fetchSiteContent } from '@/lib/site-content';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -109,5 +109,40 @@ describe('fetchMenuNavItems', () => {
     vi.stubEnv('API_PROXY_TARGET', '');
     vi.stubEnv('NEXT_PUBLIC_API_URL', '');
     expect((await fetchMenuNavItems())[3]?.id).toBe('brands');
+  });
+});
+
+describe('fetchHeroBadges', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('returns the saved badges in order', async () => {
+    vi.stubEnv('API_PROXY_TARGET', 'http://api.test');
+    const items = [{ icon: 'cod', title: 'Pay Later', text: 'Cash when it arrives.' }];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ hero_badges: { items } })),
+    );
+    expect(await fetchHeroBadges()).toEqual(items);
+  });
+
+  it('falls back to the built-in 4 badges when none saved, invalid, or the API is down', async () => {
+    vi.stubEnv('API_PROXY_TARGET', 'http://api.test');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ hero_badges: { items: [] } })),
+    );
+    expect((await fetchHeroBadges()).map((b) => b.icon)).toEqual([
+      'source',
+      'delivery',
+      'brands',
+      'cod',
+    ]);
+
+    vi.stubEnv('API_PROXY_TARGET', '');
+    vi.stubEnv('NEXT_PUBLIC_API_URL', '');
+    expect(await fetchHeroBadges()).toHaveLength(4);
   });
 });
