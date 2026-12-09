@@ -6,6 +6,9 @@ import {
   invoiceStoreFrom,
   redirectFormToInput,
   redirectToForm,
+  emptySeoForm,
+  seoFormToInput,
+  seoToForm,
   settingsTabFrom,
   zoneFormToInput,
   zoneToForm,
@@ -104,6 +107,46 @@ describe('settingsTabFrom', () => {
     expect(settingsTabFrom('nope')).toBe('general');
     expect(settingsTabFrom('general')).toBe('general');
     expect(settingsTabFrom('delivery')).toBe('delivery');
+    expect(settingsTabFrom('seo')).toBe('seo');
+  });
+});
+
+describe('seo form', () => {
+  it('starts with a valid default and round-trips saved settings', () => {
+    const result = seoFormToInput(emptySeoForm());
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(seoToForm(result.input)).toEqual(emptySeoForm());
+  });
+
+  it('uppercases tracking IDs and turns blanks into null', () => {
+    const result = seoFormToInput({
+      ...emptySeoForm(),
+      ga4MeasurementId: ' g-abc123xyz ',
+      gtmContainerId: '',
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      input: { ga4MeasurementId: 'G-ABC123XYZ', gtmContainerId: null, ogImageUrl: null },
+    });
+  });
+
+  it('rejects invalid IDs and a template without %s', () => {
+    const result = seoFormToInput({
+      ...emptySeoForm(),
+      titleTemplate: 'Ruvlora',
+      ga4MeasurementId: 'UA-12345',
+      gtmContainerId: 'GTM-1',
+      ogImageUrl: 'http://insecure.example.com/og.png',
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(Object.keys(result.errors).sort()).toEqual([
+        'ga4MeasurementId',
+        'gtmContainerId',
+        'ogImageUrl',
+        'titleTemplate',
+      ]);
+    }
   });
 });
 

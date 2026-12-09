@@ -7,11 +7,13 @@ import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { DeliveryZonesTab } from '@/components/settings/delivery-zones-tab';
 import { RedirectsTab } from '@/components/settings/redirects-tab';
 import { GeneralForm } from '@/components/settings/general-form';
+import { SeoTab } from '@/components/settings/seo-tab';
 import { Button } from '@/components/ui/button';
 import {
   SETTINGS_TABS,
   adminSettingsKeys,
   fetchGeneralSettings,
+  fetchSeoSettings,
   settingsTabFrom,
 } from '@/lib/admin-settings-client';
 import { useAdminSession } from '@/lib/use-admin-session';
@@ -31,8 +33,14 @@ function SettingsContent(): React.JSX.Element | null {
   const generalQuery = useQuery({
     queryKey: adminSettingsKeys.general,
     queryFn: fetchGeneralSettings,
-    enabled: isOwner,
+    enabled: isOwner && tab === 'general',
   });
+  const seoQuery = useQuery({
+    queryKey: adminSettingsKeys.seo,
+    queryFn: fetchSeoSettings,
+    enabled: isOwner && tab === 'seo',
+  });
+  const formQuery = tab === 'seo' ? seoQuery : generalQuery;
 
   if (sessionLoading || !isOwner) return null;
 
@@ -69,22 +77,24 @@ function SettingsContent(): React.JSX.Element | null {
           <DeliveryZonesTab />
         ) : tab === 'redirects' ? (
           <RedirectsTab />
-        ) : generalQuery.isPending ? (
+        ) : formQuery.isPending ? (
           <p className="text-walnut flex items-center gap-2 text-sm">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             Loading settings…
           </p>
-        ) : generalQuery.isError ? (
+        ) : formQuery.isError ? (
           <div className="bg-status-danger-bg text-status-danger-ink flex flex-wrap items-center gap-3 rounded-md px-3 py-2 text-sm">
             <AlertCircle className="h-4 w-4" aria-hidden="true" />
             Couldn’t load the settings.
-            <Button variant="outline" size="sm" onClick={() => void generalQuery.refetch()}>
+            <Button variant="outline" size="sm" onClick={() => void formQuery.refetch()}>
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               Retry
             </Button>
           </div>
+        ) : tab === 'seo' ? (
+          <SeoTab initial={seoQuery.data ?? null} />
         ) : (
-          <GeneralForm initial={generalQuery.data} />
+          <GeneralForm initial={generalQuery.data ?? null} />
         )}
       </div>
     </div>

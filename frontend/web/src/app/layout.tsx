@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
 import { Instrument_Serif, Manrope, Plus_Jakarta_Sans } from 'next/font/google';
+import Script from 'next/script';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { CartDrawer } from '@/components/cart/cart-drawer';
 import { ScrollToTopButton } from '@/components/layout/scroll-to-top-button';
 import { AuthProvider } from '@/components/providers/auth-provider';
 import { SmoothScrollProvider } from '@/components/providers/smooth-scroll-provider';
 import { Toaster } from '@/components/providers/toaster';
+import { googleTagScripts, rootMetadata } from '@/lib/seo-settings';
+import { fetchSiteContent } from '@/lib/site-content';
 import './globals.css';
 
 const storefrontSans = Plus_Jakarta_Sans({
@@ -30,24 +33,16 @@ const profileManrope = Manrope({
   display: 'swap',
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: 'Ruvlora — Authentic Perfumes at Affordable Prices',
-    template: '%s — Ruvlora',
-  },
-  description:
-    'Discover authentic designer, niche, and artisanal perfumes in Bangladesh. Cash on Delivery (BDT) across all 64 districts.',
-  icons: {
-    icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
-    shortcut: ['/favicon.svg'],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return rootMetadata((await fetchSiteContent())?.seo);
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
-}>): React.JSX.Element {
+}>): Promise<React.JSX.Element> {
+  const tagScripts = googleTagScripts((await fetchSiteContent())?.seo);
   return (
     <html
       lang="en"
@@ -66,6 +61,15 @@ export default function RootLayout({
           </SmoothScrollProvider>
           <Toaster />
         </AuthProvider>
+        {tagScripts.map((tag) =>
+          tag.src ? (
+            <Script key={tag.id} id={tag.id} src={tag.src} strategy="afterInteractive" />
+          ) : (
+            <Script key={tag.id} id={tag.id} strategy="afterInteractive">
+              {tag.code}
+            </Script>
+          ),
+        )}
       </body>
     </html>
   );

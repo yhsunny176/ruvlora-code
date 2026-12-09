@@ -112,8 +112,8 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Invalid IDs rejected; empty ID -> no script rendered.
-- [ ] Storefront `<title>` follows the template after revalidation.
+- [x] Invalid IDs rejected; empty ID -> no script rendered.
+- [x] Storefront `<title>` follows the template after revalidation.
 
 **Verification:** Vitest schema + layout metadata unit; build; `curl` home and check `<title>` / CSP header.
 

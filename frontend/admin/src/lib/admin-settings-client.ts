@@ -2,8 +2,10 @@ import {
   DeliveryZoneSchema,
   GeneralSettingsSchema,
   RedirectInputSchema,
+  SeoSettingsSchema,
   type AdminRedirect,
   type GeneralSettings,
+  type SeoSettings,
   type RedirectInput,
   type RedirectPatch,
 } from '@ruvlora/shared';
@@ -15,6 +17,7 @@ import { adminApiFetch } from './query-client';
 
 export const adminSettingsKeys = {
   general: ['admin', 'settings', 'general'] as const,
+  seo: ['admin', 'settings', 'seo'] as const,
   deliveryZones: ['admin', 'settings', 'delivery-zones'] as const,
   redirects: ['admin', 'settings', 'redirects'] as const,
 };
@@ -37,6 +40,21 @@ export async function saveGeneralSettings(input: GeneralSettings): Promise<Gener
   return input;
 }
 
+/** The saved SEO & tracking settings, or null when none are saved yet. */
+export async function fetchSeoSettings(): Promise<SeoSettings | null> {
+  const data = await adminApiFetch<{ seo?: unknown } | null>('/settings/public');
+  const parsed = SeoSettingsSchema.safeParse(data?.seo);
+  return parsed.success ? parsed.data : null;
+}
+
+export async function saveSeoSettings(input: SeoSettings): Promise<SeoSettings> {
+  await adminApiFetch<unknown>('/settings/admin/seo', {
+    method: 'PUT',
+    body: JSON.stringify({ value: input }),
+  });
+  return input;
+}
+
 // ---------------------------------------------------------------------------
 // Tabs
 // ---------------------------------------------------------------------------
@@ -45,6 +63,7 @@ export const SETTINGS_TABS = [
   { id: 'general', label: 'General' },
   { id: 'delivery', label: 'Delivery Zones' },
   { id: 'redirects', label: 'Redirects' },
+  { id: 'seo', label: 'SEO & Tracking' },
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number]['id'];
 
@@ -95,6 +114,57 @@ export function generalFormToInput(form: GeneralFormValues): GeneralFormResult {
     if (typeof field === 'string' && field in form && !errors[field as GeneralFormField]) {
       errors[field as GeneralFormField] = issue.message;
     }
+  }
+  return { ok: false, errors };
+}
+
+// ---------------------------------------------------------------------------
+// SEO form
+// ---------------------------------------------------------------------------
+
+export type SeoFormValues = { [K in keyof SeoSettings]-?: string };
+export type SeoFormField = keyof SeoFormValues;
+
+export const emptySeoForm = (): SeoFormValues => ({
+  titleTemplate: '%s | Ruvlora',
+  defaultMetaTitle: 'Ruvlora — Authentic Perfumes at Affordable Prices',
+  defaultMetaDescription:
+    'Discover authentic designer, niche, and artisanal perfumes in Bangladesh. Cash on Delivery (BDT) across all 64 districts.',
+  ogImageUrl: '',
+  ga4MeasurementId: '',
+  gtmContainerId: '',
+  metaPixelId: '',
+});
+
+export function seoToForm(seo: SeoSettings | null): SeoFormValues {
+  if (!seo) return emptySeoForm();
+  return {
+    titleTemplate: seo.titleTemplate,
+    defaultMetaTitle: seo.defaultMetaTitle,
+    defaultMetaDescription: seo.defaultMetaDescription,
+    ogImageUrl: seo.ogImageUrl ?? '',
+    ga4MeasurementId: seo.ga4MeasurementId ?? '',
+    gtmContainerId: seo.gtmContainerId ?? '',
+    metaPixelId: seo.metaPixelId ?? '',
+  };
+}
+
+export type SeoFormResult =
+  { ok: true; input: SeoSettings } | { ok: false; errors: Partial<Record<SeoFormField, string>> };
+
+/** Parses the form with the shared schema the API applies (IDs uppercased: G-/GTM- are). */
+export function seoFormToInput(form: SeoFormValues): SeoFormResult {
+  const parsed = SeoSettingsSchema.safeParse({
+    ...form,
+    ogImageUrl: form.ogImageUrl.trim() || null,
+    ga4MeasurementId: form.ga4MeasurementId.toUpperCase(),
+    gtmContainerId: form.gtmContainerId.toUpperCase(),
+  });
+  if (parsed.success) return { ok: true, input: parsed.data };
+
+  const errors: Partial<Record<SeoFormField, string>> = {};
+  for (const issue of parsed.error.issues) {
+    errors[issue.path[0] as SeoFormField] ??= issue.message;
   }
   return { ok: false, errors };
 }
