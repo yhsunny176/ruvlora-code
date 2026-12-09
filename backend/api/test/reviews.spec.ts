@@ -180,6 +180,31 @@ describe('ReviewsService', () => {
     });
   });
 
+  describe('listFeatured', () => {
+    const otherId = '123e4567-e89b-12d3-a456-426614174024';
+
+    it('returns nothing and skips the review query when none are picked', async () => {
+      selects = [[]];
+      await expect(service.listFeatured()).resolves.toEqual([]);
+      expect(db.select).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the admin's order and drops picks that are no longer approved", async () => {
+      const gone = '123e4567-e89b-12d3-a456-426614174025';
+      selects = [
+        [{ value: { reviewIds: [otherId, gone, reviewId] } }],
+        [reviewRow({ status: 'approved' }), reviewRow({ id: otherId, status: 'approved' })],
+      ];
+      const res = await service.listFeatured();
+      expect(res.map((r) => r.id)).toEqual([otherId, reviewId]);
+    });
+
+    it('ignores a stored value that no longer parses', async () => {
+      selects = [[{ value: { reviewIds: ['not-a-uuid'] } }]];
+      await expect(service.listFeatured()).resolves.toEqual([]);
+    });
+  });
+
   describe('createManual', () => {
     const input = { productId, customerId, city: 'Sylhet', rating: 4, comment: 'Told us by phone' };
 

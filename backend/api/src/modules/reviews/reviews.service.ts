@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { aliasedTable, and, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import {
+  FeaturedReviewsSettingsSchema,
   bdPhoneSpellings,
   type AdminReview,
   type AdminReviewCreate,
@@ -27,6 +28,7 @@ import {
   productVariants,
   products,
   reviews,
+  siteSettings,
 } from '../../database/schema';
 import {
   customerPhoneList,
@@ -172,6 +174,27 @@ export class ReviewsService {
       limit: query.limit,
       average: stats?.average == null ? null : Number(stats.average),
     };
+  }
+
+  /** Homepage strip: picked reviews that are still approved, in the admin's order. */
+  async listFeatured(): Promise<PublicReview[]> {
+    const [setting] = await db
+      .select({ value: siteSettings.valueJson })
+      .from(siteSettings)
+      .where(eq(siteSettings.key, 'featured_reviews'))
+      .limit(1);
+    const parsed = FeaturedReviewsSettingsSchema.safeParse(setting?.value);
+    const ids = parsed.success ? parsed.data.reviewIds : [];
+    if (!ids.length) return [];
+    const rows = await db
+      .select()
+      .from(reviews)
+      .where(and(inArray(reviews.id, ids), eq(reviews.status, 'approved')));
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    return ids.flatMap((id) => {
+      const row = byId.get(id);
+      return row ? [toPublicReview(row)] : [];
+    });
   }
 
   async listAdmin(query: AdminReviewQuery): Promise<AdminReviewsResponse> {

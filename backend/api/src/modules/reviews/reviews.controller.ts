@@ -62,6 +62,18 @@ export class ReviewsPublicController {
   }
 }
 
+/** Homepage testimonials strip. */
+@Controller('reviews')
+export class ReviewsFeaturedController {
+  constructor(private readonly reviewsService: ReviewsService) {}
+
+  @Get('featured')
+  @Public()
+  async featured() {
+    return this.reviewsService.listFeatured();
+  }
+}
+
 /** Moderation and manual entry, like other website content: owners and managers. Audit-logged. */
 @Controller('admin/reviews')
 @UseGuards(AuthGuard, RolesGuard)

@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchHeroBadges, fetchMenuNavItems, fetchSiteContent } from '@/lib/site-content';
+import {
+  fetchFeaturedReviews,
+  fetchHeroBadges,
+  fetchMenuNavItems,
+  fetchSiteContent,
+} from '@/lib/site-content';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -144,5 +149,49 @@ describe('fetchHeroBadges', () => {
     vi.stubEnv('API_PROXY_TARGET', '');
     vi.stubEnv('NEXT_PUBLIC_API_URL', '');
     expect(await fetchHeroBadges()).toHaveLength(4);
+  });
+});
+
+describe('fetchFeaturedReviews', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  const review = {
+    id: '123e4567-e89b-12d3-a456-426614174023',
+    name: 'Rahim',
+    city: 'Dhaka',
+    rating: 5,
+    comment: 'Lasts all day',
+    verifiedPurchase: true,
+    createdAt: '2026-12-09T04:00:00.000Z',
+  };
+
+  it('returns parsed reviews, refreshed by both review and settings changes', async () => {
+    vi.stubEnv('API_PROXY_TARGET', 'http://api.test');
+    const fetchMock = vi.fn(async () => json([review]));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await fetchFeaturedReviews()).toEqual([review]);
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://api.test/reviews/featured',
+      expect.objectContaining({
+        next: { revalidate: 300, tags: ['reviews', 'site-settings'] },
+      }),
+    );
+  });
+
+  it('hides the strip on bad data or an API error', async () => {
+    vi.stubEnv('API_PROXY_TARGET', 'http://api.test');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json([{ id: 'x' }])),
+    );
+    expect(await fetchFeaturedReviews()).toEqual([]);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({}, 500)),
+    );
+    expect(await fetchFeaturedReviews()).toEqual([]);
   });
 });
