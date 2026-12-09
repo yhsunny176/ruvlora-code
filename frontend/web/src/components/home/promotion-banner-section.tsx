@@ -25,6 +25,8 @@ export interface PromotionBannerSectionProps {
   ctaLabel?: string;
   ctaHref?: string;
   imageSrc?: string;
+  /** Shown below lg (1024px), where the image stacks above the copy. */
+  mobileImageSrc?: string;
   imageAlt?: string;
   ariaLabel?: string;
   className?: string;
@@ -41,6 +43,7 @@ export function PromotionBannerSection({
   ctaLabel = PROMOTION_BANNER_CTA_LABEL,
   ctaHref = PROMOTION_BANNER_CTA_HREF,
   imageSrc = PROMOTION_BANNER_IMAGE_SRC,
+  mobileImageSrc,
   imageAlt = PROMOTION_BANNER_IMAGE_ALT,
   ariaLabel = 'Scent for Everyone promotion',
   className,
@@ -320,14 +323,19 @@ export function PromotionBannerSection({
               data-promo-media-frame="true"
               className="absolute inset-0 z-20 overflow-hidden bg-[#2C1E10] lg:will-change-transform"
             >
-              <img
-                data-promo-image="true"
-                src={imageSrc}
-                alt={imageAlt}
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover object-[center_20%] lg:will-change-transform"
-              />
+              <picture>
+                {mobileImageSrc ? (
+                  <source media="(max-width: 1023px)" srcSet={mobileImageSrc} />
+                ) : null}
+                <img
+                  data-promo-image="true"
+                  src={imageSrc}
+                  alt={imageAlt}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover object-[center_20%] lg:will-change-transform"
+                />
+              </picture>
               <div
                 aria-hidden="true"
                 data-promo-veil="true"

@@ -223,7 +223,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Promotion tab edits change the section; none live -> section hidden; API down -> built-in image.
+- [x] Promotion tab edits change the section; none live -> section hidden; API down -> built-in image.
 
 **Verification:** Vitest `fetchPromotionBanner`; live.
 
