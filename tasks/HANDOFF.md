@@ -3,7 +3,7 @@
 - **Branch:** `dev`
 - **Last Completed (2026-12-09):**
   - **Sales Report SR-6 was already built** (e4e10f4); plan just unticked. Browser-checked: Daily = Product/Brand/Zone tabs, no chart; Monthly = Day tab + chart; 1440/768/375 no overflow; units/discount now correct (9 units, ৳800 for Dec).
-  - **Prod migrations 0017 + 0018: owner approved, not applied** — prod `DATABASE_URL` lives only in Vercel Production env (no Vercel CLI here). Owner runs `pnpm db:migrate` in `backend/api` with the prod URL set.
+  - **Prod migrations now automatic:** `deploy.yml` job `migrate-production` runs `db:migrate` before production deploys (push to `main`). Needs GitHub `production` environment secret `MIGRATION_DATABASE_URL` (Supabase Session pooler, 5432); without it the main deploy stops before deploying. Owner adds it once.
   - **Customer "My Orders" + self-cancel (owner-approved, todo 5.7.2e).** Orders placed while signed in record `orders.placed_by_profile_id` (migration **0018**, applied on dev; **prod needs `db:migrate` for 0017 + 0018 before merge**). Ownership never uses the phone number (unverified: anyone can register with someone's phone). API `GET /account/orders`, `GET /account/orders/:orderNumber`, `POST …/cancel` (pending only, row lock vs staff confirm, same-site origin check, live-session check, 10/h/IP, no admin fields returned). Checkout links the account best-effort (bad session -> guest order). Web `/account/orders` + detail with Cancel (optional reason), link on `/account`. Admin: timeline shows "by Customer"; customer page warns "Cancelled N orders from their account in the last 30 days". Live API run on dev DB: 22/22 security checks passed, data cleaned up.
   - **Not verified in a browser:** web `next dev` on :3000 is stuck in a Fast Refresh reload loop (also on the old `/account` and `/profile`), so pages were not screenshotted. Restart it, then check `/account/orders` at 320/768/1440 and click Cancel.
   - **Policy drafts complete:** all owner answers in, 0 `[CONFIRM]`; dev DB pages refreshed (still unpublished; seed now refreshes drafts never saved in admin). Owner reviews + publishes in admin `/content/footer-contact`.
@@ -19,7 +19,7 @@
 ## Next Task
 
 1. **[ ] Restart web `next dev`**, then browser-check My Orders (320/768/1440, cancel flow) and Checkpoint R4.
-2. **[ ] Confirm owner ran prod migrations 0017 + 0018** before merging `dev` to `main`.
+2. **[ ] Owner adds `MIGRATION_DATABASE_URL`** (GitHub → Environments → production) before the next merge to `main`.
 3. **[ ] R5 SEO** (R5.1 metadata helper + JSON-LD), `tasks/todo.md` Phase R.
 4. Owner: Checkpoints R2/R3 walkthroughs, Sales Report Checkpoint C (real day/week/month vs known orders), prod banners.
 

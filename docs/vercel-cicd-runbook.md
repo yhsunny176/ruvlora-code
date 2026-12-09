@@ -161,6 +161,8 @@ Browsers never call the API address directly. Both apps send browser requests to
 
 **D. GitHub repository secret:** add `VERCEL_API_PROJECT_ID` = the Project ID from A.5. `VERCEL_TOKEN` and `VERCEL_ORG_ID` are reused. Add `VERCEL_AUTOMATION_BYPASS_SECRET` if previews stay protected (A.4).
 
+**D2. Production database migrations (automatic):** a push to `main` runs the `migrate-production` job (`pnpm --filter @ruvlora/api db:migrate`) before any production app deploys; if it fails, nothing deploys. It needs the GitHub **environment** secret `MIGRATION_DATABASE_URL` on the `production` environment (Settings → Environments → production): the production Supabase **Session pooler** URI, port 5432 (GitHub runners can't reach the IPv6-only direct host). Keep migrations additive so the old code still running during deploy works on the new schema.
+
 **E. Verify**
 
 ```bash

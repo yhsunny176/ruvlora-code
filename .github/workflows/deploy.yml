@@ -115,9 +115,55 @@ jobs:
         run: |
           echo "Deployed **ruvlora-${{ matrix.app }}** (Preview): ${{ steps.deploy.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
 
+  # Runs pending DB migrations once, before any production app deploys, so new code never
+  # meets an old schema. Migrations must stay additive (old code keeps working on the new schema).
+  migrate-production:
+    name: Migrate Production Database
+    needs: [ci-gate]
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'production' && github.ref == 'refs/heads/main')
+    environment:
+      name: production
+    concurrency:
+      group: migrate-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    env:
+      # Supabase Session pooler URI (port 5432); GitHub runners have no IPv6 for the direct host.
+      DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+    steps:
+      - name: Require Migration Secret
+        shell: bash
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Add MIGRATION_DATABASE_URL to the 'production' environment secrets." >&2
+            exit 1
+          fi
+
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js 26
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12.21.0
+          run_install: false
+
+      - name: Install API Dependencies
+        run: pnpm install --frozen-lockfile --filter @ruvlora/api...
+
+      - name: Apply Pending Migrations
+        run: pnpm --filter @ruvlora/api db:migrate
+
   deploy-production:
     name: Deploy Production (${{ matrix.app }})
-    needs: [ci-gate]
+    needs: [ci-gate, migrate-production]
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && inputs.target == 'production' && github.ref == 'refs/heads/main')
