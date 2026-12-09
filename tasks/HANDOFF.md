@@ -14,11 +14,13 @@
 
 ## Next Task
 
-1. **[ ] Next:** 5.6c Settings, 5.6d Redirects (`tasks/todo.md` 2800-2850).
-2. **[ ] Owner:** Checkpoint C on Sales Report; fraud-check Checkpoint C (`/fraud-checker` thresholds re-label badges).
-3. Later: 5.7.3c Carts, 5.7.3d Wishlist, 4.7a/b SEO before Phase 6. Owner: 5.3f notice check; real CSV upload + publish switch on dev DB; converter Checkpoint C; O-13.
+**Re-plan 2026-12-09:** all remaining work is **Phase R** in `tasks/plan.md` (decisions, coding constraints, perf budgets, security, tests, CI/CD) and `tasks/todo.md` (34 tasks, top of file). Old 4.7a/b, 5.6c/d, 5.7.3c/d, Phase 6 are marked superseded.
 
-- **Skills to Use (invoke before coding):** `ruvlora-workflow`; 5.6c: `/agent-skills:frontend-ui-engineering`, `/agent-skills:api-and-interface-design`, `/agent-skills:test-driven-development`; before push: `/agent-skills:code-review-and-quality`.
+1. **[ ] Next: R1.1** site-content schemas + settings key map + audit log, then R1.2, then R2 (Settings page), then R3.1 policy pages (footer links 404 today).
+2. **[ ] Owner answers before dependent tasks:** Q1 Hero Badges meaning (R3.4), Q2 Reviews vs Product Reviews (R4.4), Q3 Homepage editor scope (R3.5b), Q4 Popup rules (R3.6), Q5 screenshots for policy page/popup/wishlist, Q6 Docker still wanted?, Q7 checkout 403 message.
+3. **[ ] Owner:** Sales Report + fraud-check Checkpoint C; prod banners before merging to `main`.
+
+- **Skills to Use (invoke before coding):** `ruvlora-workflow`; R1.1: `/agent-skills:api-and-interface-design`, `/agent-skills:test-driven-development`, `/agent-skills:incremental-implementation`; R2/R3 UI: add `/agent-skills:frontend-ui-engineering`; security-touching tasks (R1.1, R4.1, R5.3): `/agent-skills:security-and-hardening`; before push: `/agent-skills:code-review-and-quality`.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 

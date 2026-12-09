@@ -114,41 +114,129 @@ Storefront development proceeded **page by page, section by section**, matching 
 - [x] Storefront major pages (`/`, `/shop`, `/product/[slug]`, Cart Sidebar, `/cart`, `/checkout`, `/order-success/[orderNumber]`) implemented and matching owner-provided screenshots.
 - [ ] Storefront SEO (`Task 4.7`) and live DB/API integration verification completed before Phase 6 launch.
 
-### Phase 5: Admin Management Panel (`frontend/admin`) — **ACTIVE — NEXT UP**
+### Phase 5: Admin Management Panel (`frontend/admin`) — **MOSTLY DONE (status 2026-12-09)**
 
-Page spec: [spec/SPEC-admin-pages.md](../spec/SPEC-admin-pages.md). Auth foundation (`GET /admin/auth/me`, TOTP MFA login/enrolment, recovery, middleware route guard) is already completed under [tasks/plan-auth.md](./plan-auth.md). Missing catalog/operations API endpoints are built as `api` sub-tasks right before the page that needs them.
+Shipped (see git log and the per-feature plans): admin shell + optional 2FA (`plan-auth.md`), 6-page product workspace (Pricing and SEO now separate tabs), brands, media gallery + converter (`plan-media-converter.md`), orders/returns/trash/manual order/edit/print (`plan-orders.md`), inventory, dashboard, sales report (`plan-sales-report.md`), customers, blocklist, courier fraud check (`plan-fraud-check.md`), coupons, **Banners** (admin page + storefront hero from R2, 5.6a/5.6b).
 
-- **Phase 5.1 — Admin Panel UI Redesign & Shell Foundation _(Next)_:** Capture the owner's new admin UI design in `DESIGN.md` and Tailwind CSS v4 `@theme` tokens (`frontend/admin/src/app/globals.css`), redesign shared UI primitives and the `(dashboard)` layout (sidebar, topbar, mobile bottom nav wired to `GET /admin/auth/me`), align `/`, `/account`, auth & system pages (403/404/error), and tighten owner-only guards on `settings.controller.ts` (D1).
-- **Phase 5.2 — Product Management Feature (Phased 6-Page Workspace):**
-  - **5.2.0 Foundation & Listing:** DB tables (`product_faqs`, `related_products`) + Drizzle migration + shared Zod contracts, admin catalog CRUD APIs (products, brands, notes), `/products` listing table + shared 6-page `ProductEditorShell`, and `/catalog/brands` & `/catalog/notes`.
-  - **5.2.1 Page 1 — Product Information** (`/products/new`, `/products/[id]/information`): basics, Tiptap ProseMirror JSON editor, fragrance notes pyramid (top/heart/base).
-  - **5.2.2 Page 2 — Pricing & SEO** (`/products/[id]/pricing-seo`): BDT base/compare-at pricing, meta title/description counters, OG image, canonical, `noindex`, SERP preview.
-  - **5.2.3 Page 3 — Add Variants** (`/products/[id]/variants`): variant CRUD API + UI (ml, auto-SKU, BDT price/compare-at, initial stock, threshold, active).
-  - **5.2.4 Page 4 — Media** (`/products/[id]/media`): product media attach/reorder/primary API + R2 gallery uploader UI with variant linking and alt text.
-  - **5.2.5 Page 5 — FAQ** (`/products/[id]/faq`): product FAQs CRUD/reorder API + Q&A manager UI.
-  - **5.2.6 Page 6 — Related Products** (`/products/[id]/related`): related products query/sync API + searchable related-products picker & ordering UI.
-- **Phase 5.7 — Storefront Go-Live (priority, before rest of 5.3):** live catalog on storefront (no dummy data), end-to-end customer order flow, Sales submenus (All Orders, Add Manual Order, Carts, Wishlist). See `tasks/todo.md` Phase 5.7.
-- **Phase 5.3 — Order Operations:** order filters/notes API, `/orders`, `/orders/[id]`, simple call status/note (no call history), realtime notice, dual A4/80mm print CSS & pages.
-- **Phase 5.4 — Inventory & Dashboard:** stock + dashboard summary APIs, `/inventory`, `/inventory/logs`, `/` live dashboard with KPIs & lazy Recharts.
-- **Phase 5.5 — Customers & Fraud:** customers + blocklist APIs, `/customers`, `/customers/[id]`, `/customers/blocklist`.
-- **Phase 5.6 — Storefront Banners & Settings:** banners API + drag-and-drop `/banners`, `/settings` (General, SEO, Delivery Zones, 301 Redirects).
-- **Deferred (v1.1):** customer accounts, collections & gift sets, homepage sections, Tiptap CMS pages, coupons & promotions, reviews moderation, audit-log viewer, admin users
+Everything still open is planned below as **Phase R** (re-plan 2026-12-09). The old unchecked 4.7a/b, 5.6c/d, 5.7.3c/d and Phase 6 items in `todo.md` are **superseded** by the R tasks that name them.
 
-#### Checkpoint 5: Admin Panel Ready
+---
 
-- [ ] Admin UI matches owner-provided design screenshots; role-filtered shell + MFA verified.
-- [ ] Phased 6-page Product Management workspace (Information, Pricing & SEO, Add Variants, Media, FAQ, Related Products), brands & notes operational.
-- [ ] Staff can verify COD orders by phone (Pending filter + called/not-called note) and update status on mobile; both A4 and 80mm thermal receipts print cleanly; inventory, dashboard, customers, blocklist, banners and settings manageable.
+## Phase R: Remaining Work to Launch (re-plan 2026-12-09)
 
-### Phase 6: System Verification, E2E Testing & Dokploy Production Packaging
+### R.0 What is actually left (verified against code, not checkboxes)
 
-- **Task 6.1:** Implement Playwright E2E full fulfillment test suite
-- **Task 6.2:** Execute Lighthouse mobile performance audit (Score ≥ 95, LCP < 2.0s)
-- **Task 6.3:** Build and verify multi-stage production Docker containers via `docker-compose.prod.yml`
+| Area                          | Today                                                                                              | Gap                                                                                                                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Settings (`/settings`, owner) | API exists (`settings.controller.ts`: zones, generic `PUT admin/:key`, redirects)                  | No admin page; storefront reads **no** settings and resolves **no** redirects                                                                      |
+| Footer & policy pages         | Footer text/links hard-coded in `footer.tsx`; `cms_pages` table exists                             | The 5 footer policy links (`/refund-returns`, `/shipping-details`, `/cancellation-policy`, `/privacy-policy`, `/terms-and-conditions`) are **404** |
+| Content sidebar items         | All except Banners open the "coming soon" placeholder                                              | Homepage, Hero Badges, Footer & Contact, Reviews, Menu Manager, Product Reviews, Popup Ads                                                         |
+| Product reviews               | Storefront form + list exist, **local state only** (nothing saved); `reviews` table exists, no API | Real submit + moderation                                                                                                                           |
+| Promotion banner              | Hard-coded image in `PromotionBannerSection`                                                       | Banners already supports location `promotion`                                                                                                      |
+| Carts / Wishlist              | Approved schema (2026-11-28), nothing built                                                        | 5.7.3c / 5.7.3d                                                                                                                                    |
+| SEO                           | `generateMetadata` on product page only                                                            | JSON-LD, sitemap, robots, canonical, settings-driven defaults                                                                                      |
+| Release                       | CI (lint/typecheck/test/gitleaks/audit/build) + `deploy.yml` exist; V10/V11 open                   | Branch protection, prod cutover + rollback drill, E2E in CI, perf budget gate, prod data seeding                                                   |
 
-#### Checkpoint 6: Production Launch Ready
+### R.1 Architecture decisions for the remaining work
 
-- [ ] Complete browse-to-delivery flow passes in headless browser; Lighthouse score ≥ 95; Docker containers build and run cleanly.
+1. **Editable storefront content lives in `site_settings` JSON keys, not new tables**, when it is a small bounded list (footer, menu, hero badges, homepage layout, popups, featured reviews). One shared Zod schema per key in `packages/shared/src/schemas/site-content.ts`; the API validates on `PUT /settings/admin/:key` with a key->schema map (unknown key -> 400). No migration needed. Tables only where rows grow without bound (carts, wishlist, reviews, cms pages: tables already exist or are approved).
+2. **One public read for all storefront content**: `GET /settings/public` returns the validated public keys; the storefront fetches it once per request through `fetchSiteContent()` with `next: { tags: ['site-settings'], revalidate: 300 }`. Every settings write POSTs `/api/revalidate?tag=site-settings` (same fire-and-forget pattern as banners). Hard-coded constants in `footer.tsx`, `menu-nav-bar.tsx`, `our-services-section.tsx` become the **fallback** used when the API is unreachable (same rule as the hero).
+3. **Policy pages use `cms_pages` + the existing Tiptap editor** (JSON stored, rendered server-side with a whitelist renderer; never `dangerouslySetInnerHTML` of raw HTML — hard rule "no raw unparsed HTML").
+4. **Reviews are moderated**: public submit -> `pending`; only `approved` are shown; "verified purchase" is computed server-side (phone matches a delivered order containing the product), never trusted from the client.
+5. **Admin pages with no owner screenshot reuse the All Products / Coupons layout** (header + primary button, tabs, bordered table, house `Modal` editor). Storefront UI with no screenshot (policy page layout, popup, wishlist page) is **asked for before building** (CLAUDE.md design rule).
+6. **Owner-only writes** for Settings (store identity, SEO/tracking, redirects, delivery charges); owner + manager for Content; staff read-only where a page is visible to them.
+7. **Deploy target stays Vercel** (`ruvlora-web`, `ruvlora-admin`, `ruvlora-api`) per `docs/vercel-cicd-runbook.md`; the Docker/Dokploy tasks (old 6.3a/b) are kept only if the owner still wants a VPS path (open question Q6).
+
+### R.2 Coding constraints (every R task)
+
+- Slices of at most 5 files; vertical (shared schema -> API -> admin -> storefront) unless noted. L-sized items are pre-split.
+- Zod at every boundary: shared schema is the single source; API uses `ZodValidationPipe`; frontends parse responses with the same schema (`parseOrThrow` pattern from `admin-*-client.ts`).
+- Logic changes test-first (Jest in API, Vitest in web/admin/shared). No weakened/skipped tests; Gitleaks-safe fixtures (`'x'.repeat(24)`).
+- Tailwind v4 tokens via `@theme` utilities only (never `[var(--...)]`); motion per `DESIGN.md` §5 / ADR-002 with `prefers-reduced-motion`.
+- Storefront components stay RSC; client islands only for interaction (popup, wishlist heart, review form). New client JS on `/` must stay within the 80 KB gz first-load budget.
+- Admin data via TanStack Query + `adminApiFetch`; mutations invalidate/set the exact query key; optimistic updates roll back on error.
+- Accessibility: WCAG 2.2 AA, keyboard operable, visible focus, status by text + colour, dialogs trap focus (house `Modal`).
+- Ask first (CLAUDE.md): DB schema changes beyond those already approved, new dependencies, order state machine changes.
+
+### R.3 Performance budgets
+
+| Surface                                  | Budget                                                                                 | How it is checked                                               |
+| ---------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Storefront `/`, `/product/[slug]` mobile | Lighthouse Perf ≥ 95, LCP < 2.0 s (4G), CLS < 0.05, INP < 200 ms                       | Lighthouse CI against the Vercel preview in `deploy.yml` (R7.3) |
+| First-load JS on `/` and PDP             | < 80 KB gz                                                                             | `next build` output check script in CI (R7.3)                   |
+| Storefront content fetches               | 1 settings fetch + 1 banners fetch per page, cached 300 s, tag-revalidated             | Unit tests assert tags; no per-component fetches                |
+| Popup                                    | Loaded after idle (`requestIdleCallback`/dynamic import), never blocks LCP, image lazy | Lighthouse diff before/after R3.4                               |
+| Images                                   | R2 WebP from the media pipeline (banners preset up to 2560 px), explicit width/height  | Review checklist                                                |
+| API list endpoints                       | Paginated (≤ 100 rows), indexed filters, no N+1                                        | Jest + `EXPLAIN` on dev DB for new queries                      |
+
+### R.4 Security requirements
+
+- Public write endpoints (review submit, cart sync, wishlist) are Turnstile-gated where anonymous, throttled (`@Throttle`), size-limited by Zod, and never echo internal errors.
+- Links stored by admins (menu, footer, popup, banners) accept only `/path` or `https://` (shared `safeLinkSchema`, already used by banners) — no `javascript:`.
+- Rich text (policy pages) rendered from Tiptap JSON with an allow-listed node/mark renderer; links get `rel="noopener noreferrer"` when external.
+- Settings keys allow-listed server-side; `PUT` of an unknown key -> 400; every settings/redirect/zone write logged to `audit_logs` (actor, before/after, IP) like the fraud-check settings.
+- Customer PII (phones in carts/wishlist/reviews) visible to owner/manager only; carts deleted after 30 days (retention job); reviews show first name + city only.
+- Tracking IDs (GA4/GTM) validated by pattern; scripts injected via `next/script` with CSP updated in `next.config.ts` only for those hosts.
+- No secrets in frontends; service-role key server-only; new env vars documented in `.env.example` with dummy values.
+
+### R.5 Test strategy
+
+- **Unit (Vitest/Jest)** for every schema, mapper, service method and client helper (pattern: `banners.spec.ts`, `admin-banners-client.spec.ts`).
+- **Render tests** (`renderToStaticMarkup`) for new tables/sections.
+- **Live smoke** per slice: API on :4100 with the Turnstile test secret, admin/web dev servers, Playwright via the Edge channel (recipe in `HANDOFF.md`), 1440 + 375 widths, test data cleaned up.
+- **E2E in CI (R7.1/R7.2)**: storefront COD order -> admin confirm -> invoice print -> stock ledger; content edit -> storefront shows it after revalidation.
+- **Accessibility**: axe-core in the Playwright suite for `/`, `/shop`, PDP, checkout, and each new admin page.
+
+### R.6 CI/CD additions
+
+- `ci.yml`: add Playwright E2E job (against Vercel preview, `needs: deploy-preview`) and first-load JS budget check; keep Gitleaks + `pnpm audit --audit-level=high`.
+- `deploy.yml`: Lighthouse CI step on preview for `/` and one PDP; fail on budget miss.
+- V10: branch protection (`main`: PR + green checks, no force push; `dev`: green checks) and `production` environment approval.
+- V11: production cutover + rollback drill, then **seed prod content** (banners, settings, policy pages) before merging to `main` (prod hero/footers depend on it).
+
+### R.7 Build order (dependency graph)
+
+```
+R1 Settings foundation (schemas, key map, public read, revalidate)
+ ├── R2 Settings page: General · Delivery · Redirects · SEO & tracking
+ ├── R3 Content: Footer & Contact + Policy pages · Menu · Hero Badges · Homepage · Popup Ads
+ │     └── needs R1 public read + storefront fetchSiteContent
+ ├── R4 Reviews: API + storefront wiring · Product Reviews moderation · featured Reviews
+ ├── R5 SEO: metadata helper + JSON-LD · sitemap/robots · redirects in proxy (needs R2 redirects)
+ ├── R6 Sales extras: Carts (api/web/admin) · Wishlist (api/web/admin)
+ └── R7 Release: E2E + a11y in CI · perf budget gate · V10/V11 cutover · prod seeding
+```
+
+Order: R1 -> R2 -> R3.1 (policy pages: launch-critical, footer links 404 today) -> R3 rest -> R4 -> R5 -> R7.1-R7.3 -> R6 (post-launch allowed) -> R7.4-R7.5.
+
+### R.8 Task list (detail in `tasks/todo.md` "Phase R")
+
+- **R1 Settings foundation:** R1.1 shared site-content schemas + API key map + audit log · R1.2 storefront `fetchSiteContent` + `site-settings` revalidation
+- **Checkpoint R1**
+- **R2 Settings page (owner):** R2.1 shell + General tab · R2.2 Delivery zones tab · R2.3 Redirects tab · R2.4 SEO & tracking tab
+- **Checkpoint R2**
+- **R3 Content:** R3.1a policy pages API · R3.1b policy pages admin editor · R3.1c storefront policy routes · R3.2 Footer & Contact · R3.3 Menu Manager · R3.4 Hero Badges · R3.5a promotion banner from Banners · R3.5b Homepage sections · R3.6a Popup Ads admin · R3.6b storefront popup
+- **Checkpoint R3**
+- **R4 Reviews:** R4.1 reviews API (submit/list/verified) · R4.2 storefront wiring · R4.3 Product Reviews moderation · R4.4 featured Reviews (homepage)
+- **Checkpoint R4**
+- **R5 SEO:** R5.1 metadata helper + JSON-LD · R5.2 sitemap + robots · R5.3 redirects in `proxy.ts`
+- **Checkpoint R5**
+- **R7 Release (part 1):** R7.1 E2E COD flow · R7.2 E2E content + axe · R7.3 perf budget + Lighthouse CI
+- **Checkpoint R7a (launch-ready)**
+- **R6 Sales extras:** R6.1a/b/c Carts (api/web/admin) · R6.2a/b/c Wishlist (api/web/admin)
+- **Checkpoint R6**
+- **R7 Release (part 2):** R7.4 branch protection + prod env (V10) · R7.5 prod seed + cutover + rollback drill (V11)
+- **Checkpoint R7b (production)**
+
+### R.9 Open questions (need the owner before the task that depends on them)
+
+- **Q1 (R3.4)** "Hero Badges" = the 4 trust pillars in "Our Services" (icon + title + text)? Or small badges over the hero image?
+- **Q2 (R4.4)** "Reviews" (Content) vs "Product Reviews": assume Reviews = which approved reviews are featured on the homepage; Product Reviews = moderation queue. Correct?
+- **Q3 (R3.5b)** Homepage editor scope: show/hide + reorder sections and edit their titles, and pick products by tag/collection — or only show/hide + order?
+- **Q4 (R3.6)** Popup Ads: one active popup at a time, or several scheduled? Show on every page or home only? Frequency (once per day per visitor)?
+- **Q5 (R3.1c, R3.6b, R6.2b)** Screenshots for the policy page layout, the popup, and the `/wishlist` page, or reuse existing storefront styling?
+- **Q6 (R7)** Is the Docker/Dokploy VPS path still wanted, or is Vercel the only target? (Drops old 6.3a/b if Vercel only.)
+- **Q7 (R2.1)** Checkout's 403 message shows the admin's block reason to the shopper: keep, or show a generic message? (carried from HANDOFF)
 
 ---
 
@@ -169,9 +257,13 @@ Page spec: [spec/SPEC-admin-pages.md](../spec/SPEC-admin-pages.md). Auth foundat
 
 ## Risks and Mitigations
 
-| Risk                                 | Impact | Mitigation Strategy                                                                                                  |
-| ------------------------------------ | :----: | -------------------------------------------------------------------------------------------------------------------- |
-| **High COD Return-to-Origin (RTO)**  |  High  | Orders stay in `PENDING` until customer is confirmed by phone call. Repeat offenders blocked via `blocked_entities`. |
-| **High-Volume Concurrency Oversell** |  High  | PostgreSQL `SELECT ... FOR UPDATE` inside atomic Drizzle transactions.                                               |
-| **Mobile LCP > 2.0s on 4G**          | Medium | Next.js 16 RSC (zero static client JS); Sharp automated AVIF/WebP generation; Cloudflare CDN edge caching.           |
-| **Admin Credential Hijacking**       |  High  | Mandatory TOTP MFA on Supabase Auth; JWT verification via local JWKS; immutable audit log.                           |
+| Risk                                                                          | Impact | Mitigation Strategy                                                                                                           |
+| ----------------------------------------------------------------------------- | :----: | ----------------------------------------------------------------------------------------------------------------------------- |
+| **High COD Return-to-Origin (RTO)**                                           |  High  | Orders stay in `PENDING` until customer is confirmed by phone call. Repeat offenders blocked via `blocked_entities`.          |
+| **High-Volume Concurrency Oversell**                                          |  High  | PostgreSQL `SELECT ... FOR UPDATE` inside atomic Drizzle transactions.                                                        |
+| **Mobile LCP > 2.0s on 4G**                                                   | Medium | Next.js 16 RSC (zero static client JS); Sharp automated AVIF/WebP generation; Cloudflare CDN edge caching.                    |
+| **Admin Credential Hijacking**                                                |  High  | Mandatory TOTP MFA on Supabase Auth; JWT verification via local JWKS; immutable audit log.                                    |
+| **Prod content missing at cutover** (hero, footer, policy pages read from DB) |  High  | R7.5 seeds prod content before merging to `main`; storefront falls back to built-in content only when the API is unreachable. |
+| **Stale storefront cache after admin edits**                                  | Medium | Tag revalidation (`banners`, `site-settings`) on every write + 300 s TTL safety net; E2E R7.2 asserts edit -> visible.        |
+| **Spam/abuse on public review and cart endpoints**                            | Medium | Turnstile + throttling + Zod size limits; moderation queue; 30-day cart retention.                                            |
+| **Popup hurting LCP/INP**                                                     | Medium | Idle-loaded client island; Lighthouse CI gate (R7.3).                                                                         |
