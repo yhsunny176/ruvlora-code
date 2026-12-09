@@ -185,8 +185,8 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Edit -> storefront footer updates after revalidation; links validated.
-- [ ] API down -> current hard-coded footer renders.
+- [x] Edit -> storefront footer updates after revalidation; links validated. (unit-tested; live owner save not done)
+- [x] API down -> current hard-coded footer renders.
 
 **Verification:** Vitest form + footer render spec (both paths); live check.
 
