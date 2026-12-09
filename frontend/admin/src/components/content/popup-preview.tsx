@@ -75,8 +75,8 @@ export function PopupPreview({ values, device }: PopupPreviewProps): React.JSX.E
         </div>
         {link ? (
           <span
-            className="rounded-sm px-4 py-1.5 text-[10px] font-semibold tracking-[0.04em] text-white uppercase"
-            style={{ backgroundColor: STOREFRONT.gold }}
+            className="rounded-sm px-4 py-1.5 text-[10px] font-semibold tracking-[0.04em] uppercase"
+            style={{ backgroundColor: STOREFRONT.gold, color: STOREFRONT.brand }}
           >
             {cta}
           </span>
