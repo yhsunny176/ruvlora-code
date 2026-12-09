@@ -150,6 +150,24 @@ describe('toAdminOrderDetail', () => {
     expect(detail.shippingMethod).toBeNull();
     expect(detail.createdBy).toBeNull();
   });
+
+  it('labels a customer self-cancel as "Customer" and leaves other no-admin entries alone', () => {
+    const entry = {
+      id: id(8),
+      fromStatus: 'pending',
+      changedByAdminId: null,
+      changedByName: null,
+      createdAt,
+    };
+    const detail = toAdminOrderDetail({
+      ...rows,
+      history: [
+        { ...entry, toStatus: 'cancelled', note: 'Cancelled by customer: wrong size' },
+        { ...entry, toStatus: 'cancelled', note: 'Cancelled after no answer' },
+      ],
+    });
+    expect(detail.statusHistory.map((h) => h.changedByName)).toEqual(['Customer', null]);
+  });
 });
 
 describe('OrdersRepository.updateOrderNotes', () => {

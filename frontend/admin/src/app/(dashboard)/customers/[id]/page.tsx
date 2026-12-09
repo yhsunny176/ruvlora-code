@@ -205,6 +205,19 @@ export default function CustomerDetailPage(): React.JSX.Element {
             </div>
           ) : null}
 
+          {customer.selfCancels30d > 0 ? (
+            <div
+              role="status"
+              className="border-status-warning-ink/30 bg-status-warning-bg text-status-warning-ink rounded-lg border px-4 py-3 text-sm"
+            >
+              <span className="font-semibold">
+                Cancelled {customer.selfCancels30d}{' '}
+                {customer.selfCancels30d === 1 ? 'order' : 'orders'} from their account
+              </span>{' '}
+              in the last 30 days.
+            </div>
+          ) : null}
+
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             {CARDS.map((card) => {
               const Icon = card.icon;

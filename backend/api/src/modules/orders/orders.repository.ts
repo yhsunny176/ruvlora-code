@@ -46,6 +46,7 @@ import {
   buildOrderVariantLabel,
   computeNetVariantPrice,
   couponRejectionMessage,
+  CUSTOMER_CANCEL_NOTE,
   customerCanCancelOrder,
   defaultOrderStatusNote,
   evaluateCoupon,
@@ -1206,7 +1207,7 @@ export class OrdersRepository {
         });
       }
 
-      const note = reason ? `Cancelled by customer: ${reason}` : 'Cancelled by customer';
+      const note = reason ? `${CUSTOMER_CANCEL_NOTE}: ${reason}` : CUSTOMER_CANCEL_NOTE;
       await this.applyStatusChangeInTx(tx, order, 'cancelled', note, null);
       this.logger.log(`Order ${order.orderNumber} cancelled by customer ${profileId}`);
       return { orderNumber: order.orderNumber, status: 'cancelled' as const };

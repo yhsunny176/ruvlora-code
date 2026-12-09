@@ -1,6 +1,22 @@
 import { z } from 'zod';
 import { OrderStatusEnum } from './order';
 
+/** History note prefix for a cancel done by the customer from their account. */
+export const CUSTOMER_CANCEL_NOTE = 'Cancelled by customer';
+
+/** True for a status-history entry written by a customer's own cancel (no admin, fixed note). */
+export function isCustomerCancelEntry(entry: {
+  changedByAdminId: string | null;
+  toStatus: string;
+  note: string | null;
+}): boolean {
+  return (
+    entry.changedByAdminId === null &&
+    entry.toStatus === 'cancelled' &&
+    (entry.note ?? '').startsWith(CUSTOMER_CANCEL_NOTE)
+  );
+}
+
 /** Customers may cancel only until the team confirms the order by phone. */
 export function customerCanCancelOrder(status: string): boolean {
   return status === 'pending';

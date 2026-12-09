@@ -16,6 +16,7 @@ import { CheckoutController } from '../src/modules/orders/checkout.controller';
 import type { CheckoutService } from '../src/modules/orders/checkout.service';
 import { CustomerOrdersController } from '../src/modules/orders/customer-orders.controller';
 import { CustomerOrdersService } from '../src/modules/orders/customer-orders.service';
+import { customerDetailSql } from '../src/modules/customers/customers.query';
 import { OrdersRepository } from '../src/modules/orders/orders.repository';
 
 const id = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStart(2, '0')}`;
@@ -312,5 +313,15 @@ describe('checkout links the order to the signed-in account', () => {
       success: true,
     });
     expect(placedBy(checkout)).toBeNull();
+  });
+});
+
+describe('admin customer detail: self-cancel count', () => {
+  it('counts only customer cancels (no admin, fixed note) from the last 30 days', () => {
+    const query = render(customerDetailSql(id(1)));
+    expect(query.sql).toContain('h.changed_by_admin_id is null');
+    expect(query.sql).toContain("h.to_status = 'cancelled'");
+    expect(query.sql).toContain("now() - interval '30 days'");
+    expect(query.params).toContain('Cancelled by customer%');
   });
 });

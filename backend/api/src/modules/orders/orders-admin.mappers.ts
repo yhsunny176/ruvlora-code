@@ -4,6 +4,7 @@ import {
   FraudCheckStatusEnum,
   OrderSourceEnum,
   OrderStatusEnum,
+  isCustomerCancelEntry,
   riskLevel,
   type AdminFraudCheck,
   type AdminOrderDetail,
@@ -335,6 +336,7 @@ export function toAdminOrderDetail(
     items,
     statusHistory: rows.history.map((entry) => ({
       ...entry,
+      changedByName: isCustomerCancelEntry(entry) ? 'Customer' : entry.changedByName,
       createdAt: entry.createdAt.toISOString(),
     })),
     phoneHistory: {

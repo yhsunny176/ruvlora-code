@@ -4,6 +4,7 @@ import {
   CustomerOrderNumberSchema,
   OrderStatusEnum,
   customerCanCancelOrder,
+  isCustomerCancelEntry,
 } from '../src';
 
 describe('customer order cancel rules', () => {
@@ -26,5 +27,20 @@ describe('customer order cancel rules', () => {
     for (const bad of ['', 'rl-20261209-ab12', "RL-20261209-AB12' OR 1=1", '../admin', '123']) {
       expect(CustomerOrderNumberSchema.safeParse(bad).success).toBe(false);
     }
+  });
+});
+
+describe('isCustomerCancelEntry', () => {
+  const base = { changedByAdminId: null, toStatus: 'cancelled', note: 'Cancelled by customer' };
+  it('matches a customer cancel with or without a reason', () => {
+    expect(isCustomerCancelEntry(base)).toBe(true);
+    expect(isCustomerCancelEntry({ ...base, note: 'Cancelled by customer: wrong size' })).toBe(
+      true,
+    );
+  });
+  it('never matches an admin entry, another status, or another note', () => {
+    expect(isCustomerCancelEntry({ ...base, changedByAdminId: 'admin-1' })).toBe(false);
+    expect(isCustomerCancelEntry({ ...base, toStatus: 'returned' })).toBe(false);
+    expect(isCustomerCancelEntry({ ...base, note: null })).toBe(false);
   });
 });
