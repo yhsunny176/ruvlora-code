@@ -15,13 +15,15 @@ import { CollectionComingSoon } from '@/components/home/collection-coming-soon';
 import { StorefrontFooter } from '@/components/layout/footer';
 import { fetchMarqueeBrands } from '@/lib/storefront-brands';
 import { fetchHomeCatalog, isHomeCatalogEmpty } from '@/lib/home-catalog';
+import { fetchHeroSlides } from '@/lib/hero-banners';
 
 export default async function StorefrontHomePage(): Promise<React.JSX.Element> {
   // Product sections show live catalog data only; a section with nothing to show is hidden.
-  const [marqueeBrands, home, brandsMenu] = await Promise.all([
+  const [marqueeBrands, home, brandsMenu, liveSlides] = await Promise.all([
     fetchMarqueeBrands(),
     fetchHomeCatalog(),
     fetchBrandsMenu(),
+    fetchHeroSlides(),
   ]);
 
   return (
@@ -29,7 +31,12 @@ export default async function StorefrontHomePage(): Promise<React.JSX.Element> {
       <StorefrontHeader />
       <MenuNavBar activeId="home" brandsMenu={brandsMenu} />
       <main className="w-full flex-1">
-        <HeroBanner />
+        {/* null = API unreachable: HeroBanner keeps its built-in slides. [] = none live: hidden. */}
+        {liveSlides === null ? (
+          <HeroBanner />
+        ) : liveSlides.length > 0 ? (
+          <HeroBanner slides={liveSlides} />
+        ) : null}
         {marqueeBrands.length > 0 ? <BrandLogoMarquee brands={marqueeBrands} /> : null}
         {isHomeCatalogEmpty(home) ? <CollectionComingSoon /> : null}
         {home.bestSelling.length > 0 ? <BestSellingSection products={home.bestSelling} /> : null}

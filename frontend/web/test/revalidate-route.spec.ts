@@ -46,6 +46,7 @@ describe('POST /api/revalidate', () => {
   it('allows only catalog tags', () => {
     expect(isAllowedRevalidationTag('products')).toBe(true);
     expect(isAllowedRevalidationTag('brands')).toBe(true);
+    expect(isAllowedRevalidationTag('banners')).toBe(true);
     expect(isAllowedRevalidationTag('product:rayhaan-lion')).toBe(true);
     expect(isAllowedRevalidationTag('product:../x')).toBe(false);
     expect(isAllowedRevalidationTag(null)).toBe(false);
