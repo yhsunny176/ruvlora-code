@@ -176,7 +176,7 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 ### Task FC-11: "Courier check" settings card
 
-**Description:** `components/customers/courier-check-settings.tsx` on `/customers/blocklist`: thresholds + minimum parcels form (owner edits, manager read-only), "SmartPOS key: configured / missing", quota left. Validate with `FraudCheckSettingsSchema`. Moves to Settings in 5.6c.
+**Description:** `components/customers/courier-check-settings.tsx` on the Fraud Checker page `/fraud-checker` (owner decision 2026-12-09; was `/customers/blocklist`): thresholds + minimum parcels form (owner edits, manager read-only), "SmartPOS key: configured / missing", quota left. Validate with `FraudCheckSettingsSchema`. Moves to Settings in 5.6c.
 
 **Acceptance criteria:**
 
@@ -185,10 +185,15 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 **Verification:** admin Vitest, typecheck, lint; browser check at 1440 + 375 as owner and manager.
 **Dependencies:** FC-7
-**Files:** `frontend/admin/src/components/customers/courier-check-settings.tsx`, `frontend/admin/src/app/(dashboard)/customers/blocklist/page.tsx`, `frontend/admin/src/lib/admin-fraud-check-client.ts`, `frontend/admin/test/fraud-check.spec.tsx`
+**Files:** `frontend/admin/src/components/customers/courier-check-settings.tsx`, `frontend/admin/src/app/(dashboard)/fraud-checker/page.tsx`, `frontend/admin/src/lib/admin-fraud-check-client.ts`, `frontend/admin/test/fraud-check.spec.tsx`
 **Scope:** M
 
 ## Checkpoint C: Complete
 
 - [ ] Every Success Criterion in the spec checked on the dev stack; `pnpm ci:check` green.
 - [ ] Spec `Status: implemented`; HANDOFF updated; key added to the Vercel `ruvlora-api` env (owner).
+
+### Task FC-12 (added 2026-12-09): standalone Fraud Checker page
+
+- [x] `POST /admin/fraud-check/lookup` (owner, manager; `FraudCheckLookupSchema` in shared `blocklist.ts` to avoid an import cycle): reuses an order check of the same phone from the last 24 h, else asks SmartPOS; nothing stored.
+- [x] `/fraud-checker` page + "Fraud Checker" sidebar item (owner, manager), reusing `FraudCheckResult` from `fraud-check-card.tsx`.

@@ -15,6 +15,7 @@ describe('Admin Sidebar RBAC & Layout Shell', () => {
       'product-management',
       'sales',
       'customers',
+      'fraud-checker',
       'blocklist',
       'banners',
       'settings',
@@ -33,6 +34,7 @@ describe('Admin Sidebar RBAC & Layout Shell', () => {
 
     expect(topIds).not.toContain('settings');
     expect(topIds).toContain('customers');
+    expect(topIds).toContain('fraud-checker');
     expect(topIds).toContain('banners');
     expect(topIds).toContain('product-management');
   });

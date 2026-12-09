@@ -79,6 +79,33 @@ function DoneBody({ check }: { check: AdminFraudCheck }) {
   );
 }
 
+/** One check in any state; shared by the order card and the Fraud Checker page. */
+export function FraudCheckResult({ check }: { check: AdminFraudCheck }): React.JSX.Element {
+  return (
+    <>
+      {check.status === 'disabled' ? (
+        <p className="text-walnut text-sm">
+          Courier check is off: no SmartPOS API key is set on the server.
+        </p>
+      ) : check.status === 'pending' ? (
+        <p className="text-walnut text-sm">Checking the courier history…</p>
+      ) : check.status === 'failed' ? (
+        <p className="bg-status-warning-bg text-status-warning-ink rounded-md px-3 py-2 text-sm">
+          Check failed{check.error ? `: ${check.error}` : '.'}
+        </p>
+      ) : (
+        <DoneBody check={check} />
+      )}
+      {check.checkedAt && check.status !== 'pending' ? (
+        <p className="text-muted text-xs">
+          Checked {checkedAgo(check.checkedAt)}
+          {check.provider ? ` via ${PROVIDER_LABELS[check.provider] ?? check.provider}` : ''}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 /** Courier delivery history for the order's phone number, with a manual "Check again". */
 export function FraudCheckCard({ order }: { order: AdminOrderDetail }): React.JSX.Element {
   const queryClient = useQueryClient();
@@ -117,25 +144,11 @@ export function FraudCheckCard({ order }: { order: AdminOrderDetail }): React.JS
       <CardBody className="space-y-3" aria-live="polite">
         {!check ? (
           <p className="text-walnut text-sm">This order has not been checked yet.</p>
-        ) : check.status === 'disabled' ? (
-          <p className="text-walnut text-sm">
-            Courier check is off: no SmartPOS API key is set on the server.
-          </p>
-        ) : check.status === 'pending' || mutation.isPending ? (
+        ) : mutation.isPending ? (
           <p className="text-walnut text-sm">Checking the courier history…</p>
-        ) : check.status === 'failed' ? (
-          <p className="bg-status-warning-bg text-status-warning-ink rounded-md px-3 py-2 text-sm">
-            Check failed{check.error ? `: ${check.error}` : '.'}
-          </p>
         ) : (
-          <DoneBody check={check} />
+          <FraudCheckResult check={check} />
         )}
-        {check?.checkedAt && check.status !== 'pending' && !mutation.isPending ? (
-          <p className="text-muted text-xs">
-            Checked {checkedAgo(check.checkedAt)}
-            {check.provider ? ` via ${PROVIDER_LABELS[check.provider] ?? check.provider}` : ''}
-          </p>
-        ) : null}
       </CardBody>
     </Card>
   );

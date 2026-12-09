@@ -13,6 +13,7 @@ import {
   PhoneCall,
   Settings,
   ShieldAlert,
+  ShieldCheck,
   ShoppingBag,
   Users,
   X,
@@ -46,6 +47,8 @@ function SidebarIcon({
       return <ShoppingBag className={cls} aria-hidden="true" />;
     case 'customers':
       return <Users className={cls} aria-hidden="true" />;
+    case 'fraud-checker':
+      return <ShieldCheck className={cls} aria-hidden="true" />;
     case 'blocklist':
       return <ShieldAlert className={cls} aria-hidden="true" />;
     case 'banners':

@@ -60,6 +60,18 @@ export async function recheckFraud(orderId: string): Promise<AdminFraudCheck> {
   return parsed.data;
 }
 
+/** Fraud Checker page: courier history for any phone; free when an order checked it in 24 h. */
+export async function lookupFraud(phone: string): Promise<AdminFraudCheck> {
+  const data = await adminApiFetch<unknown>('/admin/fraud-check/lookup', {
+    method: 'POST',
+    body: JSON.stringify({ phone }),
+  });
+  const parsed = AdminFraudCheckSchema.safeParse(data);
+  if (!parsed.success)
+    throw new Error('The server sent the courier check in an unexpected format.');
+  return parsed.data;
+}
+
 /** `just now`, `5 min ago`, `3 h ago`, `2 days ago`. */
 export function checkedAgo(iso: string, now: number = Date.now()): string {
   const min = Math.floor((now - new Date(iso).getTime()) / 60_000);

@@ -14,7 +14,15 @@ export interface SidebarNavItem {
   label: string;
   href?: string;
   roles: readonly AdminRole[];
-  icon: 'dashboard' | 'products' | 'sales' | 'customers' | 'blocklist' | 'banners' | 'settings';
+  icon:
+    | 'dashboard'
+    | 'products'
+    | 'sales'
+    | 'customers'
+    | 'fraud-checker'
+    | 'blocklist'
+    | 'banners'
+    | 'settings';
   children?: readonly SidebarSubItem[];
 }
 
@@ -128,6 +136,13 @@ export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
     href: '/customers',
     roles: ['owner', 'manager'],
     icon: 'customers',
+  },
+  {
+    id: 'fraud-checker',
+    label: 'Fraud Checker',
+    href: '/fraud-checker',
+    roles: ['owner', 'manager'],
+    icon: 'fraud-checker',
   },
   {
     id: 'blocklist',
