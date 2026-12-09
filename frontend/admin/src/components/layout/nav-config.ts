@@ -1,182 +1,189 @@
+import type { LucideIcon } from 'lucide-react';
+import {
+  Boxes,
+  FilePen,
+  FilePlus2,
+  GalleryHorizontal,
+  Images,
+  LayoutGrid,
+  Package,
+  PackagePlus,
+  Percent,
+  PhoneCall,
+  RefreshCw,
+  RotateCcw,
+  Settings,
+  ShieldAlert,
+  ShieldCheck,
+  ShoppingCart,
+  Tag,
+  Trash2,
+  TrendingUp,
+  Users,
+} from 'lucide-react';
 import type { AdminRole } from '@/lib/auth-client';
-
-export interface SidebarSubItem {
-  id: string;
-  label: string;
-  href: string;
-  roles: readonly AdminRole[];
-}
-
-const ALL_ROLES: readonly AdminRole[] = ['owner', 'manager', 'staff'];
 
 export interface SidebarNavItem {
   id: string;
   label: string;
-  href?: string;
+  href: string;
   roles: readonly AdminRole[];
-  icon:
-    | 'dashboard'
-    | 'products'
-    | 'sales'
-    | 'customers'
-    | 'fraud-checker'
-    | 'blocklist'
-    | 'banners'
-    | 'settings';
-  children?: readonly SidebarSubItem[];
+  icon: LucideIcon;
 }
 
-export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
+export interface SidebarNavSection {
+  id: string;
+  label: string;
+  items: readonly SidebarNavItem[];
+}
+
+const ALL_ROLES: readonly AdminRole[] = ['owner', 'manager', 'staff'];
+const MANAGERS: readonly AdminRole[] = ['owner', 'manager'];
+
+export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
   {
-    id: 'dashboard',
-    label: 'Dashboard',
-    href: '/',
-    roles: ['owner', 'manager', 'staff'],
-    icon: 'dashboard',
-  },
-  {
-    id: 'product-management',
-    label: 'Product Management',
-    roles: ['owner', 'manager', 'staff'],
-    icon: 'products',
-    children: [
+    id: 'overview',
+    label: 'Overview',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', href: '/', roles: ALL_ROLES, icon: LayoutGrid },
+      // Every admin sees every Sales page for now; a Roles & Permissions page comes later.
       {
-        id: 'all-products',
-        label: 'All Products',
-        href: '/products',
-        roles: ['owner', 'manager', 'staff'],
-      },
-      {
-        id: 'add-new-product',
-        label: 'Add New Product',
-        href: '/products/new',
-        roles: ['owner', 'manager'],
-      },
-      {
-        id: 'image-gallery',
-        label: 'Image Gallery',
-        href: '/media',
-        roles: ['owner', 'manager', 'staff'],
-      },
-      {
-        id: 'image-converter',
-        label: 'Image Converter',
-        href: '/media/convert',
-        roles: ['owner', 'manager'],
-      },
-      {
-        id: 'drafts',
-        label: 'Drafts',
-        href: '/products?status=draft',
-        roles: ['owner', 'manager'],
-      },
-      {
-        id: 'brands',
-        label: 'Brands',
-        href: '/catalog/brands',
-        roles: ['owner', 'manager', 'staff'],
-      },
-      {
-        id: 'inventory',
-        label: 'Inventory',
-        href: '/inventory',
-        roles: ['owner', 'manager', 'staff'],
+        id: 'sales-report',
+        label: 'Sales Report',
+        href: '/sales/reports',
+        roles: ALL_ROLES,
+        icon: TrendingUp,
       },
     ],
   },
   {
     id: 'sales',
     label: 'Sales',
-    roles: ['owner', 'manager', 'staff'],
-    icon: 'sales',
-    // Every admin sees every Sales page for now; a Roles & Permissions page comes later.
-    children: [
-      { id: 'all-orders', label: 'All Orders', href: '/orders', roles: ALL_ROLES },
+    items: [
+      {
+        id: 'all-orders',
+        label: 'All Orders',
+        href: '/orders',
+        roles: ALL_ROLES,
+        icon: ShoppingCart,
+      },
       {
         id: 'pending-confirmation',
         label: 'Pending Confirmation',
         href: '/orders?status=pending',
         roles: ALL_ROLES,
+        icon: PhoneCall,
       },
       {
         id: 'manual-order',
         label: 'Manual Order',
         href: '/orders/new',
         roles: ALL_ROLES,
-      },
-      {
-        id: 'orders-trash',
-        label: 'Trash',
-        href: '/orders/trash',
-        roles: ALL_ROLES,
+        icon: FilePlus2,
       },
       {
         id: 'returns',
         label: 'Returns & Cancellations',
         href: '/orders/returns',
         roles: ALL_ROLES,
+        icon: RotateCcw,
       },
-      {
-        id: 'coupons',
-        label: 'Coupons',
-        href: '/sales/coupons',
-        roles: ALL_ROLES,
-      },
-      {
-        id: 'sales-report',
-        label: 'Sales Report',
-        href: '/sales/reports',
-        roles: ALL_ROLES,
-      },
+      { id: 'coupons', label: 'Coupons', href: '/sales/coupons', roles: ALL_ROLES, icon: Percent },
+      { id: 'orders-trash', label: 'Trash', href: '/orders/trash', roles: ALL_ROLES, icon: Trash2 },
     ],
   },
   {
     id: 'customers',
     label: 'Customers',
-    href: '/customers',
-    roles: ['owner', 'manager'],
-    icon: 'customers',
+    items: [
+      { id: 'customers', label: 'Customers', href: '/customers', roles: MANAGERS, icon: Users },
+      {
+        id: 'fraud-checker',
+        label: 'Fraud Checker',
+        href: '/fraud-checker',
+        roles: MANAGERS,
+        icon: ShieldCheck,
+      },
+      {
+        id: 'blocklist',
+        label: 'Fraud Blocklist',
+        href: '/customers/blocklist',
+        roles: MANAGERS,
+        icon: ShieldAlert,
+      },
+    ],
   },
   {
-    id: 'fraud-checker',
-    label: 'Fraud Checker',
-    href: '/fraud-checker',
-    roles: ['owner', 'manager'],
-    icon: 'fraud-checker',
+    id: 'catalog',
+    label: 'Catalog',
+    items: [
+      {
+        id: 'all-products',
+        label: 'All Products',
+        href: '/products',
+        roles: ALL_ROLES,
+        icon: Package,
+      },
+      {
+        id: 'add-new-product',
+        label: 'Add New Product',
+        href: '/products/new',
+        roles: MANAGERS,
+        icon: PackagePlus,
+      },
+      {
+        id: 'drafts',
+        label: 'Drafts',
+        href: '/products?status=draft',
+        roles: MANAGERS,
+        icon: FilePen,
+      },
+      { id: 'brands', label: 'Brands', href: '/catalog/brands', roles: ALL_ROLES, icon: Tag },
+      { id: 'inventory', label: 'Inventory', href: '/inventory', roles: ALL_ROLES, icon: Boxes },
+    ],
   },
   {
-    id: 'blocklist',
-    label: 'Fraud Blocklist',
-    href: '/customers/blocklist',
-    roles: ['owner', 'manager'],
-    icon: 'blocklist',
+    id: 'content',
+    label: 'Content',
+    items: [
+      {
+        id: 'banners',
+        label: 'Banners',
+        href: '/banners',
+        roles: MANAGERS,
+        icon: GalleryHorizontal,
+      },
+      {
+        id: 'image-gallery',
+        label: 'Image Gallery',
+        href: '/media',
+        roles: ALL_ROLES,
+        icon: Images,
+      },
+      {
+        id: 'image-converter',
+        label: 'Image Converter',
+        href: '/media/convert',
+        roles: MANAGERS,
+        icon: RefreshCw,
+      },
+    ],
   },
   {
-    id: 'banners',
-    label: 'Banners',
-    href: '/banners',
-    roles: ['owner', 'manager'],
-    icon: 'banners',
-  },
-  {
-    id: 'settings',
-    label: 'Settings',
-    href: '/settings',
-    roles: ['owner'],
-    icon: 'settings',
+    id: 'system',
+    label: 'System',
+    items: [
+      { id: 'settings', label: 'Settings', href: '/settings', roles: ['owner'], icon: Settings },
+    ],
   },
 ];
 
-export function getVisibleSidebarItems(role: AdminRole): SidebarNavItem[] {
-  return SIDEBAR_NAV_ITEMS.filter((item) => item.roles.includes(role)).map((item) => {
-    if (!item.children) {
-      return item;
-    }
-    return {
-      ...item,
-      children: item.children.filter((child) => child.roles.includes(role)),
-    };
-  });
+/** Sections with only the items this role may see; empty sections are dropped. */
+export function getVisibleSidebarSections(role: AdminRole): SidebarNavSection[] {
+  return SIDEBAR_NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => item.roles.includes(role)),
+  })).filter((section) => section.items.length > 0);
 }
 
 /** Order routes that are their own nav items (not an order detail page). */
@@ -217,14 +224,4 @@ export function isNavHrefActive(
     default:
       return pathname === href || pathname.startsWith(`${href}/`);
   }
-}
-
-/** Route prefixes that belong to each nav group (keeps the group open and highlighted). */
-export const NAV_GROUP_PREFIXES: Readonly<Record<string, readonly string[]>> = {
-  'product-management': ['/products', '/media', '/catalog', '/inventory'],
-  sales: ['/orders', '/sales'],
-};
-
-export function isInNavGroup(groupId: string, pathname: string): boolean {
-  return (NAV_GROUP_PREFIXES[groupId] ?? []).some((prefix) => pathname.startsWith(prefix));
 }

@@ -1,55 +1,57 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
-import { getVisibleSidebarItems } from '@/components/layout/nav-config';
+import { getVisibleSidebarSections } from '@/components/layout/nav-config';
 import { AdminDashboardShell } from '@/components/layout/admin-sidebar';
 import { AdminQueryProvider } from '@/lib/query-client';
 
+const ids = (role: 'owner' | 'manager' | 'staff') =>
+  getVisibleSidebarSections(role).map((s) => [s.id, s.items.map((i) => i.id)]);
+
 describe('Admin Sidebar RBAC & Layout Shell', () => {
-  it('shows all groups including Settings for owner role', () => {
-    const items = getVisibleSidebarItems('owner');
-    const topIds = items.map((item) => item.id);
-
-    expect(topIds).toEqual([
-      'dashboard',
-      'product-management',
-      'sales',
-      'customers',
-      'fraud-checker',
-      'blocklist',
-      'banners',
-      'settings',
+  it('groups every page into flat sections for the owner', () => {
+    expect(ids('owner')).toEqual([
+      ['overview', ['dashboard', 'sales-report']],
+      [
+        'sales',
+        [
+          'all-orders',
+          'pending-confirmation',
+          'manual-order',
+          'returns',
+          'coupons',
+          'orders-trash',
+        ],
+      ],
+      ['customers', ['customers', 'fraud-checker', 'blocklist']],
+      ['catalog', ['all-products', 'add-new-product', 'drafts', 'brands', 'inventory']],
+      ['content', ['banners', 'image-gallery', 'image-converter']],
+      ['system', ['settings']],
     ]);
-
-    const productChildren =
-      items.find((i) => i.id === 'product-management')?.children?.map((c) => c.id) ?? [];
-    expect(productChildren).toContain('add-new-product');
-    expect(productChildren).toContain('image-gallery');
-    expect(productChildren).toContain('drafts');
   });
 
-  it('hides Settings for manager role while preserving catalog & sales operations', () => {
-    const items = getVisibleSidebarItems('manager');
-    const topIds = items.map((item) => item.id);
-
-    expect(topIds).not.toContain('settings');
-    expect(topIds).toContain('customers');
-    expect(topIds).toContain('fraud-checker');
-    expect(topIds).toContain('banners');
-    expect(topIds).toContain('product-management');
+  it('hides Settings for managers but keeps customers, fraud and content', () => {
+    const sections = ids('manager').map(([id]) => id);
+    expect(sections).toEqual(['overview', 'sales', 'customers', 'catalog', 'content']);
   });
 
-  it('restricts staff role to read-only catalog and order verification routes', () => {
-    const items = getVisibleSidebarItems('staff');
-    const topIds = items.map((item) => item.id);
-
-    expect(topIds).toEqual(['dashboard', 'product-management', 'sales']);
-
-    const productChildren =
-      items.find((i) => i.id === 'product-management')?.children?.map((c) => c.id) ?? [];
-    expect(productChildren).toEqual(['all-products', 'image-gallery', 'brands', 'inventory']);
-    expect(productChildren).not.toContain('add-new-product');
-    expect(productChildren).not.toContain('drafts');
+  it('limits staff to read-only catalog, sales and the gallery, dropping empty sections', () => {
+    expect(ids('staff')).toEqual([
+      ['overview', ['dashboard', 'sales-report']],
+      [
+        'sales',
+        [
+          'all-orders',
+          'pending-confirmation',
+          'manual-order',
+          'returns',
+          'coupons',
+          'orders-trash',
+        ],
+      ],
+      ['catalog', ['all-products', 'brands', 'inventory']],
+      ['content', ['image-gallery']],
+    ]);
   });
 
   it('renders dark obsidian sidebar shell, brand mark, LOGOUT button, and mobile bottom bar', () => {
@@ -61,7 +63,7 @@ describe('Admin Sidebar RBAC & Layout Shell', () => {
       </AdminQueryProvider>,
     );
 
-    expect(html).toContain('Product Management');
+    expect(html).toContain('Catalog');
     expect(html).toContain('All Products');
     expect(html).toContain('Add New Product');
     expect(html).toContain('Image Gallery');

@@ -3,60 +3,12 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import {
-  ChevronDown,
-  FileSpreadsheet,
-  Image as ImageIcon,
-  LayoutGrid,
-  Menu,
-  Package,
-  PhoneCall,
-  Settings,
-  ShieldAlert,
-  ShieldCheck,
-  ShoppingBag,
-  Users,
-  X,
-} from 'lucide-react';
+import { FileSpreadsheet, LayoutGrid, Menu, Package, PhoneCall, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isAdminAuthApiConfigured, logoutAdmin } from '@/lib/auth-client';
 import { formatNewOrderBadge, useNewOrders } from '@/lib/new-orders';
 import { useAdminSession } from '@/lib/use-admin-session';
-import {
-  NAV_GROUP_PREFIXES,
-  getVisibleSidebarItems,
-  isInNavGroup,
-  isNavHrefActive,
-  type SidebarNavItem,
-} from './nav-config';
-
-function SidebarIcon({
-  icon,
-  active,
-}: {
-  icon: SidebarNavItem['icon'];
-  active: boolean;
-}): React.JSX.Element {
-  const cls = cn('h-4 w-4 shrink-0', active ? 'text-sidebar-ink' : 'text-sidebar-muted');
-  switch (icon) {
-    case 'dashboard':
-      return <LayoutGrid className={cls} aria-hidden="true" />;
-    case 'products':
-      return <Package className={cls} aria-hidden="true" />;
-    case 'sales':
-      return <ShoppingBag className={cls} aria-hidden="true" />;
-    case 'customers':
-      return <Users className={cls} aria-hidden="true" />;
-    case 'fraud-checker':
-      return <ShieldCheck className={cls} aria-hidden="true" />;
-    case 'blocklist':
-      return <ShieldAlert className={cls} aria-hidden="true" />;
-    case 'banners':
-      return <ImageIcon className={cls} aria-hidden="true" />;
-    case 'settings':
-      return <Settings className={cls} aria-hidden="true" />;
-  }
-}
+import { getVisibleSidebarSections, isNavHrefActive } from './nav-config';
 
 /** Count of storefront orders placed since the admin last looked at the Orders list. */
 function NewOrdersBadge({
@@ -81,22 +33,6 @@ function NewOrdersBadge({
   );
 }
 
-function isGroupActive(
-  item: SidebarNavItem,
-  pathname: string,
-  searchStatus: string | null,
-): boolean {
-  if (item.href) {
-    return isNavHrefActive(item.href, pathname, searchStatus);
-  }
-  if (NAV_GROUP_PREFIXES[item.id]) {
-    return isInNavGroup(item.id, pathname);
-  }
-  return Boolean(
-    item.children?.some((child) => isNavHrefActive(child.href, pathname, searchStatus)),
-  );
-}
-
 interface SidebarContentProps {
   onNavigate?: (() => void) | undefined;
 }
@@ -108,26 +44,9 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
   const { admin, role } = useAdminSession();
   const newOrders = useNewOrders();
 
-  const visibleItems = React.useMemo(() => getVisibleSidebarItems(role), [role]);
-
-  const [expandedGroups, setExpandedGroups] = React.useState<Record<string, boolean>>(() => ({
-    'product-management': pathname === '/' || isInNavGroup('product-management', pathname),
-    sales: isInNavGroup('sales', pathname),
-  }));
+  const sections = React.useMemo(() => getVisibleSidebarSections(role), [role]);
 
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
-
-  React.useEffect(() => {
-    for (const groupId of Object.keys(NAV_GROUP_PREFIXES)) {
-      if (isInNavGroup(groupId, pathname)) {
-        setExpandedGroups((prev) => ({ ...prev, [groupId]: true }));
-      }
-    }
-  }, [pathname]);
-
-  const toggleGroup = (id: string): void => {
-    setExpandedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
 
   const handleLogout = async (): Promise<void> => {
     setIsLoggingOut(true);
@@ -163,91 +82,48 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
         </Link>
       </div>
 
-      {/* Clean Minimal Navigation */}
-      <nav aria-label="Admin primary navigation" className="flex-1 space-y-1 overflow-y-auto px-4">
-        {visibleItems.map((item) => {
-          if (!item.children) {
-            const active = item.href ? isNavHrefActive(item.href, pathname, searchStatus) : false;
-            return (
-              <Link
-                key={item.id}
-                href={item.href ?? '/'}
-                onClick={() => onNavigate?.()}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'flex items-center gap-3 rounded-sm px-2.5 py-2 text-sm transition-colors duration-150',
-                  active
-                    ? 'text-sidebar-ink font-medium'
-                    : 'text-sidebar-muted hover:text-sidebar-ink font-normal',
-                )}
-              >
-                <SidebarIcon icon={item.icon} active={active} />
-                <span>{item.label}</span>
-              </Link>
-            );
-          }
-
-          const groupActive = isGroupActive(item, pathname, searchStatus);
-          const isOpen = Boolean(expandedGroups[item.id]);
-
-          return (
-            <div key={item.id}>
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => toggleGroup(item.id)}
-                className={cn(
-                  'flex w-full cursor-pointer items-center justify-between rounded-sm px-2.5 py-2 text-left text-sm transition-colors duration-150',
-                  groupActive
-                    ? 'text-sidebar-ink font-medium'
-                    : 'text-sidebar-muted hover:text-sidebar-ink font-normal',
-                )}
-              >
-                <span className="inline-flex items-center gap-3">
-                  <SidebarIcon icon={item.icon} active={groupActive} />
-                  <span>{item.label}</span>
-                  {item.id === 'sales' && !isOpen ? (
-                    <NewOrdersBadge count={newOrders.count} />
-                  ) : null}
-                </span>
-                <ChevronDown
-                  className={cn(
-                    'text-sidebar-muted h-3.5 w-3.5 transition-transform duration-150',
-                    isOpen ? 'rotate-180' : '',
-                  )}
-                  aria-hidden="true"
-                />
-              </button>
-
-              {isOpen ? (
-                <div className="space-y-1 pt-1 pb-2 pl-9">
-                  {item.children.map((child) => {
-                    const childActive = isNavHrefActive(child.href, pathname, searchStatus);
-                    return (
-                      <Link
-                        key={child.id}
-                        href={child.href}
-                        onClick={() => onNavigate?.()}
-                        aria-current={childActive ? 'page' : undefined}
+      <nav aria-label="Admin primary navigation" className="flex-1 overflow-y-auto px-3 pb-4">
+        {sections.map((section) => (
+          <div key={section.id} className="pt-4 first:pt-0">
+            <h2
+              id={`nav-section-${section.id}`}
+              className="text-sidebar-muted px-3 pb-1.5 text-[11px] font-semibold tracking-wider uppercase"
+            >
+              {section.label}
+            </h2>
+            <ul aria-labelledby={`nav-section-${section.id}`} className="space-y-0.5">
+              {section.items.map((item) => {
+                const active = isNavHrefActive(item.href, pathname, searchStatus);
+                const Icon = item.icon;
+                return (
+                  <li key={item.id}>
+                    <Link
+                      href={item.href}
+                      onClick={() => onNavigate?.()}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn(
+                        'focus-visible:ring-focus-ring flex items-center gap-3 rounded-sm border-l-2 px-3 py-2 text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none',
+                        active
+                          ? 'border-btn-blue bg-sidebar-surface text-sidebar-ink font-medium'
+                          : 'text-sidebar-muted hover:bg-sidebar-surface/60 hover:text-sidebar-ink border-transparent font-normal',
+                      )}
+                    >
+                      <Icon
                         className={cn(
-                          'flex items-center gap-2 rounded-sm py-1.5 text-[13px] transition-colors duration-150',
-                          childActive
-                            ? 'text-sidebar-ink font-medium'
-                            : 'text-sidebar-muted hover:text-sidebar-ink font-normal',
+                          'h-4 w-4 shrink-0',
+                          active ? 'text-sidebar-ink' : 'text-sidebar-muted',
                         )}
-                      >
-                        {child.label}
-                        {child.id === 'all-orders' ? (
-                          <NewOrdersBadge count={newOrders.count} />
-                        ) : null}
-                      </Link>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
+                        aria-hidden="true"
+                      />
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {item.id === 'all-orders' ? <NewOrdersBadge count={newOrders.count} /> : null}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
 
       {/* Bottom Profile & Logout matching screen-1.jpg */}

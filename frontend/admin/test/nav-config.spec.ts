@@ -1,32 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { getVisibleSidebarItems, isNavHrefActive } from '@/components/layout/nav-config';
+import { getVisibleSidebarSections, isNavHrefActive } from '@/components/layout/nav-config';
 
-const salesChildren = (role: 'owner' | 'manager' | 'staff') =>
-  getVisibleSidebarItems(role)
-    .find((item) => item.id === 'sales')
-    ?.children?.map((child) => child.id) ?? [];
+const hrefs = (role: 'owner' | 'manager' | 'staff') =>
+  getVisibleSidebarSections(role).flatMap((s) => s.items.map((i) => i.href));
 
-describe('Sales menu', () => {
-  it('lists the Sales pages that exist, in order, without the old Call Queue', () => {
-    const ids = salesChildren('owner');
-    expect(ids.slice(0, 2)).toEqual(['all-orders', 'pending-confirmation']);
-    expect(ids).toContain('manual-order');
-    expect(ids).toContain('orders-trash');
-    expect(ids).not.toContain('call-queue');
-    expect(ids.slice(-2)).toEqual(['coupons', 'sales-report']);
+describe('Sidebar sections', () => {
+  it('shows the same Sales pages to every admin role (no new role limits yet)', () => {
+    const sales = (role: 'owner' | 'manager' | 'staff') =>
+      getVisibleSidebarSections(role)
+        .find((s) => s.id === 'sales')
+        ?.items.map((i) => i.id);
+    expect(sales('staff')).toEqual(sales('owner'));
+    expect(sales('manager')).toEqual(sales('owner'));
   });
 
-  it('shows the same Sales items to every admin role (no new role limits yet)', () => {
-    expect(salesChildren('staff')).toEqual(salesChildren('owner'));
-    expect(salesChildren('manager')).toEqual(salesChildren('owner'));
-  });
-
-  it('never links to a removed route', () => {
-    const hrefs = getVisibleSidebarItems('owner').flatMap((item) => [
-      item.href,
-      ...(item.children?.map((child) => child.href) ?? []),
-    ]);
-    expect(hrefs).not.toContain('/orders/queue');
+  it('never links to a removed route and never repeats a link', () => {
+    const owner = hrefs('owner');
+    expect(owner).not.toContain('/orders/queue');
+    expect(new Set(owner).size).toBe(owner.length);
   });
 });
 
