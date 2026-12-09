@@ -125,6 +125,37 @@ export class AuthMailerService {
     });
   }
 
+  /** New admin account: a single-use link to set the first password (owner-created). */
+  async sendAdminInvite(params: {
+    to: string;
+    fullName: string;
+    setPasswordUrl: string;
+    expiresInHours: number;
+  }): Promise<TransactionalMailResult> {
+    const safeUrl = escapeHtml(params.setPasswordUrl);
+    const html = [
+      `<div style="font-family: Georgia, serif; color: #26150E; max-width: 560px; margin: 0 auto; padding: 24px;">`,
+      `<h1 style="font-size: 22px; font-weight: normal; margin-bottom: 16px;">Welcome to the Ruvlora Operations Desk</h1>`,
+      `<p style="font-family: sans-serif; font-size: 14px; line-height: 1.6; color: #54524F;">Hello ${escapeHtml(params.fullName)},</p>`,
+      `<p style="font-family: sans-serif; font-size: 14px; line-height: 1.6; color: #54524F;">`,
+      `An admin account has been created for you. Set your password to sign in; you will then set up two-factor sign-in with an authenticator app. This single-use link expires in ${params.expiresInHours} hours.`,
+      `</p>`,
+      `<p style="margin: 24px 0;">`,
+      `<a href="${safeUrl}" style="background: #26150E; color: #FDFDFD; text-decoration: none; padding: 12px 20px; border-radius: 4px; font-family: sans-serif; font-size: 14px; display: inline-block;">Set Password</a>`,
+      `</p>`,
+      `<p style="font-family: sans-serif; font-size: 12px; color: #75736F;">If you were not expecting this, you can ignore this email.</p>`,
+      `</div>`,
+    ].join('');
+
+    return this.dispatchEmail({
+      to: params.to,
+      subject: 'Your Ruvlora Operations Desk account',
+      html,
+      templateName: 'admin_invite',
+      devActionUrl: params.setPasswordUrl,
+    });
+  }
+
   private async dispatchEmail(params: {
     to: string;
     subject: string;

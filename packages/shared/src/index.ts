@@ -7,6 +7,7 @@ export * from './schemas/env';
 export * from './schemas/order';
 export * from './schemas/order-admin';
 export * from './schemas/customer-orders';
+export * from './schemas/admin-users';
 export * from './schemas/coupon-admin';
 export * from './schemas/banner-admin';
 export * from './schemas/site-content';

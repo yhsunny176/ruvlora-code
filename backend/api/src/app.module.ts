@@ -12,6 +12,7 @@ import { CatalogModule } from './modules/catalog/catalog.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { SettingsModule } from './modules/settings/settings.module';
+import { AdminUsersModule } from './modules/admin-users/admin-users.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
 import { BannersModule } from './modules/banners/banners.module';
 import { PagesModule } from './modules/content/pages.module';
@@ -34,6 +35,7 @@ import { ReviewsModule } from './modules/reviews/reviews.module';
     OrdersModule,
     InventoryModule,
     SettingsModule,
+    AdminUsersModule,
     CouponsModule,
     BannersModule,
     PagesModule,
