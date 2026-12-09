@@ -19,6 +19,7 @@ export function TabRelatedProducts(): React.JSX.Element {
     updateState,
     saveDraft,
     publishProduct,
+    isActive,
   } = useProductWorkspace();
 
   const [selectedProductIds, setSelectedProductIds] = React.useState<string[]>([]);
@@ -176,7 +177,7 @@ export function TabRelatedProducts(): React.JSX.Element {
             disabled={isSaving}
             onClick={() => void saveDraft()}
           >
-            {savingIntent === 'draft' ? 'Saving...' : 'Save Draft'}
+            {savingIntent === 'draft' ? 'Saving...' : isActive ? 'Save' : 'Save Draft'}
           </Button>
           <Button
             type="button"
