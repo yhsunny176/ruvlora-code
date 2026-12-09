@@ -9,7 +9,7 @@ import { StorefrontHeader } from '@/components/layout/header';
 import { MenuNavBar } from '@/components/layout/menu-nav-bar';
 import { fetchBrandsMenu } from '@/lib/brands-menu';
 import { fetchCmsPage, parsePolicyDoc, policyContact } from '@/lib/cms-pages';
-import { fetchSiteContent } from '@/lib/site-content';
+import { fetchMenuNavItems, fetchSiteContent } from '@/lib/site-content';
 
 interface ContentPageProps {
   params: Promise<{ slug: string }>;
@@ -52,7 +52,11 @@ export default async function ContentPage({
   return (
     <div className="bg-surface flex min-h-screen flex-col overflow-x-clip">
       <StorefrontHeader className="print:hidden" />
-      <MenuNavBar brandsMenu={brandsMenu} className="print:hidden" />
+      <MenuNavBar
+        items={await fetchMenuNavItems()}
+        brandsMenu={brandsMenu}
+        className="print:hidden"
+      />
       <main className="w-full flex-1">
         <PolicyLayout
           title={page.title}

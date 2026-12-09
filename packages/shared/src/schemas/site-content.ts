@@ -217,3 +217,17 @@ export const DEFAULT_FOOTER_SETTINGS: FooterSettings = {
     { label: 'Sale', href: '/shop?sale=true' },
   ],
 };
+
+/** Built-in top nav: the storefront's fallback when none is saved, and the admin form's starting values. */
+export const DEFAULT_MENU_SETTINGS: MenuSettings = {
+  items: [
+    { id: 'home', label: 'HOME', href: '/', visible: true },
+    { id: 'all-perfumes', label: 'ALL PERFUMES', href: '/shop', visible: true },
+    { id: 'new-arrivals', label: 'NEW ARRIVALS', href: '/shop?sort=newest', visible: true },
+    // The `brands` id opens the Brands mega-menu, so it is never renamed.
+    { id: 'brands', label: 'BRANDS', href: '/shop?view=brands', visible: true },
+    { id: 'men', label: 'MEN', href: '/shop?gender=male', visible: true },
+    { id: 'women', label: 'WOMEN', href: '/shop?gender=female', visible: true },
+    { id: 'sale', label: 'SALE', href: '/shop?sale=true', visible: true },
+  ],
+};

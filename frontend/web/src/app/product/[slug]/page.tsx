@@ -7,6 +7,7 @@ import { StorefrontFooter } from '@/components/layout/footer';
 import { StorefrontHeader } from '@/components/layout/header';
 import { MenuNavBar } from '@/components/layout/menu-nav-bar';
 import { fetchBrandsMenu } from '@/lib/brands-menu';
+import { fetchMenuNavItems } from '@/lib/site-content';
 import { ImageGallery } from '@/components/product/image-gallery';
 import { NotePyramid } from '@/components/product/note-pyramid';
 import { ProductDetailAnimator } from '@/components/product/product-detail-animator';
@@ -78,7 +79,11 @@ export default async function ProductDetailPage({
   return (
     <div className="bg-surface flex min-h-screen flex-col overflow-x-clip">
       <StorefrontHeader />
-      <MenuNavBar activeId="all-perfumes" brandsMenu={brandsMenu} />
+      <MenuNavBar
+        items={await fetchMenuNavItems()}
+        activeId="all-perfumes"
+        brandsMenu={brandsMenu}
+      />
 
       <main className="w-full flex-1">
         <ProductDetailAnimator>

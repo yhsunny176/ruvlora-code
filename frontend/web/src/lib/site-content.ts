@@ -1,6 +1,8 @@
 import {
+  DEFAULT_MENU_SETTINGS,
   PUBLIC_SITE_CONTENT_KEYS,
   SITE_CONTENT_SCHEMAS,
+  type MenuSettings,
   type PublicSiteContent,
 } from '@ruvlora/shared';
 import { cache } from 'react';
@@ -35,3 +37,9 @@ export const fetchSiteContent = cache(async (): Promise<PublicSiteContent | null
     return null;
   }
 });
+
+/** Visible top-nav items: the saved menu wins whole; none saved or API down -> built-in menu. */
+export async function fetchMenuNavItems(): Promise<MenuSettings['items']> {
+  const menu = (await fetchSiteContent())?.menu ?? DEFAULT_MENU_SETTINGS;
+  return menu.items.filter((item) => item.visible);
+}

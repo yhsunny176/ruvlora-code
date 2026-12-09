@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { StorefrontHeader } from '@/components/layout/header';
 import { MenuNavBar } from '@/components/layout/menu-nav-bar';
 import { fetchBrandsMenu } from '@/lib/brands-menu';
+import { fetchMenuNavItems } from '@/lib/site-content';
 import { StorefrontFooter } from '@/components/layout/footer';
 import { ProfileForm } from '@/components/auth/profile-form';
 
@@ -21,7 +22,7 @@ export default async function CustomerProfilePage(): Promise<React.JSX.Element> 
   return (
     <div className="bg-surface text-primary flex min-h-screen flex-col overflow-x-clip">
       <StorefrontHeader />
-      <MenuNavBar activeId="" brandsMenu={brandsMenu} />
+      <MenuNavBar items={await fetchMenuNavItems()} activeId="" brandsMenu={brandsMenu} />
       <main className="font-manrope bg-surface-subtle w-full min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 md:px-8 lg:px-12 lg:py-10 xl:px-20">
         <div className="mx-auto w-full max-w-[1040px] min-w-0 [--font-sans:var(--font-manrope)] [--font-serif:var(--font-manrope)]">
           <header className="border-hairline mb-6 border-b pb-5">

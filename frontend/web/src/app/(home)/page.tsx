@@ -2,6 +2,7 @@ import * as React from 'react';
 import { StorefrontHeader } from '@/components/layout/header';
 import { MenuNavBar } from '@/components/layout/menu-nav-bar';
 import { fetchBrandsMenu } from '@/lib/brands-menu';
+import { fetchMenuNavItems } from '@/lib/site-content';
 import { HeroBanner } from '@/components/home/hero-banner';
 import { BrandLogoMarquee } from '@/components/home/brand-logo-marquee';
 import { BestSellingSection } from '@/components/home/best-selling-section';
@@ -29,7 +30,7 @@ export default async function StorefrontHomePage(): Promise<React.JSX.Element> {
   return (
     <div className="bg-surface flex min-h-screen flex-col overflow-x-clip">
       <StorefrontHeader />
-      <MenuNavBar activeId="home" brandsMenu={brandsMenu} />
+      <MenuNavBar items={await fetchMenuNavItems()} activeId="home" brandsMenu={brandsMenu} />
       <main className="w-full flex-1">
         {/* null = API unreachable: HeroBanner keeps its built-in slides. [] = none live: hidden. */}
         {liveSlides === null ? (

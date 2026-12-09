@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchSiteContent } from '@/lib/site-content';
+import { fetchMenuNavItems, fetchSiteContent } from '@/lib/site-content';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -74,5 +74,40 @@ describe('fetchSiteContent', () => {
     vi.stubEnv('API_PROXY_TARGET', '');
     vi.stubEnv('NEXT_PUBLIC_API_URL', '');
     expect(await fetchSiteContent()).toBeNull();
+  });
+});
+
+describe('fetchMenuNavItems', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('returns the saved menu in order without hidden items', async () => {
+    vi.stubEnv('API_PROXY_TARGET', 'http://api.test');
+    const items = [
+      { id: 'sale', label: 'Offers', href: '/shop?sale=true', visible: true },
+      { id: 'home', label: 'HOME', href: '/', visible: false },
+      { id: 'gifts', label: 'Gifts', href: '/shop?tag=gift', visible: true },
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ menu: { items } })),
+    );
+
+    expect((await fetchMenuNavItems()).map((i) => i.id)).toEqual(['sale', 'gifts']);
+  });
+
+  it('falls back to the built-in 7 items when nothing is saved or the API is down', async () => {
+    vi.stubEnv('API_PROXY_TARGET', 'http://api.test');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({})),
+    );
+    expect(await fetchMenuNavItems()).toHaveLength(7);
+
+    vi.stubEnv('API_PROXY_TARGET', '');
+    vi.stubEnv('NEXT_PUBLIC_API_URL', '');
+    expect((await fetchMenuNavItems())[3]?.id).toBe('brands');
   });
 });

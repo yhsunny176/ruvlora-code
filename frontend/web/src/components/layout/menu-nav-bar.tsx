@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import gsap from 'gsap';
+import { DEFAULT_MENU_SETTINGS } from '@ruvlora/shared';
 import { useGSAP } from '@gsap/react';
 import { MOBILE_BRANDS_SUBMENU_ID, MobileNavDrawer } from '@/components/layout/mobile-nav-drawer';
 import { BRANDS_MEGA_MENU_ID, BrandsMegaMenu } from '@/components/layout/brands-mega-menu';
@@ -22,18 +23,10 @@ export interface MenuNavItem {
   readonly href: string;
 }
 
-export const MENU_NAV_ITEMS: readonly MenuNavItem[] = [
-  { id: 'home', label: 'HOME', href: '/' },
-  { id: 'all-perfumes', label: 'ALL PERFUMES', href: '/shop' },
-  { id: 'new-arrivals', label: 'NEW ARRIVALS', href: '/shop?sort=newest' },
-  { id: 'brands', label: 'BRANDS', href: '/shop?view=brands' },
-  { id: 'men', label: 'MEN', href: '/shop?gender=male' },
-  { id: 'women', label: 'WOMEN', href: '/shop?gender=female' },
-  { id: 'sale', label: 'SALE', href: '/shop?sale=true' },
-] as const;
+export const MENU_NAV_ITEMS: readonly MenuNavItem[] = DEFAULT_MENU_SETTINGS.items;
 
 export interface MenuNavBarProps {
-  /** Override navigation items (defaults to the 7 items from ruvlora-design/navbar.jpg) */
+  /** Visible items from `fetchMenuNavItems` (defaults to the 7 items from ruvlora-design/navbar.jpg) */
   items?: readonly MenuNavItem[];
   /** Explicit active item ID override (takes precedence over pathname resolution) */
   activeId?: string;
@@ -101,7 +94,7 @@ export function resolveActiveNavId(
 
 /**
  * Storefront Primary Menu Navigation Bar (Section 2, matching `ruvlora-design/navbar.jpg`).
- * Renders a 7-column desktop grid (`md+`) with subtle GSAP mount settle and a GPU-composited
+ * Renders a one-column-per-item desktop grid (`md+`) with subtle GSAP mount settle and a GPU-composited
  * `#CE9933` gold underline that glides across hovered columns, paired with an accessible
  * hamburger menu + slide-over drawer on mobile (`< md`) viewports.
  */
@@ -348,10 +341,11 @@ export function MenuNavBar({
           </button>
         </div>
 
-        {/* Desktop 7-Column Grid (md+) */}
+        {/* Desktop grid (md+), one equal column per item */}
         <ul
           onPointerLeave={handleNavPointerLeave}
-          className="relative hidden w-full md:grid md:h-[76px] md:grid-cols-7 md:items-stretch md:overflow-visible md:px-8 lg:h-[92px] lg:px-0"
+          style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+          className="relative hidden w-full md:grid md:h-[76px] md:items-stretch md:overflow-visible md:px-8 lg:h-[92px] lg:px-0"
         >
           {items.map((item) => {
             const isActive = item.id === resolvedActiveId;
