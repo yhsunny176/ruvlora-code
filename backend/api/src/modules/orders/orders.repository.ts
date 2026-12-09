@@ -291,6 +291,7 @@ export class OrdersRepository {
     tx: Tx,
     code: string,
     subtotal: number,
+    customerPhone: string,
   ): Promise<{ couponId: string; discount: number }> {
     const [coupon] = await tx
       .select()
@@ -307,6 +308,29 @@ export class OrdersRepository {
     const result = evaluateCoupon(rules, subtotal, new Date());
     if (!result.ok) {
       throw new BadRequestException(couponRejectionMessage(result.reason, rules));
+    }
+
+    // One use per customer phone (any of their numbers). Cancelled orders still count because
+    // coupons are not given back; trashed orders do not. The coupon row lock above serialises
+    // two simultaneous orders from the same phone.
+    const customerId = await findCustomerIdByPhone(tx, customerPhone);
+    if (customerId) {
+      const [used] = await tx
+        .select({ id: orders.id })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.couponId, coupon.id),
+            eq(orders.customerId, customerId),
+            isNull(orders.deletedAt),
+          ),
+        )
+        .limit(1);
+      if (used) {
+        throw new BadRequestException(
+          `You have already used this coupon (${coupon.code}). Each coupon can be used once per phone number.`,
+        );
+      }
     }
 
     // Guarded increment: never let usage pass the limit, even if the lock were bypassed.
@@ -434,7 +458,12 @@ export class OrdersRepository {
       const raw = type === 'percentage' ? (subtotalAmount * value) / 100 : value;
       discountAmount = Math.round(Math.min(raw, subtotalAmount) * 100) / 100;
     } else if (dto.couponCode) {
-      const applied = await this.applyCouponInTx(tx, dto.couponCode, subtotalAmount);
+      const applied = await this.applyCouponInTx(
+        tx,
+        dto.couponCode,
+        subtotalAmount,
+        dto.customerPhone,
+      );
       appliedCouponId = applied.couponId;
       discountAmount = applied.discount;
     }
