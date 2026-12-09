@@ -145,7 +145,7 @@ Everything still open is planned below as **Phase R** (re-plan 2026-12-09). The 
 4. **Reviews are moderated**: public submit -> `pending`; only `approved` are shown; "verified purchase" is computed server-side (phone matches a delivered order containing the product), never trusted from the client.
 5. **Admin pages with no owner screenshot reuse the All Products / Coupons layout** (header + primary button, tabs, bordered table, house `Modal` editor). Storefront UI with no screenshot (policy page layout, popup, wishlist page) is **asked for before building** (CLAUDE.md design rule).
 6. **Owner-only writes** for Settings (store identity, SEO/tracking, redirects, delivery charges); owner + manager for Content; staff read-only where a page is visible to them.
-7. **Deploy target stays Vercel** (`ruvlora-web`, `ruvlora-admin`, `ruvlora-api`) per `docs/vercel-cicd-runbook.md`; the Docker/Dokploy tasks (old 6.3a/b) are kept only if the owner still wants a VPS path (open question Q6).
+7. **Deploy target is Vercel only** (`ruvlora-web`, `ruvlora-admin`, `ruvlora-api`) per `docs/vercel-cicd-runbook.md`; the Docker/Dokploy VPS path (old 6.3a/b) moves to the post-launch backlog (owner, Q6).
 
 ### R.2 Coding constraints (every R task)
 
@@ -211,13 +211,13 @@ Order: R1 -> R2 -> R3.1 (policy pages: launch-critical, footer links 404 today) 
 
 ### R.8 Task list (detail in `tasks/todo.md` "Phase R")
 
-- **R1 Settings foundation:** R1.1 shared site-content schemas + API key map + audit log · R1.2 storefront `fetchSiteContent` + `site-settings` revalidation
+- **R1 Settings foundation:** R1.1 shared site-content schemas + API key map + audit log · R1.2 storefront `fetchSiteContent` + `site-settings` revalidation · R1.3 polite blocked-checkout message
 - **Checkpoint R1**
 - **R2 Settings page (owner):** R2.1 shell + General tab · R2.2 Delivery zones tab · R2.3 Redirects tab · R2.4 SEO & tracking tab
 - **Checkpoint R2**
-- **R3 Content:** R3.1a policy pages API · R3.1b policy pages admin editor · R3.1c storefront policy routes · R3.2 Footer & Contact · R3.3 Menu Manager · R3.4 Hero Badges · R3.5a promotion banner from Banners · R3.5b Homepage sections · R3.6a Popup Ads admin · R3.6b storefront popup
+- **R3 Content:** R3.1a policy pages API · R3.1b policy pages admin editor · R3.1c storefront policy routes (reading-first design) · R3.1d policy text research + drafts · R3.2 Footer & Contact · R3.3 Menu Manager · R3.4 Hero Badges · R3.5a promotion banner from Banners · R3.5b Homepage sections · R3.6a Popup Ads admin · R3.6b storefront popup
 - **Checkpoint R3**
-- **R4 Reviews:** R4.1 reviews API (submit/list/verified) · R4.2 storefront wiring · R4.3 Product Reviews moderation · R4.4 featured Reviews (homepage)
+- **R4 Reviews:** R4.1 reviews API (submit/list/verified/manual) · R4.2 storefront wiring · R4.3 Product Reviews moderation + manual entry · R4.4 featured Reviews (homepage)
 - **Checkpoint R4**
 - **R5 SEO:** R5.1 metadata helper + JSON-LD · R5.2 sitemap + robots · R5.3 redirects in `proxy.ts`
 - **Checkpoint R5**
@@ -228,15 +228,20 @@ Order: R1 -> R2 -> R3.1 (policy pages: launch-critical, footer links 404 today) 
 - **R7 Release (part 2):** R7.4 branch protection + prod env (V10) · R7.5 prod seed + cutover + rollback drill (V11)
 - **Checkpoint R7b (production)**
 
-### R.9 Open questions (need the owner before the task that depends on them)
+### R.9 Owner decisions (answered 2026-12-09)
 
-- **Q1 (R3.4)** "Hero Badges" = the 4 trust pillars in "Our Services" (icon + title + text)? Or small badges over the hero image?
-- **Q2 (R4.4)** "Reviews" (Content) vs "Product Reviews": assume Reviews = which approved reviews are featured on the homepage; Product Reviews = moderation queue. Correct?
-- **Q3 (R3.5b)** Homepage editor scope: show/hide + reorder sections and edit their titles, and pick products by tag/collection — or only show/hide + order?
-- **Q4 (R3.6)** Popup Ads: one active popup at a time, or several scheduled? Show on every page or home only? Frequency (once per day per visitor)?
-- **Q5 (R3.1c, R3.6b, R6.2b)** Screenshots for the policy page layout, the popup, and the `/wishlist` page, or reuse existing storefront styling?
-- **Q6 (R7)** Is the Docker/Dokploy VPS path still wanted, or is Vercel the only target? (Drops old 6.3a/b if Vercel only.)
-- **Q7 (R2.1)** Checkout's 403 message shows the admin's block reason to the shopper: keep, or show a generic message? (carried from HANDOFF)
+- **Q1 Hero Badges** = the 4 "Our Services" pillars (R3.4).
+- **Q2** Reviews (Content) = choose approved reviews featured on the homepage; Product Reviews = moderation queue **plus manual entry** of reviews from existing customers who gave feedback offline (R4.1, R4.3). Honesty rule (PRODUCT.md "never fabricate reviews"): a manual review must be linked to a real customer record, is marked `source: admin`, gets "Verified purchase" only if that customer has a delivered order for the product, and is audit-logged with the admin who entered it.
+- **Q3 Homepage** = show/hide, reorder, rename section titles only (R3.5b).
+- **Q4 Popups** = follow professional e-commerce practice without disturbing shoppers (rules in R3.6a/b) with a friendly admin (live preview, image guidance, presets).
+- **Q5 No designs**: Claude designs the policy pages for an excellent reading experience (R3.1c) and drafts policy text from research of competitor perfume stores, adapted to Ruvlora (BDT, COD, Bangladesh couriers) for owner review (R3.1d); wishlist uses the existing storefront style (R6.2b); popup designed in storefront style (R3.6b).
+- **Q6 Hosting** = Vercel only now; VPS/Docker later (old 6.3a/b dropped from launch, kept as post-launch backlog).
+- **Q7 Blocked checkout** = show the admin's reason when given, otherwise a polite general message (R1.3).
+
+### R.10 Schema changes needing a go-ahead at task start
+
+- R4.1 `reviews`: add `source` (`customer|admin`), `customer_id` (nullable FK), `created_by` (admin id), `city` — required for manual reviews (Q2). Ask before the migration (CLAUDE.md), with this plan as the proposal.
+- R6.1a carts/cart_items, R6.2a wishlist_items: already approved 2026-11-28.
 
 ---
 

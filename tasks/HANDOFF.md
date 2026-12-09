@@ -14,10 +14,10 @@
 
 ## Next Task
 
-**Re-plan 2026-12-09:** all remaining work is **Phase R** in `tasks/plan.md` (decisions, coding constraints, perf budgets, security, tests, CI/CD) and `tasks/todo.md` (34 tasks, top of file). Old 4.7a/b, 5.6c/d, 5.7.3c/d, Phase 6 are marked superseded.
+**Re-plan 2026-12-09:** all remaining work is **Phase R** in `tasks/plan.md` (decisions, coding constraints, perf budgets, security, tests, CI/CD) and `tasks/todo.md` (36 tasks, top of file). Old 4.7a/b, 5.6c/d, 5.7.3c/d, Phase 6 are marked superseded.
 
 1. **[ ] Next: R1.1** site-content schemas + settings key map + audit log, then R1.2, then R2 (Settings page), then R3.1 policy pages (footer links 404 today).
-2. **[ ] Owner answers before dependent tasks:** Q1 Hero Badges meaning (R3.4), Q2 Reviews vs Product Reviews (R4.4), Q3 Homepage editor scope (R3.5b), Q4 Popup rules (R3.6), Q5 screenshots for policy page/popup/wishlist, Q6 Docker still wanted?, Q7 checkout 403 message.
+2. **Owner answered Q1–Q7 (2026-12-09)**, recorded in `plan.md` R.9: Hero Badges = Our Services pillars; Product Reviews includes manual entry for real customers (needs the R.10 `reviews` schema go-ahead at R4.1); Homepage = show/hide/reorder/rename; popups follow non-intrusive best practice; Claude designs policy pages + drafts policy text from competitor research (owner confirms facts); Vercel only; blocked checkout shows the reason or a polite general message (R1.3).
 3. **[ ] Owner:** Sales Report + fraud-check Checkpoint C; prod banners before merging to `main`.
 
 - **Skills to Use (invoke before coding):** `ruvlora-workflow`; R1.1: `/agent-skills:api-and-interface-design`, `/agent-skills:test-driven-development`, `/agent-skills:incremental-implementation`; R2/R3 UI: add `/agent-skills:frontend-ui-engineering`; security-touching tasks (R1.1, R4.1, R5.3): `/agent-skills:security-and-hardening`; before push: `/agent-skills:code-review-and-quality`.

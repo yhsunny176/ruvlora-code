@@ -45,6 +45,18 @@ Shared verification commands: API `pnpm --filter @ruvlora/api exec jest <spec>`;
 
 **Dependencies:** R1.1 · **Files:** `frontend/web/src/lib/site-content.ts`, `frontend/web/src/app/api/revalidate/route.ts`, tests, `settings.service.ts` · **Scope:** S
 
+#### Task R1.3: Polite blocked-checkout message (Q7)
+
+**Description:** `AntiFraudService` keeps showing the admin's reason when one is stored; when it is empty the shopper sees a polite general message instead of "Suspicious order activity detected": "We couldn't place this order online. Please call us at <support phone from settings> and we'll help you complete it." Checkout shows it in the existing error banner.
+
+**Acceptance criteria:**
+
+- [ ] Reason present -> "Order cannot be placed: <reason>"; reason empty -> the polite message with the support phone (fallback: footer phone constant).
+
+**Verification:** Jest `anti-fraud.service.spec.ts` (both branches).
+
+**Dependencies:** R1.1 · **Files:** `anti-fraud.service.ts`, its spec · **Scope:** XS
+
 #### Checkpoint R1
 
 - [ ] All suites green; `GET /settings/public` smoke-tested on :4000; no storefront visual change yet.
@@ -58,46 +70,58 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 #### Task R2.1: Settings shell + General tab
 
 **Description:** `/settings` page with URL tabs; General = store name, logo (media picker), support phone/email, address, invoice address; invoice print reads the invoice address from settings.
+
 **Acceptance criteria:**
 
 - [ ] Owner saves General; values reappear after reload; field errors inline.
 - [ ] Manager/staff are redirected (sidebar already owner-only) and API returns 403.
-      **Verification:** Vitest client/form spec; admin build; live save on dev DB + revert.
-      **Dependencies:** R1.1 · **Files:** `app/(dashboard)/settings/page.tsx`, `components/settings/general-form.tsx`, `lib/admin-settings-client.ts`, test · **Scope:** M
+
+**Verification:** Vitest client/form spec; admin build; live save on dev DB + revert.
+
+**Dependencies:** R1.1 · **Files:** `app/(dashboard)/settings/page.tsx`, `components/settings/general-form.tsx`, `lib/admin-settings-client.ts`, test · **Scope:** M
 
 #### Task R2.2: Delivery zones tab
 
 **Description:** Table of the 3 tiers (Inside Dhaka, Sub-Dhaka, Outside Dhaka): charge ৳, coverage, delivery days, active; inline edit via `Modal`; uses existing zone API.
+
 **Acceptance criteria:**
 
 - [ ] Changing a charge changes the checkout delivery fee for a new order (manual check).
 - [ ] Cannot deactivate the last active zone (API 400, toast).
-      **Verification:** Vitest; live checkout fee check on dev.
-      **Dependencies:** R2.1 · **Files:** `components/settings/delivery-zones-tab.tsx`, client additions, test · **Scope:** S
+
+**Verification:** Vitest; live checkout fee check on dev.
+
+**Dependencies:** R2.1 · **Files:** `components/settings/delivery-zones-tab.tsx`, client additions, test · **Scope:** S
 
 #### Task R2.3: Redirects tab
 
 **Description:** List (source -> target, 301/302, active, hits) with add/edit/delete; source must start with `/`, no self-loop or 2-hop loop (shared refinement + API check).
+
 **Acceptance criteria:**
 
 - [ ] Create/edit/toggle/delete work; loops rejected with a clear message.
 - [ ] `GET /settings/redirects/resolve?path=` returns the new redirect.
-      **Verification:** Jest loop detection; Vitest form; manual resolve call.
-      **Dependencies:** R2.1 · **Files:** `components/settings/redirects-tab.tsx`, `redirects.service.ts`, specs · **Scope:** S
+
+**Verification:** Jest loop detection; Vitest form; manual resolve call.
+
+**Dependencies:** R2.1 · **Files:** `components/settings/redirects-tab.tsx`, `redirects.service.ts`, specs · **Scope:** S
 
 #### Task R2.4: SEO & tracking tab
 
 **Description:** Title template (`%s | Ruvlora`), default meta description, default OG image (media picker), GA4 ID (`G-XXXX`), GTM ID (`GTM-XXXX`). Storefront root layout uses them (metadata defaults + `next/script` tags; CSP allows only Google tag hosts when an ID is set).
+
 **Acceptance criteria:**
 
 - [ ] Invalid IDs rejected; empty ID -> no script rendered.
 - [ ] Storefront `<title>` follows the template after revalidation.
-      **Verification:** Vitest schema + layout metadata unit; build; `curl` home and check `<title>` / CSP header.
-      **Dependencies:** R2.1, R1.2 · **Files:** `components/settings/seo-tab.tsx`, `frontend/web/src/app/layout.tsx`, `frontend/web/next.config.ts`, test · **Scope:** M
+
+**Verification:** Vitest schema + layout metadata unit; build; `curl` home and check `<title>` / CSP header.
+
+**Dependencies:** R2.1, R1.2 · **Files:** `components/settings/seo-tab.tsx`, `frontend/web/src/app/layout.tsx`, `frontend/web/next.config.ts`, test · **Scope:** M
 
 #### Checkpoint R2
 
-- [ ] Owner walkthrough on dev: General, Delivery, Redirects, SEO saved and visible; Q7 answered.
+- [ ] Owner walkthrough on dev: General, Delivery, Redirects, SEO saved and visible.
 
 ---
 
@@ -106,97 +130,142 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 #### Task R3.1a: Policy pages API (`cms_pages`)
 
 **Description:** Admin CRUD `/admin/pages` (title, slug, Tiptap JSON, published, meta) and public `GET /pages/:slug` (published only). Slug unique, lowercase-kebab; content JSON validated by an allow-listed node schema. Revalidate tag `page:<slug>`.
+
 **Acceptance criteria:**
 
 - [ ] Unpublished page -> 404 publicly; duplicate slug -> 409.
 - [ ] Disallowed node types (e.g. raw HTML, iframe) rejected.
-      **Verification:** Jest `cms-pages.spec.ts`.
-      **Dependencies:** R1.1 · **Files:** `backend/api/src/modules/content/pages.{controller,service,module}.ts`, shared schema, spec · **Scope:** M
+
+**Verification:** Jest `cms-pages.spec.ts`.
+
+**Dependencies:** R1.1 · **Files:** `backend/api/src/modules/content/pages.{controller,service,module}.ts`, shared schema, spec · **Scope:** M
 
 #### Task R3.1b: Policy pages admin editor
 
 **Description:** Footer & Contact page gets a "Policy pages" tab: list of pages + editor (`Modal` or full page) reusing the product Tiptap editor (`immediatelyRender: false`); seeds the 5 footer slugs as drafts on first open.
+
 **Acceptance criteria:**
 
 - [ ] Owner/manager create, edit, publish/unpublish; SEO fields with counters.
-      **Verification:** Vitest client; admin build; live edit.
-      **Dependencies:** R3.1a · **Files:** `components/content/pages-tab.tsx`, `components/content/page-editor.tsx`, `lib/admin-pages-client.ts`, test · **Scope:** M
 
-#### Task R3.1c: Storefront policy routes
+**Verification:** Vitest client; admin build; live edit.
 
-**Description:** `frontend/web/src/app/(content)/[slug]/page.tsx` renders published pages server-side with a whitelist Tiptap JSON -> React renderer; unknown/unpublished -> `notFound()`; `generateMetadata` from page meta. Layout per Q5 (default: centred 760 px prose column in storefront typography).
+**Dependencies:** R3.1a · **Files:** `components/content/pages-tab.tsx`, `components/content/page-editor.tsx`, `lib/admin-pages-client.ts`, test · **Scope:** M
+
+#### Task R3.1c: Storefront policy routes (reading-first design)
+
+**Description:** `frontend/web/src/app/(content)/[slug]/page.tsx` renders published pages server-side with a whitelist Tiptap JSON -> React renderer; unknown/unpublished -> `notFound()`; `generateMetadata` from page meta. **Design (owner: no screenshot, design for an excellent reading feel):** storefront header/footer; title in Instrument Serif with a "Last updated <date>" line; a short **"At a glance"** summary box (3–5 bullets) at the top; body in a 680–720 px measure, 17–18 px text, 1.7 line height, generous heading spacing, numbered H2 sections with anchor links; **sticky "On this page" table of contents** on desktop (≥ 1024 px), collapsible on mobile; a closing **"Still have questions?"** card with phone/WhatsApp from settings; print-friendly CSS; only the standard fade-up motion.
+
 **Acceptance criteria:**
 
 - [ ] All 5 footer links resolve once published; no raw HTML rendered anywhere.
-- [ ] Lighthouse SEO 100 on a policy page.
-      **Verification:** Vitest renderer spec (each node, XSS attempts); web build; live check.
-      **Dependencies:** R3.1a, Q5 · **Files:** route page, `components/content/rich-text.tsx`, `lib/cms-pages.ts`, tests · **Scope:** M
+- [ ] Readable at 320–1440 px with no horizontal scroll; TOC links jump to sections and are keyboard accessible.
+- [ ] Lighthouse SEO 100 and Accessibility ≥ 95 on a policy page.
+
+**Verification:** Vitest renderer spec (each node, XSS attempts, heading anchors); web build; live check at 375/768/1440.
+
+**Dependencies:** R3.1a · **Files:** route page, `components/content/rich-text.tsx`, `components/content/policy-layout.tsx`, `lib/cms-pages.ts`, tests · **Scope:** M
+
+#### Task R3.1d: Policy text research and drafts
+
+**Description:** Research the refund/returns, shipping, cancellation, privacy and terms pages of established perfume stores (Bangladeshi COD fragrance shops and international fragrance retailers) and write Ruvlora's own versions — original wording, never copied — fitted to Ruvlora's real operations: BDT, Cash on Delivery only, the 3 delivery zones with their charges and days, courier handover, the opened/used-perfume hygiene rule, damaged/wrong-item claim window, refund method (no payment gateway), cancellation before dispatch, data collected at checkout (name, phone, address, IP for fraud checks, courier fraud lookup), cookies/analytics, contact details. Every page gets an "At a glance" summary. Saved as **drafts** through the admin (R3.1b) with `[CONFIRM: …]` markers wherever a business fact (days, fees, windows) needs the owner. Sources listed in a research note.
+
+**Acceptance criteria:**
+
+- [ ] 5 draft pages on dev with summaries, sections and `[CONFIRM]` markers; no copied text; sources in `docs/policy-research.md`.
+- [ ] Owner confirms the facts before publishing (Checkpoint R3). Not legal advice; a lawyer's review is recommended.
+
+**Verification:** Owner review; published pages render via R3.1c.
+
+**Dependencies:** R3.1b · **Files:** `docs/policy-research.md`, draft seed script · **Scope:** M
 
 #### Task R3.2: Footer & Contact editor + storefront footer
 
 **Description:** Footer & Contact page (General tab): tagline, phone, address lines, social links (Facebook/Instagram/WhatsApp/TikTok), information links (label + `/path`), useful links. `StorefrontFooter` reads `footer` from `fetchSiteContent`, falls back to current constants.
+
 **Acceptance criteria:**
 
 - [ ] Edit -> storefront footer updates after revalidation; links validated.
 - [ ] API down -> current hard-coded footer renders.
-      **Verification:** Vitest form + footer render spec (both paths); live check.
-      **Dependencies:** R1.2 · **Files:** `components/content/footer-form.tsx`, `frontend/web/src/components/layout/footer.tsx`, page wiring, tests · **Scope:** M
+
+**Verification:** Vitest form + footer render spec (both paths); live check.
+
+**Dependencies:** R1.2 · **Files:** `components/content/footer-form.tsx`, `frontend/web/src/components/layout/footer.tsx`, page wiring, tests · **Scope:** M
 
 #### Task R3.3: Menu Manager
 
 **Description:** Edit the top nav (label, link, order via `@dnd-kit` like Banners, visible) — max 10 items; the BRANDS mega-menu stays tied to its id. `MenuNavBar` + mobile drawer read `menu`.
+
 **Acceptance criteria:**
 
 - [ ] Reorder/hide/rename reflected on desktop nav and mobile drawer.
 - [ ] Active-state highlighting still works for edited hrefs.
-      **Verification:** Vitest; live 1440 + 375.
-      **Dependencies:** R1.2 · **Files:** `components/content/menu-manager.tsx`, `menu-nav-bar.tsx`, mobile drawer, tests · **Scope:** M
+
+**Verification:** Vitest; live 1440 + 375.
+
+**Dependencies:** R1.2 · **Files:** `components/content/menu-manager.tsx`, `menu-nav-bar.tsx`, mobile drawer, tests · **Scope:** M
 
 #### Task R3.4: Hero Badges
 
-**Description:** Per Q1 (default: the 4 "Our Services" pillars: icon from a fixed lucide set, title ≤ 40, text ≤ 120, order). `OurServicesSection` reads `hero_badges`.
+**Description:** The 4 "Our Services" pillars (owner, Q1): icon from a fixed icon set, title ≤ 40, text ≤ 120, reorder. `OurServicesSection` reads `hero_badges`.
+
 **Acceptance criteria:**
 
 - [ ] Exactly 1–4 badges; edits visible after revalidation; fallback to constants.
-      **Verification:** Vitest; live.
-      **Dependencies:** R1.2, Q1 · **Files:** `components/content/hero-badges-form.tsx`, `our-services-section.tsx`, tests · **Scope:** S
+
+**Verification:** Vitest; live.
+
+**Dependencies:** R1.2 · **Files:** `components/content/hero-badges-form.tsx`, `our-services-section.tsx`, tests · **Scope:** S
 
 #### Task R3.5a: Promotion banner from Banners
 
 **Description:** `PromotionBannerSection` reads the first live `promotion` banner (`GET /banners?location=promotion`, tag `banners`); seed the current `couple-holding-perfumes.webp` as that banner on dev via R2 upload (same script approach as the hero).
+
 **Acceptance criteria:**
 
 - [ ] Promotion tab edits change the section; none live -> section hidden; API down -> built-in image.
-      **Verification:** Vitest `fetchPromotionBanner`; live.
-      **Dependencies:** none (Banners done) · **Files:** `lib/hero-banners.ts` (generalise), `promotion-banner-section.tsx`, `(home)/page.tsx`, test · **Scope:** S
+
+**Verification:** Vitest `fetchPromotionBanner`; live.
+
+**Dependencies:** none (Banners done) · **Files:** `lib/hero-banners.ts` (generalise), `promotion-banner-section.tsx`, `(home)/page.tsx`, test · **Scope:** S
 
 #### Task R3.5b: Homepage sections
 
-**Description:** Per Q3 (default: show/hide + reorder the home sections and edit their headings; product sources unchanged). `(home)/page.tsx` renders sections from `homepage` config in order.
+**Description:** Show/hide, reorder (drag like Banners) and rename the titles of the home sections (owner, Q3); product sources unchanged; the hero stays first. `(home)/page.tsx` renders sections from `homepage` config in order.
+
 **Acceptance criteria:**
 
 - [ ] Hidden section not rendered (and its data not fetched); order respected.
-      **Verification:** Vitest page-config spec; live; Lighthouse unchanged.
-      **Dependencies:** R1.2, Q3 · **Files:** `components/content/homepage-editor.tsx`, `(home)/page.tsx`, `lib/home-layout.ts`, tests · **Scope:** M
 
-#### Task R3.6a: Popup Ads admin
+**Verification:** Vitest page-config spec; live; Lighthouse unchanged.
 
-**Description:** Per Q4 (default: up to 5 popups, one shown at a time by priority): image (media picker), link, schedule, pages (home/all), frequency (once per N days). Status chip like Banners.
+**Dependencies:** R1.2 · **Files:** `components/content/homepage-editor.tsx`, `(home)/page.tsx`, `lib/home-layout.ts`, tests · **Scope:** M
+
+#### Task R3.6a: Popup Ads admin (friendly control)
+
+**Description:** `/content/popup-ads`, stored in the `popups` setting (max 10). Each popup: internal name, **desktop image + optional mobile image** (media picker with size guidance: desktop 1200×800, mobile 800×1000), optional headline/text, CTA label + link (`safeLinkSchema`), optional coupon code to display (must exist and be active), **pages** (home / shop / product pages / all except cart and checkout), **trigger** (after N seconds, default 8 · after 50 % scroll · exit intent on desktop), **frequency** (once per session / once per N days, default 7), **schedule** (start/end, Dhaka time), active switch, priority (drag order). Admin UX: list with thumbnails and Live/Scheduled/Expired/Inactive chips like Banners; editor with a **live preview** switch Desktop/Mobile showing exactly what shoppers will see; "Duplicate" action; short help text under every rule.
+
 **Acceptance criteria:**
 
-- [ ] CRUD + active toggle + schedule status; invalid link rejected.
-      **Verification:** Vitest client/form.
-      **Dependencies:** R1.1, Q4 · **Files:** `components/content/popup-ads.tsx`, `lib/admin-popups-client.ts`, test · **Scope:** M
+- [ ] Owner/manager create, preview (desktop + mobile), schedule, reorder, duplicate, activate/deactivate, delete.
+- [ ] Invalid link, unknown coupon, end before start rejected with field errors.
 
-#### Task R3.6b: Storefront popup
+**Verification:** Vitest schema/client/form; live at 1440 + 375.
 
-**Description:** Client island loaded after idle (dynamic import), accessible dialog (focus trap, Esc, close button ≥ 44 px), frequency cap in `localStorage`, respects reduced motion, never on checkout.
+**Dependencies:** R1.1 · **Files:** page, `components/content/popup-editor.tsx`, `components/content/popup-preview.tsx`, `lib/admin-popups-client.ts`, test · **Scope:** M
+
+#### Task R3.6b: Storefront popup (non-intrusive)
+
+**Description:** Client island loaded after idle by dynamic import (no cost to LCP). Rules from professional e-commerce practice: **at most one popup per visit**; only after the configured trigger (default 8 s); never on cart, checkout, order-success, login or account pages; on screens < 640 px it is a **bottom sheet covering ≤ 40 % of the viewport** (Google intrusive-interstitial guidance), on desktop a centred modal ≤ 560 px; clear ≥ 44 px close button, Esc and backdrop close; focus trap and focus return; `prefers-reduced-motion` -> no animation; closing or clicking the CTA starts the frequency cap (`localStorage`, no cookies, no personal data); image lazy with width/height. Styled like the storefront (Instrument Serif headline, gold CTA).
+
 **Acceptance criteria:**
 
-- [ ] Shows once per cap window; never on `/checkout`; keyboard closable.
-- [ ] Lighthouse Perf on `/` stays ≥ 95 (no LCP/CLS regression).
-      **Verification:** Vitest cap logic; live; Lighthouse before/after.
-      **Dependencies:** R3.6a, Q5 · **Files:** `components/home/popup-ad.tsx`, `lib/popup-cap.ts`, layout wiring, test · **Scope:** M
+- [ ] Eligibility rules (page, trigger, cap, schedule, viewport) covered by unit tests.
+- [ ] Lighthouse Perf on `/` stays ≥ 95 with no CLS/INP regression; axe clean on the open dialog.
+
+**Verification:** Vitest eligibility spec; live 1440 + 375; Lighthouse before/after.
+
+**Dependencies:** R3.6a · **Files:** `components/popup/popup-ad.tsx`, `lib/popup-eligibility.ts`, layout wiring, test · **Scope:** M
 
 #### Checkpoint R3
 
@@ -206,42 +275,56 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 ### R4 — Reviews
 
-#### Task R4.1: Reviews API
+#### Task R4.1: Reviews API (customer + manual)
 
-**Description:** Public `POST /products/:slug/reviews` (Turnstile, throttled 5/h/IP, name ≤ 60, city ≤ 40, rating 1–5, comment ≤ 1000, optional phone) -> `pending`; verified purchase computed server-side (phone has a delivered order with this product). Public `GET` returns approved only (first name + city, paginated). Admin list/approve/reject/delete with `audit_logs`.
+**Description:** Public `POST /products/:slug/reviews` (Turnstile, throttled 5/h/IP, name ≤ 60, city ≤ 40, rating 1–5, comment ≤ 1000, optional phone) -> `pending`. **Manual admin entry** (owner, Q2): `POST /admin/reviews` requires an existing customer (picked by phone/name) and a product, stores `source: 'admin'`, `customer_id`, `created_by`, status `approved`. Verified purchase is computed server-side for both (that customer/phone has a delivered order with the product). Public `GET` returns approved only (first name + city, paginated, average + count). Admin list/approve/reject/delete; every admin action in `audit_logs`. **Schema change** (ask first, plan R.10): `source`, `customer_id`, `created_by`, `city` on `reviews`.
+
 **Acceptance criteria:**
 
-- [ ] Pending never public; verified flag cannot be set by the client.
-- [ ] Throttle and Turnstile failures return 429/403 without detail leaks.
-      **Verification:** Jest `reviews.spec.ts`.
-      **Dependencies:** None (table exists; ask if a `city` column is needed — schema change) · **Files:** `backend/api/src/modules/reviews/*`, shared schema, spec · **Scope:** M
+- [ ] Pending never public; the verified flag is never taken from the client.
+- [ ] Manual review without a real customer -> 400; admin list shows who entered each manual review.
+- [ ] Throttle/Turnstile failures return 429/403 without detail leaks.
+
+**Verification:** Jest `reviews.spec.ts`; migration applied to the dev DB.
+
+**Dependencies:** None (after schema go-ahead) · **Files:** schema + migration, `backend/api/src/modules/reviews/*`, shared schema, spec · **Scope:** M (migration in its own commit)
 
 #### Task R4.2: Storefront reviews wiring
 
 **Description:** PDP loads approved reviews server-side; the form posts to R4.1 with Turnstile and shows "Thanks — your review will appear after approval" (no fake local insert). Rating summary from approved reviews feeds JSON-LD `aggregateRating` (R5.1).
+
 **Acceptance criteria:**
 
 - [ ] No local fake review appears; approved reviews render after revalidation.
-      **Verification:** Vitest; live submit -> approve -> visible.
-      **Dependencies:** R4.1 · **Files:** `product-reviews.tsx`, `product-review-form.tsx`, `lib/product-details.ts`, test · **Scope:** M
 
-#### Task R4.3: Product Reviews moderation page
+**Verification:** Vitest; live submit -> approve -> visible.
 
-**Description:** `/content/product-reviews`: tabs Pending/Approved/Rejected with counts, table (product, rating stars + number, excerpt, name, verified chip, date), approve/reject/delete, bulk approve.
+**Dependencies:** R4.1 · **Files:** `product-reviews.tsx`, `product-review-form.tsx`, `lib/product-details.ts`, test · **Scope:** M
+
+#### Task R4.3: Product Reviews moderation + manual entry
+
+**Description:** `/content/product-reviews`: tabs Pending/Approved/Rejected with counts; table (product, stars + number, excerpt, name, city, Verified chip, Source chip "Website" / "Added by <admin>", date); approve/reject/delete; bulk approve. **"Add review"** opens a `Modal`: search an existing customer (phone/name via the customers API), search a product, rating, comment, city prefilled from the customer's address; helper text "Only for feedback a real customer gave you."
+
 **Acceptance criteria:**
 
 - [ ] Actions update counts and the storefront after revalidation; staff cannot see the page.
-      **Verification:** Vitest table render; live.
-      **Dependencies:** R4.1 · **Files:** page, `components/reviews/reviews-table.tsx`, `lib/admin-reviews-client.ts`, test · **Scope:** M
+- [ ] A manual review needs a customer and a product, and appears as Approved with its source shown.
+
+**Verification:** Vitest table + form; live.
+
+**Dependencies:** R4.1 · **Files:** page, `components/reviews/reviews-table.tsx`, `components/reviews/add-review-dialog.tsx`, `lib/admin-reviews-client.ts`, test · **Scope:** M
 
 #### Task R4.4: Featured Reviews (homepage)
 
-**Description:** Per Q2: `/content/reviews` picks up to 6 approved reviews for a homepage testimonials strip (design needed, Q5); stored in `featured_reviews`.
+**Description:** `/content/reviews` picks up to 6 approved reviews (owner, Q2) for a homepage testimonials strip in the storefront style (Instrument Serif quote, stars, first name + city, Verified chip); hidden when none are featured; stored in `featured_reviews`; its position is set in the Homepage editor (R3.5b).
+
 **Acceptance criteria:**
 
 - [ ] Only approved reviews selectable; removed/rejected review disappears from the strip.
-      **Verification:** Vitest; live.
-      **Dependencies:** R4.1, R3.5b, Q2 · **Files:** admin picker, `components/home/testimonials-section.tsx`, test · **Scope:** M
+
+**Verification:** Vitest; live.
+
+**Dependencies:** R4.1, R3.5b · **Files:** admin picker, `components/home/testimonials-section.tsx`, test · **Scope:** M
 
 #### Checkpoint R4
 
@@ -254,29 +337,38 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 #### Task R5.1: Metadata helper + JSON-LD
 
 **Description:** `lib/seo-metadata.ts` (title template, canonical, OG/Twitter from settings) and `components/seo/json-ld.tsx` (`Organization`, `WebSite` + `SearchAction`, `Product` + `Offer` in BDT with availability, `BreadcrumbList`, `aggregateRating` only when approved reviews exist). JSON serialised safely (escape `<`).
+
 **Acceptance criteria:**
 
 - [ ] Rich Results test passes for home and a PDP; canonical on every indexable page.
-      **Verification:** Vitest JSON-LD snapshot + escaping test; manual Rich Results.
-      **Dependencies:** R2.4, R4.2 · **Files:** two new files, PDP + shop + layout metadata, test · **Scope:** M
+
+**Verification:** Vitest JSON-LD snapshot + escaping test; manual Rich Results.
+
+**Dependencies:** R2.4, R4.2 · **Files:** two new files, PDP + shop + layout metadata, test · **Scope:** M
 
 #### Task R5.2: Sitemap + robots
 
 **Description:** `app/sitemap.ts` (home, shop, published products with `lastModified`, brand filters, published policy pages); `app/robots.ts` (disallow `/checkout`, `/cart`, `/account`, `/api`; sitemap URL; preview deployments `noindex`).
+
 **Acceptance criteria:**
 
 - [ ] Valid XML; drafts/unpublished excluded; preview returns `Disallow: /`.
-      **Verification:** Vitest sitemap builder; build; curl both.
-      **Dependencies:** R3.1a · **Files:** `sitemap.ts`, `robots.ts`, `lib/sitemap-entries.ts`, test · **Scope:** S
+
+**Verification:** Vitest sitemap builder; build; curl both.
+
+**Dependencies:** R3.1a · **Files:** `sitemap.ts`, `robots.ts`, `lib/sitemap-entries.ts`, test · **Scope:** S
 
 #### Task R5.3: Redirects in `proxy.ts`
 
 **Description:** Storefront `proxy.ts` resolves admin redirects (cached map from a new public `GET /settings/redirects` list, tag `redirects`, 300 s) and issues 301/302; hit counter incremented asynchronously.
+
 **Acceptance criteria:**
 
 - [ ] Redirect created in R2.3 works on the next request after revalidation; no API call per request (cached).
-      **Verification:** Vitest matcher; live.
-      **Dependencies:** R2.3 · **Files:** `frontend/web/src/proxy.ts`, `lib/redirects.ts`, settings controller, tests · **Scope:** M
+
+**Verification:** Vitest matcher; live.
+
+**Dependencies:** R2.3 · **Files:** `frontend/web/src/proxy.ts`, `lib/redirects.ts`, settings controller, tests · **Scope:** M
 
 #### Checkpoint R5
 
@@ -289,29 +381,38 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 #### Task R7.1: E2E COD fulfilment in CI
 
 **Description:** Extend `frontend/web/e2e/order-admin-journey.spec.ts`: browse -> add to cart -> COD checkout -> admin confirm -> invoice print view -> stock ledger decremented exactly. Run against the Vercel preview from `deploy.yml` (secrets by name only; test admin seeded on the preview DB).
+
 **Acceptance criteria:**
 
 - [ ] Green in CI on a `dev` push; failure blocks production deploy.
-      **Verification:** CI run link.
-      **Dependencies:** R3, R4 · **Files:** e2e spec, `playwright.config.ts`, `deploy.yml` · **Scope:** M
+
+**Verification:** CI run link.
+
+**Dependencies:** R3, R4 · **Files:** e2e spec, `playwright.config.ts`, `deploy.yml` · **Scope:** M
 
 #### Task R7.2: E2E content + axe
 
 **Description:** Playwright: edit footer phone + toggle a banner in admin -> storefront shows it after revalidation; axe-core scan (`@axe-core/playwright`, ask before adding) on `/`, `/shop`, PDP, checkout and new admin pages — zero serious/critical.
+
 **Acceptance criteria:**
 
 - [ ] Content round-trip passes; axe has no serious/critical violations.
-      **Verification:** CI run.
-      **Dependencies:** R7.1 · **Files:** `e2e/content-roundtrip.spec.ts`, `e2e/a11y.spec.ts`, package.json · **Scope:** M
+
+**Verification:** CI run.
+
+**Dependencies:** R7.1 · **Files:** `e2e/content-roundtrip.spec.ts`, `e2e/a11y.spec.ts`, package.json · **Scope:** M
 
 #### Task R7.3: Performance budget gate
 
 **Description:** Lighthouse CI on the preview (`/`, one PDP; mobile) with budgets from plan R.3, plus a first-load JS check on `next build` output; fix regressions found.
+
 **Acceptance criteria:**
 
 - [ ] Perf ≥ 95, LCP < 2.0 s, CLS < 0.05; first-load JS < 80 KB gz on `/` and PDP; CI fails on a miss.
-      **Verification:** CI run; report artifact.
-      **Dependencies:** R7.1 · **Files:** `lighthouserc.json`, `scripts/check-bundle-budget.mjs`, `deploy.yml`/`ci.yml` · **Scope:** M
+
+**Verification:** CI run; report artifact.
+
+**Dependencies:** R7.1 · **Files:** `lighthouserc.json`, `scripts/check-bundle-budget.mjs`, `deploy.yml`/`ci.yml` · **Scope:** M
 
 #### Checkpoint R7a (launch-ready)
 
@@ -324,56 +425,74 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 #### Task R6.1a: Carts API
 
 **Description:** `carts`, `cart_items` tables + migration; `PUT /checkout/cart` upsert (Turnstile-free but throttled, only with phone or logged-in customer); abandon job (24 h idle -> `abandoned`), convert on order placement, purge after 30 days.
+
 **Acceptance criteria:**
 
 - [ ] Order placement marks the cart `converted` in the same transaction; purge job deletes > 30-day carts.
-      **Verification:** Jest upsert/abandon/convert/purge.
-      **Dependencies:** R7a recommended · **Files:** schema, migration, `modules/orders/carts.*`, spec · **Scope:** M
+
+**Verification:** Jest upsert/abandon/convert/purge.
+
+**Dependencies:** R7a recommended · **Files:** schema, migration, `modules/orders/carts.*`, spec · **Scope:** M
 
 #### Task R6.1b: Storefront cart sync
 
 **Description:** Debounced sync from the Zustand cart once checkout contact fields have a valid phone (or customer logged in); no data before that (privacy).
+
 **Acceptance criteria:**
 
 - [ ] No request before a valid phone; ≤ 1 request per 2 s while editing.
-      **Verification:** Vitest with fake timers.
-      **Dependencies:** R6.1a · **Files:** `lib/cart-sync.ts`, checkout wiring, test · **Scope:** S
+
+**Verification:** Vitest with fake timers.
+
+**Dependencies:** R6.1a · **Files:** `lib/cart-sync.ts`, checkout wiring, test · **Scope:** S
 
 #### Task R6.1c: Admin Carts page
 
 **Description:** `/orders/carts` (Sales menu): value, items, contact (tap-to-call/WhatsApp), age, status tabs; "Convert to manual order" prefills `/orders/new`; owner/manager delete.
+
 **Acceptance criteria:**
 
 - [ ] Abandoned checkout appears; convert prefills the manual order form.
-      **Verification:** Vitest; live.
-      **Dependencies:** R6.1a · **Files:** page, table, client, nav-config, test · **Scope:** M
+
+**Verification:** Vitest; live.
+
+**Dependencies:** R6.1a · **Files:** page, table, client, nav-config, test · **Scope:** M
 
 #### Task R6.2a: Wishlist API
 
 **Description:** `wishlist_items` (customer_id, product_id, unique) + migration; customer endpoints add/remove/list/merge; admin aggregate (product, count, in-stock) + drill-down.
+
 **Acceptance criteria:**
 
 - [ ] Merge is idempotent (no duplicates); admin counts correct.
-      **Verification:** Jest.
-      **Dependencies:** R6.1a not required · **Files:** schema, migration, `modules/catalog/wishlist.*`, spec · **Scope:** M
+
+**Verification:** Jest.
+
+**Dependencies:** R6.1a not required · **Files:** schema, migration, `modules/catalog/wishlist.*`, spec · **Scope:** M
 
 #### Task R6.2b: Storefront wishlist
 
-**Description:** Heart on cards/PDP, `/wishlist` page (design per Q5), guest list in `localStorage` merged on login.
+**Description:** Heart on cards/PDP, `/wishlist` page in the existing storefront style (owner, Q5: shop grid + `ProductCard`, empty state, move to cart), guest list in `localStorage` merged on login.
+
 **Acceptance criteria:**
 
 - [ ] Guest and logged-in flows work; merge on login without duplicates.
-      **Verification:** Vitest store; live.
-      **Dependencies:** R6.2a, Q5 · **Files:** `stores/wishlist-store.ts`, heart button, page, test · **Scope:** M
+
+**Verification:** Vitest store; live.
+
+**Dependencies:** R6.2a · **Files:** `stores/wishlist-store.ts`, heart button, page, test · **Scope:** M
 
 #### Task R6.2c: Admin Wishlist page
 
 **Description:** `/orders/wishlists`: products ranked by wishlist count, stock filter, drill-down to customers with phone.
+
 **Acceptance criteria:**
 
 - [ ] Ranking and drill-down correct; staff cannot see phones.
-      **Verification:** Vitest; live.
-      **Dependencies:** R6.2a · **Files:** page, table, client, nav-config, test · **Scope:** M
+
+**Verification:** Vitest; live.
+
+**Dependencies:** R6.2a · **Files:** page, table, client, nav-config, test · **Scope:** M
 
 #### Checkpoint R6
 
@@ -386,21 +505,27 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 #### Task R7.4: Branch protection + production environment (V10)
 
 **Description:** `main`: PR + required checks (lint, typecheck, test, security, build, E2E) + no force push/deletion; `dev`: required checks; GitHub `production` environment limited to `main` with manual approval. Done via `gh api` with the owner's confirmation (outward-facing change).
+
 **Acceptance criteria:**
 
 - [ ] Direct push to `main` rejected; production deploy waits for approval.
-      **Verification:** `gh api repos/:owner/:repo/branches/main/protection`; attempted push rejected.
-      **Dependencies:** R7a · **Files:** `docs/vercel-cicd-runbook.md` · **Scope:** S
+
+**Verification:** `gh api repos/:owner/:repo/branches/main/protection`; attempted push rejected.
+
+**Dependencies:** R7a · **Files:** `docs/vercel-cicd-runbook.md` · **Scope:** S
 
 #### Task R7.5: Prod content seed, cutover and rollback drill (V11)
 
-**Description:** Before merging `dev` -> `main`: seed prod banners (6 images via admin upload), settings (general, footer, menu, SEO), published policy pages, delivery zones; then promote, run `scripts/verify-deployment.mjs`, and rehearse rollback on a preview alias. Q6 decides whether Docker/Dokploy is verified too.
+**Description:** Before merging `dev` -> `main`: seed prod banners (6 images via admin upload), settings (general, footer, menu, SEO), published policy pages, delivery zones; then promote, run `scripts/verify-deployment.mjs`, and rehearse rollback on a preview alias. Vercel only (owner, Q6); Docker/VPS is post-launch backlog.
+
 **Acceptance criteria:**
 
 - [ ] Prod home shows R2 hero, footer and policy pages from DB; smoke script green.
 - [ ] Rollback procedure executed once and documented.
-      **Verification:** smoke script output; runbook updated.
-      **Dependencies:** R7.4 · **Files:** `docs/vercel-cicd-runbook.md`, `scripts/verify-deployment.mjs` · **Scope:** S
+
+**Verification:** smoke script output; runbook updated.
+
+**Dependencies:** R7.4 · **Files:** `docs/vercel-cicd-runbook.md`, `scripts/verify-deployment.mjs` · **Scope:** S
 
 #### Checkpoint R7b (production)
 
@@ -3331,7 +3456,7 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 ---
 
-### Task 6.3a: Verify multi-stage Dockerfiles (`web`, `admin`, `api`) _(superseded by R7.5 (Q6))_
+### Task 6.3a: Verify multi-stage Dockerfiles (`web`, `admin`, `api`) _(dropped from launch: Vercel only, VPS is post-launch backlog)_
 
 **Description:** Verify multi-stage Dockerfiles for `frontend/web`, `frontend/admin`, and `backend/api` using `turbo prune`, ensuring image sizes < 150MB each.
 
@@ -3354,7 +3479,7 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 ---
 
-### Task 6.3b: Verify `docker-compose.prod.yml` orchestration & Dokploy deployment docs _(superseded by R7.5 (Q6))_
+### Task 6.3b: Verify `docker-compose.prod.yml` orchestration & Dokploy deployment docs _(dropped from launch: Vercel only, VPS is post-launch backlog)_
 
 **Description:** Test container orchestration via `docker-compose.prod.yml` on `dokploy-network` and verify `docs/docker-dokploy-deployment-guide.md` accuracy.
 
