@@ -14,6 +14,7 @@ import { InventoryModule } from './modules/inventory/inventory.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
 import { BannersModule } from './modules/banners/banners.module';
+import { PagesModule } from './modules/content/pages.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { CustomersModule } from './modules/customers/customers.module';
@@ -34,6 +35,7 @@ import { CustomersModule } from './modules/customers/customers.module';
     SettingsModule,
     CouponsModule,
     BannersModule,
+    PagesModule,
     ReportsModule,
     DashboardModule,
     CustomersModule,

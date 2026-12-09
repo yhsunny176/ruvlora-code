@@ -133,8 +133,8 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Unpublished page -> 404 publicly; duplicate slug -> 409.
-- [ ] Disallowed node types (e.g. raw HTML, iframe) rejected.
+- [x] Unpublished page -> 404 publicly; duplicate slug -> 409.
+- [x] Disallowed node types (e.g. raw HTML, iframe) rejected.
 
 **Verification:** Jest `cms-pages.spec.ts`.
 

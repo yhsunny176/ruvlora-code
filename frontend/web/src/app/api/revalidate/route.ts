@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 export const dynamic = 'force-dynamic';
 
 const PRODUCT_TAG = /^product:[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const PAGE_TAG = /^page:[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function isAllowedRevalidationTag(tag: string | null): tag is string {
   return (
@@ -12,6 +13,7 @@ export function isAllowedRevalidationTag(tag: string | null): tag is string {
     tag === 'brands' ||
     tag === 'banners' ||
     tag === 'site-settings' ||
+    (tag !== null && PAGE_TAG.test(tag)) ||
     (tag !== null && PRODUCT_TAG.test(tag))
   );
 }

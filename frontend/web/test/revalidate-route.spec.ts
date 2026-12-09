@@ -50,6 +50,8 @@ describe('POST /api/revalidate', () => {
     expect(isAllowedRevalidationTag('site-settings')).toBe(true);
     expect(isAllowedRevalidationTag('product:rayhaan-lion')).toBe(true);
     expect(isAllowedRevalidationTag('product:../x')).toBe(false);
+    expect(isAllowedRevalidationTag('page:refund-returns')).toBe(true);
+    expect(isAllowedRevalidationTag('page:Bad Slug')).toBe(false);
     expect(isAllowedRevalidationTag(null)).toBe(false);
   });
 });
