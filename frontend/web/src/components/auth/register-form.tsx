@@ -243,11 +243,11 @@ export function RegisterForm(): React.JSX.Element {
           />
           <span className="text-secondary text-xs leading-snug">
             I agree to Ruvlora&apos;s{' '}
-            <Link href="/terms" className="text-brand underline underline-offset-4">
+            <Link href="/terms-and-conditions" className="text-brand underline underline-offset-4">
               Terms of Service
             </Link>{' '}
             and{' '}
-            <Link href="/privacy" className="text-brand underline underline-offset-4">
+            <Link href="/privacy-policy" className="text-brand underline underline-offset-4">
               Privacy Policy
             </Link>
             .

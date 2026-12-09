@@ -69,11 +69,11 @@ export function buildCatalogQueryString(query: CatalogListQuery): string {
 }
 
 /** Structural view of a Zod schema, so the web app needs no direct `zod` dependency. */
-interface ResponseParser<T> {
+export interface ResponseParser<T> {
   safeParse(input: unknown): { success: true; data: T } | { success: false };
 }
 
-async function getJson<T>(
+export async function getJson<T>(
   path: string,
   schema: ResponseParser<T>,
   tags: string[],

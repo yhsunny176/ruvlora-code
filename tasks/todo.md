@@ -158,8 +158,8 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] All 5 footer links resolve once published; no raw HTML rendered anywhere.
-- [ ] Readable at 320–1440 px with no horizontal scroll; TOC links jump to sections and are keyboard accessible.
+- [x] All 5 footer links resolve once published; no raw HTML rendered anywhere.
+- [x] Readable at 320–1440 px with no horizontal scroll; TOC links jump to sections and are keyboard accessible.
 - [ ] Lighthouse SEO 100 and Accessibility ≥ 95 on a policy page.
 
 **Verification:** Vitest renderer spec (each node, XSS attempts, heading anchors); web build; live check at 375/768/1440.
