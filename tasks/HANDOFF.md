@@ -2,6 +2,7 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-09):**
+  - **R1.3 polite blocked checkout.** `AntiFraudService.checkBlocklist`: stored reason -> "Order cannot be placed: <reason>"; empty reason -> "We couldn't place this order online. Please call us at <phone>…", phone = `general.supportPhone` from `site_settings`, fallback `+8801751832763` (footer). Shown via the existing checkout toast. Tests in `anti-fraud.service.spec.ts`.
   - **R1.2 `fetchSiteContent` + `site-settings` revalidation.** `frontend/web/src/lib/site-content.ts`: React-`cache`d fetch of `/settings/public` (`tags: ['site-settings'], revalidate: 300`, 3.5 s timeout), each key re-parsed with `SITE_CONTENT_SCHEMAS`; API down/non-object -> `null`, bad key -> omitted. `/api/revalidate` allows `site-settings`; `SettingsService.upsertSetting` POSTs it after the transaction commits (fire-and-forget, needs `REVALIDATE_SECRET`). Nothing calls `fetchSiteContent` yet (R2/R3 wire components). Tests `site-content.spec.ts`, `revalidate-route.spec.ts`, `settings.service.spec.ts`.
   - **R1.1 (earlier today):** shared site-content schemas, `PUT /settings/admin/:key` key map + roles + `audit_logs`, `GET /settings/public` allow-list. Old keys `branding`/`tracking` gone. Popup `couponCode` only format-checked (exists/active is R3.6a).
   - Earlier today: Banners page/API, storefront hero from banners (5.6a/b), fraud check FC-6..12. **Before merging to `main`:** create the 3 hero banners in prod admin first or the prod hero disappears.
@@ -14,11 +15,11 @@
 
 **Re-plan 2026-12-09:** all remaining work is **Phase R** in `tasks/plan.md` (decisions, coding constraints, perf budgets, security, tests, CI/CD) and `tasks/todo.md` (36 tasks, top of file). Old 4.7a/b, 5.6c/d, 5.7.3c/d, Phase 6 are marked superseded.
 
-1. **[ ] Next: R1.3** (`tasks/todo.md` lines 48-58): polite blocked-checkout message in `AntiFraudService` (support phone from `general` settings, fallback footer phone constant). Then Checkpoint R1 (smoke `GET /settings/public` on :4000), R2 Settings page, R3.1 policy pages.
+1. **[ ] Next: Checkpoint R1** (`tasks/todo.md` line 60): all suites green + smoke `GET /settings/public` on :4000. Then R2 Settings page (R2.1 shell + General tab), R3.1 policy pages.
 2. **Owner answered Q1–Q7 (2026-12-09)**, recorded in `plan.md` R.9: Hero Badges = Our Services pillars; Product Reviews includes manual entry for real customers (needs the R.10 `reviews` schema go-ahead at R4.1); Homepage = show/hide/reorder/rename; popups follow non-intrusive best practice; Claude designs policy pages + drafts policy text from competitor research (owner confirms facts); Vercel only; blocked checkout shows the reason or a polite general message (R1.3).
 3. **[ ] Owner:** Sales Report + fraud-check Checkpoint C; prod banners before merging to `main`.
 
-- **Skills to Use (invoke before coding):** `ruvlora-workflow`; R1.3: `/agent-skills:test-driven-development`, `/agent-skills:incremental-implementation`; R2/R3 UI: add `/agent-skills:frontend-ui-engineering`; security-touching tasks (R4.1, R5.3): `/agent-skills:security-and-hardening`; before push: `/agent-skills:code-review-and-quality`.
+- **Skills to Use (invoke before coding):** `ruvlora-workflow`; R2.1: `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:frontend-ui-engineering`; security-touching tasks (R4.1, R5.3): `/agent-skills:security-and-hardening`; before push: `/agent-skills:code-review-and-quality`.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 

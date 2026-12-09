@@ -51,7 +51,7 @@ Shared verification commands: API `pnpm --filter @ruvlora/api exec jest <spec>`;
 
 **Acceptance criteria:**
 
-- [ ] Reason present -> "Order cannot be placed: <reason>"; reason empty -> the polite message with the support phone (fallback: footer phone constant).
+- [x] Reason present -> "Order cannot be placed: <reason>"; reason empty -> the polite message with the support phone (fallback: footer phone constant).
 
 **Verification:** Jest `anti-fraud.service.spec.ts` (both branches).
 
