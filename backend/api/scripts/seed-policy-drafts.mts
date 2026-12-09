@@ -5,7 +5,8 @@
  *   pnpm --filter @ruvlora/api db:seed:policy-drafts --dry-run  # only convert + validate
  *
  * Never publishes and never overwrites edits: a page is inserted when its slug is missing and
- * updated only while it is still the admin's empty placeholder draft. Everything else is skipped.
+ * updated only while it is an unpublished draft nobody has saved in the admin (the empty
+ * placeholder, or a seeded draft never edited). Everything else is skipped.
  *
  * Markdown subset: front matter (title, slug, metaTitle, metaDescription), `## `/`### ` headings,
  * `- ` and `1. ` lists, `> - ` blockquote bullets, paragraphs, `[label](href)` links and
@@ -123,9 +124,11 @@ try {
       continue;
     }
     const updated = await client.query(
-      `update cms_pages set title = $1, content_json = $3, meta_title = $4, meta_description = $5,
-         updated_at = now()
-       where slug = $2 and is_published = false and content_json = $6::jsonb`,
+      // updated_at stays = created_at, so a refreshed draft can be refreshed again until an
+      // admin saves it (every admin save bumps updated_at).
+      `update cms_pages set title = $1, content_json = $3, meta_title = $4, meta_description = $5
+       where slug = $2 and is_published = false
+         and (content_json = $6::jsonb or updated_at = created_at)`,
       [...values, EMPTY],
     );
     console.info(

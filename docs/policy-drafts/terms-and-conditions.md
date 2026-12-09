@@ -27,7 +27,7 @@ We try to show products accurately, but colours on your screen may differ from t
 
 ## Prices
 
-All prices are in Bangladeshi Taka (৳) and include [CONFIRM: VAT, if applicable]. The delivery charge is added at checkout based on your delivery zone. Prices and offers can change at any time, but the price you are asked to pay is the one shown when you placed the order.
+All prices are in Bangladeshi Taka (৳) and are final: no VAT is added. The delivery charge is added at checkout based on your delivery zone. Prices and offers can change at any time, but the price you are asked to pay is the one shown when you placed the order.
 
 If a product is listed at a clearly wrong price because of a technical or typing error, we may cancel the order and tell you, even after it was placed.
 
@@ -47,11 +47,11 @@ We deliver across Bangladesh as described in our [Shipping Details](/shipping-de
 
 ## Returns and refunds
 
-Returns, exchanges and refunds are covered by our [Refund & Returns](/refund-returns) policy. For hygiene reasons, opened perfumes cannot be returned for a change of mind.
+Returns and refunds are covered by our [Refund & Returns](/refund-returns) policy. You can check your parcel and refuse it in front of the rider; once accepted, an order cannot be returned for a change of mind. Clearance and offer items are final sale.
 
 ## Coupons and offers
 
-Coupons have their own conditions, such as a minimum order, an expiry date or a usage limit, which are checked at checkout. Only one coupon can be used per order. Coupons have no cash value and cannot be exchanged for money. We may withdraw an offer that is being misused. A used coupon is not given back if the order is cancelled or returned.
+Coupons have their own conditions, such as a minimum order, an expiry date or a usage limit, which are checked at checkout. Only one coupon can be used per order, and each coupon can be used once per phone number. Coupons have no cash value and cannot be exchanged for money. We may withdraw an offer that is being misused. A used coupon is not given back if the order is cancelled or returned.
 
 ## Your account
 

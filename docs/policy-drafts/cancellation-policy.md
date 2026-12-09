@@ -31,13 +31,13 @@ Once the parcel has been handed to the courier it cannot be cancelled. If you no
 
 Please refuse a parcel only when you really have to. Each refused parcel costs us delivery both ways. If refusals without a valid reason happen often, we may stop accepting orders from that phone number.
 
-If you accept a parcel and then change your mind, our [Refund & Returns](/refund-returns) policy applies.
+Once you accept the parcel and the rider leaves, the order is final and cannot be returned for a change of mind. Damaged or wrong items are covered by our [Refund & Returns](/refund-returns) policy.
 
 ## When Ruvlora cancels an order
 
 We may cancel an order, fully or in part, when:
 
-- we cannot reach you on the phone number given after several tries within [CONFIRM: 48 hours];
+- we cannot reach you on the phone number given after several tries within 48 hours;
 - an item is out of stock or no longer available;
 - a price or product detail was shown incorrectly because of a technical error;
 - the order details look fake, duplicated or fraudulent, for example a poor delivery history with couriers;

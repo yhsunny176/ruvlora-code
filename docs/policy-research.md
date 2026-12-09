@@ -14,8 +14,7 @@ should review the Terms and Privacy Policy before launch.
 2. Replace each marker with the real fact, or delete the sentence if it does not apply.
 3. Publish. The storefront page appears after revalidation.
 
-Totals after the owner's answers (2026-12-09): refund-returns 11, shipping-details 2,
-terms-and-conditions 1, cancellation-policy 1, privacy-policy 0 markers.
+All `[CONFIRM]` markers answered by the owner (2026-12-09); none remain.
 
 ## Facts taken from the code (no confirmation needed)
 

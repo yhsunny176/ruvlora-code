@@ -28,8 +28,8 @@ The charge is per order, not per item, with no extra charge for heavy or multi-i
 ## From order to doorstep
 
 1. **You place the order.** You receive an order number on screen. Nothing is charged online.
-2. **We call to confirm.** A member of our team calls the phone number you gave to check the items and the address. We may try a few times; if we cannot reach you within [CONFIRM: 48 hours], the order is cancelled.
-3. **We pack and hand over.** Confirmed orders are packed with protective wrapping and handed to the courier, usually within [CONFIRM: 24 hours].
+2. **We call to confirm.** A member of our team calls the phone number you gave to check the items and the address. We may try a few times; if we cannot reach you within 48 hours, the order is cancelled.
+3. **We pack and hand over.** Confirmed orders are packed with protective wrapping and handed to the courier, within 24 hours.
 4. **The courier delivers.** The rider calls you before arriving. Please keep your phone switched on.
 5. **You check and pay.** Check the parcel in front of the rider, then pay the total in cash.
 
