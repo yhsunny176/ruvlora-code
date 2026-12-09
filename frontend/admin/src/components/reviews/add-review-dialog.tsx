@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Search, Star } from 'lucide-react';
+import { ChevronDown, Loader2, Search, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,8 +34,11 @@ function useDebounced(value: string, ms = 250): string {
   return debounced;
 }
 
-/** Search box with a short list of radio results; the picked option replaces the list. */
-function SearchPick({
+/**
+ * Dropdown with type-to-filter: opens on focus with the first matches, narrows as you type,
+ * arrow keys + Enter to pick. The picked option replaces the box until "Change".
+ */
+function Combobox({
   id,
   label,
   placeholder,
@@ -43,6 +46,7 @@ function SearchPick({
   onSearch,
   options,
   loading,
+  emptyText,
   picked,
   onPick,
   error,
@@ -52,12 +56,49 @@ function SearchPick({
   placeholder: string;
   search: string;
   onSearch: (value: string) => void;
-  options: PickOption[] | undefined;
+  options: PickOption[];
   loading: boolean;
+  emptyText: string;
   picked: PickOption | null;
   onPick: (option: PickOption | null) => void;
   error: string | undefined;
 }): React.JSX.Element {
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const [open, setOpen] = React.useState(false);
+  const [active, setActive] = React.useState(0);
+  const listId = `${id}-list`;
+  const hadPick = React.useRef(false);
+
+  // After "Change", put the cursor back in the box with the list open.
+  React.useEffect(() => {
+    if (hadPick.current && !picked) inputRef.current?.focus();
+    hadPick.current = Boolean(picked);
+  }, [picked]);
+
+  React.useEffect(() => setActive(0), [search]);
+
+  const pick = (option: PickOption) => {
+    setOpen(false);
+    onPick(option);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setOpen(true);
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      setActive((i) => Math.min(Math.max(i + step, 0), Math.max(options.length - 1, 0)));
+    } else if (e.key === 'Enter' && open && options[active]) {
+      e.preventDefault();
+      pick(options[active]);
+    } else if (e.key === 'Escape' && open) {
+      // Close only the list, not the whole dialog.
+      e.preventDefault();
+      e.nativeEvent.stopImmediatePropagation();
+      setOpen(false);
+    }
+  };
+
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
@@ -81,45 +122,68 @@ function SearchPick({
               aria-hidden="true"
             />
             <Input
+              ref={inputRef}
               id={id}
-              type="search"
+              role="combobox"
               autoComplete="off"
               placeholder={placeholder}
               value={search}
-              onChange={(e) => onSearch(e.target.value)}
+              aria-expanded={open}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={open && options[active] ? `${listId}-${active}` : undefined}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? `${id}-error` : undefined}
-              className="pl-9"
+              onFocus={() => setOpen(true)}
+              onClick={() => setOpen(true)}
+              onBlur={() => setOpen(false)}
+              onKeyDown={onKeyDown}
+              onChange={(e) => {
+                onSearch(e.target.value);
+                setOpen(true);
+              }}
+              className="pr-9 pl-9"
+            />
+            <ChevronDown
+              className="text-muted pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2"
+              aria-hidden="true"
             />
           </div>
-          {options !== undefined || loading ? (
-            <div
-              role="radiogroup"
-              aria-label={`Matching ${label.toLowerCase()}s`}
-              className="space-y-1.5"
+          {open ? (
+            <ul
+              id={listId}
+              role="listbox"
+              aria-label={label}
+              className="border-strong bg-paper max-h-60 overflow-y-auto rounded-md border p-1 shadow-sm"
             >
-              {loading && !options ? (
-                <p className="text-walnut text-sm">Searching…</p>
-              ) : options?.length === 0 ? (
-                <p className="text-walnut text-sm">Nothing matches.</p>
+              {loading && options.length === 0 ? (
+                <li className="text-walnut px-3 py-2 text-sm">Loading…</li>
+              ) : options.length === 0 ? (
+                <li className="text-walnut px-3 py-2 text-sm">{emptyText}</li>
               ) : (
-                options?.map((o) => (
-                  <button
+                options.map((o, i) => (
+                  <li
                     key={o.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={false}
-                    onClick={() => onPick(o)}
-                    className="border-strong bg-paper hover:bg-linen/60 focus-visible:ring-focus-ring flex w-full cursor-pointer flex-col rounded-md border px-3 py-2 text-left text-sm focus-visible:ring-2 focus-visible:outline-none"
+                    id={`${listId}-${i}`}
+                    role="option"
+                    aria-selected={i === active}
+                    // Keep focus in the input so blur doesn't close the list before the click.
+                    onMouseDown={(e) => e.preventDefault()}
+                    onMouseEnter={() => setActive(i)}
+                    onClick={() => pick(o)}
+                    className={cn(
+                      'flex cursor-pointer flex-col rounded-sm px-3 py-2 text-sm',
+                      i === active ? 'bg-linen' : '',
+                    )}
                   >
                     <span className="text-espresso truncate font-medium">{o.title}</span>
                     {o.detail ? (
                       <span className="text-walnut text-xs tabular-nums">{o.detail}</span>
                     ) : null}
-                  </button>
+                  </li>
                 ))
               )}
-            </div>
+            </ul>
           ) : null}
           {error ? (
             <p id={`${id}-error`} className="text-status-danger-ink text-xs">
@@ -148,15 +212,27 @@ export function AddReviewDialog({ onClose }: { onClose: () => void }): React.JSX
   const customerQ = useDebounced(customerSearch);
   const productQ = useDebounced(productSearch);
 
+  // Shortcut: first 50 matches only; typing narrows the list on the server.
+  const customerParams = {
+    q: customerQ.length >= 2 ? customerQ : undefined,
+    sort: 'orders' as const,
+    limit: 50,
+  };
   const customers = useQuery({
-    queryKey: adminCustomerKeys.list({ q: customerQ, limit: 6 }),
-    queryFn: () => listAdminCustomers({ q: customerQ, limit: 6 }),
-    enabled: customerQ.length >= 2,
+    queryKey: adminCustomerKeys.list(customerParams),
+    queryFn: () => listAdminCustomers(customerParams),
   });
+  // Only people who ordered can have given feedback (the API checks this too).
+  const customersWhoOrdered = (customers.data?.items ?? []).filter((c) => c.orders.total > 0);
+
+  const productParams = {
+    search: productQ.length >= 2 ? productQ : undefined,
+    status: 'active' as const,
+    limit: 50,
+  };
   const products = useQuery({
-    queryKey: ['admin', 'products', { search: productQ, limit: 6 }],
-    queryFn: () => listAdminProducts({ search: productQ, limit: 6 }),
-    enabled: productQ.length >= 2,
+    queryKey: ['admin', 'products', productParams],
+    queryFn: () => listAdminProducts(productParams),
   });
 
   const clearError = (field: ReviewFormField) =>
@@ -213,44 +289,46 @@ export function AddReviewDialog({ onClose }: { onClose: () => void }): React.JSX
       }
     >
       <form id={formId} onSubmit={submit} noValidate className="space-y-4">
-        <SearchPick
+        <Combobox
           id={`${id}-customer`}
           label="Customer"
-          placeholder="Phone digits or name"
+          placeholder="Pick a customer, or type phone digits or name"
           search={customerSearch}
           onSearch={setCustomerSearch}
-          options={
-            customerQ.length >= 2
-              ? customers.data?.items.map((c) => ({
-                  id: c.id,
-                  title: c.name,
-                  detail: [c.phone, c.district].filter(Boolean).join(' · '),
-                }))
-              : undefined
-          }
+          options={customersWhoOrdered.map((c) => ({
+            id: c.id,
+            title: c.name,
+            detail: [
+              c.phone,
+              c.district,
+              `${c.orders.total} order${c.orders.total === 1 ? '' : 's'}`,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          }))}
           loading={customers.isFetching}
+          emptyText={
+            customers.isError ? 'Couldn’t load customers.' : 'No customer with orders matches.'
+          }
           picked={customer}
           onPick={(option) => {
             setCustomer(option);
             clearError('customerId');
             // City is prefilled from the customer's latest order district.
-            const district = customers.data?.items.find((c) => c.id === option?.id)?.district;
+            const district = customersWhoOrdered.find((c) => c.id === option?.id)?.district;
             if (option && district && !city.trim()) setCity(district);
           }}
           error={errors.customerId}
         />
-        <SearchPick
+        <Combobox
           id={`${id}-product`}
           label="Product"
-          placeholder="Product name or SKU"
+          placeholder="Pick a product, or type its name"
           search={productSearch}
           onSearch={setProductSearch}
-          options={
-            productQ.length >= 2
-              ? products.data?.data.map((p) => ({ id: p.id, title: p.name }))
-              : undefined
-          }
+          options={(products.data?.data ?? []).map((p) => ({ id: p.id, title: p.name }))}
           loading={products.isFetching}
+          emptyText={products.isError ? 'Couldn’t load products.' : 'No published product matches.'}
           picked={product}
           onPick={(option) => {
             setProduct(option);
