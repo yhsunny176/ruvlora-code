@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { CourierCheckSettings } from '@/components/customers/courier-check-settings';
 import { FraudCheckResult } from '@/components/orders/fraud-check-card';
 import { lookupFraud } from '@/lib/admin-fraud-check-client';
 
@@ -41,7 +42,7 @@ export default function FraudCheckerPage(): React.JSX.Element {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="min-w-0 lg:col-span-1 lg:self-start">
+        <Card className="min-w-0 lg:self-start">
           <CardHeader>
             <CardTitle>Check a number</CardTitle>
           </CardHeader>
@@ -83,7 +84,7 @@ export default function FraudCheckerPage(): React.JSX.Element {
           </CardBody>
         </Card>
 
-        <Card className="min-w-0 lg:col-span-2">
+        <Card className="min-w-0 lg:col-span-2 lg:row-span-2 lg:self-start">
           <CardHeader>
             <CardTitle>Courier history</CardTitle>
             {checkedPhone && !mutation.isIdle ? (
@@ -106,6 +107,10 @@ export default function FraudCheckerPage(): React.JSX.Element {
             )}
           </CardBody>
         </Card>
+
+        <div className="min-w-0 lg:self-start">
+          <CourierCheckSettings />
+        </div>
       </div>
     </div>
   );

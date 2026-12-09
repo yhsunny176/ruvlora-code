@@ -174,14 +174,14 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 **Files:** `frontend/admin/src/components/orders/order-filter-panel.tsx`, `frontend/admin/src/lib/admin-orders-client.ts`, `frontend/admin/test/admin-orders-client.spec.ts`
 **Scope:** S
 
-### Task FC-11: "Courier check" settings card
+### Task FC-11: "Courier check" settings card ✅ (2026-12-09)
 
 **Description:** `components/customers/courier-check-settings.tsx` on the Fraud Checker page `/fraud-checker` (owner decision 2026-12-09; was `/customers/blocklist`): thresholds + minimum parcels form (owner edits, manager read-only), "SmartPOS key: configured / missing", quota left. Validate with `FraudCheckSettingsSchema`. Moves to Settings in 5.6c.
 
 **Acceptance criteria:**
 
-- [ ] The owner saves valid values; invalid values show field errors; the manager sees values without a Save button.
-- [ ] After saving, list badges re-label on the next load (no new API calls).
+- [x] The owner saves valid values; invalid values show field errors; the manager sees values without a Save button.
+- [x] After saving, list badges re-label on the next load (no new API calls).
 
 **Verification:** admin Vitest, typecheck, lint; browser check at 1440 + 375 as owner and manager.
 **Dependencies:** FC-7

@@ -1,10 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { AdminFraudCheck } from '@ruvlora/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { AdminOrderDetail } from '@ruvlora/shared';
-import { checkedAgo, fraudBadge } from '@/lib/admin-fraud-check-client';
+import {
+  checkedAgo,
+  fraudBadge,
+  fraudCheckSettingsKey,
+  parseSettingsForm,
+} from '@/lib/admin-fraud-check-client';
+import { CourierCheckSettings } from '@/components/customers/courier-check-settings';
+
+const session = vi.hoisted(() => ({ role: 'owner' as 'owner' | 'manager' }));
+vi.mock('@/lib/use-admin-session', () => ({ useAdminSession: () => ({ role: session.role }) }));
 import { FraudCheckCard } from '@/components/orders/fraud-check-card';
 import { FraudCheckBadge } from '@/components/orders/fraud-check-badge';
 
@@ -114,5 +123,63 @@ describe('FraudCheckCard', () => {
     const html = render(null);
     expect(html).toContain('not been checked yet');
     expect(html).toContain('Check now');
+  });
+});
+
+describe('parseSettingsForm', () => {
+  it('turns valid strings into settings', () => {
+    expect(parseSettingsForm({ safeFrom: '85', highBelow: '40', minParcels: '0' })).toEqual({
+      ok: true,
+      settings: { safeFrom: 85, highBelow: 40, minParcels: 0 },
+    });
+  });
+
+  it('gives one error per bad field', () => {
+    const r = parseSettingsForm({ safeFrom: '', highBelow: '50', minParcels: '21' });
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors.safeFrom).toBe('Enter a whole number');
+    expect(r.errors.minParcels).toBeTruthy();
+    expect(r.errors.highBelow).toBeUndefined();
+  });
+
+  it('rejects a high-risk limit at or above the safe limit', () => {
+    const r = parseSettingsForm({ safeFrom: '60', highBelow: '60', minParcels: '3' });
+    expect(r.ok ? null : r.errors.highBelow).toBe(
+      'The high-risk limit must be below the safe limit',
+    );
+  });
+});
+
+describe('CourierCheckSettings', () => {
+  const render = (role: 'owner' | 'manager') => {
+    session.role = role;
+    const client = new QueryClient();
+    client.setQueryData(fraudCheckSettingsKey, {
+      settings: { safeFrom: 80, highBelow: 50, minParcels: 3 },
+      configured: { smartpos: true },
+      quota: { period: 'day', total: 20, used: 5, remaining: 15, resetsAt: null },
+    });
+    return renderToStaticMarkup(
+      <QueryClientProvider client={client}>
+        <CourierCheckSettings />
+      </QueryClientProvider>,
+    );
+  };
+
+  it('lets the owner edit and save', () => {
+    const html = render('owner');
+    expect(html).toContain('Configured');
+    expect(html).toContain('15 of 20');
+    expect(html).toContain('Save');
+    expect(html).not.toMatch(/<fieldset[^>]*disabled/);
+  });
+
+  it('shows the manager read-only values without Save', () => {
+    const html = render('manager');
+    expect(html).toContain('value="80"');
+    expect(html).not.toContain('>Save<');
+    expect(html).toMatch(/<fieldset[^>]*disabled/);
+    expect(html).toContain('Only the owner');
   });
 });

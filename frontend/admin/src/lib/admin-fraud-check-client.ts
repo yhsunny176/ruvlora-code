@@ -1,4 +1,12 @@
-import { AdminFraudCheckSchema, type AdminFraudCheck, type FraudRisk } from '@ruvlora/shared';
+import {
+  AdminFraudCheckSchema,
+  FraudCheckSettingsSchema,
+  FraudCheckSettingsViewSchema,
+  type AdminFraudCheck,
+  type FraudCheckSettingsView,
+  type FraudCheckSettings,
+  type FraudRisk,
+} from '@ruvlora/shared';
 import { adminApiFetch } from './query-client';
 
 export interface FraudBadge {
@@ -81,4 +89,50 @@ export function checkedAgo(iso: string, now: number = Date.now()): string {
   if (hours < 24) return `${hours} h ago`;
   const days = Math.floor(hours / 24);
   return `${days} ${days === 1 ? 'day' : 'days'} ago`;
+}
+
+export const fraudCheckSettingsKey = ['admin', 'fraud-check', 'settings'] as const;
+
+/** Thresholds, whether the SmartPOS key is set and today's quota (owner, manager). */
+export async function getFraudCheckSettings(): Promise<FraudCheckSettingsView> {
+  const parsed = FraudCheckSettingsViewSchema.safeParse(
+    await adminApiFetch<unknown>('/admin/fraud-check/settings'),
+  );
+  if (!parsed.success) throw new Error('The server sent the settings in an unexpected format.');
+  return parsed.data;
+}
+
+/** Owner only. Stored checks re-label on the next read; no provider calls. */
+export async function saveFraudCheckSettings(
+  settings: FraudCheckSettings,
+): Promise<FraudCheckSettings> {
+  const parsed = FraudCheckSettingsSchema.safeParse(
+    await adminApiFetch<unknown>('/admin/fraud-check/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    }),
+  );
+  if (!parsed.success) throw new Error('The server sent the settings in an unexpected format.');
+  return parsed.data;
+}
+
+export type SettingsForm = Record<keyof FraudCheckSettings, string>;
+
+/** Form strings -> settings, or one error per field. Empty or non-numeric input is an error. */
+export function parseSettingsForm(
+  form: SettingsForm,
+): { ok: true; settings: FraudCheckSettings } | { ok: false; errors: Partial<SettingsForm> } {
+  const toNumber = (v: string) => (v.trim() === '' ? NaN : Number(v));
+  const parsed = FraudCheckSettingsSchema.safeParse({
+    safeFrom: toNumber(form.safeFrom),
+    highBelow: toNumber(form.highBelow),
+    minParcels: toNumber(form.minParcels),
+  });
+  if (parsed.success) return { ok: true, settings: parsed.data };
+  const errors: Partial<SettingsForm> = {};
+  for (const issue of parsed.error.issues) {
+    const key = issue.path[0] as keyof SettingsForm;
+    errors[key] ??= issue.code === 'invalid_type' ? 'Enter a whole number' : issue.message;
+  }
+  return { ok: false, errors };
 }
