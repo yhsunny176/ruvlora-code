@@ -17,7 +17,7 @@ describe('parseOrderListUrl', () => {
     expect(
       parseOrderListUrl(
         params(
-          'q=rahim&status=pending,confirmed&from=2026-11-01&to=2026-11-30&zoneId=123e4567-e89b-12d3-a456-426614174000&source=phone&page=3&sort=total_desc',
+          'q=rahim&status=pending,confirmed&from=2026-11-01&to=2026-11-30&zoneId=123e4567-e89b-12d3-a456-426614174000&source=phone&page=3&sort=total_desc&risk=high',
         ),
       ),
     ).toEqual({
@@ -29,6 +29,7 @@ describe('parseOrderListUrl', () => {
       source: 'phone',
       page: 3,
       sort: 'total_desc',
+      risk: 'high',
     });
   });
 
@@ -36,7 +37,7 @@ describe('parseOrderListUrl', () => {
     expect(
       parseOrderListUrl(
         params(
-          'status=pending,lost&from=30/11/2026&zoneId=x&source=email&page=-2&sort=random&q=%20',
+          'status=pending,lost&from=30/11/2026&zoneId=x&source=email&page=-2&sort=random&q=%20&risk=extreme',
         ),
       ),
     ).toEqual({ status: ['pending'] });

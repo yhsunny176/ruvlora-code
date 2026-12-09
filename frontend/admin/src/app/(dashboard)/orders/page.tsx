@@ -152,6 +152,7 @@ function OrdersPageContent(): React.JSX.Element {
     to: filters.to,
     zoneId: filters.zoneId,
     source: filters.source,
+    risk: filters.risk,
     sort: filters.sort,
   };
   const panelCount = countPanelFilters(panelFilters);

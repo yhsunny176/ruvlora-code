@@ -5,7 +5,12 @@ import {
   type OrderSource,
   type OrderStatus,
 } from '@ruvlora/shared';
-import { buildOrderListSearch, type AdminOrderListParams } from './admin-orders-client';
+import {
+  buildOrderListSearch,
+  ORDER_RISK_FILTERS,
+  type AdminOrderListParams,
+  type OrderRiskFilter,
+} from './admin-orders-client';
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pending: 'Pending',
@@ -79,6 +84,9 @@ export function parseOrderListUrl(search: URLSearchParams): AdminOrderListParams
 
   const sort = AdminOrderSortEnum.safeParse(search.get('sort'));
   if (sort.success && sort.data !== 'newest') result.sort = sort.data;
+
+  const risk = search.get('risk');
+  if (ORDER_RISK_FILTERS.includes(risk as OrderRiskFilter)) result.risk = risk as OrderRiskFilter;
 
   return result;
 }

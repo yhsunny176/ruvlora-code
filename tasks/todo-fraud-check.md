@@ -166,7 +166,7 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 
 **Acceptance criteria:**
 
-- [ ] The URL round-trips `risk`; a bad value is ignored; clearing filters clears it.
+- [x] The URL round-trips `risk`; a bad value is ignored; clearing filters clears it.
 - [ ] Selecting High shows only high-risk orders (dev check).
 
 **Verification:** admin Vitest, typecheck, lint; browser check.
