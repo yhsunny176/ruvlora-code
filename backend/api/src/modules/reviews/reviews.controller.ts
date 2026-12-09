@@ -62,10 +62,10 @@ export class ReviewsPublicController {
   }
 }
 
-/** Moderation and manual entry; any admin role. Every change is audit-logged. */
+/** Moderation and manual entry, like other website content: owners and managers. Audit-logged. */
 @Controller('admin/reviews')
 @UseGuards(AuthGuard, RolesGuard)
-@Roles('owner', 'manager', 'staff')
+@Roles('owner', 'manager')
 export class ReviewsAdminController {
   constructor(private readonly reviewsService: ReviewsService) {}
 

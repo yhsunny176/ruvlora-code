@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { aliasedTable, and, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
@@ -105,6 +106,7 @@ export async function hasDeliveredPurchase(
 
 @Injectable()
 export class ReviewsService {
+  private readonly logger = new Logger(ReviewsService.name);
   constructor(private readonly antiFraud: AntiFraudService) {}
 
   private async activeProductId(slug: string): Promise<string> {
@@ -203,7 +205,7 @@ export class ReviewsService {
 
   /** Offline feedback typed in by an admin: needs a real customer; approved and audit-logged. */
   async createManual(input: AdminReviewCreate, actor: Actor, ip: string): Promise<{ id: string }> {
-    return db.transaction(async (tx) => {
+    const created = await db.transaction(async (tx) => {
       const [customer] = await tx
         .select({ id: customers.id, fullName: customers.fullName, phone: customers.phone })
         .from(customers)
@@ -249,6 +251,8 @@ export class ReviewsService {
       });
       return row;
     });
+    this.revalidateStorefront();
+    return created;
   }
 
   async setStatus(
@@ -257,7 +261,7 @@ export class ReviewsService {
     actor: Actor,
     ip: string,
   ): Promise<{ id: string; status: string }> {
-    return db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       const [before] = await tx
         .select({ status: reviews.status })
         .from(reviews)
@@ -275,10 +279,12 @@ export class ReviewsService {
       });
       return { id, status };
     });
+    this.revalidateStorefront();
+    return result;
   }
 
   async remove(id: string, actor: Actor, ip: string): Promise<{ id: string }> {
-    return db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       const [gone] = await tx.delete(reviews).where(eq(reviews.id, id)).returning();
       if (!gone) throw notFound();
       await tx.insert(auditLogs).values({
@@ -291,5 +297,18 @@ export class ReviewsService {
       });
       return { id };
     });
+    this.revalidateStorefront();
+    return result;
+  }
+
+  /** Product pages cache reviews under the `reviews` tag; refresh them after moderation. */
+  private revalidateStorefront(): void {
+    const storefrontUrl = process.env.STOREFRONT_URL || 'http://localhost:3000';
+    const secret = process.env.REVALIDATE_SECRET || '';
+    if (!secret) return;
+    void fetch(`${storefrontUrl}/api/revalidate?tag=reviews`, {
+      method: 'POST',
+      headers: { 'x-revalidate-secret': secret },
+    }).catch(() => this.logger.warn('Failed to dispatch storefront revalidation for tag: reviews'));
   }
 }

@@ -1,7 +1,11 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ReviewSubmitSchema } from '@ruvlora/shared';
 import { db } from '../src/database';
-import { ReviewsPublicController } from '../src/modules/reviews/reviews.controller';
+import { ROLES_KEY } from '../src/modules/auth/roles.decorator';
+import {
+  ReviewsAdminController,
+  ReviewsPublicController,
+} from '../src/modules/reviews/reviews.controller';
 import {
   ReviewsService,
   firstName,
@@ -232,6 +236,24 @@ describe('ReviewsService', () => {
       });
     });
 
+    it('asks the storefront to refresh its reviews after a change', async () => {
+      const fetchMock = jest.fn().mockResolvedValue({ ok: true });
+      const realFetch = global.fetch;
+      global.fetch = fetchMock as never;
+      process.env.REVALIDATE_SECRET = 'x'.repeat(24);
+      try {
+        selects = [[{ status: 'pending' }]];
+        await service.setStatus(reviewId, 'approved', { id: adminId }, '2.2.2.2');
+        expect(fetchMock).toHaveBeenCalledWith(
+          expect.stringContaining('/api/revalidate?tag=reviews'),
+          expect.objectContaining({ method: 'POST' }),
+        );
+      } finally {
+        global.fetch = realFetch;
+        delete process.env.REVALIDATE_SECRET;
+      }
+    });
+
     it('404s on a missing review', async () => {
       selects = [[]];
       await expect(
@@ -263,5 +285,11 @@ describe('ReviewsPublicController', () => {
     const handler = ReviewsPublicController.prototype.submit;
     expect(Reflect.getMetadata('THROTTLER:LIMITdefault', handler)).toBe(5);
     expect(Reflect.getMetadata('THROTTLER:TTLdefault', handler)).toBe(3_600_000);
+  });
+});
+
+describe('ReviewsAdminController', () => {
+  it('is for owners and managers only', () => {
+    expect(Reflect.getMetadata(ROLES_KEY, ReviewsAdminController)).toEqual(['owner', 'manager']);
   });
 });
