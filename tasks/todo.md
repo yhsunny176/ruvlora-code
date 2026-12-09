@@ -310,8 +310,8 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Actions update counts and the storefront after revalidation; staff cannot see the page.
-- [ ] A manual review needs a customer and a product, and appears as Approved with its source shown.
+- [x] Actions update counts and the storefront after revalidation; staff cannot see the page.
+- [x] A manual review needs a customer and a product, and appears as Approved with its source shown.
 
 **Verification:** Vitest table + form; live.
 
