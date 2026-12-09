@@ -17,9 +17,11 @@ export interface ReviewsTableProps {
   selectedIds: ReadonlySet<string>;
   busyIds: ReadonlySet<string>;
   onToggle: (id: string) => void;
-  onTogglePage: (selectAll: boolean) => void;
-  onSetStatus: (review: AdminReview, status: 'approved' | 'rejected') => void;
-  onDelete: (review: AdminReview) => void;
+  /** Omit to hide the select-all box (e.g. the featured picker, which has a limit). */
+  onTogglePage?: (selectAll: boolean) => void;
+  /** Omit both to hide the row actions. */
+  onSetStatus?: (review: AdminReview, status: 'approved' | 'rejected') => void;
+  onDelete?: (review: AdminReview) => void;
 }
 
 function Stars({ rating }: { rating: number }): React.JSX.Element {
@@ -66,8 +68,8 @@ function RowActions({
 }: {
   review: AdminReview;
   busy: boolean;
-  onSetStatus: ReviewsTableProps['onSetStatus'];
-  onDelete: ReviewsTableProps['onDelete'];
+  onSetStatus: NonNullable<ReviewsTableProps['onSetStatus']>;
+  onDelete: NonNullable<ReviewsTableProps['onDelete']>;
 }): React.JSX.Element {
   const who = review.customerName;
   return (
@@ -121,6 +123,15 @@ export function ReviewsTable({
   onDelete,
 }: ReviewsTableProps): React.JSX.Element {
   const allSelected = items.length > 0 && items.every((r) => selectedIds.has(r.id));
+  const actions = (r: AdminReview) =>
+    onSetStatus && onDelete ? (
+      <RowActions
+        review={r}
+        busy={busyIds.has(r.id)}
+        onSetStatus={onSetStatus}
+        onDelete={onDelete}
+      />
+    ) : null;
   return (
     <>
       <div className="relative hidden overflow-x-auto md:block">
@@ -128,13 +139,19 @@ export function ReviewsTable({
           <thead>
             <tr className="border-ledger text-espresso border-b text-sm font-semibold">
               <th scope="col" className="w-10 py-3.5 pr-2 pl-4">
-                <input
-                  type="checkbox"
-                  className={checkboxClass}
-                  checked={allSelected}
-                  onChange={() => onTogglePage(!allSelected)}
-                  aria-label={allSelected ? 'Deselect all on this page' : 'Select all on this page'}
-                />
+                {onTogglePage ? (
+                  <input
+                    type="checkbox"
+                    className={checkboxClass}
+                    checked={allSelected}
+                    onChange={() => onTogglePage(!allSelected)}
+                    aria-label={
+                      allSelected ? 'Deselect all on this page' : 'Select all on this page'
+                    }
+                  />
+                ) : (
+                  <span className="sr-only">Select</span>
+                )}
               </th>
               <th scope="col" className="px-3 py-3.5">
                 Product
@@ -197,14 +214,7 @@ export function ReviewsTable({
                   <td className="text-walnut px-3 py-3 whitespace-nowrap tabular-nums">
                     {formatListDate(r.createdAt)}
                   </td>
-                  <td className="py-3 pr-4 pl-3 text-right">
-                    <RowActions
-                      review={r}
-                      busy={busyIds.has(r.id)}
-                      onSetStatus={onSetStatus}
-                      onDelete={onDelete}
-                    />
-                  </td>
+                  <td className="py-3 pr-4 pl-3 text-right">{actions(r)}</td>
                 </tr>
               );
             })}
@@ -232,12 +242,7 @@ export function ReviewsTable({
                   </span>
                 </span>
               </label>
-              <RowActions
-                review={r}
-                busy={busyIds.has(r.id)}
-                onSetStatus={onSetStatus}
-                onDelete={onDelete}
-              />
+              {actions(r)}
             </div>
             <Stars rating={r.rating} />
             <p className="text-espresso text-sm">{reviewExcerpt(r.comment, 160)}</p>

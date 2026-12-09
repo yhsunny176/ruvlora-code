@@ -3,10 +3,13 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { AdminReview } from '@ruvlora/shared';
 import {
+  MAX_FEATURED_REVIEWS,
+  pickerRows,
   reviewApiSearch,
   reviewExcerpt,
   reviewFormToInput,
   reviewSourceLabel,
+  togglePick,
 } from '@/lib/admin-reviews-client';
 import { ReviewsTable } from '@/components/reviews/reviews-table';
 
@@ -130,5 +133,38 @@ describe('ReviewsTable', () => {
 
   it('marks selected rows', () => {
     expect(render([review()], [review().id])).toContain('aria-selected="true"');
+  });
+});
+
+describe('featured reviews picker', () => {
+  const id = (n: number) => `123e4567-e89b-12d3-a456-4266141741${String(n).padStart(2, '0')}`;
+
+  it('toggles picks and refuses a seventh', () => {
+    const six = Array.from({ length: MAX_FEATURED_REVIEWS }, (_, i) => id(i));
+    expect(togglePick([id(0)], id(1))).toEqual([id(0), id(1)]);
+    expect(togglePick([id(0), id(1)], id(0))).toEqual([id(1)]);
+    expect(togglePick(six, id(9))).toBeNull();
+    expect(togglePick(six, id(0))).toHaveLength(MAX_FEATURED_REVIEWS - 1);
+  });
+
+  it('lists picks first in order and drops picks that are no longer approved', () => {
+    const approved = [review({ id: id(1) }), review({ id: id(2) }), review({ id: id(3) })];
+    const { rows, livePicks } = pickerRows(approved, [id(3), id(8), id(1)]);
+    expect(livePicks).toEqual([id(3), id(1)]);
+    expect(rows.map((r) => r.id)).toEqual([id(3), id(1), id(2)]);
+  });
+
+  it('table hides select-all and row actions when not given', () => {
+    const html = renderToStaticMarkup(
+      <ReviewsTable
+        items={[review({ status: 'approved' })]}
+        selectedIds={new Set()}
+        busyIds={new Set()}
+        onToggle={() => undefined}
+      />,
+    );
+    expect(html).not.toContain('Select all on this page');
+    expect(html).not.toContain('Delete review');
+    expect(html).toContain('Select review by Rahim Uddin');
   });
 });

@@ -2,7 +2,8 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-09):**
-  - **R4.3 Product Reviews moderation.** `/content/product-reviews` (static route over the `[page]` placeholder): Pending/Approved/Rejected count cards + tabs with counts (1-row list calls), table per `all-products.jpg` (checkbox, product, stars + number, excerpt, name/city, Verified + Source chips "Website"/"Added by <admin>", date), row approve/reject/delete (delete confirms), floating bulk bar Approve/Reject. "Add review" `Modal`: customer + product **dropdown comboboxes** (open on focus, type to filter, arrows/Enter; customers = those with orders, sorted by order count, first 50; products = published, first 50; city prefilled from latest-order district; API also 400s "This customer has no orders"), 1–5 stars, city, comment; helper "Only for feedback a real customer gave you." Files: `lib/admin-reviews-client.ts`, `components/reviews/{reviews-table,add-review-dialog}.tsx`, test `admin-reviews.spec.tsx`. API: `/admin/reviews` now **owner/manager only** (was any role); create/status/delete POST storefront `/api/revalidate?tag=reviews`. Admin 484 / API 507 tests. **Live verified** on :4100 via a throwaway Playwright run: submit -> pending row -> approve -> visible on PDP; manual add -> Approved "Added by …"; test rows deleted. Stars use `btn-yellow` (admin `gold` token is white); the running admin `next dev` served stale CSS without the new star utilities, restart it to see yellow stars.
+  - **R4.4 Featured Reviews.** Picks live in `site_settings.featured_reviews` (`{ reviewIds: uuid[] <= 6 }`, no schema change). API `GET /reviews/featured` (public) returns picks still `approved`, in saved order. Web `fetchFeaturedReviews()` (tags `reviews` + `site-settings`) -> `components/home/testimonials-section.tsx` in the homepage `reviews` slot (hidden when empty; title from the Homepage editor). Admin `/content/reviews`: approved reviews (newest 100) in `ReviewsTable` (row actions/select-all now optional), picks listed first, "n of 6 featured", Save; >6 toasts. Tests: API 511, web 296, admin 487. Live: `:4000/reviews/featured` -> `[]`; the pick -> homepage flow was **not** clicked through live.
+  - **R4.3 Product Reviews moderation** done (`/content/product-reviews`, owner/manager only).
   - **R4.2 Storefront reviews wiring** and **R4.1 Reviews API** done (migration `0017`; **prod needs `db:migrate` before merge**).
   - **R3.6b popup** done; homepage Perf ~70 is JS weight; white-on-gold buttons remain in checkout, PDP, cart drawer.
   - **Before merging to `main`:** run migration 0017 on prod; create the 3 hero banners + 1 promotion banner in prod admin.
@@ -16,11 +17,11 @@
 
 All remaining work is **Phase R** in `tasks/plan.md` and `tasks/todo.md` (top of file).
 
-1. **[ ] Next:** R4.4 Featured Reviews (`/content/reviews` picks up to 6 approved reviews -> homepage testimonials strip; needs a `featured_reviews` store: ask owner before any schema change, or keep it in `site_settings` like the other CMS keys), then Checkpoint R4.
+1. **[ ] Next:** Checkpoint R4 (live: feature 1-2 reviews in admin, turn on the `reviews` section in Homepage, check the strip at 320-1440; then reject one and confirm it leaves). Then R5 SEO (R5.1 metadata helper + JSON-LD).
 2. Checkpoints R2 (owner walkthrough) and R3 (owner fills policy `[CONFIRM]` markers, publishes) open. Owner answers Q1–Q7 in `plan.md` R.9.
 3. **[ ] Owner:** Sales Report + fraud-check Checkpoint C; prod banners + migration 0017 before `main`; live save checks for footer/menu/badges/homepage.
 
-- **Skills to Use (invoke before coding):** `ruvlora-workflow`; R4.4: `/agent-skills:frontend-ui-engineering`, `/agent-skills:test-driven-development`, `/agent-skills:incremental-implementation`; before push: `/agent-skills:code-review-and-quality`.
+- **Skills to Use (invoke before coding):** `ruvlora-workflow`; Checkpoint R4: `/agent-skills:browser-testing-with-devtools`; R5: `/agent-skills:spec-driven-development`, `/agent-skills:test-driven-development`, `/agent-skills:incremental-implementation`; before push: `/agent-skills:code-review-and-quality`.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 

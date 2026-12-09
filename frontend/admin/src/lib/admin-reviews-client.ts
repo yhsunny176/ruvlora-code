@@ -1,6 +1,7 @@
 import {
   AdminReviewCreateSchema,
   AdminReviewsResponseSchema,
+  FeaturedReviewsSettingsSchema,
   type AdminReview,
   type AdminReviewCreate,
   type AdminReviewsResponse,
@@ -109,4 +110,42 @@ export function reviewFormToInput(values: ReviewFormValues): ReviewFormResult {
     if (field && !errors[field]) errors[field] = issue.message;
   }
   return { ok: false, errors };
+}
+
+// ---------------------------------------------------------------------------
+// Featured reviews (homepage testimonials)
+// ---------------------------------------------------------------------------
+
+export const MAX_FEATURED_REVIEWS = 6;
+export const featuredReviewsKey = ['admin', 'settings', 'featured_reviews'] as const;
+
+/** Saved picks, in display order; none saved yet -> []. */
+export async function fetchFeaturedReviewIds(): Promise<string[]> {
+  const data = await adminApiFetch<{ featured_reviews?: unknown } | null>('/settings/public');
+  const parsed = FeaturedReviewsSettingsSchema.safeParse(data?.featured_reviews);
+  return parsed.success ? parsed.data.reviewIds : [];
+}
+
+export async function saveFeaturedReviewIds(reviewIds: string[]): Promise<void> {
+  await adminApiFetch<unknown>('/settings/admin/featured_reviews', {
+    method: 'PUT',
+    body: JSON.stringify({ value: { reviewIds } }),
+  });
+}
+
+/** Adds or removes a pick; returns null when adding would go past the limit. */
+export function togglePick(picks: readonly string[], id: string): string[] | null {
+  if (picks.includes(id)) return picks.filter((p) => p !== id);
+  return picks.length >= MAX_FEATURED_REVIEWS ? null : [...picks, id];
+}
+
+/** Picks first in their order, then the rest; picks no longer approved are dropped. */
+export function pickerRows(
+  approved: readonly AdminReview[],
+  picks: readonly string[],
+): { rows: AdminReview[]; livePicks: string[] } {
+  const byId = new Map(approved.map((r) => [r.id, r]));
+  const livePicks = picks.filter((id) => byId.has(id));
+  const picked = livePicks.map((id) => byId.get(id) as AdminReview);
+  return { rows: [...picked, ...approved.filter((r) => !livePicks.includes(r.id))], livePicks };
 }

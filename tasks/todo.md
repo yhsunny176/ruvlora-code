@@ -323,7 +323,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Only approved reviews selectable; removed/rejected review disappears from the strip.
+- [x] Only approved reviews selectable; removed/rejected review disappears from the strip.
 
 **Verification:** Vitest; live.
 
