@@ -110,7 +110,7 @@ export interface ProductWorkspaceState {
   mainSku: string;
   mainVariantId?: string | undefined;
 
-  // Tab 2: Pricing & SEO
+  // Tabs 2-3: Pricing, SEO
   basePurchasePrice: string;
   basePrice: string;
   discountType: ProductDiscountType;
@@ -413,7 +413,8 @@ export function buildWorkspacePayload(
 
 export function validateWorkspaceForPublish(state: ProductWorkspaceState): PublishTabErrorGroup[] {
   const infoErrors: string[] = [];
-  const pricingSeoErrors: string[] = [];
+  const pricingErrors: string[] = [];
+  const seoErrors: string[] = [];
   const variantErrors: string[] = [];
   const mediaErrors: string[] = [];
 
@@ -445,16 +446,16 @@ export function validateWorkspaceForPublish(state: ProductWorkspaceState): Publi
   const purchase = parseOptionalNumber(state.basePurchasePrice);
   const selling = parseOptionalNumber(state.basePrice);
   if (!purchase || purchase <= 0) {
-    pricingSeoErrors.push('Base Purchase Price must be greater than 0.');
+    pricingErrors.push('Base Purchase Price must be greater than 0.');
   }
   if (!selling || selling <= 0) {
-    pricingSeoErrors.push('Base Selling Price must be greater than 0.');
+    pricingErrors.push('Base Selling Price must be greater than 0.');
   }
   if (state.metaTitle.trim().length < 2) {
-    pricingSeoErrors.push('Meta Title is required.');
+    seoErrors.push('Meta Title is required.');
   }
   if (state.metaDescription.trim().length < 10) {
-    pricingSeoErrors.push('Meta Description must be at least 10 characters.');
+    seoErrors.push('Meta Description must be at least 10 characters.');
   }
 
   if (!getMainVariant(state)) {
@@ -490,8 +491,11 @@ export function validateWorkspaceForPublish(state: ProductWorkspaceState): Publi
   if (infoErrors.length > 0) {
     groups.push({ tabId: 'information', tabLabel: 'Product Information', messages: infoErrors });
   }
-  if (pricingSeoErrors.length > 0) {
-    groups.push({ tabId: 'pricing-seo', tabLabel: 'Pricing & SEO', messages: pricingSeoErrors });
+  if (pricingErrors.length > 0) {
+    groups.push({ tabId: 'pricing', tabLabel: 'Pricing', messages: pricingErrors });
+  }
+  if (seoErrors.length > 0) {
+    groups.push({ tabId: 'seo', tabLabel: 'SEO', messages: seoErrors });
   }
   if (variantErrors.length > 0) {
     groups.push({ tabId: 'variants', tabLabel: 'Add Variants', messages: variantErrors });

@@ -11,7 +11,8 @@ import {
   validateWorkspaceForPublish,
 } from '@/components/products/product-workspace-provider';
 import { TabProductInformation } from '@/components/products/tab-product-information';
-import { TabPricingSeo } from '@/components/products/tab-pricing-seo';
+import { TabPricing } from '@/components/products/tab-pricing';
+import { TabSeo } from '@/components/products/tab-seo';
 import { TabVariants } from '@/components/products/tab-variants';
 import { TabMedia } from '@/components/products/tab-media';
 import { TabFaq } from '@/components/products/tab-faq';
@@ -59,7 +60,8 @@ describe('Full 6-Tab Product Workspace (Draft Anywhere & Strict Publish)', () =>
 
     expect(createHtml).toContain('Add Product');
     expect(createHtml).toContain('Product Information');
-    expect(createHtml).toContain('Pricing &amp; SEO');
+    expect(createHtml).toContain('>Pricing<');
+    expect(createHtml).toContain('>SEO<');
     expect(createHtml).toContain('Add Variants');
     expect(createHtml).toContain('Media');
     expect(createHtml).toContain('FAQ');
@@ -72,7 +74,8 @@ describe('Full 6-Tab Product Workspace (Draft Anywhere & Strict Publish)', () =>
       <AdminQueryProvider>
         <ProductWorkspaceProvider activeTab="information">
           <TabProductInformation />
-          <TabPricingSeo />
+          <TabPricing />
+          <TabSeo />
           <TabVariants />
           <TabMedia />
           <TabFaq />
@@ -118,7 +121,13 @@ describe('Full 6-Tab Product Workspace (Draft Anywhere & Strict Publish)', () =>
     const emptyState = createInitialWorkspaceState();
     const errors = validateWorkspaceForPublish(emptyState);
 
-    expect(errors.map((g) => g.tabId)).toEqual(['information', 'pricing-seo', 'variants', 'media']);
+    expect(errors.map((g) => g.tabId)).toEqual([
+      'information',
+      'pricing',
+      'seo',
+      'variants',
+      'media',
+    ]);
 
     const completeState = {
       ...emptyState,

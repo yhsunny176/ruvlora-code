@@ -11,7 +11,8 @@ import {
 } from '@/components/products/product-workspace-provider';
 import { ProductWorkspaceFeedback } from '@/components/products/publish-validation-alert';
 import { TabProductInformation } from '@/components/products/tab-product-information';
-import { TabPricingSeo } from '@/components/products/tab-pricing-seo';
+import { TabPricing } from '@/components/products/tab-pricing';
+import { TabSeo } from '@/components/products/tab-seo';
 import { TabVariants } from '@/components/products/tab-variants';
 import { TabMedia } from '@/components/products/tab-media';
 import { TabFaq } from '@/components/products/tab-faq';
@@ -43,7 +44,8 @@ function NewProductWorkspaceContent({
       <div className="space-y-4">
         <ProductWorkspaceFeedback />
         {activeTab === 'information' ? <TabProductInformation /> : null}
-        {activeTab === 'pricing-seo' ? <TabPricingSeo /> : null}
+        {activeTab === 'pricing' ? <TabPricing /> : null}
+        {activeTab === 'seo' ? <TabSeo /> : null}
         {activeTab === 'variants' ? <TabVariants /> : null}
         {activeTab === 'media' ? <TabMedia /> : null}
         {activeTab === 'faq' ? <TabFaq /> : null}
