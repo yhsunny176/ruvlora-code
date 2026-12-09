@@ -4,6 +4,7 @@ import Script from 'next/script';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { CartDrawer } from '@/components/cart/cart-drawer';
 import { ScrollToTopButton } from '@/components/layout/scroll-to-top-button';
+import { PopupLoader } from '@/components/popup/popup-loader';
 import { AuthProvider } from '@/components/providers/auth-provider';
 import { SmoothScrollProvider } from '@/components/providers/smooth-scroll-provider';
 import { Toaster } from '@/components/providers/toaster';
@@ -42,7 +43,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>): Promise<React.JSX.Element> {
-  const tagScripts = googleTagScripts((await fetchSiteContent())?.seo);
+  const siteContent = await fetchSiteContent();
+  const tagScripts = googleTagScripts(siteContent?.seo);
+  const popups = siteContent?.popups?.items.filter((p) => p.isActive) ?? [];
   return (
     <html
       lang="en"
@@ -58,6 +61,7 @@ export default async function RootLayout({
             <NuqsAdapter>{children}</NuqsAdapter>
             <CartDrawer />
             <ScrollToTopButton />
+            {popups.length > 0 ? <PopupLoader popups={popups} /> : null}
           </SmoothScrollProvider>
           <Toaster />
         </AuthProvider>

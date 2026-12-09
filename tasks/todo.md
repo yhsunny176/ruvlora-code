@@ -260,7 +260,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Eligibility rules (page, trigger, cap, schedule, viewport) covered by unit tests.
+- [x] Eligibility rules (page, trigger, cap, schedule, viewport) covered by unit tests.
 - [ ] Lighthouse Perf on `/` stays ≥ 95 with no CLS/INP regression; axe clean on the open dialog.
 
 **Verification:** Vitest eligibility spec; live 1440 + 375; Lighthouse before/after.
