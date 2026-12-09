@@ -2,33 +2,26 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-09):**
-  - **Checkpoint R4 (live, partial).** Via API `:4100`: manual review (auto-approved, Verified) -> featured -> strip rendered on `:3000` at 320/768/1440, no overflow -> rejected -> `/reviews/featured` `[]`. **Bug fixed:** web `/api/revalidate` rejected tag `reviews` (400, silent), so moderation never cleared the storefront cache (PDP + strip stayed up to 300 s). Test review deleted, picks reset to `[]`. Still to confirm: after restarting web `next dev` (it served the old route), reject -> strip leaves immediately. Single featured card sits left under a centered title on desktop (owner call).
-  - **R4.4 Featured Reviews.** Picks live in `site_settings.featured_reviews` (`{ reviewIds: uuid[] <= 6 }`, no schema change). API `GET /reviews/featured` (public) returns picks still `approved`, in saved order. Web `fetchFeaturedReviews()` (tags `reviews` + `site-settings`) -> `components/home/testimonials-section.tsx` in the homepage `reviews` slot (hidden when empty; title from the Homepage editor). Admin `/content/reviews`: approved reviews (newest 100) in `ReviewsTable` (row actions/select-all now optional), picks listed first, "n of 6 featured", Save; >6 toasts. Tests: API 511, web 296, admin 487. Live: `:4000/reviews/featured` -> `[]`; the pick -> homepage flow was **not** clicked through live.
-  - **R4.3 Product Reviews moderation** done (`/content/product-reviews`, owner/manager only).
-  - **R4.2 Storefront reviews wiring** and **R4.1 Reviews API** done (migration `0017`; **prod needs `db:migrate` before merge**).
-  - **R3.6b popup** done; homepage Perf ~70 is JS weight; white-on-gold buttons remain in checkout, PDP, cart drawer.
-  - **Before merging to `main`:** run migration 0017 on prod; create the 3 hero banners + 1 promotion banner in prod admin.
-- **Admin content editor pattern** (footer/menu/badges): shared `DEFAULT_*` + `*SettingsSchema`; admin client `fetch*` reads `/settings/public`, saves `PUT /settings/admin/<key>` (revalidates `site-settings`); web reads via `fetchSiteContent()`.
-- **E2E/test API recipe:** in `backend/api`: `PORT=4100 CLOUDFLARE_TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA pnpm exec nest start`; then `E2E_API_URL=http://localhost:4100 pnpm --filter @ruvlora/web exec playwright test` (web :3000 + admin :3001 running). Test admin: `pnpm --filter @ruvlora/api db:seed:test-admin`.
-- **API has no global prefix** (`/checkout/...`, `/admin/...`); `/api/v1` is only the frontends' proxy path.
-- **Open owner questions:** Checkout's 403 shows the admin's block reason — keep? Coupon use back on cancel/return? Per-customer coupon limits need a schema change. Two-factor reset for other admins needs an admin-users page. Dashboard: confirm Download Reports exports the selected tab's orders.
-- **Note:** every admin table page must match `ruvlora-design/admin-panel/all-products.jpg`. Many `[ ]` boxes in `tasks/todo.md` are stale; check code/git first. `frontend/web/public/logo/Ruvlora-Logo-2.png` is an untracked owner file, left alone.
+  - **Customer "My Orders" + self-cancel (owner-approved, todo 5.7.2e).** Orders placed while signed in record `orders.placed_by_profile_id` (migration **0018**, applied on dev; **prod needs `db:migrate` for 0017 + 0018 before merge**). Ownership never uses the phone number (unverified: anyone can register with someone's phone). API `GET /account/orders`, `GET /account/orders/:orderNumber`, `POST …/cancel` (pending only, row lock vs staff confirm, same-site origin check, live-session check, 10/h/IP, no admin fields returned). Checkout links the account best-effort (bad session -> guest order). Web `/account/orders` + detail with Cancel (optional reason), link on `/account`. Admin: timeline shows "by Customer"; customer page warns "Cancelled N orders from their account in the last 30 days". Live API run on dev DB: 22/22 security checks passed, data cleaned up.
+  - **Not verified in a browser:** web `next dev` on :3000 is stuck in a Fast Refresh reload loop (also on the old `/account` and `/profile`), so pages were not screenshotted. Restart it, then check `/account/orders` at 320/768/1440 and click Cancel.
+  - **Policy drafts:** owner answers filled (docs/policy-drafts, 15 `[CONFIRM]` left: Refund & Returns 11, Shipping 2, Terms 1 = VAT wording, Cancellation 1). Dev DB pages NOT re-seeded yet (seed script never overwrites existing pages).
+  - Earlier: R4.1–R4.4 reviews done; Checkpoint R4 recheck (reject -> strip leaves) also waits on the web dev restart.
+- **Owner questions open:** VAT wording (suggest "prices are final, no VAT added"); Refund & Returns Q11–Q15; phone-confirm window (48 h?) and courier handover time (24 h?); per-customer coupon limits; admin-users page for 2FA reset; Download Reports scope.
+- **E2E/test API recipe:** in `backend/api`: `PORT=4100 CLOUDFLARE_TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA pnpm exec nest start`. Checkout allows 3 orders/15 min per IP (in-memory; restart resets). Test customers: insert a verified `customer_profiles` row (scrypt hash) and log in on :4100; the cookies also work on :3000 (same DB/secret). Clean up orders **after restoring stock**.
+- **API has no global prefix**; `/api/v1` is only the frontends' proxy path.
 
 ## Next Task
 
-All remaining work is **Phase R** in `tasks/plan.md` and `tasks/todo.md` (top of file).
+1. **[ ] Restart web `next dev`**, then browser-check My Orders (320/768/1440, cancel flow) and Checkpoint R4.
+2. **[ ] Policy pages:** after the owner answers the rest, update drafts and replace the unpublished, unedited dev pages (write a one-off update; the seed skips existing slugs).
+3. **[ ] R5 SEO** (R5.1 metadata helper + JSON-LD), `tasks/todo.md` Phase R.
+4. Owner: Checkpoints R2/R3 walkthroughs, Sales Report Checkpoint C (SR-6 open), prod banners + migrations 0017/0018.
 
-1. **[ ] Next:** R5 SEO (R5.1 metadata helper + JSON-LD). First, with web dev restarted, recheck reject -> strip leaves at once (closes Checkpoint R4).
-2. Checkpoints R2 (owner walkthrough) and R3 (owner fills policy `[CONFIRM]` markers, publishes) open. Owner answers Q1–Q7 in `plan.md` R.9.
-3. **[ ] Owner:** Sales Report + fraud-check Checkpoint C; prod banners + migration 0017 before `main`; live save checks for footer/menu/badges/homepage.
-
-- **Skills to Use (invoke before coding):** `ruvlora-workflow`; R5: `/agent-skills:spec-driven-development`, `/agent-skills:test-driven-development`, `/agent-skills:incremental-implementation`; before push: `/agent-skills:code-review-and-quality`.
+- **Skills to Use (invoke before coding):** `ruvlora-workflow`; browser check: `/agent-skills:browser-testing-with-devtools`; R5: `/agent-skills:spec-driven-development`, `/agent-skills:test-driven-development`, `/agent-skills:incremental-implementation`; before push: `/agent-skills:code-review-and-quality`.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 
-- Node `26.13.1`, `pnpm@12.21.0`. PowerShell 5.1 chains with `; if ($?) { ... }`. Node runs `.mts` scripts directly (no tsx installed).
-- Admin Vitest runs in `node` (no jsdom): stub `window` with `vi.stubGlobal` for browser-only helpers.
-- `next build` rewrites `frontend/admin/next-env.d.ts`; `git checkout` it after. A long-running admin `next dev` can serve stale SSR modules; restart it.
-- Tailwind v4: never `[var(--...)]`; sorts `min-[…]:` before `sm:`; use container queries inside a column. Tiptap needs `immediatelyRender: false`.
-- Git Bash rewrites `/path` args for node; prefix with `MSYS_NO_PATHCONV=1`. Python `open(..., 'w')` writes CRLF; run prettier after scripted edits. commitlint rejects a sentence-case subject.
-- Ad-hoc dev-DB scripts: the Supabase session pooler (:5432) hits max clients while API/dev servers run; use :6543 (transaction mode). Playwright browsers aren't installed; launch with `channel: 'msedge'`. Web settings cache: POST `/api/revalidate?tag=site-settings` with `x-revalidate-secret`.
+- Node `26.13.1`, `pnpm@12.21.0`. PowerShell 5.1 chains with `; if ($?) { ... }`. Git Bash rewrites `/path` args: prefix `MSYS_NO_PATHCONV=1`.
+- Admin Vitest runs in `node` (no jsdom). `next build` rewrites `frontend/admin/next-env.d.ts`; `git checkout` it after.
+- Tailwind v4: never `[var(--...)]`. Tiptap needs `immediatelyRender: false`. commitlint rejects sentence-case subjects.
+- Ad-hoc dev-DB scripts: use pooler :6543. Playwright: `channel: 'msedge'`. Web settings cache: POST `/api/revalidate?tag=site-settings` with `x-revalidate-secret`.

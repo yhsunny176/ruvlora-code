@@ -13,7 +13,7 @@ metaDescription: What personal information Ruvlora collects when you shop, why w
 
 ## Who we are
 
-Ruvlora ("we", "us") runs this online store selling fragrances in Bangladesh. [CONFIRM: Registered business name, trade licence number and business address.] This policy explains how we handle the personal information of people who visit our website or place orders with us.
+Ruvlora ("we", "us") runs this online store selling fragrances in Bangladesh. This policy explains how we handle the personal information of people who visit our website or place orders with us.
 
 ## What we collect
 
@@ -44,14 +44,14 @@ Ruvlora ("we", "us") runs this online store selling fragrances in Bangladesh. [C
 - To answer your questions and handle returns.
 - To understand which pages and products are popular so we can improve the store.
 
-We do not send marketing messages unless you agree to receive them. [CONFIRM: Will Ruvlora send SMS or email offers? If so, add how to opt out.]
+We may send you offers and news by SMS or email. To stop receiving them, call us or message us on our social media pages and we will unsubscribe you.
 
 ## Who we share it with
 
 We never sell or rent your personal information. We share it only as needed with:
 
 - **Courier companies**, who receive your name, phone number, address and the amount to collect.
-- **Our technology providers**, who host the website and its data: Vercel (website hosting), Supabase (database, stored in Singapore), Cloudflare (image storage and bot protection) and our email delivery service. [CONFIRM: Email provider name.]
+- **Our technology providers**, who host the website and its data: Vercel (website hosting), Supabase (database, stored in Singapore), Cloudflare (image storage and bot protection) and our email delivery service, which sends email from Ruvlora's own domain.
 - **Courier data service** used for delivery history checks, which receives only your phone number.
 - **Google**, if analytics is switched on, which receives anonymous usage data.
 - **Government authorities**, when the law requires us to.
@@ -69,7 +69,7 @@ You can clear or block cookies in your browser settings. Blocking essential cook
 
 ## How long we keep it
 
-We keep order records for [CONFIRM: 5 years] for accounting and to handle warranty or legal questions. Security logs, such as IP addresses from sign in attempts, are kept for a shorter period. If you delete your account, we remove your profile and saved addresses, but keep past order records for the period above.
+We keep order records for 5 years for accounting and to handle warranty or legal questions. Security logs, such as IP addresses from sign in attempts, are kept for a shorter period. If you delete your account, we remove your profile and saved addresses, but keep past order records for the period above.
 
 ## How we protect it
 
@@ -84,7 +84,7 @@ You can ask us to:
 - delete your account and personal information, except what we must keep by law;
 - stop using your information for marketing.
 
-Contact us using the details on this page. We may ask you to confirm that the phone number or email is yours before we act. We aim to reply within [CONFIRM: 15 days].
+Contact us using the details on this page. We may ask you to confirm that the phone number or email is yours before we act. We aim to reply within one month.
 
 ## Children
 

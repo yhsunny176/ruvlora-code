@@ -13,7 +13,7 @@ metaDescription: The terms for shopping at Ruvlora: orders, prices in BDT, Cash 
 
 ## About these terms
 
-These terms apply when you use the Ruvlora website or buy from us. [CONFIRM: Registered business name and address.] Please read them before ordering. If you do not agree, please do not use the store.
+These terms apply when you use the Ruvlora website or buy from us. Ruvlora is an online store operating in Bangladesh. Please read them before ordering. If you do not agree, please do not use the store.
 
 ## Who can order
 
@@ -21,7 +21,7 @@ You must be at least 18 years old, or ordering with the permission of a parent o
 
 ## Products and authenticity
 
-Every product we sell is authentic and sourced from [CONFIRM: authorised distributors, brand partners or trusted importers]. We do not sell copies, clones or refilled bottles.
+Every product we sell is authentic and sourced from authorised distributors and trusted importers from the UAE. We do not sell copies, clones or refilled bottles.
 
 We try to show products accurately, but colours on your screen may differ from the real packaging, and brands sometimes update their box designs or batch codes. Fragrance descriptions, notes and longevity are a guide only, since every fragrance smells and lasts differently on different skin.
 
@@ -51,7 +51,7 @@ Returns, exchanges and refunds are covered by our [Refund & Returns](/refund-ret
 
 ## Coupons and offers
 
-Coupons have their own conditions, such as a minimum order, an expiry date or a usage limit, which are checked at checkout. Only one coupon can be used per order. Coupons have no cash value and cannot be exchanged for money. We may withdraw an offer that is being misused. [CONFIRM: Is a used coupon given back if the order is cancelled or returned?]
+Coupons have their own conditions, such as a minimum order, an expiry date or a usage limit, which are checked at checkout. Only one coupon can be used per order. Coupons have no cash value and cannot be exchanged for money. We may withdraw an offer that is being misused. A used coupon is not given back if the order is cancelled or returned.
 
 ## Your account
 
@@ -69,7 +69,7 @@ Nothing in these terms limits your rights under the Consumer Rights Protection A
 
 ## Governing law
 
-These terms are governed by the laws of Bangladesh. Any dispute that we cannot settle together will be handled by the courts of [CONFIRM: Dhaka].
+These terms are governed by the laws of Bangladesh. Any dispute that we cannot settle together will be handled by the courts of Dhaka.
 
 ## Changes to these terms
 
