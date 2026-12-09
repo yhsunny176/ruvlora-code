@@ -24,9 +24,9 @@ Shared verification commands: API `pnpm --filter @ruvlora/api exec jest <spec>`;
 
 **Acceptance criteria:**
 
-- [ ] Unknown key or invalid body -> 400 with field errors; `javascript:` links rejected.
-- [ ] Manager cannot write `general`/`seo` (403); every write has an `audit_logs` row.
-- [ ] Public read never returns admin-only keys.
+- [x] Unknown key or invalid body -> 400 with field errors; `javascript:` links rejected.
+- [x] Manager cannot write `general`/`seo` (403); every write has an `audit_logs` row.
+- [x] Public read never returns admin-only keys.
 
 **Verification:** Jest `settings.service.spec.ts` (key map, roles, audit, public filtering); `pnpm --filter @ruvlora/shared build`.
 

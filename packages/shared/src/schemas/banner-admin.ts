@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSafeLink } from './site-content';
 
 /** Where a banner shows on the storefront. */
 export const BannerLocationEnum = z.enum(['hero', 'promotion']);
@@ -20,7 +21,7 @@ const linkUrl = z
   .string()
   .trim()
   .max(2048)
-  .refine((v) => v === '' || /^\/(?!\/)/.test(v) || /^https:\/\//.test(v), {
+  .refine((v) => v === '' || isSafeLink(v), {
     message: 'Use a site path like /shop or an https:// link',
   })
   .transform((v) => (v === '' ? null : v))

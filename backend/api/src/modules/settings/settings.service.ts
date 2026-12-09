@@ -1,95 +1,50 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import {
+  OWNER_ONLY_SITE_CONTENT_KEYS,
+  PUBLIC_SITE_CONTENT_KEYS,
+  SITE_CONTENT_SCHEMAS,
+  type PublicSiteContent,
+  type SiteContentKey,
+} from '@ruvlora/shared';
+import { eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../database';
-import { siteSettings } from '../../database/schema';
+import { auditLogs, siteSettings } from '../../database/schema';
+import type { AuthenticatedUser } from '../auth/roles.decorator';
 import { FRAUD_CHECK_SETTINGS_KEY } from '../fraud-check/fraud-check.repository';
-
-const optionalNonEmptyString = (regex: RegExp, message: string) =>
-  z
-    .union([z.string().trim().regex(regex, message), z.literal(''), z.null()])
-    .optional()
-    .transform((val) => (val === '' || val === undefined ? null : val));
-
-export const BrandingSettingsSchema = z.object({
-  storeName: z.string().min(1).max(100).default('Ruvlora'),
-  tagline: z.string().max(200).nullable().optional().default('Luxury Fragrances'),
-  logoUrl: z.string().url().nullable().optional().default(null),
-  faviconUrl: z.string().url().nullable().optional().default(null),
-  supportPhone: z.string().max(30).nullable().optional().default(null),
-  supportEmail: z.string().email().nullable().optional().default(null),
-});
-
-export const SeoSettingsSchema = z.object({
-  titleTemplate: z.string().min(1).max(120).default('%s | Ruvlora'),
-  defaultMetaTitle: z.string().min(1).max(160).default('Ruvlora — Luxury Perfumes & Fragrances'),
-  defaultMetaDescription: z
-    .string()
-    .max(320)
-    .default(
-      'Discover authentic luxury perfumes and fragrances in Bangladesh with Cash on Delivery.',
-    ),
-});
-
-export const TrackingSettingsSchema = z.object({
-  ga4MeasurementId: optionalNonEmptyString(
-    /^G-[A-Z0-9]{6,12}$/,
-    'GA4 Measurement ID must match G-XXXXXXXX',
-  ).default(null),
-  metaPixelId: optionalNonEmptyString(/^\d{10,20}$/, 'Meta Pixel ID must be 10-20 digits').default(
-    null,
-  ),
-  gtmContainerId: optionalNonEmptyString(
-    /^GTM-[A-Z0-9]{5,10}$/,
-    'GTM Container ID must match GTM-XXXXXXX',
-  ).default(null),
-});
 
 export const UpsertSettingDtoSchema = z.object({
   value: z.record(z.string(), z.unknown()),
 });
 export type UpsertSettingDto = z.infer<typeof UpsertSettingDtoSchema>;
 
-const KNOWN_SETTING_SCHEMAS: Record<string, z.ZodTypeAny> = {
-  branding: BrandingSettingsSchema.partial(),
-  seo: SeoSettingsSchema.partial(),
-  tracking: TrackingSettingsSchema.partial(),
-};
+const isSiteContentKey = (key: string): key is SiteContentKey =>
+  Object.prototype.hasOwnProperty.call(SITE_CONTENT_SCHEMAS, key);
+const isPublicKey = (key: string): key is SiteContentKey =>
+  (PUBLIC_SITE_CONTENT_KEYS as readonly string[]).includes(key);
 
 @Injectable()
 export class SettingsService {
+  private readonly logger = new Logger(SettingsService.name);
+
   /**
-   * Returns public storefront configuration: branding, SEO title templates, and validated tracking IDs.
+   * Public storefront content: only allow-listed keys, each re-validated. A stored value that no
+   * longer parses is left out (the storefront then uses its built-in fallback) and logged.
    */
-  async getPublicSettings() {
-    const rows = await db.select().from(siteSettings);
-    const byKey = new Map<string, Record<string, unknown>>();
+  async getPublicSettings(): Promise<PublicSiteContent> {
+    const rows = await db
+      .select({ key: siteSettings.key, valueJson: siteSettings.valueJson })
+      .from(siteSettings)
+      .where(inArray(siteSettings.key, [...PUBLIC_SITE_CONTENT_KEYS]));
 
+    const content: Record<string, unknown> = {};
     for (const row of rows) {
-      if (row.valueJson && typeof row.valueJson === 'object' && !Array.isArray(row.valueJson)) {
-        byKey.set(row.key, row.valueJson as Record<string, unknown>);
-      }
+      if (!isPublicKey(row.key)) continue;
+      const parsed = SITE_CONTENT_SCHEMAS[row.key].safeParse(row.valueJson);
+      if (parsed.success) content[row.key] = parsed.data;
+      else this.logger.warn(`Stored "${row.key}" setting is invalid; omitted from public settings`);
     }
-
-    const branding = BrandingSettingsSchema.parse(byKey.get('branding') ?? {});
-    const seo = SeoSettingsSchema.parse(byKey.get('seo') ?? {});
-    const rawTracking = byKey.get('tracking') ?? {};
-
-    const tracking = {
-      ga4MeasurementId: this.parseTrackingField(
-        TrackingSettingsSchema.shape.ga4MeasurementId,
-        rawTracking.ga4MeasurementId,
-      ),
-      metaPixelId: this.parseTrackingField(
-        TrackingSettingsSchema.shape.metaPixelId,
-        rawTracking.metaPixelId,
-      ),
-      gtmContainerId: this.parseTrackingField(
-        TrackingSettingsSchema.shape.gtmContainerId,
-        rawTracking.gtmContainerId,
-      ),
-    };
-
-    return { branding, seo, tracking };
+    return content as PublicSiteContent;
   }
 
   /**
@@ -104,59 +59,63 @@ export class SettingsService {
   }
 
   /**
-   * Validates and upserts a site setting by key.
+   * Validates a whole setting value against its key's schema, saves it and writes an audit row
+   * (actor, before/after, IP) in the same transaction.
    */
-  async upsertSetting(key: string, value: Record<string, unknown>, adminId: string) {
+  async upsertSetting(
+    key: string,
+    value: Record<string, unknown>,
+    actor: Pick<AuthenticatedUser, 'id' | 'role'>,
+    ipAddress: string,
+  ) {
     const normalizedKey = key.trim().toLowerCase();
-    if (!/^[a-z0-9_-]{2,100}$/.test(normalizedKey)) {
-      throw new BadRequestException('Invalid setting key format');
-    }
     // Owner-only and audit-logged via PUT /admin/fraud-check/settings; managers must not bypass it.
     if (normalizedKey === FRAUD_CHECK_SETTINGS_KEY) {
       throw new ForbiddenException('Use the courier check settings to change this');
     }
-
-    let validatedValue: Record<string, unknown> = value;
-    const schema = KNOWN_SETTING_SCHEMAS[normalizedKey];
-
-    if (schema) {
-      const parsed = schema.safeParse(value);
-      if (!parsed.success) {
-        throw new BadRequestException({
-          statusCode: 400,
-          message: `Invalid ${normalizedKey} settings`,
-          errors: parsed.error.issues.map((issue) => ({
-            field: issue.path.join('.'),
-            message: issue.message,
-          })),
-        });
-      }
-      validatedValue = parsed.data as Record<string, unknown>;
+    if (!isSiteContentKey(normalizedKey)) {
+      throw new BadRequestException('Unknown setting key');
+    }
+    if (OWNER_ONLY_SITE_CONTENT_KEYS.includes(normalizedKey) && actor.role !== 'owner') {
+      throw new ForbiddenException('Only the owner can change these settings');
     }
 
-    const [saved] = await db
-      .insert(siteSettings)
-      .values({
-        key: normalizedKey,
-        valueJson: validatedValue,
-        updatedBy: adminId,
-        updatedAt: new Date(),
-      })
-      .onConflictDoUpdate({
-        target: siteSettings.key,
-        set: {
-          valueJson: validatedValue,
-          updatedBy: adminId,
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
+    const parsed = SITE_CONTENT_SCHEMAS[normalizedKey].safeParse(value);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: `Invalid ${normalizedKey} settings`,
+        errors: parsed.error.issues.map((issue) => ({
+          field: issue.path.join('.'),
+          message: issue.message,
+        })),
+      });
+    }
+    const after = parsed.data;
 
-    return saved;
-  }
-
-  private parseTrackingField(schema: z.ZodTypeAny, value: unknown): string | null {
-    const result = schema.safeParse(value);
-    return result.success ? (result.data as string | null) : null;
+    return db.transaction(async (tx) => {
+      const [before] = await tx
+        .select({ value: siteSettings.valueJson })
+        .from(siteSettings)
+        .where(eq(siteSettings.key, normalizedKey))
+        .for('update');
+      const [saved] = await tx
+        .insert(siteSettings)
+        .values({ key: normalizedKey, valueJson: after, updatedBy: actor.id })
+        .onConflictDoUpdate({
+          target: siteSettings.key,
+          set: { valueJson: after, updatedBy: actor.id, updatedAt: new Date() },
+        })
+        .returning();
+      await tx.insert(auditLogs).values({
+        adminId: actor.id,
+        action: 'settings.update',
+        entity: 'site_settings',
+        entityId: saved?.id ?? null,
+        diffJson: { key: normalizedKey, before: before?.value ?? null, after },
+        ipAddress: ipAddress.slice(0, 45),
+      });
+      return saved;
+    });
   }
 }

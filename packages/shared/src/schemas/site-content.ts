@@ -1,0 +1,193 @@
+import { z } from 'zod';
+
+// A site path (not protocol-relative) or an https:// link, so stored links can never run javascript:.
+export const isSafeLink = (v: string): boolean => /^\/(?!\/)/.test(v) || /^https:\/\//.test(v);
+
+export const safeLinkSchema = z
+  .string()
+  .trim()
+  .min(1, 'Link is required')
+  .max(2048)
+  .refine(isSafeLink, { message: 'Use a site path like /shop or an https:// link' });
+
+const httpsUrl = z
+  .string()
+  .trim()
+  .max(2048)
+  .regex(/^https:\/\//, 'Use an https:// link');
+
+const text = (max: number) => z.string().trim().min(1, 'Required').max(max);
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => (v === '' ? null : v))
+    .nullable();
+const optionalId = (regex: RegExp, message: string) =>
+  z
+    .string()
+    .trim()
+    .refine((v) => v === '' || regex.test(v), { message })
+    .transform((v) => (v === '' ? null : v))
+    .nullable();
+
+const isUnique = (values: string[]): boolean => new Set(values).size === values.length;
+
+const navLinkSchema = z.object({ label: text(40), href: safeLinkSchema });
+
+export const GeneralSettingsSchema = z.object({
+  storeName: text(100),
+  logoUrl: httpsUrl.nullable(),
+  supportPhone: optionalText(30),
+  supportEmail: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || z.email().safeParse(v).success, { message: 'Invalid email' })
+    .transform((v) => (v === '' ? null : v))
+    .nullable(),
+  address: optionalText(300),
+  invoiceAddress: optionalText(300),
+});
+
+export const SeoSettingsSchema = z.object({
+  titleTemplate: text(120).refine((v) => v.includes('%s'), {
+    message: 'Must contain %s where the page title goes',
+  }),
+  defaultMetaTitle: text(160),
+  defaultMetaDescription: text(320),
+  ogImageUrl: httpsUrl.nullable(),
+  ga4MeasurementId: optionalId(/^G-[A-Z0-9]{6,12}$/, 'GA4 Measurement ID must match G-XXXXXXXX'),
+  gtmContainerId: optionalId(/^GTM-[A-Z0-9]{5,10}$/, 'GTM Container ID must match GTM-XXXXXXX'),
+  metaPixelId: optionalId(/^\d{10,20}$/, 'Meta Pixel ID must be 10-20 digits'),
+});
+
+export const SocialNetworkEnum = z.enum(['facebook', 'instagram', 'whatsapp', 'tiktok']);
+
+export const FooterSettingsSchema = z.object({
+  tagline: optionalText(300),
+  phone: optionalText(30),
+  addressLines: z.array(text(120)).max(3),
+  socialLinks: z
+    .array(z.object({ network: SocialNetworkEnum, url: httpsUrl }))
+    .max(4)
+    .refine((items) => isUnique(items.map((s) => s.network)), { message: 'Each network once' }),
+  informationLinks: z.array(navLinkSchema).max(10),
+  usefulLinks: z.array(navLinkSchema).max(10),
+});
+
+export const MenuSettingsSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z
+          .string()
+          .trim()
+          .regex(/^[a-z0-9-]{1,40}$/, 'Use lowercase letters, numbers and dashes'),
+        label: text(30),
+        href: safeLinkSchema,
+        visible: z.boolean(),
+      }),
+    )
+    .max(10)
+    .refine((items) => isUnique(items.map((i) => i.id)), {
+      message: 'Menu item ids must be unique',
+    }),
+});
+
+export const HeroBadgeIconEnum = z.enum(['source', 'delivery', 'brands', 'cod']);
+
+export const HeroBadgesSettingsSchema = z.object({
+  items: z.array(z.object({ icon: HeroBadgeIconEnum, title: text(40), text: text(120) })).max(4),
+});
+
+// The hero always renders first, so it is not part of the configurable list.
+export const HomepageSectionIdEnum = z.enum([
+  'brand_marquee',
+  'best_selling',
+  'seasonal',
+  'text',
+  'services',
+  'men',
+  'promotion',
+  'women',
+  'reviews',
+]);
+
+export const HomepageSettingsSchema = z.object({
+  sections: z
+    .array(z.object({ id: HomepageSectionIdEnum, title: optionalText(60), visible: z.boolean() }))
+    .refine((items) => isUnique(items.map((s) => s.id)), { message: 'Each section once' }),
+});
+
+export const PopupPageEnum = z.enum(['home', 'shop', 'product', 'all']);
+
+const popupSchema = z
+  .object({
+    id: z.uuid(),
+    name: text(60),
+    desktopImageUrl: httpsUrl.min(1, 'Image is required'),
+    mobileImageUrl: httpsUrl.nullable(),
+    headline: optionalText(80),
+    text: optionalText(200),
+    ctaLabel: optionalText(30),
+    ctaLink: safeLinkSchema.nullable(),
+    couponCode: optionalText(50),
+    pages: z.array(PopupPageEnum).min(1).max(4),
+    trigger: z.discriminatedUnion('type', [
+      z.object({ type: z.literal('delay'), seconds: z.int().min(1).max(120) }),
+      z.object({ type: z.literal('scroll') }),
+      z.object({ type: z.literal('exit_intent') }),
+    ]),
+    frequency: z.discriminatedUnion('type', [
+      z.object({ type: z.literal('session') }),
+      z.object({ type: z.literal('days'), days: z.int().min(1).max(365) }),
+    ]),
+    startsAt: z.iso.datetime({ offset: true }).nullable(),
+    endsAt: z.iso.datetime({ offset: true }).nullable(),
+    isActive: z.boolean(),
+  })
+  .refine((p) => !p.startsAt || !p.endsAt || new Date(p.endsAt) > new Date(p.startsAt), {
+    message: 'End date must be after the start date',
+    path: ['endsAt'],
+  });
+
+export const PopupsSettingsSchema = z.object({
+  items: z
+    .array(popupSchema)
+    .max(10)
+    .refine((items) => isUnique(items.map((p) => p.id)), { message: 'Popup ids must be unique' }),
+});
+
+export const FeaturedReviewsSettingsSchema = z.object({
+  reviewIds: z.array(z.uuid()).max(6).refine(isUnique, { message: 'Each review once' }),
+});
+
+export const SITE_CONTENT_SCHEMAS = {
+  general: GeneralSettingsSchema,
+  seo: SeoSettingsSchema,
+  footer: FooterSettingsSchema,
+  menu: MenuSettingsSchema,
+  hero_badges: HeroBadgesSettingsSchema,
+  homepage: HomepageSettingsSchema,
+  popups: PopupsSettingsSchema,
+  featured_reviews: FeaturedReviewsSettingsSchema,
+} as const;
+
+export type SiteContentKey = keyof typeof SITE_CONTENT_SCHEMAS;
+export const SITE_CONTENT_KEYS = Object.keys(SITE_CONTENT_SCHEMAS) as SiteContentKey[];
+/** Store identity and SEO/tracking are owner-only; the rest is content owner + manager can edit. */
+export const OWNER_ONLY_SITE_CONTENT_KEYS: readonly SiteContentKey[] = ['general', 'seo'];
+/** Keys `GET /settings/public` may return. Anything else in site_settings (e.g. fraud_check) stays admin-only. */
+export const PUBLIC_SITE_CONTENT_KEYS: readonly SiteContentKey[] = SITE_CONTENT_KEYS;
+
+export type SiteContent = { [K in SiteContentKey]: z.infer<(typeof SITE_CONTENT_SCHEMAS)[K]> };
+export type PublicSiteContent = Partial<SiteContent>;
+export type GeneralSettings = SiteContent['general'];
+export type SeoSettings = SiteContent['seo'];
+export type FooterSettings = SiteContent['footer'];
+export type MenuSettings = SiteContent['menu'];
+export type HeroBadgesSettings = SiteContent['hero_badges'];
+export type HomepageSettings = SiteContent['homepage'];
+export type PopupsSettings = SiteContent['popups'];
+export type FeaturedReviewsSettings = SiteContent['featured_reviews'];

@@ -32,6 +32,7 @@ import {
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Public, Roles, type AuthenticatedUser } from '../auth/roles.decorator';
+import { clientIp } from '../../common/client-ip';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 
 @Controller('settings')
@@ -113,7 +114,7 @@ export class SettingsController {
     dto: UpsertSettingDto,
     @Req() req: FastifyRequest & { user: AuthenticatedUser },
   ) {
-    return this.settingsService.upsertSetting(key, dto.value, req.user.id);
+    return this.settingsService.upsertSetting(key, dto.value, req.user, clientIp(req));
   }
 
   // --- Admin 301 Redirects Endpoints ---
