@@ -1,3 +1,9 @@
+import {
+  CustomerOrderDetailSchema,
+  CustomerOrderSummarySchema,
+  type CustomerOrderDetail,
+  type CustomerOrderSummary,
+} from '@ruvlora/shared';
 export interface CustomerSessionUser {
   id: string;
   email: string;
@@ -294,4 +300,83 @@ export async function fetchCurrentCustomer(
     }
     return null;
   }
+}
+
+/** Runs a signed-in request, retrying once after a silent `/auth/refresh` on `401`. */
+async function withSessionRetry<T>(
+  send: () => Promise<T>,
+  options?: AuthRequestOptions,
+): Promise<T> {
+  try {
+    return await send();
+  } catch (err) {
+    if (!(err instanceof AuthApiError) || err.statusCode !== 401) {
+      throw err;
+    }
+    try {
+      await refreshCustomerSession(options);
+    } catch {
+      throw err;
+    }
+    return send();
+  }
+}
+
+type SafeParser<T> = {
+  safeParse(value: unknown): { success: true; data: T } | { success: false };
+};
+
+function parseOrResponseError<T>(schema: SafeParser<T>, payload: unknown): T {
+  const parsed = schema.safeParse(payload);
+  if (!parsed.success) {
+    throw new AuthApiError({
+      statusCode: 502,
+      message: 'We could not read your orders right now. Please try again.',
+    });
+  }
+  return parsed.data;
+}
+
+/** Orders placed from this account (`GET /account/orders`), newest first. */
+export async function fetchMyOrders(options?: AuthRequestOptions): Promise<CustomerOrderSummary[]> {
+  const payload = await withSessionRetry(
+    () => requestAuthJson<unknown>('/account/orders', { method: 'GET' }, options),
+    options,
+  );
+  const orders = (payload as { orders?: unknown } | null)?.orders;
+  return parseOrResponseError(CustomerOrderSummarySchema.array(), orders);
+}
+
+export async function fetchMyOrder(
+  orderNumber: string,
+  options?: AuthRequestOptions,
+): Promise<CustomerOrderDetail> {
+  const payload = await withSessionRetry(
+    () =>
+      requestAuthJson<unknown>(
+        `/account/orders/${encodeURIComponent(orderNumber)}`,
+        { method: 'GET' },
+        options,
+      ),
+    options,
+  );
+  return parseOrResponseError(CustomerOrderDetailSchema, payload);
+}
+
+/** Cancels a still-pending order; the API refuses (409) once the team has confirmed it. */
+export async function cancelMyOrder(
+  orderNumber: string,
+  reason: string,
+  options?: AuthRequestOptions,
+): Promise<void> {
+  const trimmed = reason.trim();
+  await withSessionRetry(
+    () =>
+      requestAuthJson(
+        `/account/orders/${encodeURIComponent(orderNumber)}/cancel`,
+        { method: 'POST', body: trimmed ? { reason: trimmed } : {} },
+        options,
+      ),
+    options,
+  );
 }
