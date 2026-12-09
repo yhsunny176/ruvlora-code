@@ -2,6 +2,7 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-09):**
+  - **R4.2 Storefront reviews wiring.** PDP server-loads `fetchProductReviews(slug)` (`lib/catalog-api.ts`, first 20, tags `reviews`, `reviews:<slug>`, 60 s revalidate); block shows whenever the call succeeds (empty state "No reviews yet" + CTA), hidden on API failure. Header shows API `average` + total; card shows first name, city, "Verified purchase", Dhaka date. Form (`product-review-form.tsx`) = name/city/1–5 stars/comment/optional phone + Turnstile, posts via `lib/reviews-client.ts` (`ReviewSubmitSchema`), then "Thanks — your review will appear after approval." No local insert; `ProductDetail.reviews` + fixture reviews removed. Web 292 tests. Live GET + 400 shape checked on :4100; full submit -> approve -> visible browser check **not yet done** (do it with R4.3).
   - **R4.1 Reviews API.** Owner approved migration `0017` (applied to dev DB; **prod needs `db:migrate` before merge**): `reviews` gets `city`, `source` (`customer|admin`, check), `customer_id` (FK set null), `created_by` (admin FK set null). Shared `schemas/reviews.ts` (`ReviewSubmitSchema` name ≤60/city ≤40/rating 1–5/comment ≤1000/optional phone -> 01…/turnstile; public + admin schemas). API `modules/reviews/`: public `GET|POST /catalog/products/:slug/reviews` (POST 202 pending, Turnstile -> 403, throttle 5/h -> 429; GET approved only, first name + city, `average`); admin `GET|POST /admin/reviews`, `PATCH /:id/status`, `DELETE /:id`, all audit-logged. Manual entry needs an existing customer (400 otherwise), saved approved with `createdBy`; list joins author name. Verified purchase computed server-side (`hasDeliveredPurchase`: delivered order with the product by customer id or any phone spelling). API 505 / shared 169 tests. Live smoke on :4100 done, test row removed.
   - **R3.6b popup** done; homepage Perf ~70 is JS weight; white-on-gold buttons remain in checkout, PDP, cart drawer.
   - **Before merging to `main`:** run migration 0017 on prod; create the 3 hero banners + 1 promotion banner in prod admin.
@@ -15,11 +16,11 @@
 
 All remaining work is **Phase R** in `tasks/plan.md` and `tasks/todo.md` (top of file).
 
-1. **[ ] Next:** R4.2 storefront reviews wiring (PDP server-loads `GET /catalog/products/:slug/reviews`; form posts with Turnstile, shows "after approval" message; no fake local insert; form currently sends `author`/rating 4|5 only — align to `ReviewSubmitSchema`). Then R4.3 admin moderation + manual entry (needs customer picker), R4.4 featured reviews.
+1. **[ ] Next:** R4.3 admin Product Reviews moderation + manual entry (needs customer picker; table must match `all-products.jpg`), then live submit -> approve -> visible on PDP; then R4.4 featured reviews.
 2. Checkpoints R2 (owner walkthrough) and R3 (owner fills policy `[CONFIRM]` markers, publishes) open. Owner answers Q1–Q7 in `plan.md` R.9.
 3. **[ ] Owner:** Sales Report + fraud-check Checkpoint C; prod banners + migration 0017 before `main`; live save checks for footer/menu/badges/homepage.
 
-- **Skills to Use (invoke before coding):** `ruvlora-workflow`; R4.2: `/agent-skills:frontend-ui-engineering`, `/agent-skills:test-driven-development`, `/agent-skills:incremental-implementation`; R4.3: `/agent-skills:api-and-interface-design` + `/agent-skills:frontend-ui-engineering`; before push: `/agent-skills:code-review-and-quality`.
+- **Skills to Use (invoke before coding):** `ruvlora-workflow`; R4.3: `/agent-skills:frontend-ui-engineering`, `/agent-skills:test-driven-development`, `/agent-skills:incremental-implementation`; R4.4: `/agent-skills:frontend-ui-engineering`; before push: `/agent-skills:code-review-and-quality`.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 

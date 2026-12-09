@@ -15,7 +15,7 @@ import { ProductDetailsAccordion } from '@/components/product/product-details-ac
 import { ProductReviews } from '@/components/product/product-reviews';
 import { SimilarProducts } from '@/components/product/similar-products';
 import { VariantPicker } from '@/components/product/variant-picker';
-import { fetchCatalogProduct } from '@/lib/catalog-api';
+import { fetchCatalogProduct, fetchProductReviews } from '@/lib/catalog-api';
 import type { CatalogProductDetail } from '@/lib/catalog-mappers';
 import { toProductDetailView } from '@/lib/product-detail-view';
 
@@ -65,7 +65,11 @@ export default async function ProductDetailPage({
   params,
 }: ProductDetailPageProps): Promise<React.JSX.Element> {
   const { slug } = await params;
-  const [live, brandsMenu] = await Promise.all([loadProduct(slug), fetchBrandsMenu()]);
+  const [live, brandsMenu, reviewsResult] = await Promise.all([
+    loadProduct(slug),
+    fetchBrandsMenu(),
+    fetchProductReviews(slug),
+  ]);
 
   if (!live) {
     notFound();
@@ -74,7 +78,8 @@ export default async function ProductDetailPage({
   const product = toProductDetailView(live);
   const similarProducts = live.related.slice(0, 4);
   const categoryHref = product.category ? `/shop?category=${product.category}` : '/shop';
-  const hasReviews = product.reviews.length > 0;
+  // A failed reviews call hides the block rather than claiming "no reviews yet".
+  const reviews = reviewsResult.ok ? reviewsResult.data : null;
 
   return (
     <div className="bg-surface flex min-h-screen flex-col overflow-x-clip">
@@ -151,15 +156,14 @@ export default async function ProductDetailPage({
               <ProductDetailsAccordion
                 product={product}
                 faqs={live.faqs}
-                className={hasReviews ? 'lg:col-span-6' : 'lg:col-span-12'}
+                className={reviews ? 'lg:col-span-6' : 'lg:col-span-12'}
               />
 
-              {/* No public reviews API yet: the block is hidden instead of showing sample reviews. */}
-              {hasReviews ? (
+              {reviews ? (
                 <ProductReviews
-                  initialReviews={product.reviews}
+                  reviews={reviews}
+                  productSlug={product.slug}
                   productName={product.name}
-                  defaultSizeMl={product.defaultSizeMl}
                   className="lg:col-span-6"
                 />
               ) : null}

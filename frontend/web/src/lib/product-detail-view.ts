@@ -4,7 +4,7 @@ import type { ProductDetail, ProductVariant } from '@/lib/product-details';
 
 /**
  * Live catalog product -> the `ProductDetail` shape the PDP components render.
- * Data the public API does not expose (SKU, exact stock counts, reviews) is left empty
+ * Data the public API does not expose (SKU, exact stock counts) is left empty
  * so the components hide it; nothing is invented.
  */
 
@@ -84,6 +84,5 @@ export function toProductDetailView(product: CatalogProductDetail): ProductDetai
     images,
     summaryTagline: product.shortDescription?.trim() ?? '',
     storyParagraphs: product.storyParagraphs,
-    reviews: [],
   };
 }

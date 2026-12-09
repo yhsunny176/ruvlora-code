@@ -298,7 +298,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] No local fake review appears; approved reviews render after revalidation.
+- [x] No local fake review appears; approved reviews render after revalidation.
 
 **Verification:** Vitest; live submit -> approve -> visible.
 

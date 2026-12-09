@@ -109,6 +109,19 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
     expect(html.match(/<dt/g)).toHaveLength(2);
   });
 
+  it('shows an empty reviews state with the review CTA and no rating badge', () => {
+    const html = renderToStaticMarkup(
+      <ProductReviews
+        reviews={{ items: [], total: 0, page: 1, limit: 20, average: null }}
+        productSlug="khamrah"
+        productName="Khamrah"
+      />,
+    );
+    expect(html).toContain('No reviews yet');
+    expect(html).toContain('Leave a Review');
+    expect(html).not.toContain('out of 5');
+  });
+
   it('quotes the three real delivery zones in the store FAQ', () => {
     const product = RAYHAAN_LION_DETAIL;
     const html = renderToStaticMarkup(<ProductDetailsAccordion product={product} faqs={[]} />);
@@ -129,15 +142,35 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
 
     const reviewsHtml = renderToStaticMarkup(
       <ProductReviews
-        initialReviews={product.reviews}
+        reviews={{
+          items: [
+            {
+              id: '88888888-8888-4888-8888-888888888888',
+              name: 'Imran',
+              city: 'Chattogram',
+              rating: 5,
+              comment: 'Projection is excellent.',
+              verifiedPurchase: true,
+              createdAt: '2026-11-20T20:00:00.000Z',
+            },
+          ],
+          total: 1,
+          page: 1,
+          limit: 20,
+          average: 4.5,
+        }}
+        productSlug={product.slug}
         productName={product.name}
-        defaultSizeMl={product.defaultSizeMl}
       />,
     );
     expect(reviewsHtml).toContain('Reviews');
-    expect(reviewsHtml).toContain('4.9');
-    expect(reviewsHtml).toContain('Verified · 100 ml');
-    expect(reviewsHtml).toContain('Imran Hossain');
+    expect(reviewsHtml).toContain('4.5');
+    expect(reviewsHtml).toContain('1 Review');
+    expect(reviewsHtml).toContain('Verified purchase');
+    expect(reviewsHtml).toContain('Imran');
+    expect(reviewsHtml).toContain('Chattogram');
+    // Dhaka time: 20:00 UTC is already 21 Nov.
+    expect(reviewsHtml).toContain('21 Nov 2026');
     expect(reviewsHtml).toContain('Bought This Perfume Recently?');
     expect(reviewsHtml).toContain('Leave a Review');
 

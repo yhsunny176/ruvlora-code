@@ -2,8 +2,10 @@ import {
   PublicBrandSchema,
   PublicProductDetailSchema,
   PublicProductListResponseSchema,
+  PublicReviewsResponseSchema,
   type PublicBrand,
   type PublicProductListQuery,
+  type PublicReviewsResponse,
 } from '@ruvlora/shared';
 import {
   resolveMediaUrl,
@@ -150,6 +152,19 @@ export async function fetchCatalogProduct(
   );
   if (!result.ok) return result;
   return { ok: true, data: toCatalogProductDetail(result.data, mediaBase(options)) };
+}
+
+/** Approved reviews and their average. shortcut: first 20 only, add paging if a product passes that. */
+export function fetchProductReviews(
+  slug: string,
+  options: CatalogFetchOptions = {},
+): Promise<CatalogResult<PublicReviewsResponse>> {
+  return getJson(
+    `/catalog/products/${encodeURIComponent(slug)}/reviews?limit=20`,
+    PublicReviewsResponseSchema,
+    ['reviews', `reviews:${slug}`],
+    options,
+  );
 }
 
 export async function fetchPublishedBrands(

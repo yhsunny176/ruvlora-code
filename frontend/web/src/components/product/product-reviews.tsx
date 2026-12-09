@@ -1,58 +1,43 @@
 'use client';
 
 import * as React from 'react';
-import { toast } from 'sonner';
+import type { PublicReviewsResponse } from '@ruvlora/shared';
 import { CheckCircle2, ChevronLeft, ChevronRight, Star, ThumbsUp } from 'lucide-react';
 import { ProductReviewForm } from '@/components/product/product-review-form';
-import type { ProductReview } from '@/lib/product-details';
 import { cn } from '@/lib/utils';
 
 export interface ProductReviewsProps {
-  initialReviews: readonly ProductReview[];
+  /** Approved reviews from `GET /catalog/products/:slug/reviews`. */
+  reviews: PublicReviewsResponse;
+  productSlug: string;
   productName: string;
-  defaultSizeMl: number;
   className?: string;
 }
+
+const reviewDate = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Asia/Dhaka',
+});
 
 /**
  * Elevated Customer Reviews section keeping the exact `ruvlora-design/product-details.jpg`
  * layout (header + arrows → featured warm review card → "Bought This Perfume Recently?" CTA).
+ * New reviews are only shown once an admin approves them; nothing is inserted locally.
  */
 export function ProductReviews({
-  initialReviews,
+  reviews,
+  productSlug,
   productName,
-  defaultSizeMl,
   className,
 }: ProductReviewsProps): React.JSX.Element {
-  const [reviews, setReviews] = React.useState<readonly ProductReview[]>(initialReviews);
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [isWriting, setIsWriting] = React.useState(false);
+  const [submitted, setSubmitted] = React.useState(false);
 
-  const safeReviews = reviews.length > 0 ? reviews : initialReviews;
+  const safeReviews = reviews.items;
   const activeReview = safeReviews[activeIndex % Math.max(1, safeReviews.length)];
-
-  const handleSubmitReview = (data: {
-    author: string;
-    city: string;
-    rating: 4 | 5;
-    comment: string;
-  }): void => {
-    const newReview: ProductReview = {
-      id: `user-rev-${Date.now()}`,
-      author: data.author,
-      city: data.city,
-      rating: data.rating,
-      verifiedSizeMl: defaultSizeMl,
-      dateLabel: 'Just now',
-      comment: data.comment,
-      longevityNote: 'Customer verified',
-    };
-
-    setReviews((prev) => [newReview, ...prev]);
-    setActiveIndex(0);
-    setIsWriting(false);
-    toast.success(`Thank you, ${data.author}. Your review was added.`);
-  };
 
   return (
     <section
@@ -70,12 +55,17 @@ export function ProductReviews({
           >
             Reviews
           </h2>
-          <span className="border-accent-gold/35 bg-surface-warm text-brand inline-flex items-center gap-1 rounded-[4px] border px-2.5 py-1 font-sans text-[12.5px] font-semibold tabular-nums">
-            <Star aria-hidden="true" className="text-accent-gold h-3.5 w-3.5 fill-current" />
-            4.9
-          </span>
+          {reviews.average !== null ? (
+            <span className="border-accent-gold/35 bg-surface-warm text-brand inline-flex items-center gap-1 rounded-[4px] border px-2.5 py-1 font-sans text-[12.5px] font-semibold tabular-nums">
+              <Star aria-hidden="true" className="text-accent-gold h-3.5 w-3.5 fill-current" />
+              {reviews.average.toFixed(1)}
+              <span className="sr-only"> out of 5</span>
+            </span>
+          ) : null}
           <span className="text-secondary font-sans text-[13px] tabular-nums">
-            {safeReviews.length} Verified {safeReviews.length === 1 ? 'Review' : 'Reviews'}
+            {reviews.total === 0
+              ? 'No reviews yet'
+              : `${reviews.total} ${reviews.total === 1 ? 'Review' : 'Reviews'}`}
           </span>
         </div>
 
@@ -121,21 +111,27 @@ export function ProductReviews({
                 ))}
               </div>
               <p className="text-brand mt-3 font-sans text-[15px] font-semibold">
-                {activeReview.author}
+                {activeReview.name}
               </p>
-              <p className="text-secondary font-sans text-[12.5px]">{activeReview.city}</p>
-              <p className="mt-2.5 inline-flex items-center gap-1 font-sans text-[11.5px] font-medium text-[#1F7A4C] tabular-nums">
-                <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                Verified · {activeReview.verifiedSizeMl} ml
-              </p>
+              {activeReview.city ? (
+                <p className="text-secondary font-sans text-[12.5px]">{activeReview.city}</p>
+              ) : null}
+              {activeReview.verifiedPurchase ? (
+                <p className="mt-2.5 inline-flex items-center gap-1 font-sans text-[11.5px] font-medium text-[#1F7A4C]">
+                  <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                  Verified purchase
+                </p>
+              ) : null}
             </div>
 
             <div className="flex flex-col justify-between gap-4">
               <p className="text-brand/90 font-sans text-[14.5px] leading-[1.7]">
-                “{activeReview.comment}”
+                {activeReview.comment ? `“${activeReview.comment}”` : null}
               </p>
               <div className="text-secondary flex items-center justify-between gap-2 font-sans text-[11.5px] tabular-nums">
-                <span>{activeReview.dateLabel}</span>
+                <time dateTime={activeReview.createdAt}>
+                  {reviewDate.format(new Date(activeReview.createdAt))}
+                </time>
                 <span>
                   {activeIndex + 1} / {safeReviews.length}
                 </span>
@@ -155,7 +151,11 @@ export function ProductReviews({
             Share how {productName} smells and lasts for other fragrance buyers.
           </p>
 
-          {!isWriting ? (
+          {submitted ? (
+            <p role="status" className="text-brand mt-5 font-sans text-[13.5px] font-medium">
+              Thanks — your review will appear after approval.
+            </p>
+          ) : !isWriting ? (
             <button
               type="button"
               onClick={() => setIsWriting(true)}
@@ -169,7 +169,11 @@ export function ProductReviews({
 
         {isWriting ? (
           <ProductReviewForm
-            onSubmitReview={handleSubmitReview}
+            productSlug={productSlug}
+            onSubmitted={() => {
+              setIsWriting(false);
+              setSubmitted(true);
+            }}
             onCancel={() => setIsWriting(false)}
           />
         ) : null}
