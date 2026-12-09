@@ -283,9 +283,10 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Pending never public; the verified flag is never taken from the client.
-- [ ] Manual review without a real customer -> 400; admin list shows who entered each manual review.
-- [ ] Throttle/Turnstile failures return 429/403 without detail leaks.
+- [x] Pending never public; the verified flag is never taken from the client.
+- [x] Manual review without a real customer -> 400; admin list shows who entered each manual review.
+- [x] Throttle/Turnstile failures return 429/403 without detail leaks.
+  - 2026-12-09 done: migration 0017 on dev DB; routes `GET|POST /catalog/products/:slug/reviews` (matches catalog prefix), `GET|POST /admin/reviews`, `PATCH /admin/reviews/:id/status`, `DELETE /admin/reviews/:id`. Live: POST 202 pending, GET hides it, client `isVerifiedPurchase` ignored, 6th POST/h -> 429.
 
 **Verification:** Jest `reviews.spec.ts`; migration applied to the dev DB.
 

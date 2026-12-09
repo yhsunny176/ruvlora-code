@@ -18,6 +18,7 @@ import { PagesModule } from './modules/content/pages.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { CustomersModule } from './modules/customers/customers.module';
+import { ReviewsModule } from './modules/reviews/reviews.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { CustomersModule } from './modules/customers/customers.module';
     ReportsModule,
     DashboardModule,
     CustomersModule,
+    ReviewsModule,
     HealthModule,
   ],
   providers: [

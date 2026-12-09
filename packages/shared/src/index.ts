@@ -10,6 +10,7 @@ export * from './schemas/coupon-admin';
 export * from './schemas/banner-admin';
 export * from './schemas/site-content';
 export * from './schemas/blocklist';
+export * from './schemas/reviews';
 export * from './schemas/redirects';
 export * from './schemas/cms-pages';
 export * from './schemas/fraud-check';
