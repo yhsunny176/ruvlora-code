@@ -59,7 +59,7 @@ Shared verification commands: API `pnpm --filter @ruvlora/api exec jest <spec>`;
 
 #### Checkpoint R1
 
-- [ ] All suites green; `GET /settings/public` smoke-tested on :4000; no storefront visual change yet.
+- [x] All suites green; `GET /settings/public` smoke-tested on :4000; no storefront visual change yet. (2026-12-09: api 464, web 241, admin+shared green; typecheck+lint clean; public read 200 `{}`, unauth PUT 401.)
 
 ---
 
