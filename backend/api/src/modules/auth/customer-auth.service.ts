@@ -1079,6 +1079,11 @@ export class CustomerAuthService {
     return { user: toPublicProfile(updated) };
   }
 
+  /** Account id of a signed-in, verified, unlocked customer with a live session; else 401. */
+  async requireActiveProfileId(user: AuthenticatedUser): Promise<string> {
+    return (await this.loadActiveCustomerProfile(user, new Date())).id;
+  }
+
   private async loadActiveCustomerProfile(
     user: AuthenticatedUser,
     now: Date,

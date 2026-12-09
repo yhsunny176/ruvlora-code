@@ -46,6 +46,7 @@ import {
   buildOrderVariantLabel,
   computeNetVariantPrice,
   couponRejectionMessage,
+  customerCanCancelOrder,
   defaultOrderStatusNote,
   evaluateCoupon,
   orderStatusHoldsStock,
@@ -195,6 +196,8 @@ interface PlaceOrderOptions {
   historyNote?: string;
   /** Backdated manual order: sets created_at and the order number's date. */
   orderDate?: Date | null;
+  /** Storefront account that placed the order while signed in. */
+  placedByProfileId?: string | null;
 }
 
 /**
@@ -229,7 +232,12 @@ export class OrdersRepository {
   private readonly logger = new Logger(OrdersRepository.name);
 
   /** Storefront COD checkout (Turnstile and blocklist already checked by CheckoutService). */
-  async createAtomicOrder(dto: CreateOrderDto, clientIp: string, userAgent?: string) {
+  async createAtomicOrder(
+    dto: CreateOrderDto,
+    clientIp: string,
+    userAgent?: string,
+    placedByProfileId: string | null = null,
+  ) {
     return retryOnUniqueClash(() =>
       db.transaction((tx) =>
         this.placeOrderInTx(
@@ -242,6 +250,7 @@ export class OrdersRepository {
             ipAddress: clientIp,
             userAgent: userAgent ?? null,
             turnstileVerified: true,
+            placedByProfileId,
           },
         ),
       ),
@@ -508,6 +517,7 @@ export class OrdersRepository {
         status: options.initialStatus,
         source: options.source,
         createdByAdminId: options.createdByAdminId,
+        placedByProfileId: options.placedByProfileId ?? null,
         adminNotes: dto.note,
         ipAddress: options.ipAddress,
         userAgent: options.userAgent,
@@ -1068,7 +1078,7 @@ export class OrdersRepository {
     order: { id: string; orderNumber: string; status: string },
     toStatus: string,
     note: string,
-    adminUserId: string,
+    adminUserId: string | null,
     courierNotes?: string | null,
   ): Promise<number> {
     let restockedItemsCount = 0;
@@ -1164,6 +1174,43 @@ export class OrdersRepository {
     });
 
     return restockedItemsCount;
+  }
+
+  /**
+   * A signed-in customer cancels an order they placed. The order row is locked first, so a staff
+   * confirmation and this cancel cannot both win: only a still-pending order is cancelled.
+   * Someone else's order, a trashed one or an unknown number all look the same (404).
+   */
+  async cancelOrderPlacedBy(profileId: string, orderNumber: string, reason?: string) {
+    return db.transaction(async (tx) => {
+      const [order] = await tx
+        .select()
+        .from(orders)
+        .where(
+          and(
+            eq(orders.orderNumber, orderNumber),
+            eq(orders.placedByProfileId, profileId),
+            isNull(orders.deletedAt),
+          ),
+        )
+        .for('update');
+
+      if (!order) {
+        throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found.' });
+      }
+      if (!customerCanCancelOrder(order.status)) {
+        throw new ConflictException({
+          code: 'ORDER_NOT_CANCELLABLE',
+          message:
+            'This order has already been confirmed, so it can no longer be cancelled online. Please call us for help.',
+        });
+      }
+
+      const note = reason ? `Cancelled by customer: ${reason}` : 'Cancelled by customer';
+      await this.applyStatusChangeInTx(tx, order, 'cancelled', note, null);
+      this.logger.log(`Order ${order.orderNumber} cancelled by customer ${profileId}`);
+      return { orderNumber: order.orderNumber, status: 'cancelled' as const };
+    });
   }
 
   /**

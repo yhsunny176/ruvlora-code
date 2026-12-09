@@ -1,0 +1,53 @@
+import { z } from 'zod';
+import { OrderStatusEnum } from './order';
+
+/** Customers may cancel only until the team confirms the order by phone. */
+export function customerCanCancelOrder(status: string): boolean {
+  return status === 'pending';
+}
+
+/** Order numbers look like RL-20261209-AB12; anything else is rejected before a DB lookup. */
+export const CustomerOrderNumberSchema = z
+  .string()
+  .trim()
+  .regex(/^RL-\d{8}-[A-Z0-9]{3,10}$/, 'Order not found');
+
+export const CustomerOrderCancelSchema = z
+  .object({
+    reason: z.string().trim().max(300, 'Please keep the reason under 300 characters.').optional(),
+  })
+  .strict();
+
+export const CustomerOrderSummarySchema = z.object({
+  orderNumber: z.string(),
+  status: OrderStatusEnum,
+  createdAt: z.string(),
+  totalAmount: z.number(),
+  itemCount: z.number().int(),
+  canCancel: z.boolean(),
+});
+
+export const CustomerOrderItemSchema = z.object({
+  productName: z.string(),
+  variantLabel: z.string(),
+  quantity: z.number().int(),
+  unitPrice: z.number(),
+  totalPrice: z.number(),
+});
+
+export const CustomerOrderDetailSchema = CustomerOrderSummarySchema.extend({
+  customerName: z.string(),
+  customerPhone: z.string(),
+  deliveryAddress: z.string(),
+  deliveryCity: z.string(),
+  deliveryDistrict: z.string().nullable(),
+  subtotalAmount: z.number(),
+  discountAmount: z.number(),
+  deliveryCharge: z.number(),
+  items: z.array(CustomerOrderItemSchema),
+});
+
+export type CustomerOrderCancelInput = z.infer<typeof CustomerOrderCancelSchema>;
+export type CustomerOrderSummary = z.infer<typeof CustomerOrderSummarySchema>;
+export type CustomerOrderItem = z.infer<typeof CustomerOrderItemSchema>;
+export type CustomerOrderDetail = z.infer<typeof CustomerOrderDetailSchema>;

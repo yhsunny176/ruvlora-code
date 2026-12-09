@@ -1,0 +1,3 @@
+ALTER TABLE "orders" ADD COLUMN "placed_by_profile_id" uuid;--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_placed_by_profile_id_customer_profiles_id_fk" FOREIGN KEY ("placed_by_profile_id") REFERENCES "public"."customer_profiles"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_orders_placed_by_profile" ON "orders" USING btree ("placed_by_profile_id","created_at");

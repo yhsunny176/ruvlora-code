@@ -14,7 +14,12 @@ export class CheckoutService {
     private readonly fraudCheckService: FraudCheckService,
   ) {}
 
-  async processCodCheckout(dto: CreateOrderDto, clientIp: string, userAgent?: string) {
+  async processCodCheckout(
+    dto: CreateOrderDto,
+    clientIp: string,
+    userAgent?: string,
+    placedByProfileId: string | null = null,
+  ) {
     // 1. Verify Cloudflare Turnstile Token
     const isHuman = await this.antiFraudService.verifyTurnstileToken(dto.turnstileToken, clientIp);
 
@@ -26,7 +31,12 @@ export class CheckoutService {
     await this.antiFraudService.checkBlocklist(dto.customerPhone, clientIp);
 
     // 3. Execute Atomic Transaction (Row locks + Stock decrement + Order creation + Inventory logging)
-    const result = await this.ordersRepository.createAtomicOrder(dto, clientIp, userAgent);
+    const result = await this.ordersRepository.createAtomicOrder(
+      dto,
+      clientIp,
+      userAgent,
+      placedByProfileId,
+    );
 
     this.logger.log(`COD Checkout succeeded for order: ${result.orderNumber}`);
     // Runs after the response; scheduleForOrder never throws.
