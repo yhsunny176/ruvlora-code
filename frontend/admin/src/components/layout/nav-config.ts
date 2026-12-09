@@ -162,7 +162,7 @@ export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
     // shortcut: these open the /content/[page] placeholder until each editor is built (5.6+).
     items: [
       cms('homepage', 'Homepage', LayoutTemplate),
-      cms('hero-slider', 'Hero Slider', SlidersVertical),
+      cms('banners', 'Banners', SlidersVertical),
       cms('hero-badges', 'Hero Badges', Award),
       cms('footer-contact', 'Footer & Contact', FileText),
       cms('reviews', 'Reviews', Star),

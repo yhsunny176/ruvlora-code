@@ -29,7 +29,7 @@ describe('Admin Sidebar RBAC & Layout Shell', () => {
         'content',
         [
           'homepage',
-          'hero-slider',
+          'banners',
           'hero-badges',
           'footer-contact',
           'reviews',
