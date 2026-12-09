@@ -211,7 +211,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Exactly 1–4 badges; edits visible after revalidation; fallback to constants.
+- [x] Exactly 1–4 badges; edits visible after revalidation; fallback to constants.
 
 **Verification:** Vitest; live.
 
