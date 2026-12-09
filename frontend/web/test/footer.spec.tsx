@@ -1,42 +1,32 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import * as React from 'react';
-import {
-  FOOTER_CONTACT_INFO,
-  FOOTER_INFORMATION_LINKS,
-  FOOTER_SOCIAL_LINKS,
-  FOOTER_TAGLINE,
-  FOOTER_USEFUL_LINKS,
-  StorefrontFooter,
-} from '@/components/layout/footer';
+import { DEFAULT_FOOTER_SETTINGS as D, FooterSettingsSchema } from '@ruvlora/shared';
+import { StorefrontFooter } from '@/components/layout/footer';
+import { fetchSiteContent } from '@/lib/site-content';
+
+vi.mock('@/lib/site-content', () => ({ fetchSiteContent: vi.fn() }));
+
+const renderFooter = async (): Promise<string> => renderToStaticMarkup(await StorefrontFooter({}));
 
 describe('StorefrontFooter (Section 8 — ruvlora-design/footer.jpg)', () => {
-  it('defines exact Information, Useful Links, Contact, and Social constants', () => {
-    expect(FOOTER_INFORMATION_LINKS.map((item) => item.label)).toEqual([
+  beforeEach(() => {
+    // API unreachable -> built-in footer.
+    vi.mocked(fetchSiteContent).mockResolvedValue(null);
+  });
+
+  it('keeps the built-in footer valid against the shared schema', () => {
+    expect(FooterSettingsSchema.parse(D)).toEqual(D);
+    expect(D.informationLinks.map((item) => item.label)).toEqual([
       'Refund & Returns',
       'Shipping Details',
       'Cancellation Policy',
       'Privacy Policy',
       'Terms & Conditions',
     ]);
-    expect(FOOTER_USEFUL_LINKS.map((item) => item.label)).toEqual([
-      'All Perfumes',
-      'Brands',
-      'Men',
-      'Women',
-      'Sale',
-    ]);
-    expect(FOOTER_CONTACT_INFO).toEqual({
-      phoneDisplay: '+8801751832763',
-      phoneHref: 'tel:+8801751832763',
-      addressLine1: 'Bashundhara R/A, 1219',
-      addressLine2: 'Dhaka, Bangladesh',
-    });
-    expect(FOOTER_SOCIAL_LINKS.map((item) => item.label)).toEqual(['Facebook', 'Instagram']);
   });
 
-  it('renders dark footer surface, gold Ruvlora emblem/wordmark, and tagline', () => {
-    const html = renderToStaticMarkup(<StorefrontFooter />);
+  it('renders dark footer surface, gold Ruvlora emblem/wordmark, and tagline', async () => {
+    const html = await renderFooter();
 
     expect(html).toContain('<footer');
     expect(html).toContain('aria-label="Storefront footer"');
@@ -51,22 +41,22 @@ describe('StorefrontFooter (Section 8 — ruvlora-design/footer.jpg)', () => {
     expect(html).toContain('/logo/ruvlora-logo-primary.svg');
 
     // Exact tagline copy (HTML-encoded ampersand in static markup)
-    expect(html).toContain(FOOTER_TAGLINE.replace('&', '&amp;'));
+    expect(html).toContain(D.tagline!.replace('&', '&amp;'));
   });
 
-  it('renders Information, Useful Links, and Get In Touch columns with accessible landmarks', () => {
-    const html = renderToStaticMarkup(<StorefrontFooter />);
+  it('renders Information, Useful Links, and Get In Touch columns with accessible landmarks', async () => {
+    const html = await renderFooter();
 
     expect(html).toContain('<nav aria-label="Information"');
     expect(html).toContain('<nav aria-label="Useful Links"');
     expect(html).toContain('<address');
 
-    for (const item of FOOTER_INFORMATION_LINKS) {
+    for (const item of D.informationLinks) {
       expect(html).toContain(item.label.replace('&', '&amp;'));
       expect(html).toContain(`href="${item.href}"`);
     }
 
-    for (const item of FOOTER_USEFUL_LINKS) {
+    for (const item of D.usefulLinks) {
       expect(html).toContain(item.label);
       expect(html).toContain(`href="${item.href}"`);
     }
@@ -78,8 +68,8 @@ describe('StorefrontFooter (Section 8 — ruvlora-design/footer.jpg)', () => {
     expect(html).toContain('Dhaka, Bangladesh');
   });
 
-  it('renders full-width bottom hairline divider, copyright, Follow Us social links, and GSAP reveal targets', () => {
-    const html = renderToStaticMarkup(<StorefrontFooter />);
+  it('renders full-width bottom hairline divider, copyright, Follow Us social links, and GSAP reveal targets', async () => {
+    const html = await renderFooter();
 
     expect(html).toContain('border-footer-border w-full border-t');
     expect(html).toContain('Ruvlora. All Rights Reserved.');
@@ -96,8 +86,8 @@ describe('StorefrontFooter (Section 8 — ruvlora-design/footer.jpg)', () => {
     expect(html).toContain('motion-reduce:transition-none');
   });
 
-  it('uses unified storefront responsive gutters, stacking grid, and >=44px mobile tap targets', () => {
-    const html = renderToStaticMarkup(<StorefrontFooter />);
+  it('uses unified storefront responsive gutters, stacking grid, and >=44px mobile tap targets', async () => {
+    const html = await renderFooter();
 
     expect(html).toContain('px-3');
     expect(html).toContain('sm:px-6');
@@ -109,5 +99,45 @@ describe('StorefrontFooter (Section 8 — ruvlora-design/footer.jpg)', () => {
     expect(html).toContain('lg:flex-row');
     expect(html).toContain('min-h-[44px]');
     expect(html).toContain('md:min-h-0');
+  });
+
+  it('renders saved footer settings instead of the built-in footer', async () => {
+    vi.mocked(fetchSiteContent).mockResolvedValue({
+      footer: {
+        tagline: null,
+        phone: '+880 1700-000000',
+        addressLines: ['Gulshan 2'],
+        socialLinks: [
+          { network: 'tiktok', url: 'https://www.tiktok.com/@ruvlora' },
+          { network: 'whatsapp', url: 'https://wa.me/8801700000000' },
+        ],
+        informationLinks: [{ label: 'About Us', href: '/about' }],
+        usefulLinks: [],
+      },
+    });
+    const html = await renderFooter();
+
+    expect(html).toContain('href="tel:+8801700000000"');
+    expect(html).toContain('+880 1700-000000');
+    expect(html).toContain('Gulshan 2');
+    expect(html).not.toContain('Bashundhara');
+    expect(html).not.toContain('Your Scent');
+    expect(html).toContain('href="/about"');
+    expect(html).not.toContain('href="/refund-returns"');
+    expect(html).toContain('TikTok');
+    expect(html).toContain('href="https://wa.me/8801700000000"');
+    expect(html).not.toContain('Facebook');
+  });
+
+  it('falls back to the built-in footer when settings exist but no footer is saved', async () => {
+    vi.mocked(fetchSiteContent).mockResolvedValue({});
+    const html = await renderFooter();
+    expect(html).toContain('Bashundhara R/A, 1219');
+    expect(html).toContain('href="https://www.facebook.com/ruvlora"');
+  });
+
+  it('hides Follow Us when no social links are saved', async () => {
+    vi.mocked(fetchSiteContent).mockResolvedValue({ footer: { ...D, socialLinks: [] } });
+    expect(await renderFooter()).not.toContain('Follow Us:');
   });
 });

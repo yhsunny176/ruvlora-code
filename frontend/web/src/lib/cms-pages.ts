@@ -73,7 +73,7 @@ export interface PolicyContact {
   whatsappHref: string | null;
 }
 
-// Same as the footer's number; footer.tsx is a client module, so its constants can't be read here.
+// Same as DEFAULT_FOOTER_SETTINGS.phone (typed nullable there, so not reused).
 const FALLBACK_PHONE = '+8801751832763';
 
 /** Support phone (Settings > General), else footer phone, else the built-in number. */

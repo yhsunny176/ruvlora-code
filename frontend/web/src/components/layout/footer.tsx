@@ -1,57 +1,18 @@
-'use client';
-
 import * as React from 'react';
 import Link from 'next/link';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useGSAP } from '@gsap/react';
-import { Facebook, Instagram } from '@deemlol/next-icons';
-import { MOTION_CONFIG } from '@/components/providers/smooth-scroll-provider';
-import { cn } from '@/lib/utils';
+import { Facebook, Instagram, Tiktok, Whatsapp } from '@deemlol/next-icons';
+import { DEFAULT_FOOTER_SETTINGS, type FooterSettings } from '@ruvlora/shared';
+import { FooterReveal } from '@/components/layout/footer-reveal';
+import { fetchSiteContent } from '@/lib/site-content';
 
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+type SocialNetwork = FooterSettings['socialLinks'][number]['network'];
 
-export interface FooterNavLink {
-  readonly label: string;
-  readonly href: string;
-}
-
-export interface FooterSocialLink {
-  readonly id: 'facebook' | 'instagram';
-  readonly label: string;
-  readonly href: string;
-}
-
-export const FOOTER_TAGLINE =
-  'Your Scent, Sourced From The World’s Best. Arabian, Designer & Niche Fragrances, 100% Authentic, Brought In From Authentic Sources To Your Doorstep In Bangladesh.';
-
-export const FOOTER_INFORMATION_LINKS: readonly FooterNavLink[] = [
-  { label: 'Refund & Returns', href: '/refund-returns' },
-  { label: 'Shipping Details', href: '/shipping-details' },
-  { label: 'Cancellation Policy', href: '/cancellation-policy' },
-  { label: 'Privacy Policy', href: '/privacy-policy' },
-  { label: 'Terms & Conditions', href: '/terms-and-conditions' },
-] as const;
-
-export const FOOTER_USEFUL_LINKS: readonly FooterNavLink[] = [
-  { label: 'All Perfumes', href: '/shop' },
-  { label: 'Brands', href: '/shop?view=brands' },
-  { label: 'Men', href: '/shop?gender=male' },
-  { label: 'Women', href: '/shop?gender=female' },
-  { label: 'Sale', href: '/shop?sale=true' },
-] as const;
-
-export const FOOTER_CONTACT_INFO = {
-  phoneDisplay: '+8801751832763',
-  phoneHref: 'tel:+8801751832763',
-  addressLine1: 'Bashundhara R/A, 1219',
-  addressLine2: 'Dhaka, Bangladesh',
-} as const;
-
-export const FOOTER_SOCIAL_LINKS: readonly FooterSocialLink[] = [
-  { id: 'facebook', label: 'Facebook', href: 'https://www.facebook.com/ruvlora' },
-  { id: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/ruvlora' },
-] as const;
+const SOCIAL: Record<SocialNetwork, { label: string; Icon: typeof Facebook }> = {
+  facebook: { label: 'Facebook', Icon: Facebook },
+  instagram: { label: 'Instagram', Icon: Instagram },
+  whatsapp: { label: 'WhatsApp', Icon: Whatsapp },
+  tiktok: { label: 'TikTok', Icon: Tiktok },
+};
 
 export interface StorefrontFooterProps {
   className?: string;
@@ -60,71 +21,19 @@ export interface StorefrontFooterProps {
 const FOOTER_LINK_CLASS =
   'inline-flex min-h-[44px] items-center font-sans text-[14px] leading-[1.4] font-normal text-on-dark-muted transition-colors duration-[250ms] ease-editorial hover:text-accent-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-gold motion-reduce:transition-none md:min-h-0';
 
-function SocialIcon({ id }: { id: FooterSocialLink['id'] }): React.JSX.Element {
-  if (id === 'facebook') {
-    return <Facebook size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />;
-  }
-  return <Instagram size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />;
-}
-
 /**
  * Storefront Footer Section (Section 8 — ruvlora-design/footer.jpg reference).
- * Dark espresso-obsidian footer with gold Ruvlora emblem/wordmark, 3 navigation/contact
- * columns, full-width bottom hairline divider, and restrained GSAP ScrollTrigger reveal.
+ * Content comes from the admin's Footer & Contact settings; the built-in footer is used when
+ * none is saved or the API is unreachable.
  */
-export function StorefrontFooter({ className }: StorefrontFooterProps): React.JSX.Element {
+export async function StorefrontFooter({
+  className,
+}: StorefrontFooterProps): Promise<React.JSX.Element> {
+  const footer = (await fetchSiteContent())?.footer ?? DEFAULT_FOOTER_SETTINGS;
   const currentYear = new Date().getFullYear();
-  const footerRef = React.useRef<HTMLElement>(null);
-
-  useGSAP(
-    () => {
-      if (!footerRef.current) {
-        return;
-      }
-
-      const mm = gsap.matchMedia();
-
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.from('[data-footer-column="true"]', {
-          y: MOTION_CONFIG.revealYOffset,
-          opacity: 0,
-          duration: MOTION_CONFIG.revealDuration,
-          stagger: MOTION_CONFIG.revealStagger,
-          ease: MOTION_CONFIG.revealEase,
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: footerRef.current,
-            start: 'top 90%',
-            once: true,
-          },
-        });
-
-        gsap.from('[data-footer-bottom="true"]', {
-          y: 10,
-          opacity: 0,
-          duration: 0.5,
-          ease: MOTION_CONFIG.revealEase,
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: '[data-footer-bottom="true"]',
-            start: 'top 96%',
-            once: true,
-          },
-        });
-      });
-
-      return () => mm.revert();
-    },
-    { scope: footerRef },
-  );
 
   return (
-    <footer
-      ref={footerRef}
-      aria-label="Storefront footer"
-      data-storefront-footer="true"
-      className={cn('bg-footer-surface text-on-dark w-full', className)}
-    >
+    <FooterReveal className={className}>
       <div className="mx-auto flex w-full max-w-[1440px] flex-col justify-between gap-12 px-3 pt-14 pb-12 sm:px-6 md:px-8 lg:flex-row lg:items-start lg:gap-12 lg:px-12 xl:px-20 xl:pt-[64px] xl:pb-[48px]">
         {/* Left: Gold Emblem/Wordmark & Authentic Fragrances Tagline */}
         <div data-footer-column="true" className="min-w-0">
@@ -150,9 +59,11 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
             />
           </Link>
 
-          <p className="text-on-dark mt-[30px] max-w-[404px] font-sans text-[15px] leading-[1.6] font-normal">
-            {FOOTER_TAGLINE}
-          </p>
+          {footer.tagline ? (
+            <p className="text-on-dark mt-[30px] max-w-[404px] font-sans text-[15px] leading-[1.6] font-normal">
+              {footer.tagline}
+            </p>
+          ) : null}
         </div>
 
         {/* Right: Information, Useful Links & Get In Touch Columns */}
@@ -162,8 +73,8 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
               Information
             </h2>
             <ul className="mt-3 space-y-0 md:mt-6 md:space-y-[18px]">
-              {FOOTER_INFORMATION_LINKS.map((item) => (
-                <li key={item.href}>
+              {footer.informationLinks.map((item) => (
+                <li key={`${item.href}-${item.label}`}>
                   <Link href={item.href} className={FOOTER_LINK_CLASS}>
                     {item.label}
                   </Link>
@@ -177,8 +88,8 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
               Useful Links
             </h2>
             <ul className="mt-3 space-y-0 md:mt-6 md:space-y-[18px]">
-              {FOOTER_USEFUL_LINKS.map((item) => (
-                <li key={item.href}>
+              {footer.usefulLinks.map((item) => (
+                <li key={`${item.href}-${item.label}`}>
                   <Link href={item.href} className={FOOTER_LINK_CLASS}>
                     {item.label}
                   </Link>
@@ -192,13 +103,19 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
               Get In Touch
             </h2>
             <address className="text-on-dark-muted mt-3 space-y-2 font-sans text-[14px] leading-[1.4] font-normal not-italic md:mt-6 md:space-y-[18px]">
-              <p>
-                <a href={FOOTER_CONTACT_INFO.phoneHref} className={FOOTER_LINK_CLASS}>
-                  {FOOTER_CONTACT_INFO.phoneDisplay}
-                </a>
-              </p>
-              <p>{FOOTER_CONTACT_INFO.addressLine1}</p>
-              <p>{FOOTER_CONTACT_INFO.addressLine2}</p>
+              {footer.phone ? (
+                <p>
+                  <a
+                    href={`tel:${footer.phone.replace(/[^\d+]/g, '')}`}
+                    className={FOOTER_LINK_CLASS}
+                  >
+                    {footer.phone}
+                  </a>
+                </p>
+              ) : null}
+              {footer.addressLines.map((line, index) => (
+                <p key={index}>{line}</p>
+              ))}
             </address>
           </div>
         </div>
@@ -214,28 +131,33 @@ export function StorefrontFooter({ className }: StorefrontFooterProps): React.JS
             © {currentYear} Ruvlora. All Rights Reserved.
           </p>
 
-          <div className="flex flex-wrap items-center gap-6 sm:gap-7">
-            <span className="text-on-dark font-sans text-[16px] leading-none font-medium">
-              Follow Us:
-            </span>
-            <ul className="flex items-center gap-6 sm:gap-7">
-              {FOOTER_SOCIAL_LINKS.map((social) => (
-                <li key={social.id}>
-                  <a
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-on-dark ease-editorial hover:text-accent-gold focus-visible:outline-accent-gold inline-flex min-h-[44px] items-center gap-2.5 font-sans text-[15px] leading-none font-normal transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none md:min-h-0"
-                  >
-                    <SocialIcon id={social.id} />
-                    <span>{social.label}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {footer.socialLinks.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-6 sm:gap-7">
+              <span className="text-on-dark font-sans text-[16px] leading-none font-medium">
+                Follow Us:
+              </span>
+              <ul className="flex flex-wrap items-center gap-x-6 sm:gap-x-7">
+                {footer.socialLinks.map(({ network, url }) => {
+                  const { label, Icon } = SOCIAL[network];
+                  return (
+                    <li key={network}>
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-on-dark ease-editorial hover:text-accent-gold focus-visible:outline-accent-gold inline-flex min-h-[44px] items-center gap-2.5 font-sans text-[15px] leading-none font-normal transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none md:min-h-0"
+                      >
+                        <Icon size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+                        <span>{label}</span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null}
         </div>
       </div>
-    </footer>
+    </FooterReveal>
   );
 }

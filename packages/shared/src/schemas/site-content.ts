@@ -191,3 +191,29 @@ export type HeroBadgesSettings = SiteContent['hero_badges'];
 export type HomepageSettings = SiteContent['homepage'];
 export type PopupsSettings = SiteContent['popups'];
 export type FeaturedReviewsSettings = SiteContent['featured_reviews'];
+
+/** Built-in footer: the storefront's fallback when none is saved, and the admin form's starting values. */
+export const DEFAULT_FOOTER_SETTINGS: FooterSettings = {
+  tagline:
+    'Your Scent, Sourced From The World’s Best. Arabian, Designer & Niche Fragrances, 100% Authentic, Brought In From Authentic Sources To Your Doorstep In Bangladesh.',
+  phone: '+8801751832763',
+  addressLines: ['Bashundhara R/A, 1219', 'Dhaka, Bangladesh'],
+  socialLinks: [
+    { network: 'facebook', url: 'https://www.facebook.com/ruvlora' },
+    { network: 'instagram', url: 'https://www.instagram.com/ruvlora' },
+  ],
+  informationLinks: [
+    { label: 'Refund & Returns', href: '/refund-returns' },
+    { label: 'Shipping Details', href: '/shipping-details' },
+    { label: 'Cancellation Policy', href: '/cancellation-policy' },
+    { label: 'Privacy Policy', href: '/privacy-policy' },
+    { label: 'Terms & Conditions', href: '/terms-and-conditions' },
+  ],
+  usefulLinks: [
+    { label: 'All Perfumes', href: '/shop' },
+    { label: 'Brands', href: '/shop?view=brands' },
+    { label: 'Men', href: '/shop?gender=male' },
+    { label: 'Women', href: '/shop?gender=female' },
+    { label: 'Sale', href: '/shop?sale=true' },
+  ],
+};
