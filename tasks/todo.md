@@ -2765,11 +2765,11 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 **Acceptance criteria:**
 
-- [ ] Reorder persists `sort_order` atomically per display location.
+- [x] Reorder persists `sort_order` atomically per display location.
 
 **Verification:**
 
-- [ ] Tests pass: focused Jest spec.
+- [x] Tests pass: focused Jest spec (`test/banners.spec.ts`).
 
 **Dependencies:** Task 5.5c  
 **Files likely touched:**

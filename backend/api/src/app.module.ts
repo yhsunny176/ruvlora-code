@@ -13,6 +13,7 @@ import { OrdersModule } from './modules/orders/orders.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
+import { BannersModule } from './modules/banners/banners.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { CustomersModule } from './modules/customers/customers.module';
@@ -32,6 +33,7 @@ import { CustomersModule } from './modules/customers/customers.module';
     InventoryModule,
     SettingsModule,
     CouponsModule,
+    BannersModule,
     ReportsModule,
     DashboardModule,
     CustomersModule,
