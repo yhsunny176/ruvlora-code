@@ -247,8 +247,8 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Owner/manager create, preview (desktop + mobile), schedule, reorder, duplicate, activate/deactivate, delete.
-- [ ] Invalid link, unknown coupon, end before start rejected with field errors.
+- [x] Owner/manager create, preview (desktop + mobile), schedule, reorder, duplicate, activate/deactivate, delete.
+- [x] Invalid link, unknown coupon, end before start rejected with field errors.
 
 **Verification:** Vitest schema/client/form; live at 1440 + 375.
 

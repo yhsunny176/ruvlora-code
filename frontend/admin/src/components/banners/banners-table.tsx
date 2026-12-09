@@ -31,7 +31,7 @@ const STATUS_TONES: Record<BannerStatus, { chip: string; dot: string }> = {
   inactive: { chip: 'bg-btn-gray text-walnut', dot: 'bg-muted' },
 };
 
-function BannerStatusBadge({ status }: { status: BannerStatus }): React.JSX.Element {
+export function BannerStatusBadge({ status }: { status: BannerStatus }): React.JSX.Element {
   const tone = STATUS_TONES[status];
   return (
     <span
