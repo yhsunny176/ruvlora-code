@@ -116,7 +116,7 @@ export default function PopupAd({ popups }: { popups: Popup[] }): React.JSX.Elem
           <Link
             href={popup.ctaLink}
             onClick={close}
-            className="bg-accent-gold hover:bg-brand ease-editorial inline-flex h-11 items-center justify-center rounded-[4px] px-8 text-[13px] font-semibold tracking-[0.04em] text-white uppercase shadow-md transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
+            className="bg-accent-gold text-brand hover:bg-brand ease-editorial inline-flex h-11 items-center justify-center rounded-[4px] px-8 text-[13px] font-semibold tracking-[0.04em] uppercase shadow-md transition-colors duration-[250ms] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
           >
             {popup.ctaLabel ?? 'Shop Now'}
           </Link>

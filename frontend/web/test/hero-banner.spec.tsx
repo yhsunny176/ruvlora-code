@@ -6,6 +6,7 @@ import {
   HERO_BANNER_SLIDES,
   HERO_SWIPE_THRESHOLD_PX,
   HeroBanner,
+  bannerSrcSet,
   normalizeSlideIndex,
   resolveSwipeDirection,
   shouldAutoPlayHero,
@@ -160,5 +161,35 @@ describe('HeroBanner (banner-section.jpg carousel)', () => {
     expect(shouldAutoPlayHero(3, HERO_AUTOPLAY_INTERVAL_MS, true, false, false)).toBe(false);
     expect(shouldAutoPlayHero(3, HERO_AUTOPLAY_INTERVAL_MS, false, true, false)).toBe(false);
     expect(shouldAutoPlayHero(3, HERO_AUTOPLAY_INTERVAL_MS, false, false, true)).toBe(false);
+  });
+});
+
+describe('bannerSrcSet', () => {
+  const base = 'https://media.example.com/banners/abc';
+
+  it('lists the R2 thumb/card/full copies so phones download a smaller file', () => {
+    expect(bannerSrcSet(`${base}-full.webp`)).toBe(
+      `${base}-thumb.webp 640w, ${base}-card.webp 1280w, ${base}-full.webp 2560w`,
+    );
+  });
+
+  it('keeps a single URL when the image is not an R2 upload', () => {
+    expect(bannerSrcSet('/banner/ruvlora-banner.webp')).toBe('/banner/ruvlora-banner.webp');
+  });
+
+  it('serves srcset + sizes on the hero image for uploaded banners', () => {
+    const html = renderToStaticMarkup(
+      <HeroBanner
+        slides={[
+          {
+            ...HERO_BANNER_SLIDES[0]!,
+            imageSrc: `${base}-full.webp`,
+            mobileImageSrc: `${base}-full.webp`,
+          },
+        ]}
+      />,
+    );
+    expect(html).toContain(`srcSet="${base}-thumb.webp 640w`);
+    expect(html).toContain('sizes="100vw"');
   });
 });

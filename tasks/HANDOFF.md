@@ -20,7 +20,7 @@
 
 All remaining work is **Phase R** in `tasks/plan.md` and `tasks/todo.md` (top of file).
 
-1. **[ ] Next:** R3.6b audit done (results in `tasks/todo.md` R3.6b): popup adds no CLS/LCP; Perf 69 is pre-existing (raw 1920 px R2 hero on mobile); axe flags gold CTA contrast 2.55:1 (owner design call, hero shares it). Then Checkpoint R3 / R4.1 (needs schema go-ahead). Admin `popup-preview.tsx` hand-copies the storefront popup look; change both together.
+1. **[ ] Next:** Checkpoint R3 / R4.1 (needs schema go-ahead: `source`, `customer_id`, `created_by`, `city` on `reviews`). R3.6b audits done (see `tasks/todo.md` R3.6b): gold CTAs in popup + hero now use dark text (axe clean); hero has R2 `srcset`. Open: homepage Perf ~70 is simulated cost of ~370 KB JS (observed LCP <0.7 s); white-on-gold buttons remain in checkout, PDP, cart drawer. Admin `popup-preview.tsx` hand-copies the storefront popup look; change both together.
 2. Checkpoints R2 (owner walkthrough) and R3 (owner fills policy `[CONFIRM]` markers, publishes) open. Owner answers Q1–Q7 are in `plan.md` R.9.
 3. **[ ] Owner:** Sales Report + fraud-check Checkpoint C; prod banners before merging to `main`; live save checks for footer/menu/badges/homepage.
 
