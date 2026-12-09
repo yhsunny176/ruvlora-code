@@ -20,7 +20,7 @@
 
 All remaining work is **Phase R** in `tasks/plan.md` and `tasks/todo.md` (top of file).
 
-1. **[ ] Next:** R3.6b leftovers (Lighthouse on `/` with a popup saved, axe on the open dialog), then Checkpoint R3 / R4.1 (`tasks/todo.md` ~line 270; R4.1 needs schema go-ahead first). Admin `popup-preview.tsx` hand-copies the storefront popup look; change both together.
+1. **[ ] Next:** R3.6b audit done (results in `tasks/todo.md` R3.6b): popup adds no CLS/LCP; Perf 69 is pre-existing (raw 1920 px R2 hero on mobile); axe flags gold CTA contrast 2.55:1 (owner design call, hero shares it). Then Checkpoint R3 / R4.1 (needs schema go-ahead). Admin `popup-preview.tsx` hand-copies the storefront popup look; change both together.
 2. Checkpoints R2 (owner walkthrough) and R3 (owner fills policy `[CONFIRM]` markers, publishes) open. Owner answers Q1–Q7 are in `plan.md` R.9.
 3. **[ ] Owner:** Sales Report + fraud-check Checkpoint C; prod banners before merging to `main`; live save checks for footer/menu/badges/homepage.
 

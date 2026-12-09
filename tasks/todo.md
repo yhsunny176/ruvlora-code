@@ -262,6 +262,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 - [x] Eligibility rules (page, trigger, cap, schedule, viewport) covered by unit tests.
 - [ ] Lighthouse Perf on `/` stays ≥ 95 with no CLS/INP regression; axe clean on the open dialog.
+  - 2026-12-09 (prod build, mobile, Edge, 2 runs each): no popup Perf 69/71, CLS 0, TBT 250–270 ms; popup open Perf 67/68, CLS 0, TBT 340 ms, LCP unchanged. Popup adds no CLS/LCP cost. Perf < 95 is pre-existing: LCP = 1920 px hero banner served raw from R2 to mobile (4.5 s load). axe on open dialog: only `color-contrast` on the gold CTA (white on #ce9933 = 2.55:1), same gold button as the hero; needs an owner design call.
 
 **Verification:** Vitest eligibility spec; live 1440 + 375; Lighthouse before/after.
 
