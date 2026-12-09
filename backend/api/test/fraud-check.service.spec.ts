@@ -407,6 +407,65 @@ describe('FraudCheckService', () => {
     });
   });
 
+  describe('lookup', () => {
+    it('reuses a done order check of any phone spelling from the last 24 h, free', async () => {
+      repo.addRow(id(1), {
+        status: 'done',
+        phone: '+8801712345678',
+        provider: 'smartpos',
+        totalParcels: 10,
+        delivered: 9,
+        returned: 1,
+        successRate: '90.00',
+        checkedAt: ago(3 * HOUR),
+      });
+      const check = await service.lookup('01712345678');
+      expect(provider.check).not.toHaveBeenCalled();
+      expect(check).toMatchObject({ status: 'done', risk: 'safe', successRate: 90 });
+      expect(check.checkedAt).toBe(ago(3 * HOUR).toISOString());
+    });
+
+    it('asks the provider when the reuse is older than 24 h, and stores nothing', async () => {
+      repo.addRow(id(1), { status: 'done', checkedAt: ago(25 * HOUR) });
+      const check = await service.lookup('01712345678');
+      expect(provider.check).toHaveBeenCalledWith('01712345678');
+      expect(check).toMatchObject({
+        status: 'done',
+        risk: 'safe',
+        provider: 'smartpos',
+        totalParcels: 10,
+        successRate: 90,
+        checkedAt: NOW.toISOString(),
+        couriers: RESULT.couriers,
+      });
+      expect(repo.save).not.toHaveBeenCalled();
+      expect(repo.claim).not.toHaveBeenCalled();
+    });
+
+    it('labels risk with the owner settings', async () => {
+      repo.settings = { safeFrom: 95, highBelow: 50, minParcels: 3 };
+      expect((await service.lookup('01712345678')).risk).toBe('medium');
+    });
+
+    it('returns the provider failure reason', async () => {
+      build(makeProvider({ ok: false, reason: 'Timed out', retryable: true }));
+      expect(await service.lookup('01712345678')).toMatchObject({
+        status: 'failed',
+        risk: null,
+        error: 'Timed out',
+        checkedAt: null,
+      });
+    });
+
+    it('is disabled without a key', async () => {
+      const p = makeProvider();
+      p.isConfigured.mockReturnValue(false);
+      build(p);
+      expect(await service.lookup('01712345678')).toMatchObject({ status: 'disabled' });
+      expect(p.check).not.toHaveBeenCalled();
+    });
+  });
+
   describe('settings view and update', () => {
     it('returns settings, whether SmartPOS is configured, and the quota', async () => {
       const quota = { period: 'day' as const, total: 20, used: 2, remaining: 18, resetsAt: null };

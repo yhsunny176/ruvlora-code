@@ -78,7 +78,7 @@ export class FraudCheckRepository {
   async findReusable(
     phones: string[],
     since: Date,
-    excludeOrderId: string,
+    excludeOrderId?: string,
   ): Promise<FraudCheckRow | null> {
     const [row] = await db
       .select()
@@ -88,7 +88,7 @@ export class FraudCheckRepository {
           inArray(orderFraudChecks.phone, phones),
           eq(orderFraudChecks.status, 'done'),
           gte(orderFraudChecks.checkedAt, since),
-          ne(orderFraudChecks.orderId, excludeOrderId),
+          excludeOrderId ? ne(orderFraudChecks.orderId, excludeOrderId) : undefined,
         ),
       )
       .orderBy(desc(orderFraudChecks.checkedAt))

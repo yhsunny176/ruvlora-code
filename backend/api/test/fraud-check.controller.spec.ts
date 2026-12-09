@@ -3,7 +3,7 @@ import { ROLES_KEY } from '../src/modules/auth/roles.decorator';
 import { ZodValidationPipe } from '../src/common/pipes/zod-validation.pipe';
 import { FraudCheckController } from '../src/modules/fraud-check/fraud-check.controller';
 import type { FraudCheckService } from '../src/modules/fraud-check/fraud-check.service';
-import { FraudCheckSettingsSchema } from '@ruvlora/shared';
+import { FraudCheckLookupSchema, FraudCheckSettingsSchema } from '@ruvlora/shared';
 
 const rolesOf = (method: keyof FraudCheckController) =>
   Reflect.getMetadata(ROLES_KEY, FraudCheckController.prototype[method]);
@@ -12,6 +12,7 @@ describe('FraudCheckController', () => {
   it('lets every admin role re-check, owner+manager read settings, only the owner save', () => {
     expect(rolesOf('recheck')).toEqual(['owner', 'manager', 'staff']);
     expect(rolesOf('getSettings')).toEqual(['owner', 'manager']);
+    expect(rolesOf('lookup')).toEqual(['owner', 'manager']);
     expect(rolesOf('updateSettings')).toEqual(['owner']);
   });
 
@@ -24,6 +25,13 @@ describe('FraudCheckController', () => {
     expect(() => pipe.transform({ safeFrom: 80, highBelow: 50, minParcels: 21 }, meta)).toThrow(
       BadRequestException,
     );
+  });
+
+  it('normalizes a lookup phone to 01… and rejects a bad one with 400', () => {
+    const pipe = new ZodValidationPipe(FraudCheckLookupSchema);
+    const meta: ArgumentMetadata = { type: 'body' };
+    expect(pipe.transform({ phone: '+880 1712-345678' }, meta)).toEqual({ phone: '01712345678' });
+    expect(() => pipe.transform({ phone: '12345' }, meta)).toThrow(BadRequestException);
   });
 
   it('passes the admin id and client IP to the update', async () => {

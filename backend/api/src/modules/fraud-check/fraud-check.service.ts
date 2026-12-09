@@ -11,6 +11,7 @@ import {
   bdPhoneSpellings,
   DEFAULT_FRAUD_CHECK_SETTINGS,
   FraudCheckSettingsSchema,
+  riskLevel,
   toLocalBdPhone,
   type AdminFraudCheck,
   type FraudCheckSettings,
@@ -122,6 +123,49 @@ export class FraudCheckService {
       throw raced ? tooSoon() : new NotFoundException('Order not found');
     }
     return toAdminFraudCheck(row, await this.getSettings());
+  }
+
+  /**
+   * Fraud Checker page: any phone, no order. Reuses an order's `done` check from the last 24 h
+   * (free), else asks the provider. Nothing is stored, so a repeat lookup spends quota again.
+   */
+  async lookup(phone: string): Promise<AdminFraudCheck> {
+    const settings = await this.getSettings();
+    const reused = await this.repo.findReusable(
+      bdPhoneSpellings(phone),
+      new Date(Date.now() - REUSE_WINDOW_MS),
+    );
+    if (reused) return toAdminFraudCheck(reused, settings)!;
+
+    const empty = {
+      risk: null,
+      provider: null,
+      totalParcels: 0,
+      delivered: 0,
+      returned: 0,
+      successRate: null,
+      reports: 0,
+      checkedAt: null,
+      error: null,
+    } as const;
+    if (!this.provider.isConfigured()) return { ...empty, status: 'disabled' };
+
+    const outcome = await this.provider.check(phone);
+    if (!outcome.ok) return { ...empty, status: 'failed', error: outcome.reason };
+    const { result } = outcome;
+    return {
+      status: 'done',
+      risk: riskLevel(result, settings),
+      provider: result.provider,
+      totalParcels: result.totalParcels,
+      delivered: result.delivered,
+      returned: result.returned,
+      successRate: result.successRate,
+      reports: result.reports,
+      checkedAt: new Date().toISOString(),
+      error: null,
+      couriers: result.couriers,
+    };
   }
 
   /**

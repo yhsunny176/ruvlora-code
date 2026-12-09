@@ -11,7 +11,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
-import { FraudCheckSettingsSchema, type FraudCheckSettings } from '@ruvlora/shared';
+import {
+  FraudCheckLookupSchema,
+  FraudCheckSettingsSchema,
+  type FraudCheckLookup,
+  type FraudCheckSettings,
+} from '@ruvlora/shared';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, type AuthenticatedUser } from '../auth/roles.decorator';
@@ -19,7 +24,7 @@ import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { clientIp } from '../../common/client-ip';
 import { FraudCheckService } from './fraud-check.service';
 
-/** Manual courier re-check and the owner's risk thresholds (spec/SPEC-courier-fraud-check.md). */
+/** Manual courier re-check, phone lookup and the owner's risk thresholds (spec/SPEC-courier-fraud-check.md). */
 @Controller('admin')
 @UseGuards(AuthGuard, RolesGuard)
 export class FraudCheckController {
@@ -30,6 +35,14 @@ export class FraudCheckController {
   @Roles('owner', 'manager', 'staff')
   recheck(@Param('id', ParseUUIDPipe) id: string) {
     return this.fraudCheckService.recheck(id);
+  }
+
+  /** Fraud Checker page: courier history for any phone (not stored). */
+  @Post('fraud-check/lookup')
+  @HttpCode(200)
+  @Roles('owner', 'manager')
+  lookup(@Body(new ZodValidationPipe(FraudCheckLookupSchema)) body: FraudCheckLookup) {
+    return this.fraudCheckService.lookup(body.phone);
   }
 
   @Get('fraud-check/settings')
