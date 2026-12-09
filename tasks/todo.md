@@ -146,7 +146,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Owner/manager create, edit, publish/unpublish; SEO fields with counters.
+- [x] Owner/manager create, edit, publish/unpublish; SEO fields with counters.
 
 **Verification:** Vitest client; admin build; live edit.
 
