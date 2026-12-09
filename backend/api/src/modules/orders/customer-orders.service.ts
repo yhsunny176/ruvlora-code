@@ -8,6 +8,7 @@ import {
 } from '@ruvlora/shared';
 import { db } from '../../database';
 import { orderItems, orders } from '../../database/schema';
+import { qualifiedOrderId } from '../../common/qualified-order-id';
 import { OrdersRepository } from './orders.repository';
 
 /** Most recent orders shown in the account; older ones stay reachable through support. */
@@ -47,7 +48,7 @@ export class CustomerOrdersService {
         status: orders.status,
         createdAt: orders.createdAt,
         totalAmount: orders.totalAmount,
-        itemCount: sql<number>`(select coalesce(sum(${orderItems.quantity}), 0)::int from ${orderItems} where ${orderItems.orderId} = ${orders.id})`,
+        itemCount: sql<number>`(select coalesce(sum(${orderItems.quantity}), 0)::int from ${orderItems} where ${orderItems.orderId} = ${qualifiedOrderId})`,
       })
       .from(orders)
       .where(and(eq(orders.placedByProfileId, profileId), isNull(orders.deletedAt)))

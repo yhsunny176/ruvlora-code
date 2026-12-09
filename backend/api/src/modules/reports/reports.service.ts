@@ -26,15 +26,16 @@ import {
   type SalesOrderRawRow,
   type SalesOrdersTotalsRaw,
 } from './sales-orders.query';
+import { qualifiedOrderId } from '../../common/qualified-order-id';
 
 /** Units in one order. */
 const orderUnitsSql = sql<number>`(
-  select coalesce(sum(oi.quantity), 0) from ${orderItems} oi where oi.order_id = ${orders.id}
+  select coalesce(sum(oi.quantity), 0) from ${orderItems} oi where oi.order_id = ${qualifiedOrderId}
 )`;
 /** Coupon/manual discount on the order plus product markdowns on its items. */
 const orderDiscountSql = sql<string>`${orders.discountAmount} + (
   select coalesce(sum(greatest(coalesce(oi.original_unit_price, oi.unit_price) - oi.unit_price, 0) * oi.quantity), 0)
-  from ${orderItems} oi where oi.order_id = ${orders.id}
+  from ${orderItems} oi where oi.order_id = ${qualifiedOrderId}
 )`;
 
 const orderMetrics = {
