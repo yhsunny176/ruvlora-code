@@ -192,14 +192,14 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Dependencies:** R1.2 · **Files:** `components/content/footer-form.tsx`, `frontend/web/src/components/layout/footer.tsx`, page wiring, tests · **Scope:** M
 
-#### Task R3.3: Menu Manager
+#### Task R3.3: Menu Manager _(Completed 2026-12-09)_
 
 **Description:** Edit the top nav (label, link, order via `@dnd-kit` like Banners, visible) — max 10 items; the BRANDS mega-menu stays tied to its id. `MenuNavBar` + mobile drawer read `menu`.
 
 **Acceptance criteria:**
 
-- [ ] Reorder/hide/rename reflected on desktop nav and mobile drawer.
-- [ ] Active-state highlighting still works for edited hrefs.
+- [x] Reorder/hide/rename reflected on desktop nav and mobile drawer.
+- [x] Active-state highlighting still works for edited hrefs.
 
 **Verification:** Vitest; live 1440 + 375.
 
