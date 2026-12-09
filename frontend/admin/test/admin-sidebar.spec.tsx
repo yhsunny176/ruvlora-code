@@ -39,7 +39,7 @@ describe('Admin Sidebar RBAC & Layout Shell', () => {
         ],
       ],
       ['media', ['image-gallery', 'image-converter']],
-      ['system', ['settings']],
+      ['system', ['settings', 'admin-users']],
     ]);
   });
 

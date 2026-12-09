@@ -26,6 +26,7 @@ import {
   Tag,
   Trash2,
   TrendingUp,
+  UserCog,
   Users,
 } from 'lucide-react';
 import type { AdminRole } from '@/lib/auth-client';
@@ -196,6 +197,13 @@ export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
     label: 'System',
     items: [
       { id: 'settings', label: 'Settings', href: '/settings', roles: ['owner'], icon: Settings },
+      {
+        id: 'admin-users',
+        label: 'Admin Users',
+        href: '/admin-users',
+        roles: ['owner'],
+        icon: UserCog,
+      },
     ],
   },
 ];
