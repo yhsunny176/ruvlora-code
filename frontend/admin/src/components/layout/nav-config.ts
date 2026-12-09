@@ -1,11 +1,16 @@
 import type { LucideIcon } from 'lucide-react';
 import {
+  Award,
   Boxes,
+  FileText,
   FilePen,
   FilePlus2,
-  GalleryHorizontal,
   Images,
   LayoutGrid,
+  LayoutTemplate,
+  Megaphone,
+  Menu,
+  MessageSquareText,
   Package,
   PackagePlus,
   Percent,
@@ -16,6 +21,8 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShoppingCart,
+  SlidersVertical,
+  Star,
   Tag,
   Trash2,
   TrendingUp,
@@ -39,6 +46,13 @@ export interface SidebarNavSection {
 
 const ALL_ROLES: readonly AdminRole[] = ['owner', 'manager', 'staff'];
 const MANAGERS: readonly AdminRole[] = ['owner', 'manager'];
+
+/** Website content pages live under /content/<id>. */
+export const CMS_PAGES: Record<string, string> = {};
+function cms(id: string, label: string, icon: LucideIcon): SidebarNavItem {
+  CMS_PAGES[id] = label;
+  return { id, label, href: `/content/${id}`, roles: MANAGERS, icon };
+}
 
 export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
   {
@@ -145,14 +159,22 @@ export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
   {
     id: 'content',
     label: 'Content',
+    // shortcut: these open the /content/[page] placeholder until each editor is built (5.6+).
     items: [
-      {
-        id: 'banners',
-        label: 'Banners',
-        href: '/banners',
-        roles: MANAGERS,
-        icon: GalleryHorizontal,
-      },
+      cms('homepage', 'Homepage', LayoutTemplate),
+      cms('hero-slider', 'Hero Slider', SlidersVertical),
+      cms('hero-badges', 'Hero Badges', Award),
+      cms('footer-contact', 'Footer & Contact', FileText),
+      cms('reviews', 'Reviews', Star),
+      cms('menu-manager', 'Menu Manager', Menu),
+      cms('product-reviews', 'Product Reviews', MessageSquareText),
+      cms('popup-ads', 'Popup Ads', Megaphone),
+    ],
+  },
+  {
+    id: 'media',
+    label: 'Media',
+    items: [
       {
         id: 'image-gallery',
         label: 'Image Gallery',

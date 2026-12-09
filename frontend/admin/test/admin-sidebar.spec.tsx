@@ -25,14 +25,27 @@ describe('Admin Sidebar RBAC & Layout Shell', () => {
       ],
       ['customers', ['customers', 'fraud-checker', 'blocklist']],
       ['catalog', ['all-products', 'add-new-product', 'drafts', 'brands', 'inventory']],
-      ['content', ['banners', 'image-gallery', 'image-converter']],
+      [
+        'content',
+        [
+          'homepage',
+          'hero-slider',
+          'hero-badges',
+          'footer-contact',
+          'reviews',
+          'menu-manager',
+          'product-reviews',
+          'popup-ads',
+        ],
+      ],
+      ['media', ['image-gallery', 'image-converter']],
       ['system', ['settings']],
     ]);
   });
 
   it('hides Settings for managers but keeps customers, fraud and content', () => {
     const sections = ids('manager').map(([id]) => id);
-    expect(sections).toEqual(['overview', 'sales', 'customers', 'catalog', 'content']);
+    expect(sections).toEqual(['overview', 'sales', 'customers', 'catalog', 'content', 'media']);
   });
 
   it('limits staff to read-only catalog, sales and the gallery, dropping empty sections', () => {
@@ -50,7 +63,7 @@ describe('Admin Sidebar RBAC & Layout Shell', () => {
         ],
       ],
       ['catalog', ['all-products', 'brands', 'inventory']],
-      ['content', ['image-gallery']],
+      ['media', ['image-gallery']],
     ]);
   });
 
