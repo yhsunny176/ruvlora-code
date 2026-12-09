@@ -138,6 +138,7 @@ interface PointerDragState {
 export interface BestSellingSectionProps {
   /** Live catalog products; the page hides the section when there are none. */
   products: readonly BestSellingProduct[];
+  title?: string;
   autoplayIntervalMs?: number;
   onAddToCart?: (product: BestSellingProduct) => void;
   onToggleFavorite?: (product: BestSellingProduct) => void;
@@ -150,6 +151,7 @@ export interface BestSellingSectionProps {
  */
 export function BestSellingSection({
   products,
+  title = 'Best Selling Fragrances',
   autoplayIntervalMs = CONCAVE_CAROUSEL_CONFIG.autoplayIntervalMs,
   onAddToCart,
   onToggleFavorite,
@@ -583,7 +585,7 @@ export function BestSellingSection({
             className="bg-accent-gold block h-px w-6 shrink-0 sm:w-8 md:w-[40px]"
           />
           <h2 className="text-brand font-serif text-[26px] leading-[1.15] font-normal tracking-[-0.01em] min-[375px]:text-[30px] sm:text-[34px] md:text-[40px] xl:text-[44px]">
-            Best Selling Fragrances
+            {title}
           </h2>
           <span
             aria-hidden="true"

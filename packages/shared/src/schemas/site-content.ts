@@ -256,3 +256,8 @@ export const DEFAULT_HERO_BADGES_SETTINGS: HeroBadgesSettings = {
     { icon: 'cod', title: 'Cash On Delivery', text: 'Pay When It Reaches You.' },
   ],
 };
+
+/** Built-in home order (after the hero): the storefront's fallback and the admin form's starting values. */
+export const DEFAULT_HOMEPAGE_SETTINGS: HomepageSettings = {
+  sections: HomepageSectionIdEnum.options.map((id) => ({ id, title: null, visible: true })),
+};
