@@ -85,7 +85,7 @@ Total | Status | Source`. **Totals footer** for the whole filtered period (not j
 
 ### Phase 3: Secondary
 
-- [ ] SR-6 Breakdown tabs + chart moved below the table (chart only for 2+ day periods)
+- [x] SR-6 Breakdown tabs + chart moved below the table (chart only for 2+ day periods)
 
 ### Checkpoint C: owner review
 
