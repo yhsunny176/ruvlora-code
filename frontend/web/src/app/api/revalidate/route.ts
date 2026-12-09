@@ -13,6 +13,7 @@ export function isAllowedRevalidationTag(tag: string | null): tag is string {
     tag === 'brands' ||
     tag === 'banners' ||
     tag === 'site-settings' ||
+    tag === 'reviews' ||
     (tag !== null && PAGE_TAG.test(tag)) ||
     (tag !== null && PRODUCT_TAG.test(tag))
   );

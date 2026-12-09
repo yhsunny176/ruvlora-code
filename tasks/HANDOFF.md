@@ -2,6 +2,7 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-09):**
+  - **Checkpoint R4 (live, partial).** Via API `:4100`: manual review (auto-approved, Verified) -> featured -> strip rendered on `:3000` at 320/768/1440, no overflow -> rejected -> `/reviews/featured` `[]`. **Bug fixed:** web `/api/revalidate` rejected tag `reviews` (400, silent), so moderation never cleared the storefront cache (PDP + strip stayed up to 300 s). Test review deleted, picks reset to `[]`. Still to confirm: after restarting web `next dev` (it served the old route), reject -> strip leaves immediately. Single featured card sits left under a centered title on desktop (owner call).
   - **R4.4 Featured Reviews.** Picks live in `site_settings.featured_reviews` (`{ reviewIds: uuid[] <= 6 }`, no schema change). API `GET /reviews/featured` (public) returns picks still `approved`, in saved order. Web `fetchFeaturedReviews()` (tags `reviews` + `site-settings`) -> `components/home/testimonials-section.tsx` in the homepage `reviews` slot (hidden when empty; title from the Homepage editor). Admin `/content/reviews`: approved reviews (newest 100) in `ReviewsTable` (row actions/select-all now optional), picks listed first, "n of 6 featured", Save; >6 toasts. Tests: API 511, web 296, admin 487. Live: `:4000/reviews/featured` -> `[]`; the pick -> homepage flow was **not** clicked through live.
   - **R4.3 Product Reviews moderation** done (`/content/product-reviews`, owner/manager only).
   - **R4.2 Storefront reviews wiring** and **R4.1 Reviews API** done (migration `0017`; **prod needs `db:migrate` before merge**).
@@ -17,11 +18,11 @@
 
 All remaining work is **Phase R** in `tasks/plan.md` and `tasks/todo.md` (top of file).
 
-1. **[ ] Next:** Checkpoint R4 (live: feature 1-2 reviews in admin, turn on the `reviews` section in Homepage, check the strip at 320-1440; then reject one and confirm it leaves). Then R5 SEO (R5.1 metadata helper + JSON-LD).
+1. **[ ] Next:** R5 SEO (R5.1 metadata helper + JSON-LD). First, with web dev restarted, recheck reject -> strip leaves at once (closes Checkpoint R4).
 2. Checkpoints R2 (owner walkthrough) and R3 (owner fills policy `[CONFIRM]` markers, publishes) open. Owner answers Q1–Q7 in `plan.md` R.9.
 3. **[ ] Owner:** Sales Report + fraud-check Checkpoint C; prod banners + migration 0017 before `main`; live save checks for footer/menu/badges/homepage.
 
-- **Skills to Use (invoke before coding):** `ruvlora-workflow`; Checkpoint R4: `/agent-skills:browser-testing-with-devtools`; R5: `/agent-skills:spec-driven-development`, `/agent-skills:test-driven-development`, `/agent-skills:incremental-implementation`; before push: `/agent-skills:code-review-and-quality`.
+- **Skills to Use (invoke before coding):** `ruvlora-workflow`; R5: `/agent-skills:spec-driven-development`, `/agent-skills:test-driven-development`, `/agent-skills:incremental-implementation`; before push: `/agent-skills:code-review-and-quality`.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 

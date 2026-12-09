@@ -48,6 +48,7 @@ describe('POST /api/revalidate', () => {
     expect(isAllowedRevalidationTag('brands')).toBe(true);
     expect(isAllowedRevalidationTag('banners')).toBe(true);
     expect(isAllowedRevalidationTag('site-settings')).toBe(true);
+    expect(isAllowedRevalidationTag('reviews')).toBe(true);
     expect(isAllowedRevalidationTag('product:rayhaan-lion')).toBe(true);
     expect(isAllowedRevalidationTag('product:../x')).toBe(false);
     expect(isAllowedRevalidationTag('page:refund-returns')).toBe(true);
