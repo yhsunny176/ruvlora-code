@@ -10,9 +10,12 @@ import {
   index,
   smallint,
   uniqueIndex,
+  check,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { products } from './catalog';
+import { customers } from './orders';
+import { adminUsers } from './auth';
 
 // Site Settings (DB-driven, cached with Next.js revalidate tag)
 export const siteSettings = pgTable('site_settings', {
@@ -135,11 +138,18 @@ export const reviews = pgTable(
     customerPhone: varchar('customer_phone', { length: 20 }),
     rating: integer('rating').notNull(), // 1 to 5
     comment: text('comment'),
+    city: varchar('city', { length: 40 }),
     isVerifiedPurchase: boolean('is_verified_purchase').default(false).notNull(),
     status: varchar('status', { length: 30 }).default('pending').notNull(), // 'pending', 'approved', 'rejected'
+    source: varchar('source', { length: 20 }).default('customer').notNull(), // 'customer' | 'admin' (manual entry)
+    customerId: uuid('customer_id').references(() => customers.id, { onDelete: 'set null' }),
+    createdBy: uuid('created_by').references(() => adminUsers.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index('idx_reviews_product_status').on(table.productId, table.status)],
+  (table) => [
+    index('idx_reviews_product_status').on(table.productId, table.status),
+    check('chk_reviews_source', sql`${table.source} in ('customer', 'admin')`),
+  ],
 );
 
 // Media Assets (Cloudflare R2 Library)
