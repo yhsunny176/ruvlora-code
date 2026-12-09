@@ -129,13 +129,10 @@ const popupSchema = z
   .object({
     id: z.uuid(),
     name: text(60),
-    desktopImageUrl: httpsUrl.min(1, 'Image is required'),
-    mobileImageUrl: httpsUrl.nullable(),
-    headline: optionalText(80),
-    text: optionalText(200),
+    /** Square (1:1) artwork that carries the whole message; the storefront adds only a button. */
+    imageUrl: httpsUrl.min(1, 'Image is required'),
     ctaLabel: optionalText(30),
     ctaLink: safeLinkSchema.nullable(),
-    couponCode: optionalText(50),
     pages: z.array(PopupPageEnum).min(1).max(4),
     trigger: z.discriminatedUnion('type', [
       z.object({ type: z.literal('delay'), seconds: z.int().min(1).max(120) }),

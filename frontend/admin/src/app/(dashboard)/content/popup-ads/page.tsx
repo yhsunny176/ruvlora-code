@@ -110,9 +110,9 @@ function PopupRow({
       <td className="px-3 py-3">
         <div className="flex items-center gap-3">
           <img
-            src={popup.desktopImageUrl}
+            src={popup.imageUrl}
             alt=""
-            className="bg-linen h-12 w-18 shrink-0 rounded-md object-cover"
+            className="bg-linen h-12 w-12 shrink-0 rounded-md object-cover"
           />
           <div className="min-w-0">
             <button
@@ -122,18 +122,13 @@ function PopupRow({
             >
               {popup.name}
             </button>
-            {popup.headline ? (
-              <p className="text-walnut max-w-xs truncate text-xs">{popup.headline}</p>
+            {popup.ctaLink ? (
+              <p className="text-walnut max-w-xs truncate text-xs">{popup.ctaLink}</p>
             ) : null}
           </div>
         </div>
       </td>
-      <td className="text-walnut max-w-[260px] px-3 py-3 text-xs">
-        {formatPopupRules(popup)}
-        {popup.couponCode ? (
-          <span className="text-espresso mt-0.5 block font-mono">{popup.couponCode}</span>
-        ) : null}
-      </td>
+      <td className="text-walnut max-w-[260px] px-3 py-3 text-xs">{formatPopupRules(popup)}</td>
       <td className="text-walnut px-3 py-3 whitespace-nowrap tabular-nums">
         {formatPopupSchedule(popup)}
       </td>

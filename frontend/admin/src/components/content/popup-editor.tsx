@@ -2,8 +2,8 @@
 
 import * as React from 'react';
 import { createPortal } from 'react-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Image as ImageIcon, Loader2, X } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Image as ImageIcon, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { MediaPickerModal } from '@/components/media/media-picker-modal';
 import { PopupPreview, type PopupPreviewDevice } from '@/components/content/popup-preview';
@@ -13,8 +13,6 @@ import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
-import { adminCouponKeys, listAdminCoupons } from '@/lib/admin-coupons-client';
 import {
   POPUP_PAGES,
   adminPopupKeys,
@@ -40,8 +38,6 @@ export interface PopupEditorProps {
   onClose: () => void;
 }
 
-type ImageField = 'desktopImageUrl' | 'mobileImageUrl';
-
 const errorMessage = (error: unknown): string =>
   error instanceof Error && error.message ? error.message : 'Couldn’t save the popup.';
 
@@ -54,13 +50,8 @@ export function PopupEditor({ items, popup, onClose }: PopupEditorProps): React.
   );
   const [errors, setErrors] = React.useState<PopupFormErrors>({});
   const [serverError, setServerError] = React.useState<string | null>(null);
-  const [picking, setPicking] = React.useState<ImageField | null>(null);
+  const [picking, setPicking] = React.useState(false);
   const [device, setDevice] = React.useState<PopupPreviewDevice>('desktop');
-
-  const couponsQuery = useQuery({ queryKey: adminCouponKeys.all, queryFn: listAdminCoupons });
-  const usableCoupons = (couponsQuery.data ?? []).filter(
-    (c) => c.status === 'active' || c.status === 'scheduled',
-  );
 
   const mutation = useMutation({
     mutationFn: (next: Popup[]) => savePopups(next),
@@ -125,11 +116,12 @@ export function PopupEditor({ items, popup, onClose }: PopupEditorProps): React.
     </div>
   );
 
-  const imageSlot = (name: ImageField, label: string, hint: string, required?: boolean) => {
-    const url = values[name];
+  const imageSlot = (): React.JSX.Element => {
+    const name = 'imageUrl';
+    const url = values.imageUrl;
     return field(
       name,
-      label,
+      'Popup image',
       <div
         id={`${formId}-${name}`}
         className="border-strong flex flex-wrap items-center gap-3 rounded-lg border border-dashed p-3"
@@ -137,30 +129,24 @@ export function PopupEditor({ items, popup, onClose }: PopupEditorProps): React.
         {url ? (
           <img
             src={url}
-            alt={`${label} preview`}
-            className="bg-linen h-14 w-20 shrink-0 rounded-md object-cover"
+            alt="Popup image preview"
+            className="bg-linen h-16 w-16 shrink-0 rounded-md object-cover"
           />
         ) : null}
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setPicking(name)}
+            onClick={() => setPicking(true)}
             aria-describedby={errors[name] ? errorId(name) : undefined}
           >
             <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
             {url ? 'Change image' : 'Choose image'}
           </Button>
-          {url && !required ? (
-            <Button variant="outline" size="sm" onClick={() => set(name, '')}>
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-              Remove
-            </Button>
-          ) : null}
         </div>
       </div>,
-      hint,
-      required,
+      'Square, best at 1080 × 1080 px (1:1). Put the whole message in the image.',
+      true,
     );
   };
 
@@ -173,7 +159,7 @@ export function PopupEditor({ items, popup, onClose }: PopupEditorProps): React.
         description="Shown once per visit at most, never on cart or checkout."
         onClose={onClose}
         // Also locked while the picker is open, so its Esc doesn't close this form too.
-        locked={mutation.isPending || picking !== null}
+        locked={mutation.isPending || picking}
         className="sm:max-w-5xl"
         footer={
           <>
@@ -215,48 +201,7 @@ export function PopupEditor({ items, popup, onClose }: PopupEditorProps): React.
                   true,
                 )}
               </div>
-              <div className="sm:col-span-2">
-                {imageSlot(
-                  'desktopImageUrl',
-                  'Desktop image',
-                  'Best at 1200 × 800 px (3:2).',
-                  true,
-                )}
-              </div>
-              <div className="sm:col-span-2">
-                {imageSlot(
-                  'mobileImageUrl',
-                  'Mobile image',
-                  'Best at 800 × 1000 px (4:5). Empty = the desktop image is used.',
-                )}
-              </div>
-              <div className="sm:col-span-2">
-                {field(
-                  'headline',
-                  'Headline',
-                  <Input
-                    {...inputProps('headline')}
-                    value={values.headline}
-                    onChange={(e) => set('headline', e.target.value)}
-                    placeholder="Optional"
-                  />,
-                  'Up to 80 characters.',
-                )}
-              </div>
-              <div className="sm:col-span-2">
-                {field(
-                  'text',
-                  'Text',
-                  <Textarea
-                    {...inputProps('text')}
-                    rows={2}
-                    value={values.text}
-                    onChange={(e) => set('text', e.target.value)}
-                    placeholder="Optional"
-                  />,
-                  'Up to 200 characters. Keep it short.',
-                )}
-              </div>
+              <div className="sm:col-span-2">{imageSlot()}</div>
               {field(
                 'ctaLabel',
                 'Button text',
@@ -266,7 +211,7 @@ export function PopupEditor({ items, popup, onClose }: PopupEditorProps): React.
                   onChange={(e) => set('ctaLabel', e.target.value)}
                   placeholder="Shop Now"
                 />,
-                'Empty = no button.',
+                'Empty = “Shop Now”.',
               )}
               {field(
                 'ctaLink',
@@ -278,34 +223,8 @@ export function PopupEditor({ items, popup, onClose }: PopupEditorProps): React.
                   placeholder="/shop?sale=true"
                   autoComplete="off"
                 />,
-                'A site path like /shop, or an https:// link.',
+                'Where the button goes: /shop or an https:// link. Empty = no button.',
               )}
-              <div className="sm:col-span-2">
-                {field(
-                  'couponCode',
-                  'Coupon to show',
-                  <Select
-                    {...inputProps('couponCode')}
-                    value={values.couponCode}
-                    onChange={(e) => set('couponCode', e.target.value)}
-                  >
-                    <option value="">No coupon</option>
-                    {values.couponCode &&
-                    !usableCoupons.some((c) => c.code === values.couponCode) ? (
-                      <option value={values.couponCode}>{values.couponCode} (not active)</option>
-                    ) : null}
-                    {usableCoupons.map((c) => (
-                      <option key={c.id} value={c.code}>
-                        {c.code}
-                        {c.status === 'scheduled' ? ' (scheduled)' : ''}
-                      </option>
-                    ))}
-                  </Select>,
-                  couponsQuery.isError
-                    ? 'Couldn’t load coupons.'
-                    : 'Only active or scheduled coupons can be shown.',
-                )}
-              </div>
             </div>
 
             <fieldset className="space-y-2" aria-describedby={pagesErrorId}>
@@ -477,16 +396,16 @@ export function PopupEditor({ items, popup, onClose }: PopupEditorProps): React.
       {createPortal(
         <div className="relative z-60">
           <MediaPickerModal
-            isOpen={picking !== null}
+            isOpen={picking}
             mode="single"
             folder="banners"
             preferredRole="general"
-            alreadySelectedUrls={picking && values[picking] ? [values[picking]] : []}
-            onClose={() => setPicking(null)}
+            alreadySelectedUrls={values.imageUrl ? [values.imageUrl] : []}
+            onClose={() => setPicking(false)}
             onConfirm={(assets) => {
               const chosen = assets[0];
-              if (chosen && picking) set(picking, chosen.fullUrl || chosen.cardUrl);
-              setPicking(null);
+              if (chosen) set('imageUrl', chosen.fullUrl || chosen.cardUrl);
+              setPicking(false);
             }}
           />
         </div>,

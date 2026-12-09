@@ -315,65 +315,25 @@ describe('Settings Module (Delivery Zones, Site Settings & 301 Redirects)', () =
       }
     });
 
-    describe('popups coupon check', () => {
-      const popup = (couponCode: string | null) => ({
+    it('saves an image-only popup', async () => {
+      const { upsertValues } = mockTransaction(undefined);
+      const popup = {
         id: '66666666-6666-4666-8666-666666666666',
         name: 'Eid sale',
-        desktopImageUrl: 'https://media.example.com/a.webp',
-        mobileImageUrl: null,
-        headline: null,
-        text: null,
+        imageUrl: 'https://media.example.com/a.webp',
         ctaLabel: null,
-        ctaLink: null,
-        couponCode,
+        ctaLink: '/shop',
         pages: ['all'],
         trigger: { type: 'delay', seconds: 8 },
         frequency: { type: 'days', days: 7 },
         startsAt: null,
         endsAt: null,
         isActive: true,
-      });
-      const couponRow = (code: string, over: Record<string, unknown> = {}) => ({
-        code,
-        isActive: true,
-        validFrom: null,
-        validUntil: null,
-        usageLimit: null,
-        usageCount: 0,
-        ...over,
-      });
-      const mockCoupons = (rows: unknown[]) =>
-        mockedDb.select.mockReturnValue({
-          from: jest.fn().mockReturnValue({ where: jest.fn().mockResolvedValue(rows) }),
-        });
+      };
 
-      it('rejects an unknown or unusable coupon with a field error and writes nothing', async () => {
-        mockCoupons([couponRow('OLD10', { validUntil: new Date('2020-01-01') })]);
+      await service.upsertSetting('popups', { items: [popup] }, manager, '1.2.3.4');
 
-        const error = await service
-          .upsertSetting('popups', { items: [popup('OLD10')] }, manager, '1.2.3.4')
-          .catch((e: BadRequestException) => e);
-
-        expect((error as BadRequestException).getResponse()).toMatchObject({
-          errors: [{ field: 'items.0.couponCode' }],
-        });
-        expect(mockedDb.transaction).not.toHaveBeenCalled();
-      });
-
-      it('saves a popup whose coupon is active', async () => {
-        mockCoupons([couponRow('EID10')]);
-        const { upsertValues } = mockTransaction(undefined);
-
-        await service.upsertSetting('popups', { items: [popup('EID10')] }, manager, '1.2.3.4');
-
-        expect(upsertValues).toHaveBeenCalled();
-      });
-
-      it('skips the lookup when no popup shows a coupon', async () => {
-        mockTransaction(undefined);
-        await service.upsertSetting('popups', { items: [popup(null)] }, manager, '1.2.3.4');
-        expect(mockedDb.select).not.toHaveBeenCalled();
-      });
+      expect(upsertValues).toHaveBeenCalled();
     });
 
     it('refuses the reserved fraud_check key in any spelling', async () => {

@@ -97,13 +97,9 @@ export function upsertPopup(items: readonly Popup[], popup: Popup): Popup[] {
 
 export interface PopupFormValues {
   name: string;
-  desktopImageUrl: string;
-  mobileImageUrl: string;
-  headline: string;
-  text: string;
+  imageUrl: string;
   ctaLabel: string;
   ctaLink: string;
-  couponCode: string;
   pages: PopupPage[];
   triggerType: Popup['trigger']['type'];
   triggerSeconds: string;
@@ -119,13 +115,9 @@ export type PopupFormErrors = Partial<Record<PopupFormField, string>>;
 
 export const emptyPopupForm = (): PopupFormValues => ({
   name: '',
-  desktopImageUrl: '',
-  mobileImageUrl: '',
-  headline: '',
-  text: '',
+  imageUrl: '',
   ctaLabel: '',
   ctaLink: '',
-  couponCode: '',
   pages: ['all'],
   triggerType: 'delay',
   triggerSeconds: '8',
@@ -139,13 +131,9 @@ export const emptyPopupForm = (): PopupFormValues => ({
 export function popupToForm(popup: Popup): PopupFormValues {
   return {
     name: popup.name,
-    desktopImageUrl: popup.desktopImageUrl,
-    mobileImageUrl: popup.mobileImageUrl ?? '',
-    headline: popup.headline ?? '',
-    text: popup.text ?? '',
+    imageUrl: popup.imageUrl,
     ctaLabel: popup.ctaLabel ?? '',
     ctaLink: popup.ctaLink ?? '',
-    couponCode: popup.couponCode ?? '',
     pages: [...popup.pages],
     triggerType: popup.trigger.type,
     triggerSeconds: popup.trigger.type === 'delay' ? String(popup.trigger.seconds) : '8',
@@ -184,13 +172,9 @@ export function popupFormToPopup(form: PopupFormValues, id: string): PopupFormRe
   const candidate = {
     id,
     name: form.name,
-    desktopImageUrl: form.desktopImageUrl,
-    mobileImageUrl: form.mobileImageUrl.trim() || null,
-    headline: form.headline,
-    text: form.text,
+    imageUrl: form.imageUrl,
     ctaLabel: form.ctaLabel,
     ctaLink: form.ctaLink.trim() || null,
-    couponCode: form.couponCode,
     pages: form.pages,
     trigger:
       form.triggerType === 'delay'
@@ -208,9 +192,8 @@ export function popupFormToPopup(form: PopupFormValues, id: string): PopupFormRe
   const errors: PopupFormErrors = {};
   if (parsed.success) {
     const popup = parsed.data.items[0]!;
-    // A button needs both a label and a link.
+    // The link makes the button; its text is optional (storefront says "Shop Now").
     if (popup.ctaLabel && !popup.ctaLink) errors.ctaLink = 'Add a link for the button';
-    if (popup.ctaLink && !popup.ctaLabel) errors.ctaLabel = 'Add button text for the link';
     if (Object.keys(errors).length === 0) return { ok: true, popup };
     return { ok: false, errors };
   }
@@ -224,15 +207,15 @@ export function popupFormToPopup(form: PopupFormValues, id: string): PopupFormRe
             ? 'Use 1–365 days'
             : field === 'pages'
               ? 'Pick at least one page'
-              : field === 'desktopImageUrl'
-                ? 'Choose a desktop image'
+              : field === 'imageUrl'
+                ? 'Choose an image'
                 : issue.message;
     }
   }
   return { ok: false, errors };
 }
 
-/** Field errors the API sent for one popup (`items.<i>.<field>`), e.g. an unusable coupon. */
+/** Field errors the API sent for one popup (`items.<i>.<field>`). */
 export function popupServerErrors(error: unknown, index: number): PopupFormErrors {
   if (!(error instanceof ApiError)) return {};
   const list = (error.details as { errors?: unknown } | null)?.errors;
