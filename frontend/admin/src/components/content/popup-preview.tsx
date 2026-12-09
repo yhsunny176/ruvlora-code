@@ -19,10 +19,11 @@ export interface PopupPreviewProps {
   device: PopupPreviewDevice;
 }
 
-/** What shoppers see: the square image centred on any screen, the button under it. */
+/** What shoppers see: the image, in its chosen ratio, centred on any screen; the button under it. */
 export function PopupPreview({ values, device }: PopupPreviewProps): React.JSX.Element {
   const mobile = device === 'mobile';
   const image = values.imageUrl;
+  const [w, h] = values.aspectRatio.split(':');
   const link = values.ctaLink.trim();
   const cta = values.ctaLabel.trim() || 'Shop Now';
 
@@ -34,6 +35,8 @@ export function PopupPreview({ values, device }: PopupPreviewProps): React.JSX.E
         'border-strong relative mx-auto overflow-hidden rounded-lg border bg-[#f4f1ec]',
         mobile ? 'aspect-[9/16] w-full max-w-[260px]' : 'aspect-[16/10] w-full',
       )}
+      // Size container: the popup box below scales with both frame dimensions.
+      style={{ containerType: 'size' }}
     >
       {/* Page behind the popup */}
       <div className="absolute inset-0 space-y-2 p-3 opacity-60" aria-hidden="true">
@@ -48,7 +51,13 @@ export function PopupPreview({ values, device }: PopupPreviewProps): React.JSX.E
       <div className="absolute inset-0 bg-black/45" aria-hidden="true" />
 
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3">
-        <div className={cn('relative aspect-square', mobile ? 'w-[85%]' : 'h-[68%]')}>
+        <div
+          className="relative"
+          style={{
+            aspectRatio: `${w} / ${h}`,
+            width: `min(85cqw, calc(68cqh * ${w} / ${h}))`,
+          }}
+        >
           {image ? (
             <img src={image} alt="" className="h-full w-full rounded-lg object-cover shadow-xl" />
           ) : (

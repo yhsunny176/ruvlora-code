@@ -124,13 +124,16 @@ export const HomepageSettingsSchema = z.object({
 });
 
 export const PopupPageEnum = z.enum(['home', 'shop', 'product', 'all']);
+/** Shape of the popup artwork, width:height. */
+export const PopupAspectRatioEnum = z.enum(['1:1', '4:5', '2:3', '3:2', '16:9']);
 
 const popupSchema = z
   .object({
     id: z.uuid(),
     name: text(60),
-    /** Square (1:1) artwork that carries the whole message; the storefront adds only a button. */
+    /** Artwork that carries the whole message; the storefront adds only a button. */
     imageUrl: httpsUrl.min(1, 'Image is required'),
+    aspectRatio: PopupAspectRatioEnum.default('1:1'),
     ctaLabel: optionalText(30),
     ctaLink: safeLinkSchema.nullable(),
     pages: z.array(PopupPageEnum).min(1).max(4),

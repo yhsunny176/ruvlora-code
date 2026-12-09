@@ -9,6 +9,20 @@ export const MAX_POPUPS = 10;
 export type Popup = PopupsSettings['items'][number];
 export type PopupPage = Popup['pages'][number];
 export type PopupStatus = BannerStatus;
+export type PopupAspectRatio = Popup['aspectRatio'];
+
+/** Ratio choices for the popup image, with the size to export the artwork at. */
+export const POPUP_ASPECT_RATIOS: ReadonlyArray<{
+  id: PopupAspectRatio;
+  label: string;
+  size: string;
+}> = [
+  { id: '1:1', label: 'Square (1:1)', size: '1080 × 1080' },
+  { id: '4:5', label: 'Portrait (4:5)', size: '1080 × 1350' },
+  { id: '2:3', label: 'Tall (2:3)', size: '1080 × 1620' },
+  { id: '3:2', label: 'Landscape (3:2)', size: '1620 × 1080' },
+  { id: '16:9', label: 'Wide (16:9)', size: '1920 × 1080' },
+];
 
 /** Saved popups in priority order; [] when none are saved. */
 export async function fetchPopups(): Promise<Popup[]> {
@@ -98,6 +112,7 @@ export function upsertPopup(items: readonly Popup[], popup: Popup): Popup[] {
 export interface PopupFormValues {
   name: string;
   imageUrl: string;
+  aspectRatio: PopupAspectRatio;
   ctaLabel: string;
   ctaLink: string;
   pages: PopupPage[];
@@ -116,6 +131,7 @@ export type PopupFormErrors = Partial<Record<PopupFormField, string>>;
 export const emptyPopupForm = (): PopupFormValues => ({
   name: '',
   imageUrl: '',
+  aspectRatio: '1:1',
   ctaLabel: '',
   ctaLink: '',
   pages: ['all'],
@@ -132,6 +148,7 @@ export function popupToForm(popup: Popup): PopupFormValues {
   return {
     name: popup.name,
     imageUrl: popup.imageUrl,
+    aspectRatio: popup.aspectRatio,
     ctaLabel: popup.ctaLabel ?? '',
     ctaLink: popup.ctaLink ?? '',
     pages: [...popup.pages],
@@ -173,6 +190,7 @@ export function popupFormToPopup(form: PopupFormValues, id: string): PopupFormRe
     id,
     name: form.name,
     imageUrl: form.imageUrl,
+    aspectRatio: form.aspectRatio,
     ctaLabel: form.ctaLabel,
     ctaLink: form.ctaLink.trim() || null,
     pages: form.pages,

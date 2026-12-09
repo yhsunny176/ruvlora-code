@@ -256,7 +256,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 #### Task R3.6b: Storefront popup (non-intrusive)
 
-**Description:** Client island loaded after idle by dynamic import (no cost to LCP). Rules from professional e-commerce practice: **at most one popup per visit**; only after the configured trigger (default 8 s); never on cart, checkout, order-success, login or account pages; **owner redesign: one square (1:1) image centred on every screen (≤ 480 px), gold button under it, no text fields**; clear ≥ 44 px close button, Esc and backdrop close; focus trap and focus return; `prefers-reduced-motion` -> no animation; closing or clicking the CTA starts the frequency cap (`localStorage`, no cookies, no personal data); image lazy with width/height.
+**Description:** Client island loaded after idle by dynamic import (no cost to LCP). Rules from professional e-commerce practice: **at most one popup per visit**; only after the configured trigger (default 8 s); never on cart, checkout, order-success, login or account pages; **owner redesign: one image in an admin-chosen ratio (1:1, 4:5, 2:3, 3:2, 16:9) centred on every screen (≤ 720 × 480 px), gold button under it, no text fields**; clear ≥ 44 px close button, Esc and backdrop close; focus trap and focus return; `prefers-reduced-motion` -> no animation; closing or clicking the CTA starts the frequency cap (`localStorage`, no cookies, no personal data); image lazy with width/height.
 
 **Acceptance criteria:**
 

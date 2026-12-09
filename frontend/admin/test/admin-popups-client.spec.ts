@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PopupsSettingsSchema } from '@ruvlora/shared';
 import { ApiError } from '@/lib/query-client';
 import {
   duplicatePopup,
@@ -36,6 +37,7 @@ describe('admin popups client', () => {
         trigger: { type: 'delay', seconds: 8 },
         frequency: { type: 'days', days: 7 },
         ctaLabel: null,
+        aspectRatio: '1:1',
         startsAt: null,
       }),
     });
@@ -47,8 +49,10 @@ describe('admin popups client', () => {
       endsAt: '2026-12-20T23:59:59+06:00',
       trigger: { type: 'exit_intent' },
       frequency: { type: 'session' },
+      aspectRatio: '4:5',
     });
     const f = popupToForm(p);
+    expect(f.aspectRatio).toBe('4:5');
     expect(f.startsAt).toBe('2026-12-10');
     expect(f.endsAt).toBe('2026-12-20');
     expect(popupFormToPopup(f, ID)).toEqual({ ok: true, popup: p });
@@ -79,6 +83,12 @@ describe('admin popups client', () => {
     expect(popupFormToPopup(form({ ctaLink: '/shop' }), ID).ok).toBe(true);
     const r2 = popupFormToPopup(form({ imageUrl: '' }), ID);
     expect(r2.ok ? null : r2.errors.imageUrl).toBe('Choose an image');
+  });
+
+  it('reads a popup saved before ratios existed as square', () => {
+    const { aspectRatio: _, ...saved } = popup();
+    const parsed = PopupsSettingsSchema.parse({ items: [saved] });
+    expect(parsed.items[0]?.aspectRatio).toBe('1:1');
   });
 
   it('computes status like banners', () => {

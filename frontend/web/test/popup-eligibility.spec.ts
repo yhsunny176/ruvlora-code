@@ -17,6 +17,7 @@ function popup(overrides: Partial<Popup> = {}): Popup {
     id: '00000000-0000-4000-8000-000000000001',
     name: 'Winter sale',
     imageUrl: 'https://media.example.com/a.webp',
+    aspectRatio: '1:1',
     ctaLabel: 'Shop now',
     ctaLink: '/shop',
     pages: ['all'],

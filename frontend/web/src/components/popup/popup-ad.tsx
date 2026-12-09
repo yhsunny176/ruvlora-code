@@ -69,6 +69,7 @@ export default function PopupAd({ popups }: { popups: Popup[] }): React.JSX.Elem
   if (!popup) return null;
 
   const close = (): void => dialogRef.current?.close();
+  const [w, h] = popup.aspectRatio.split(':');
   return (
     <dialog
       ref={dialogRef}
@@ -85,16 +86,22 @@ export default function PopupAd({ popups }: { popups: Popup[] }): React.JSX.Elem
       }}
       className="ease-editorial m-auto max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 opacity-100 transition-[opacity,translate] duration-300 backdrop:bg-black/60 motion-reduce:transition-none starting:translate-y-4 starting:opacity-0"
     >
-      {/* Square side: fits 480px, the screen width, and the screen height minus the button. */}
-      <div className="flex w-[min(480px,calc(100vw-2rem),calc(100dvh-7rem))] flex-col items-center gap-3">
+      {/* Fits 720px wide, 480px tall, and the screen (leaving room for the button). */}
+      <div
+        className="flex flex-col items-center gap-3"
+        style={{
+          width: `min(720px, calc(100vw - 2rem), calc(min(480px, 100dvh - 7rem) * ${w} / ${h}))`,
+        }}
+      >
         <div className="relative w-full">
           <img
             src={popup.imageUrl}
             alt={popup.name}
-            width={1080}
-            height={1080}
+            width={Number(w) * 360}
+            height={Number(h) * 360}
             decoding="async"
-            className="aspect-square w-full rounded-lg bg-white object-cover shadow-xl"
+            style={{ aspectRatio: `${w} / ${h}` }}
+            className="w-full rounded-lg bg-white object-cover shadow-xl"
           />
           <button
             type="button"

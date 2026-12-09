@@ -14,6 +14,7 @@ import { Modal } from '@/components/ui/modal';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import {
+  POPUP_ASPECT_RATIOS,
   POPUP_PAGES,
   adminPopupKeys,
   emptyPopupForm,
@@ -119,6 +120,8 @@ export function PopupEditor({ items, popup, onClose }: PopupEditorProps): React.
   const imageSlot = (): React.JSX.Element => {
     const name = 'imageUrl';
     const url = values.imageUrl;
+    const ratio =
+      POPUP_ASPECT_RATIOS.find((r) => r.id === values.aspectRatio) ?? POPUP_ASPECT_RATIOS[0]!;
     return field(
       name,
       'Popup image',
@@ -130,7 +133,8 @@ export function PopupEditor({ items, popup, onClose }: PopupEditorProps): React.
           <img
             src={url}
             alt="Popup image preview"
-            className="bg-linen h-16 w-16 shrink-0 rounded-md object-cover"
+            className="bg-linen h-16 w-auto shrink-0 rounded-md object-cover"
+            style={{ aspectRatio: values.aspectRatio.replace(':', ' / ') }}
           />
         ) : null}
         <div className="flex flex-wrap gap-2">
@@ -145,7 +149,7 @@ export function PopupEditor({ items, popup, onClose }: PopupEditorProps): React.
           </Button>
         </div>
       </div>,
-      'Square, best at 1080 × 1080 px (1:1). Put the whole message in the image.',
+      `Best at ${ratio.size} px. Put the whole message in the image.`,
       true,
     );
   };
@@ -199,6 +203,26 @@ export function PopupEditor({ items, popup, onClose }: PopupEditorProps): React.
                   />,
                   'Only staff see this.',
                   true,
+                )}
+              </div>
+              <div className="sm:col-span-2">
+                {field(
+                  'aspectRatio',
+                  'Image ratio',
+                  <Select
+                    {...inputProps('aspectRatio')}
+                    value={values.aspectRatio}
+                    onChange={(e) =>
+                      set('aspectRatio', e.target.value as PopupFormValues['aspectRatio'])
+                    }
+                  >
+                    {POPUP_ASPECT_RATIOS.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </Select>,
+                  'The popup takes this shape on every screen.',
                 )}
               </div>
               <div className="sm:col-span-2">{imageSlot()}</div>
