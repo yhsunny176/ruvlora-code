@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { DeliveryZonesTab } from '@/components/settings/delivery-zones-tab';
+import { RedirectsTab } from '@/components/settings/redirects-tab';
 import { GeneralForm } from '@/components/settings/general-form';
 import { Button } from '@/components/ui/button';
 import {
@@ -66,6 +67,8 @@ function SettingsContent(): React.JSX.Element | null {
       <div role="tabpanel" aria-label={SETTINGS_TABS.find((t) => t.id === tab)?.label}>
         {tab === 'delivery' ? (
           <DeliveryZonesTab />
+        ) : tab === 'redirects' ? (
+          <RedirectsTab />
         ) : generalQuery.isPending ? (
           <p className="text-walnut flex items-center gap-2 text-sm">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

@@ -2,6 +2,7 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-09):**
+  - **R2.3 Redirects tab.** `/settings?tab=redirects`: `components/settings/redirects-tab.tsx` (From/To/Type/Hits/Active, add/edit `Modal`, delete confirm). Shared `schemas/redirects.ts`: `RedirectInputSchema` (source starts with `/`, target `/…` or `http(s)://`, no self-loop ignoring trailing slash) + `RedirectPatchSchema` (no defaults, so PATCH never resets fields). `RedirectsService` now rejects 2-hop loops (A->B when B->A exists, inactive rules included) on create and update, loads the row on update (404 first) and maps a duplicate source to 409. Live-checked on :4100 with a seeded manager: create/loop 400/self-loop 400/resolve/toggle/delete OK. Longer chains (A->B->C->A) are not checked (`shortcut:` comment). Resolve increments `hitCount`, so R5.3's cached proxy will undercount hits.
   - **R2.2 Delivery Zones tab.** `/settings?tab=delivery`: `components/settings/delivery-zones-tab.tsx` (table: charge, coverage, days, active switch; edit `Modal` for charge/coverage/days). Name is read-only on purpose (`zoneKindForZoneName` matches addresses by it). `DeliveryZonesService.updateZone` now runs in a transaction and returns 400 when deactivating the last active zone (`FOR UPDATE` on active rows). Client helpers + tests in `admin-settings-client`. Owner live check not done.
   - **R2.1 Settings shell + General tab.** `/settings` (owner only; others `router.replace('/')`), `?tab=` tabs from `SETTINGS_TABS` in `lib/admin-settings-client.ts` (add Delivery/Redirects/SEO there), `components/settings/general-form.tsx` (shared-schema inline errors, logo via `MediaPickerModal` folder `brands`, sticky Save). General is read from `/settings/public` so staff get it too; invoices (A4 + thermal) now print store name/email/address from it (`invoiceStoreFrom`: invoice address, else store address, else built-in). Owner live save NOT done (needs owner two-factor); live manager login on :4000 returned 400 (Turnstile), 403 covered by R1.1 Jest. Admin 435 tests, build OK.
   - **Checkpoint R1 passed.** All suites green, typecheck + lint clean.
@@ -18,11 +19,11 @@
 
 **Re-plan 2026-12-09:** all remaining work is **Phase R** in `tasks/plan.md` (decisions, coding constraints, perf budgets, security, tests, CI/CD) and `tasks/todo.md` (36 tasks, top of file). Old 4.7a/b, 5.6c/d, 5.7.3c/d, Phase 6 are marked superseded.
 
-1. **[ ] Next: R2.3** Redirects tab (`tasks/todo.md` R2 section), then R2.4 SEO. Owner: on dev, save Settings > General once and change a zone charge, then place a test order to confirm.
+1. **[ ] Next: R2.4** SEO & tracking tab (`tasks/todo.md` R2 section). Owner: on dev, save Settings > General once and change a zone charge, then place a test order to confirm.
 2. **Owner answered Q1–Q7 (2026-12-09)**, recorded in `plan.md` R.9: Hero Badges = Our Services pillars; Product Reviews includes manual entry for real customers (needs the R.10 `reviews` schema go-ahead at R4.1); Homepage = show/hide/reorder/rename; popups follow non-intrusive best practice; Claude designs policy pages + drafts policy text from competitor research (owner confirms facts); Vercel only; blocked checkout shows the reason or a polite general message (R1.3).
 3. **[ ] Owner:** Sales Report + fraud-check Checkpoint C; prod banners before merging to `main`.
 
-- **Skills to Use (invoke before coding):** `ruvlora-workflow`; R2.3: `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:frontend-ui-engineering`; security-touching tasks (R4.1, R5.3): `/agent-skills:security-and-hardening`; before push: `/agent-skills:code-review-and-quality`.
+- **Skills to Use (invoke before coding):** `ruvlora-workflow`; R2.4: `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:frontend-ui-engineering`, `/agent-skills:security-and-hardening` (CSP); security-touching tasks (R4.1, R5.3): `/agent-skills:security-and-hardening`; before push: `/agent-skills:code-review-and-quality`.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 

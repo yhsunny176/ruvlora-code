@@ -99,8 +99,8 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Create/edit/toggle/delete work; loops rejected with a clear message.
-- [ ] `GET /settings/redirects/resolve?path=` returns the new redirect.
+- [x] Create/edit/toggle/delete work; loops rejected with a clear message.
+- [x] `GET /settings/redirects/resolve?path=` returns the new redirect.
 
 **Verification:** Jest loop detection; Vitest form; manual resolve call.
 

@@ -409,6 +409,129 @@ describe('Settings Module (Delivery Zones, Site Settings & 301 Redirects)', () =
         }),
       ).rejects.toThrow(ConflictException);
     });
+
+    /** Queues the rows each `select().from().where().limit()` call resolves with, in order. */
+    const mockSelectRows = (...results: unknown[][]) => {
+      for (const rows of results) {
+        mockedDb.select.mockReturnValueOnce({
+          from: jest.fn().mockReturnValue({
+            where: jest.fn().mockReturnValue({ limit: jest.fn().mockResolvedValue(rows) }),
+          }),
+        });
+      }
+    };
+    const mockInsertReturning = () => {
+      const valuesMock = jest.fn().mockReturnValue({
+        returning: jest.fn().mockResolvedValue([{ id: 'new-id' }]),
+      });
+      mockedDb.insert.mockReturnValue({ values: valuesMock });
+      return valuesMock;
+    };
+    const mockUpdateReturning = (rows: unknown[]) => {
+      const setMock = jest.fn().mockReturnValue({
+        where: jest.fn().mockReturnValue({ returning: jest.fn().mockResolvedValue(rows) }),
+      });
+      mockedDb.update.mockReturnValue({ set: setMock });
+      return setMock;
+    };
+    const ruleAtoB = {
+      id: '44444444-4444-4444-4444-444444444444',
+      sourcePath: '/a',
+      targetPath: '/b',
+    };
+
+    it('rejects a create that closes a two-hop loop (B -> A while A -> B exists)', async () => {
+      mockSelectRows([], [{ id: ruleAtoB.id }]);
+
+      await expect(
+        service.createRedirect({
+          sourcePath: '/b/',
+          targetPath: '/a',
+          statusCode: 301,
+          isActive: true,
+        }),
+      ).rejects.toThrow('/b → /a → /b');
+      expect(mockedDb.insert).not.toHaveBeenCalled();
+    });
+
+    it('creates a redirect when no loop exists', async () => {
+      mockSelectRows([], []);
+      const valuesMock = mockInsertReturning();
+
+      await service.createRedirect({
+        sourcePath: '/old',
+        targetPath: '/new/',
+        statusCode: 302,
+        isActive: true,
+      });
+
+      expect(valuesMock).toHaveBeenCalledWith({
+        sourcePath: '/old',
+        targetPath: '/new',
+        statusCode: 302,
+        isActive: true,
+      });
+    });
+
+    it('rejects an update that only changes the target to the existing source', async () => {
+      mockSelectRows([ruleAtoB]);
+
+      await expect(service.updateRedirect(ruleAtoB.id, { targetPath: '/a/' })).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockedDb.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects an update that closes a two-hop loop with another rule', async () => {
+      mockSelectRows([{ ...ruleAtoB, targetPath: '/c' }], [{ id: 'rule-b-to-a' }]);
+
+      await expect(service.updateRedirect(ruleAtoB.id, { targetPath: '/b' })).rejects.toThrow(
+        'redirect loop',
+      );
+      expect(mockedDb.update).not.toHaveBeenCalled();
+    });
+
+    it('updates only the sent fields once the loop check passes', async () => {
+      mockSelectRows([ruleAtoB], []);
+      const setMock = mockUpdateReturning([{ ...ruleAtoB, targetPath: '/c' }]);
+
+      await service.updateRedirect(ruleAtoB.id, { targetPath: '/c' });
+
+      expect(setMock).toHaveBeenCalledWith({ targetPath: '/c' });
+    });
+
+    it('toggling active skips the loop check', async () => {
+      mockSelectRows([ruleAtoB]);
+      const setMock = mockUpdateReturning([{ ...ruleAtoB, isActive: false }]);
+
+      await service.updateRedirect(ruleAtoB.id, { isActive: false });
+
+      expect(mockedDb.select).toHaveBeenCalledTimes(1);
+      expect(setMock).toHaveBeenCalledWith({ isActive: false });
+    });
+
+    it('returns 404 when updating a missing redirect', async () => {
+      mockSelectRows([]);
+
+      await expect(service.updateRedirect(ruleAtoB.id, { isActive: false })).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('maps a duplicate source on update to 409', async () => {
+      mockSelectRows([ruleAtoB], []);
+      mockedDb.update.mockReturnValue({
+        set: jest.fn().mockReturnValue({
+          where: jest.fn().mockReturnValue({
+            returning: jest.fn().mockRejectedValue({ code: '23505' }),
+          }),
+        }),
+      });
+
+      await expect(service.updateRedirect(ruleAtoB.id, { sourcePath: '/taken' })).rejects.toThrow(
+        ConflictException,
+      );
+    });
   });
 
   describe('SettingsController', () => {

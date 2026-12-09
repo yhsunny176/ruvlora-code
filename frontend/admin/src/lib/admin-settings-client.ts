@@ -1,4 +1,12 @@
-import { DeliveryZoneSchema, GeneralSettingsSchema, type GeneralSettings } from '@ruvlora/shared';
+import {
+  DeliveryZoneSchema,
+  GeneralSettingsSchema,
+  RedirectInputSchema,
+  type AdminRedirect,
+  type GeneralSettings,
+  type RedirectInput,
+  type RedirectPatch,
+} from '@ruvlora/shared';
 import { adminApiFetch } from './query-client';
 
 // ---------------------------------------------------------------------------
@@ -8,6 +16,7 @@ import { adminApiFetch } from './query-client';
 export const adminSettingsKeys = {
   general: ['admin', 'settings', 'general'] as const,
   deliveryZones: ['admin', 'settings', 'delivery-zones'] as const,
+  redirects: ['admin', 'settings', 'redirects'] as const,
 };
 
 /**
@@ -35,6 +44,7 @@ export async function saveGeneralSettings(input: GeneralSettings): Promise<Gener
 export const SETTINGS_TABS = [
   { id: 'general', label: 'General' },
   { id: 'delivery', label: 'Delivery Zones' },
+  { id: 'redirects', label: 'Redirects' },
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number]['id'];
 
@@ -166,6 +176,63 @@ export function zoneFormToInput(form: ZoneFormValues): ZoneFormResult {
     ok: true,
     input: { ...parsed.data, coverageAreas: form.coverageAreas.trim() || null },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Redirects
+// ---------------------------------------------------------------------------
+
+export function fetchRedirects(): Promise<AdminRedirect[]> {
+  return adminApiFetch<AdminRedirect[]>('/settings/admin/redirects');
+}
+
+export function createRedirect(input: RedirectInput): Promise<AdminRedirect> {
+  return adminApiFetch<AdminRedirect>('/settings/admin/redirects', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateRedirect(id: string, patch: RedirectPatch): Promise<AdminRedirect> {
+  return adminApiFetch<AdminRedirect>(`/settings/admin/redirects/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+}
+
+export function deleteRedirect(id: string): Promise<unknown> {
+  return adminApiFetch<unknown>(`/settings/admin/redirects/${id}`, { method: 'DELETE' });
+}
+
+export type RedirectFormValues = {
+  sourcePath: string;
+  targetPath: string;
+  statusCode: '301' | '302';
+};
+export type RedirectFormField = keyof RedirectFormValues;
+
+export const redirectToForm = (redirect?: AdminRedirect): RedirectFormValues => ({
+  sourcePath: redirect?.sourcePath ?? '',
+  targetPath: redirect?.targetPath ?? '',
+  statusCode: redirect?.statusCode === 302 ? '302' : '301',
+});
+
+export type RedirectFormResult =
+  | { ok: true; input: Omit<RedirectInput, 'isActive'> }
+  | { ok: false; errors: Partial<Record<RedirectFormField, string>> };
+
+/** Validates with the shared schema the API applies (path rules + no self-loop). */
+export function redirectFormToInput(form: RedirectFormValues): RedirectFormResult {
+  const parsed = RedirectInputSchema.safeParse({ ...form, statusCode: Number(form.statusCode) });
+  if (parsed.success) {
+    const { isActive: _ignored, ...input } = parsed.data;
+    return { ok: true, input };
+  }
+  const errors: Partial<Record<RedirectFormField, string>> = {};
+  for (const issue of parsed.error.issues) {
+    errors[issue.path[0] as RedirectFormField] ??= issue.message;
+  }
+  return { ok: false, errors };
 }
 
 // ---------------------------------------------------------------------------

@@ -4,21 +4,23 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, ilike, or, sql } from 'drizzle-orm';
-import { z } from 'zod';
+import { and, desc, eq, ilike, ne, or, sql } from 'drizzle-orm';
+import {
+  REDIRECT_SELF_LOOP_MESSAGE,
+  RedirectInputSchema,
+  RedirectPatchSchema,
+  type RedirectInput,
+  type RedirectPatch,
+} from '@ruvlora/shared';
 import { db } from '../../database';
 import { redirects } from '../../database/schema';
+import { isUniqueViolation } from '../../common/pg-errors';
 
-export const CreateRedirectDtoSchema = z.object({
-  sourcePath: z.string().min(1, 'Source path is required').max(500),
-  targetPath: z.string().min(1, 'Target path is required').max(500),
-  statusCode: z.union([z.literal(301), z.literal(302)]).default(301),
-  isActive: z.boolean().default(true),
-});
-export type CreateRedirectDto = z.infer<typeof CreateRedirectDtoSchema>;
+export const CreateRedirectDtoSchema = RedirectInputSchema;
+export type CreateRedirectDto = RedirectInput;
 
-export const UpdateRedirectDtoSchema = CreateRedirectDtoSchema.partial();
-export type UpdateRedirectDto = z.infer<typeof UpdateRedirectDtoSchema>;
+export const UpdateRedirectDtoSchema = RedirectPatchSchema;
+export type UpdateRedirectDto = RedirectPatch;
 
 @Injectable()
 export class RedirectsService {
@@ -102,9 +104,7 @@ export class RedirectsService {
     const sourcePath = this.normalizePath(dto.sourcePath);
     const targetPath = this.normalizeTarget(dto.targetPath);
 
-    if (sourcePath === targetPath) {
-      throw new BadRequestException('Source path and target path cannot be identical');
-    }
+    if (sourcePath === targetPath) throw new BadRequestException(REDIRECT_SELF_LOOP_MESSAGE);
 
     const existing = await db
       .select({ id: redirects.id })
@@ -115,6 +115,8 @@ export class RedirectsService {
     if (existing.length > 0) {
       throw new ConflictException(`Redirect already exists for source path: ${sourcePath}`);
     }
+
+    await this.assertNoTwoHopLoop(sourcePath, targetPath);
 
     const [created] = await db
       .insert(redirects)
@@ -133,35 +135,70 @@ export class RedirectsService {
    * Updates an existing redirect rule by ID.
    */
   async updateRedirect(id: string, dto: UpdateRedirectDto) {
-    const updatePayload: Partial<typeof redirects.$inferInsert> = {};
+    const [current] = await db
+      .select({ sourcePath: redirects.sourcePath, targetPath: redirects.targetPath })
+      .from(redirects)
+      .where(eq(redirects.id, id))
+      .limit(1);
+    if (!current) {
+      throw new NotFoundException(`Redirect not found: ${id}`);
+    }
 
+    const updatePayload: Partial<typeof redirects.$inferInsert> = {};
     if (dto.sourcePath !== undefined) {
       updatePayload.sourcePath = this.normalizePath(dto.sourcePath);
     }
     if (dto.targetPath !== undefined) {
       updatePayload.targetPath = this.normalizeTarget(dto.targetPath);
     }
-    if (
-      updatePayload.sourcePath !== undefined &&
-      updatePayload.targetPath !== undefined &&
-      updatePayload.sourcePath === updatePayload.targetPath
-    ) {
-      throw new BadRequestException('Source path and target path cannot be identical');
-    }
     if (dto.statusCode !== undefined) updatePayload.statusCode = dto.statusCode;
     if (dto.isActive !== undefined) updatePayload.isActive = dto.isActive;
 
-    const [updated] = await db
-      .update(redirects)
-      .set(updatePayload)
-      .where(eq(redirects.id, id))
-      .returning();
-
-    if (!updated) {
-      throw new NotFoundException(`Redirect not found: ${id}`);
+    if (updatePayload.sourcePath !== undefined || updatePayload.targetPath !== undefined) {
+      const sourcePath = updatePayload.sourcePath ?? current.sourcePath;
+      const targetPath = updatePayload.targetPath ?? current.targetPath;
+      if (sourcePath === targetPath) throw new BadRequestException(REDIRECT_SELF_LOOP_MESSAGE);
+      await this.assertNoTwoHopLoop(sourcePath, targetPath, id);
     }
 
-    return updated;
+    try {
+      const [updated] = await db
+        .update(redirects)
+        .set(updatePayload)
+        .where(eq(redirects.id, id))
+        .returning();
+      if (!updated) {
+        throw new NotFoundException(`Redirect not found: ${id}`);
+      }
+      return updated;
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictException(
+          `Redirect already exists for source path: ${updatePayload.sourcePath}`,
+        );
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Rejects source -> target when another rule already sends target back to source.
+   * Inactive rules count too, so switching one on later can't create a loop.
+   * shortcut: longer chains (A -> B -> C -> A) are not checked; walk the chain if they show up.
+   */
+  private async assertNoTwoHopLoop(sourcePath: string, targetPath: string, excludeId?: string) {
+    const conditions = [eq(redirects.sourcePath, targetPath), eq(redirects.targetPath, sourcePath)];
+    if (excludeId) conditions.push(ne(redirects.id, excludeId));
+    const [reverse] = await db
+      .select({ id: redirects.id })
+      .from(redirects)
+      .where(and(...conditions))
+      .limit(1);
+    if (reverse) {
+      throw new BadRequestException(
+        `This would create a redirect loop: ${sourcePath} → ${targetPath} → ${sourcePath}. Edit or delete the other redirect first.`,
+      );
+    }
   }
 
   /**

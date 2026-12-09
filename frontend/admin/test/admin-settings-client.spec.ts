@@ -4,6 +4,8 @@ import {
   generalFormToInput,
   generalToForm,
   invoiceStoreFrom,
+  redirectFormToInput,
+  redirectToForm,
   settingsTabFrom,
   zoneFormToInput,
   zoneToForm,
@@ -133,5 +135,54 @@ describe('delivery zone form', () => {
     }
     const days = zoneFormToInput({ ...zoneToForm(zone), estimatedDeliveryDays: '1' });
     expect(days.ok ? null : Object.keys(days.errors)).toEqual(['estimatedDeliveryDays']);
+  });
+});
+
+describe('redirect form', () => {
+  it('trims paths and sends the status as a number', () => {
+    expect(
+      redirectFormToInput({ sourcePath: ' /old ', targetPath: '/new', statusCode: '302' }),
+    ).toEqual({ ok: true, input: { sourcePath: '/old', targetPath: '/new', statusCode: 302 } });
+  });
+
+  it('accepts an absolute http(s) target', () => {
+    const result = redirectFormToInput({
+      sourcePath: '/promo',
+      targetPath: 'https://example.com/x',
+      statusCode: '301',
+    });
+    expect(result.ok).toBe(true);
+  });
+
+  it('requires the source to start with /', () => {
+    const result = redirectFormToInput({
+      sourcePath: 'old',
+      targetPath: '/new',
+      statusCode: '301',
+    });
+    expect(result).toEqual({
+      ok: false,
+      errors: { sourcePath: 'Source must start with / and have no spaces' },
+    });
+  });
+
+  it('rejects a self-loop even with a trailing slash', () => {
+    const result = redirectFormToInput({ sourcePath: '/a/', targetPath: '/a', statusCode: '301' });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.targetPath).toMatch(/same path/);
+  });
+
+  it('prefills from a saved redirect', () => {
+    expect(
+      redirectToForm({
+        id: 'r1',
+        sourcePath: '/a',
+        targetPath: '/b',
+        statusCode: 302,
+        isActive: true,
+        hitCount: 3,
+        createdAt: '2026-12-09T00:00:00.000Z',
+      }),
+    ).toEqual({ sourcePath: '/a', targetPath: '/b', statusCode: '302' });
   });
 });
