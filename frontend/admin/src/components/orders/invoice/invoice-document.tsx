@@ -1,15 +1,22 @@
 import * as React from 'react';
 import type { InvoiceView } from '@/lib/invoice-format';
 import { INVOICE_IMAGE_ATTRIBUTE } from '@/lib/invoice-image';
+import type { InvoiceStore } from '@/lib/admin-settings-client';
 
-/** Store details printed on invoices (Settings page will replace the env var later). */
-export const INVOICE_STORE = {
+/** Store details printed on invoices until Settings > General is saved. */
+export const INVOICE_STORE: InvoiceStore = {
   name: 'Ruvlora',
   email: process.env.NEXT_PUBLIC_STORE_EMAIL?.trim() || 'ruvlora.official@gmail.com',
-} as const;
+  address: null,
+};
+
+export interface InvoiceProps {
+  view: InvoiceView;
+  store?: InvoiceStore | undefined;
+}
 
 /** The A4 invoice; styles live in `src/styles/print-invoice.css`. */
-export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Element {
+export function InvoiceDocument({ view, store = INVOICE_STORE }: InvoiceProps): React.JSX.Element {
   return (
     <article
       className="invoice"
@@ -18,12 +25,9 @@ export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Elem
     >
       <header className="invoice-top">
         <div>
-          <img
-            className="invoice-logo"
-            src="/logo/ruvlora-logo-primary.svg"
-            alt={INVOICE_STORE.name}
-          />
-          <p className="invoice-company">{INVOICE_STORE.email}</p>
+          <img className="invoice-logo" src="/logo/ruvlora-logo-primary.svg" alt={store.name} />
+          <p className="invoice-company">{store.email}</p>
+          {store.address ? <p className="invoice-company">{store.address}</p> : null}
         </div>
         <div className="invoice-title">
           <h1>Invoice</h1>
@@ -139,7 +143,7 @@ export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Elem
           </p>
           <p className="invoice-return-note">
             Returning the parcel? The return delivery fee must be paid to the courier service or to{' '}
-            {INVOICE_STORE.name}.
+            {store.name}.
           </p>
         </div>
         <table className="invoice-totals">
@@ -174,9 +178,9 @@ export function InvoiceDocument({ view }: { view: InvoiceView }): React.JSX.Elem
       ) : null}
 
       <footer className="invoice-foot">
-        <p className="invoice-thanks">Thank you for choosing {INVOICE_STORE.name}.</p>
+        <p className="invoice-thanks">Thank you for choosing {store.name}.</p>
         <div className="invoice-foot-row">
-          <span>Questions about your order? {INVOICE_STORE.email}</span>
+          <span>Questions about your order? {store.email}</span>
           <span>
             {view.invoiceNumber} · Order {view.orderNumber}
           </span>

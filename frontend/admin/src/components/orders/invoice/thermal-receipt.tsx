@@ -1,10 +1,9 @@
 import * as React from 'react';
-import { INVOICE_STORE } from '@/components/orders/invoice/invoice-document';
-import type { InvoiceView } from '@/lib/invoice-format';
+import { INVOICE_STORE, type InvoiceProps } from '@/components/orders/invoice/invoice-document';
 import { INVOICE_IMAGE_ATTRIBUTE } from '@/lib/invoice-image';
 
 /** 80mm thermal receipt with the same content as the A4 invoice, in one narrow column. */
-export function ThermalReceipt({ view }: { view: InvoiceView }): React.JSX.Element {
+export function ThermalReceipt({ view, store = INVOICE_STORE }: InvoiceProps): React.JSX.Element {
   return (
     <article
       className="receipt"
@@ -12,12 +11,9 @@ export function ThermalReceipt({ view }: { view: InvoiceView }): React.JSX.Eleme
       {...{ [INVOICE_IMAGE_ATTRIBUTE]: view.orderNumber }}
     >
       <header className="receipt-center">
-        <img
-          className="receipt-logo"
-          src="/logo/ruvlora-logo-primary.svg"
-          alt={INVOICE_STORE.name}
-        />
-        <p className="receipt-small">{INVOICE_STORE.email}</p>
+        <img className="receipt-logo" src="/logo/ruvlora-logo-primary.svg" alt={store.name} />
+        <p className="receipt-small">{store.email}</p>
+        {store.address ? <p className="receipt-small">{store.address}</p> : null}
       </header>
 
       <div className="receipt-rule" />
@@ -93,7 +89,7 @@ export function ThermalReceipt({ view }: { view: InvoiceView }): React.JSX.Eleme
       <p className="receipt-strong">Please pay {view.totals.total} to the delivery person.</p>
       <p className="receipt-small receipt-gap">
         Returning the parcel? The return delivery fee must be paid to the courier service or to{' '}
-        {INVOICE_STORE.name}.
+        {store.name}.
       </p>
 
       {view.note ? (
@@ -104,7 +100,7 @@ export function ThermalReceipt({ view }: { view: InvoiceView }): React.JSX.Eleme
       ) : null}
 
       <div className="receipt-rule" />
-      <p className="receipt-center receipt-thanks">Thank you for choosing {INVOICE_STORE.name}.</p>
+      <p className="receipt-center receipt-thanks">Thank you for choosing {store.name}.</p>
     </article>
   );
 }

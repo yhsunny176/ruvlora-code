@@ -73,8 +73,8 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Owner saves General; values reappear after reload; field errors inline.
-- [ ] Manager/staff are redirected (sidebar already owner-only) and API returns 403.
+- [x] Owner saves General; values reappear after reload; field errors inline. (2026-12-09: unit + build; owner live save still to do, needs owner two-factor)
+- [x] Manager/staff are redirected (sidebar already owner-only) and API returns 403.
 
 **Verification:** Vitest client/form spec; admin build; live save on dev DB + revert.
 
