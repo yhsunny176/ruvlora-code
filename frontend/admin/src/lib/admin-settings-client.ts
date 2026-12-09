@@ -1,4 +1,4 @@
-import { GeneralSettingsSchema, type GeneralSettings } from '@ruvlora/shared';
+import { DeliveryZoneSchema, GeneralSettingsSchema, type GeneralSettings } from '@ruvlora/shared';
 import { adminApiFetch } from './query-client';
 
 // ---------------------------------------------------------------------------
@@ -7,6 +7,7 @@ import { adminApiFetch } from './query-client';
 
 export const adminSettingsKeys = {
   general: ['admin', 'settings', 'general'] as const,
+  deliveryZones: ['admin', 'settings', 'delivery-zones'] as const,
 };
 
 /**
@@ -31,7 +32,10 @@ export async function saveGeneralSettings(input: GeneralSettings): Promise<Gener
 // Tabs
 // ---------------------------------------------------------------------------
 
-export const SETTINGS_TABS = [{ id: 'general', label: 'General' }] as const;
+export const SETTINGS_TABS = [
+  { id: 'general', label: 'General' },
+  { id: 'delivery', label: 'Delivery Zones' },
+] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number]['id'];
 
 export function settingsTabFrom(value: string | null): SettingsTab {
@@ -83,6 +87,85 @@ export function generalFormToInput(form: GeneralFormValues): GeneralFormResult {
     }
   }
   return { ok: false, errors };
+}
+
+// ---------------------------------------------------------------------------
+// Delivery zones
+// ---------------------------------------------------------------------------
+
+/** A delivery zone as the API returns it (charge is a Postgres numeric string). */
+export interface AdminDeliveryZone {
+  id: string;
+  name: string;
+  charge: string;
+  coverageAreas: string | null;
+  estimatedDeliveryDays: string;
+  isActive: boolean;
+}
+
+export type DeliveryZonePatch = Partial<{
+  charge: number;
+  coverageAreas: string | null;
+  estimatedDeliveryDays: string;
+  isActive: boolean;
+}>;
+
+export function fetchDeliveryZones(): Promise<AdminDeliveryZone[]> {
+  return adminApiFetch<AdminDeliveryZone[]>('/settings/admin/delivery-zones');
+}
+
+export function updateDeliveryZone(
+  id: string,
+  patch: DeliveryZonePatch,
+): Promise<AdminDeliveryZone> {
+  return adminApiFetch<AdminDeliveryZone>(`/settings/admin/delivery-zones/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+}
+
+/** The name is not editable: checkout matches addresses to zones by it. */
+export type ZoneFormValues = {
+  charge: string;
+  coverageAreas: string;
+  estimatedDeliveryDays: string;
+};
+export type ZoneFormField = keyof ZoneFormValues;
+
+export const zoneToForm = (zone: AdminDeliveryZone): ZoneFormValues => ({
+  charge: String(Number(zone.charge)),
+  coverageAreas: zone.coverageAreas ?? '',
+  estimatedDeliveryDays: zone.estimatedDeliveryDays,
+});
+
+const ZoneFormSchema = DeliveryZoneSchema.pick({ charge: true, estimatedDeliveryDays: true });
+
+export type ZoneFormResult =
+  | { ok: true; input: Required<Omit<DeliveryZonePatch, 'isActive'>> }
+  | { ok: false; errors: Partial<Record<ZoneFormField, string>> };
+
+/** Validates the edit form with the shared zone schema the API applies. */
+export function zoneFormToInput(form: ZoneFormValues): ZoneFormResult {
+  const errors: Partial<Record<ZoneFormField, string>> = {};
+  const charge = form.charge.trim() === '' ? Number.NaN : Number(form.charge);
+  if (!Number.isFinite(charge)) errors.charge = 'Enter the charge in taka';
+
+  const parsed = ZoneFormSchema.safeParse({
+    charge: Number.isFinite(charge) ? charge : 0,
+    estimatedDeliveryDays: form.estimatedDeliveryDays.trim(),
+  });
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      const field = issue.path[0] as ZoneFormField;
+      errors[field] ??= issue.message;
+    }
+  }
+  if (!parsed.success || errors.charge) return { ok: false, errors };
+
+  return {
+    ok: true,
+    input: { ...parsed.data, coverageAreas: form.coverageAreas.trim() || null },
+  };
 }
 
 // ---------------------------------------------------------------------------

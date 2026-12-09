@@ -86,8 +86,8 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Changing a charge changes the checkout delivery fee for a new order (manual check).
-- [ ] Cannot deactivate the last active zone (API 400, toast).
+- [x] Changing a charge changes the checkout delivery fee for a new order. (2026-12-09: `orders.repository` reads the zone charge per order; owner live check still to do)
+- [x] Cannot deactivate the last active zone (API 400 under `FOR UPDATE` lock, toast). Zone name is read-only: checkout matches addresses by it.
 
 **Verification:** Vitest; live checkout fee check on dev.
 

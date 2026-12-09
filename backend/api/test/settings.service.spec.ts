@@ -38,6 +38,46 @@ describe('Settings Module (Delivery Zones, Site Settings & 301 Redirects)', () =
 
     beforeEach(() => {
       service = new DeliveryZonesService();
+      // Zone updates run in a transaction; the mock tx is the db mock itself.
+      mockedDb.transaction.mockImplementation(async (fn: (t: typeof mockedDb) => unknown) =>
+        fn(mockedDb),
+      );
+    });
+
+    const mockActiveZoneIds = (ids: string[]) => {
+      const forMock = jest.fn().mockResolvedValue(ids.map((id) => ({ id })));
+      mockedDb.select.mockReturnValue({
+        from: jest.fn().mockReturnValue({
+          where: jest.fn().mockReturnValue({ for: forMock }),
+        }),
+      });
+      return forMock;
+    };
+
+    it('refuses to deactivate the last active zone with 400 and updates nothing', async () => {
+      const zoneId = '11111111-1111-1111-1111-111111111111';
+      const forMock = mockActiveZoneIds([zoneId]);
+
+      await expect(service.updateZone(zoneId, { isActive: false })).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(forMock).toHaveBeenCalledWith('update');
+      expect(mockedDb.update).not.toHaveBeenCalled();
+    });
+
+    it('deactivates a zone while another zone stays active', async () => {
+      const zoneId = '11111111-1111-1111-1111-111111111111';
+      mockActiveZoneIds([zoneId, '22222222-2222-2222-2222-222222222222']);
+      const returningMock = jest.fn().mockResolvedValue([{ id: zoneId, isActive: false }]);
+      const setMock = jest.fn().mockReturnValue({
+        where: jest.fn().mockReturnValue({ returning: returningMock }),
+      });
+      mockedDb.update.mockReturnValue({ set: setMock });
+
+      const result = await service.updateZone(zoneId, { isActive: false });
+
+      expect(result.isActive).toBe(false);
+      expect(setMock).toHaveBeenCalledWith({ isActive: false });
     });
 
     it('returns active delivery zones with charges', async () => {

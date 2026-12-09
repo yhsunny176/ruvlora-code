@@ -5,6 +5,8 @@ import {
   generalToForm,
   invoiceStoreFrom,
   settingsTabFrom,
+  zoneFormToInput,
+  zoneToForm,
 } from '@/lib/admin-settings-client';
 
 describe('generalFormToInput', () => {
@@ -99,5 +101,37 @@ describe('settingsTabFrom', () => {
     expect(settingsTabFrom(null)).toBe('general');
     expect(settingsTabFrom('nope')).toBe('general');
     expect(settingsTabFrom('general')).toBe('general');
+    expect(settingsTabFrom('delivery')).toBe('delivery');
+  });
+});
+
+describe('delivery zone form', () => {
+  const zone = {
+    id: '11111111-1111-1111-1111-111111111111',
+    name: 'Inside Dhaka',
+    charge: '70.00',
+    coverageAreas: null,
+    estimatedDeliveryDays: '1-2 Days',
+    isActive: true,
+  };
+
+  it('round-trips a zone into the PATCH body with the charge as a number', () => {
+    const form = zoneToForm(zone);
+    expect(form).toEqual({ charge: '70', coverageAreas: '', estimatedDeliveryDays: '1-2 Days' });
+    expect(zoneFormToInput({ ...form, charge: ' 85.5 ', coverageAreas: ' Dhaka city ' })).toEqual({
+      ok: true,
+      input: { charge: 85.5, coverageAreas: 'Dhaka city', estimatedDeliveryDays: '1-2 Days' },
+    });
+    expect(zoneFormToInput(form)).toMatchObject({ ok: true, input: { coverageAreas: null } });
+  });
+
+  it('rejects a blank, non-numeric or negative charge and too-short days', () => {
+    for (const charge of ['', 'abc', '-5']) {
+      const result = zoneFormToInput({ ...zoneToForm(zone), charge });
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.errors.charge).toBeTruthy();
+    }
+    const days = zoneFormToInput({ ...zoneToForm(zone), estimatedDeliveryDays: '1' });
+    expect(days.ok ? null : Object.keys(days.errors)).toEqual(['estimatedDeliveryDays']);
   });
 });
