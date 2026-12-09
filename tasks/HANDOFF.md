@@ -17,8 +17,7 @@
 - **E2E/test API recipe:** in `backend/api`: `PORT=4100 CLOUDFLARE_TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA pnpm exec nest start`; then `E2E_API_URL=http://localhost:4100 pnpm --filter @ruvlora/web exec playwright test` (web :3000 + admin :3001 running). Test admin: `pnpm --filter @ruvlora/api db:seed:test-admin`.
 - **API has no global prefix** (`/checkout/...`, `/admin/...`); `/api/v1` is only the frontends' proxy path.
 - **Open owner questions:** checkout's 403 shows the admin's block reason to the shopper ("Order cannot be placed: <reason>") — keep or replace with a generic message? Coupon use back on cancel/return? Per-customer coupon limits need a schema change. Two-factor reset for other admins needs an admin-users page. Dashboard: confirm Download Reports exports the selected tab's orders.
-- **Owner rule:** every admin table page must match `ruvlora-design/admin-panel/all-products.jpg` and reuse the All Products components.
-- **Note:** many `[ ]` boxes in `tasks/todo.md` are stale; check code/git before assuming a task is open. `frontend/web/public/logo/Ruvlora-Logo-2.png` is an untracked owner file, left alone.
+- **Note:** every admin table page must match `ruvlora-design/admin-panel/all-products.jpg` (reuse All Products components). many `[ ]` boxes in `tasks/todo.md` are stale; check code/git before assuming a task is open. `frontend/web/public/logo/Ruvlora-Logo-2.png` is an untracked owner file, left alone.
 
 ## Next Task
 
