@@ -3,13 +3,15 @@ import {
   OWNER_ONLY_SITE_CONTENT_KEYS,
   PUBLIC_SITE_CONTENT_KEYS,
   SITE_CONTENT_SCHEMAS,
+  couponStatus,
+  type PopupsSettings,
   type PublicSiteContent,
   type SiteContentKey,
 } from '@ruvlora/shared';
 import { eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../database';
-import { auditLogs, siteSettings } from '../../database/schema';
+import { auditLogs, coupons, siteSettings } from '../../database/schema';
 import type { AuthenticatedUser } from '../auth/roles.decorator';
 import { FRAUD_CHECK_SETTINGS_KEY } from '../fraud-check/fraud-check.repository';
 
@@ -92,6 +94,7 @@ export class SettingsService {
       });
     }
     const after = parsed.data;
+    if (normalizedKey === 'popups') await this.assertPopupCoupons(after as PopupsSettings);
 
     const saved = await db.transaction(async (tx) => {
       const [before] = await tx
@@ -119,6 +122,31 @@ export class SettingsService {
     });
     this.revalidateStorefront();
     return saved;
+  }
+
+  /** A popup may only advertise a coupon that exists and is still usable (scheduled is fine). */
+  private async assertPopupCoupons(popups: PopupsSettings): Promise<void> {
+    const codes = [...new Set(popups.items.flatMap((p) => (p.couponCode ? [p.couponCode] : [])))];
+    if (codes.length === 0) return;
+    const rows = await db.select().from(coupons).where(inArray(coupons.code, codes));
+    const now = new Date();
+    const usable = new Set(
+      rows
+        .filter((row) => ['active', 'scheduled'].includes(couponStatus(row, now)))
+        .map((row) => row.code),
+    );
+    const errors = popups.items.flatMap((p, i) =>
+      p.couponCode && !usable.has(p.couponCode)
+        ? [{ field: `items.${i}.couponCode`, message: 'No active coupon with this code' }]
+        : [],
+    );
+    if (errors.length > 0) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Invalid popups settings',
+        errors,
+      });
+    }
   }
 
   /** Fire-and-forget, like banners: the storefront refetches site content on its next request. */
