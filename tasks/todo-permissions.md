@@ -168,9 +168,11 @@ Keys: `content.edit` (pages, menus, footer, homepage), `banners.edit`, `reviews.
 Keys: `settings.view`, `settings.edit`, `deliveryZones.edit`, `redirects.edit`.
 **Files:** `settings.controller.ts` + test (+ settings page buttons). **Deps:** P6. **Scope:** S
 
+- [x] Done 2026-12-10: admin routes `@Roles('owner','manager','staff')` + `PermissionsGuard`; `deliveryZones.view|edit`, `settings.view|edit`, `redirects.view|edit`; 9-route table test (`test/settings-permissions.spec.ts`). Admin: Settings nav/page now `settings.view` (managers see it by default, was owner-only); Delivery/Redirects tabs need their view key; General/SEO fields disabled without `settings.edit`; zone/redirect edit controls hidden without the edit key
+
 ### Checkpoint C
 
-- [ ] No admin route uses `@Roles('owner','manager'…)` any more (owner-only routes may keep `@Roles('owner')`)
+- [x] No admin route uses `@Roles('owner','manager'…)` any more (owner-only routes may keep `@Roles('owner')`)
 - [ ] Full api/admin/shared suites pass; live dev API run as staff + manager with defaults matches today
 
 ---

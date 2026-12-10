@@ -68,7 +68,7 @@ See `tasks/todo-permissions.md` for acceptance criteria and verification.
 - [x] P10: Field: revenue + Sales Report
 - [x] P11: Customers, blocklist, fraud check, coupons
 - [x] P12: Content, banners, reviews, media
-- [ ] P13: Settings, delivery zones, redirects
+- [x] P13: Settings, delivery zones, redirects
 
 ### Checkpoint C — every admin route behind a permission
 
