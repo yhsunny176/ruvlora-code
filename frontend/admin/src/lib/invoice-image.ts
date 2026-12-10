@@ -1,7 +1,7 @@
+import { INVOICE_IMAGE_ATTRIBUTE } from '@ruvlora/shared';
 import { invoiceFileName, type InvoiceLayout } from './invoice-batch';
 
-/** Marks each printed invoice/receipt so "Save as JPG" can find it with its order number. */
-export const INVOICE_IMAGE_ATTRIBUTE = 'data-invoice-order';
+export { INVOICE_IMAGE_ATTRIBUTE } from '@ruvlora/shared';
 
 /** `Ruvlora-Invoice-RL-….jpg` / `Ruvlora-Receipt-RL-….jpg` for one invoice. */
 export function invoiceImageFileName(orderNumber: string, layout: InvoiceLayout): string {

@@ -309,11 +309,8 @@ export function redirectFormToInput(form: RedirectFormValues): RedirectFormResul
 // Invoice
 // ---------------------------------------------------------------------------
 
-export interface InvoiceStore {
-  name: string;
-  email: string;
-  address: string | null;
-}
+export type { InvoiceStore } from '@ruvlora/shared';
+import type { InvoiceStore } from '@ruvlora/shared';
 
 /** Store details for printed invoices; the invoice address wins over the shop address. */
 export function invoiceStoreFrom(

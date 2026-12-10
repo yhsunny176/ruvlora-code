@@ -35,6 +35,9 @@ export const InvoiceDataSchema = z.object({
 });
 export type InvoiceData = z.infer<typeof InvoiceDataSchema>;
 
+/** Marks each printed invoice/receipt so "Save as JPG" can find it with its order number. */
+export const INVOICE_IMAGE_ATTRIBUTE = 'data-invoice-order';
+
 /** Store details printed in the invoice header and footer. */
 export interface InvoiceStore {
   name: string;
