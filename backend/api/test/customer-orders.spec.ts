@@ -405,6 +405,25 @@ describe('checkout links the order to the signed-in account', () => {
     });
   });
 
+  it('saves only the street when the storefront appends thana and district to it', async () => {
+    const { controller, remember } = build(
+      jest.fn().mockResolvedValue({ id: profileId }),
+      jest.fn().mockResolvedValue(profileId),
+    );
+    const combined = {
+      deliveryDistrict: 'Dhaka',
+      deliveryCity: 'Dhanmondi',
+      deliveryAddress: 'House 12, Road 5, Dhanmondi, Dhaka',
+    } as never;
+    await controller.placeCodOrder(combined, req({ cookie, origin: ORIGIN }));
+    expect(remember).toHaveBeenCalledWith(profileId, {
+      label: null,
+      district: 'Dhaka',
+      city: 'Dhanmondi',
+      address: 'House 12, Road 5',
+    });
+  });
+
   it('never saves an address for a guest order', async () => {
     const { controller, remember } = build(jest.fn(), jest.fn());
     await controller.placeCodOrder(dto, req({ origin: ORIGIN }));

@@ -48,13 +48,20 @@ export class CheckoutController {
       profileId,
     );
     if (profileId) {
+      const city = dto.deliveryCity.trim();
+      const street = dto.deliveryAddress.trim();
+      // The storefront sends "street, thana, district" as the order line; save only the street.
+      const suffix = `, ${city}, ${dto.deliveryDistrict}`;
+      const address = street.toLowerCase().endsWith(suffix.toLowerCase())
+        ? street.slice(0, -suffix.length).trim()
+        : street;
       // The order is placed; a failed address save must not turn it into an error.
       await this.customerAddresses
         .rememberFromOrder(profileId, {
           label: null,
           district: dto.deliveryDistrict,
-          city: dto.deliveryCity.trim(),
-          address: dto.deliveryAddress.trim(),
+          city,
+          address,
         })
         .catch((err) => this.logger.warn(`Address not saved for ${profileId}: ${String(err)}`));
     }
