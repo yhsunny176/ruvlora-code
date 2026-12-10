@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ForbiddenException,
+  NotFoundException,
   Inject,
   Injectable,
   Optional,
@@ -216,18 +217,24 @@ export class PasswordRecoveryService {
     let targetUser: { id: string; email: string; fullName: string } | null = null;
 
     if (appScope === 'web') {
+      // Owner decision 2026-12-10: storefront says plainly why no email is coming (admin stays uniform)
       const customer = await this.repo.findCustomerByEmail(email);
-      if (
-        customer &&
-        !customer.isLocked &&
-        (!customer.lockedUntil || customer.lockedUntil.getTime() <= now.getTime())
-      ) {
-        targetUser = {
-          id: customer.id,
-          email: customer.email,
-          fullName: customer.fullName,
-        };
+      if (!customer) {
+        throw new NotFoundException({
+          code: 'ACCOUNT_NOT_FOUND',
+          message: 'No account uses this email. Check the spelling or create an account.',
+        });
       }
+      if (
+        customer.isLocked ||
+        (customer.lockedUntil && customer.lockedUntil.getTime() > now.getTime())
+      ) {
+        throw new ForbiddenException({
+          code: 'ACCOUNT_LOCKED',
+          message: 'This account is locked right now. Please try again later or contact us.',
+        });
+      }
+      targetUser = { id: customer.id, email: customer.email, fullName: customer.fullName };
     } else {
       const admin = await this.repo.findAdminByEmail(email);
       if (

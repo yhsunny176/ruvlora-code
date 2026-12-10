@@ -465,32 +465,50 @@ describe('Password Recovery API — Storefront & Admin (Task A4d)', () => {
     await app.close();
   });
 
-  it('returns identical 200 responses for known and unknown emails and emits Cache-Control: no-store', async () => {
+  it('storefront says when no account or a locked account matches the email (owner decision 2026-12-10)', async () => {
     const server = app.getHttpServer();
-    const initialHash = await securityService.hashPassword('OldPass123');
+    const passwordHash = await securityService.hashPassword('OldPass123');
     await store.createCustomerProfile({
       email: 'samira@ruvlora.com',
       phone: '+8801812345678',
-      passwordHash: initialHash,
+      passwordHash,
       fullName: 'Samira Hossain',
     });
-
-    const unknownRes = await request(server).post('/auth/forgot-password').send({
-      email: 'nonexistent@ruvlora.com',
-      turnstileToken: 'valid-turnstile-token-12345',
+    await store.createCustomerProfile({
+      email: 'locked@ruvlora.com',
+      phone: '+8801912345678',
+      passwordHash,
+      fullName: 'Locked Customer',
     });
-    const knownRes = await request(server).post('/auth/forgot-password').send({
-      email: 'samira@ruvlora.com',
-      turnstileToken: 'valid-turnstile-token-12345',
-    });
+    store.profiles.find((p) => p.email === 'locked@ruvlora.com')!.isLocked = true;
+    const forgot = (email: string) =>
+      request(server)
+        .post('/auth/forgot-password')
+        .send({ email, turnstileToken: 'valid-turnstile-token-12345' });
 
-    expect(unknownRes.status).toBe(200);
+    const unknownRes = await forgot('nonexistent@ruvlora.com');
+    expect(unknownRes.status).toBe(404);
+    expect(unknownRes.body.code).toBe('ACCOUNT_NOT_FOUND');
+    expect(unknownRes.body.message).toMatch(/no account/i);
+
+    const lockedRes = await forgot('locked@ruvlora.com');
+    expect(lockedRes.status).toBe(403);
+    expect(lockedRes.body.code).toBe('ACCOUNT_LOCKED');
+
+    const knownRes = await forgot('Samira@Ruvlora.com');
     expect(knownRes.status).toBe(200);
-    expect(unknownRes.body.message).toBe(knownRes.body.message);
-    expect(unknownRes.headers['cache-control']).toBe('no-store');
     expect(knownRes.headers['cache-control']).toBe('no-store');
     expect(sentResetMails).toHaveLength(1);
     expect(sentResetMails[0]?.to).toBe('samira@ruvlora.com');
+  });
+
+  it('admin forgot-password stays uniform for unknown emails', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/admin/auth/forgot-password')
+      .send({ email: 'nobody@ruvlora.com', turnstileToken: 'valid-turnstile-token-12345' });
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/if an account exists/i);
+    expect(sentResetMails).toHaveLength(0);
   });
 
   it('resets customer password, revokes all active sessions across devices, and rejects token replay or expired tokens', async () => {
