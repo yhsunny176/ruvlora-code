@@ -227,7 +227,7 @@ export function ProductsTable({
                             ? item.isActive
                               ? 'Unpublish'
                               : 'Publish'
-                            : 'Only owners and managers can publish'
+                            : 'You need permission to publish'
                         }
                         className="mr-1 inline-flex"
                       >

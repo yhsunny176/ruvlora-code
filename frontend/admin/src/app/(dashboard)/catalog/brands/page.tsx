@@ -11,13 +11,13 @@ import { BrandFormModal } from '@/components/brands/brand-form-modal';
 import { deleteBrand, listAdminBrands, type AdminBrandRecord } from '@/lib/admin-products-client';
 import { ApiError } from '@/lib/query-client';
 import { BRAND_CATEGORY_LABELS } from '@/lib/brand-category';
-import { useAdminSession } from '@/lib/use-admin-session';
+import { useCan } from '@/lib/use-admin-session';
 
 type BrandFilterTab = 'all' | 'marquee' | 'needs-logo' | 'inactive';
 
 export default function BrandsManagementPage(): React.JSX.Element {
   const queryClient = useQueryClient();
-  const { isReadOnly } = useAdminSession();
+  const isReadOnly = !useCan('brands.edit');
 
   const [search, setSearch] = React.useState('');
   const [filterTab, setFilterTab] = React.useState<BrandFilterTab>('all');

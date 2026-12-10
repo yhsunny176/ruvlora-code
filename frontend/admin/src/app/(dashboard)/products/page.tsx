@@ -41,7 +41,7 @@ import {
   exportProducts,
   type ProductExportFormat,
 } from '@/lib/product-export';
-import { useAdminSession } from '@/lib/use-admin-session';
+import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
 
 type StatusTab = 'all' | 'draft' | 'active';
@@ -72,7 +72,7 @@ function ProductsPageContent(): React.JSX.Element {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const { isReadOnly } = useAdminSession();
+  const isReadOnly = !useCan('products.edit');
 
   const urlStatus = searchParams?.get('status');
   const statusFilter: StatusTab =

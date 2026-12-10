@@ -18,7 +18,7 @@ import { TabMedia } from '@/components/products/tab-media';
 import { TabFaq } from '@/components/products/tab-faq';
 import { TabRelatedProducts } from '@/components/products/tab-related-products';
 import { ProductCsvImportActions } from '@/components/products/import/product-csv-import';
-import { useAdminSession } from '@/lib/use-admin-session';
+import { useCan } from '@/lib/use-admin-session';
 
 function NewProductWorkspaceContent({
   activeTab,
@@ -28,7 +28,7 @@ function NewProductWorkspaceContent({
   onTabChange: (tabId: ProductEditorTabId) => void;
 }): React.JSX.Element {
   const { productId, state, isActive, isDirty } = useProductWorkspace();
-  const { isReadOnly } = useAdminSession();
+  const isReadOnly = !useCan('products.import');
 
   return (
     <ProductEditorShell

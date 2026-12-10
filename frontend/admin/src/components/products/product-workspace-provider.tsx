@@ -33,7 +33,7 @@ import {
   type AdminProductRecord,
 } from '@/lib/admin-products-client';
 import { ApiError } from '@/lib/query-client';
-import { useAdminSession } from '@/lib/use-admin-session';
+import { useCan } from '@/lib/use-admin-session';
 import {
   buildSuggestedVariantSku,
   formatDefaultVariantName,
@@ -557,7 +557,7 @@ export function ProductWorkspaceProvider({
 }: ProductWorkspaceProviderProps): React.JSX.Element {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { isReadOnly } = useAdminSession();
+  const isReadOnly = !useCan('products.edit');
 
   const [productId, setProductId] = React.useState<string | undefined>(initialProduct?.id);
   const [isActive, setIsActive] = React.useState<boolean>(initialProduct?.isActive ?? false);
