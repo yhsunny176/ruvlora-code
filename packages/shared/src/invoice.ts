@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import type { AdminOrderDetailSchema } from './schemas/order-admin';
+
+type AdminOrderDetail = z.infer<typeof AdminOrderDetailSchema>;
 
 /**
  * Everything an invoice needs about one order, in neutral names. The admin builds it from its
@@ -34,6 +37,39 @@ export const InvoiceDataSchema = z.object({
   ),
 });
 export type InvoiceData = z.infer<typeof InvoiceDataSchema>;
+
+/**
+ * The full order detail in invoice shape. Admin and API (for the storefront) both use this, so
+ * the two invoices always show the same data.
+ */
+export function invoiceDataFromOrder(order: AdminOrderDetail): InvoiceData {
+  return {
+    orderNumber: order.orderNumber,
+    createdAt: order.createdAt,
+    customerName: order.customerName,
+    customerPhone: order.customerPhone,
+    customerEmail: order.customerEmail,
+    deliveryAddress: order.deliveryAddress,
+    deliveryCity: order.deliveryCity,
+    deliveryDistrict: order.deliveryDistrict,
+    deliveryZone: order.zone?.name ?? order.shippingMethod,
+    note: order.adminNotes,
+    subtotal: order.subtotalAmount,
+    discount: order.discountTotal,
+    deliveryCharge: order.deliveryCharge,
+    total: order.totalAmount,
+    items: order.items.map((item) => ({
+      productName: item.productName,
+      variantLabel: item.variantLabel,
+      sku: item.sku,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      originalUnitPrice: item.originalUnitPrice,
+      totalPrice: item.totalPrice,
+      image: item.image,
+    })),
+  };
+}
 
 /** Marks each printed invoice/receipt so "Save as JPG" can find it with its order number. */
 export const INVOICE_IMAGE_ATTRIBUTE = 'data-invoice-order';
