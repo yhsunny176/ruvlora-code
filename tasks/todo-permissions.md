@@ -1,6 +1,6 @@
 # Task List: Roles & Permissions
 
-Plan: `tasks/plan-permissions.md`. Status: **awaiting owner review of the open questions** (plan §Open questions). Each task ≤ 5 files, test-first.
+Plan: `tasks/plan-permissions.md`. Status: **approved 2026-12-10** (owner decisions in the plan). Start at P1. Each task ≤ 5 files, test-first.
 
 Verification commands: api `pnpm test` / `pnpm exec tsc --noEmit -p .`; admin + shared `pnpm exec vitest run`, `pnpm exec tsc --noEmit -p .`; shared rebuild `pnpm --filter @ruvlora/shared build`.
 
@@ -10,7 +10,7 @@ Verification commands: api `pnpm test` / `pnpm exec tsc --noEmit -p .`; admin + 
 
 ### Task P1: Permission catalog + defaults in shared
 
-**Description:** Add `packages/shared/src/schemas/permissions.ts`: `PERMISSIONS` (key, group, label, help, `requires`, `defaultRoles`), `OWNER_ONLY` keys, `PermissionKey` type, `RolePermissionsSchema` (Zod, `{ manager, staff }` arrays of known keys), `withRequires(keys)` and `defaultPermissions(role)`. Defaults mirror today's `@Roles` per route.
+**Description:** Add `packages/shared/src/schemas/permissions.ts`: `PERMISSIONS` (key, group, label, help, `requires`, `defaultRoles`), `OWNER_ONLY` keys, `PermissionKey` type, `RolePermissionsSchema` (Zod, `{ manager, staff, people: { [adminId]: { allow, deny } } }` of known keys), `withRequires(keys)`, `defaultPermissions(role)` and `effectivePermissions(role, person?)` (role + allow − deny). Defaults mirror today's `@Roles` per route, except `fraudCheck.lookup` which is on for Staff (owner decision).
 
 **Acceptance criteria:**
 
@@ -25,7 +25,7 @@ Verification commands: api `pnpm test` / `pnpm exec tsc --noEmit -p .`; admin + 
 
 ### Task P2: API permission resolver
 
-**Description:** `PermissionsService` in a new `modules/permissions`: `forRole(role)` reads `site_settings` key `admin_role_permissions`, falls back to defaults, drops unknown keys, owner → all; 30 s in-process cache with `invalidate()`.
+**Description:** `PermissionsService` in a new `modules/permissions`: `forAdmin({ id, role })` reads `site_settings` key `admin_role_permissions`, falls back to defaults, drops unknown keys, applies that person's allow/deny, owner → all; 30 s in-process cache with `invalidate()`.
 
 **Acceptance criteria:**
 
@@ -65,7 +65,7 @@ Verification commands: api `pnpm test` / `pnpm exec tsc --noEmit -p .`; admin + 
 
 ### Task P4: `GET/PUT /admin/permissions`
 
-**Description:** Owner-only controller. GET returns `{ catalog, roles: { manager, staff } }`; PUT validates with `RolePermissionsSchema`, applies `withRequires`, upserts the settings row, invalidates the cache, writes `audit_logs` (`admin_permissions.update`, before/after diff). CSRF origin check like Admin Users.
+**Description:** Owner-only controller. GET returns `{ catalog, roles: { manager, staff }, people, admins }` (admins = non-owner id/name/role for the person picker); PUT validates with `RolePermissionsSchema`, applies `withRequires`, upserts the settings row, invalidates the cache, writes `audit_logs` (`admin_permissions.update`, before/after diff). CSRF origin check like Admin Users.
 
 **Acceptance criteria:**
 
@@ -141,13 +141,13 @@ Keys: `products.view`, `products.edit` (create/workspace/bulk/import/delete), `b
 
 ### Task P10: Field — revenue + Sales Report
 
-Keys: `dashboard.revenue` (replaces the hard-coded `includeRevenue` role check), `reports.view`, `reports.export`, and **if owner answers Q2 yes** `orders.amounts`.
+Keys: `dashboard.revenue` (replaces the hard-coded `includeRevenue` role check), `reports.view`, `reports.export`. Order selling price and totals stay visible to everyone (owner decision).
 **Acceptance:** dashboard revenue follows the key; report routes 403 without key; nav hides Sales Report.
 **Files:** `dashboard.controller.ts`, `reports.controller.ts`, dashboard/report UI gate, test. **Deps:** P6. **Scope:** S–M
 
 ### Task P11: Customers, blocklist, fraud check, coupons
 
-Keys: `customers.view`, `customers.edit` (incl. merge/delete), `blocklist.manage`, `fraudCheck.lookup`, `coupons.view`, `coupons.edit`. Fraud-check **settings** stay owner-only.
+Keys: `customers.view`, `customers.edit` (incl. merge/delete), `blocklist.manage`, `fraudCheck.lookup` (**default on for Staff**: owner decision, a change from today), `coupons.view`, `coupons.edit`. Fraud-check **settings** stay owner-only.
 **Files:** 4 controllers + test. **Deps:** P6. **Scope:** M
 
 ### Task P12: Content, banners, reviews, media
@@ -182,6 +182,19 @@ Keys: `settings.view`, `settings.edit`, `deliveryZones.edit`, `redirects.edit`.
 
 ---
 
-## Phase 5 (only if owner answers Q1 "per person") — needs schema approval
+## Phase 2b: Per-person exceptions (owner decision: required; no schema change)
 
-- [ ] P15: `admin_users.permission_overrides` jsonb (grant/deny) + resolver merge + Admin Users "Permissions" dialog
+### Task P15: Per-person exceptions on the page
+
+**Description:** Page selector "Set permissions for: Manager role | Staff role | <person>". In person view, ticks start from their role; changing a tick saves an allow/deny exception, shown with a "Differs from Staff role" marker and a "Reset to role" button. Resolver (P2) already merges `people`; `PUT` accepts it. Admin Users delete (`admin-users.service.ts` `remove`) drops the person's entry.
+
+**Acceptance criteria:**
+
+- [ ] Owner gives one staff member `products.costPrice`; only that person sees purchase prices (API + UI)
+- [ ] Owner-only keys can't be allowed for a person; owners can't be picked
+- [ ] Changing a person's role keeps their exceptions; Reset to role clears them
+
+**Verification:** jest resolver merge + PUT tests; admin vitest; browser check.
+**Dependencies:** P5 (resolver support lands in P1/P2)
+**Files:** `components/permissions/permissions-matrix.tsx`, `components/permissions/person-picker.tsx`, `modules/permissions/permissions.service.ts`, `modules/admin-users/admin-users.service.ts`, tests
+**Scope:** M
