@@ -14,9 +14,9 @@ Verification commands: api `pnpm test` / `pnpm exec tsc --noEmit -p .`; admin + 
 
 **Acceptance criteria:**
 
-- [ ] Every current admin action from the `@Roles` table maps to one key; defaults reproduce today's access
-- [ ] `withRequires` adds missing prerequisites (e.g. `orders.edit` → `orders.view`); unknown keys rejected by the schema
-- [ ] Owner-only keys are not accepted in the `manager`/`staff` arrays
+- [x] Every current admin action from the `@Roles` table maps to one key; defaults reproduce today's access
+- [x] `withRequires` adds missing prerequisites (e.g. `orders.edit` → `orders.view`); unknown keys rejected by the schema
+- [x] Owner-only keys are not accepted in the `manager`/`staff` arrays
 
 **Verification:** shared vitest; `pnpm --filter @ruvlora/shared build`; typecheck.
 **Dependencies:** None

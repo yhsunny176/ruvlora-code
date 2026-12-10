@@ -46,7 +46,7 @@ See `tasks/todo-permissions.md` for acceptance criteria and verification.
 
 ### Phase 1: Foundation (no visible change)
 
-- [ ] P1: Permission catalog + defaults in shared
+- [x] P1: Permission catalog + defaults in shared
 - [ ] P2: API permission resolver (settings row, cache, owner = all)
 - [ ] P3: `@Can` guard, `/me` returns permissions, orders list as tracer
 

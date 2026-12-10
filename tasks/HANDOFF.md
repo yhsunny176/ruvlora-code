@@ -2,6 +2,7 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-10):**
+  - **Permissions P1 done:** `packages/shared/src/schemas/permissions.ts` — `PERMISSIONS` catalog (38 keys, defaults = today's `@Roles`; Fraud Checker lookup on for Staff), `OWNER_ONLY_PERMISSIONS` (admin users, permissions, fraud-check API keys, blocked-phone override), `RolePermissionsSchema`, `withRequires`, `defaultPermissions`, `effectivePermissions(role, settings?, adminId?)`. Not wired into the API yet. **Open for owner:** `products.costPrice` defaults ON for Staff (today they see it); untick on the page later, or say so and the default changes.
   - **Register form:** red `*` on Full Name, Phone, Email, Password, Confirm; **phone now required** (shared `CustomerRegisterSchema`). Checkout already had red `*` (Name/Phone/Address). **Owner decision (2026-12-10): email stays required on register until SMS OTP exists**, then make it optional (needs `customer_profiles.email` nullable).
   - **Admin Users: owner can delete other admins** (`DELETE /admin/users/:id`, row "Delete" + confirm). Same guards as edit: not self, last active owner kept; signs out everywhere, voids unused set-password links, audit row keeps email/name/role (orders/history keep the old id, names show blank). Delete button stays off until the admin's email is typed. Unit tests only, not clicked in a browser.
   - **Sales Report SR-6 was already built** (e4e10f4); plan just unticked. Browser-checked: Daily = Product/Brand/Zone tabs, no chart; Monthly = Day tab + chart; 1440/768/375 no overflow; units/discount now correct (9 units, ৳800 for Dec).
@@ -18,7 +19,7 @@
 
 ## Next Task
 
-0. **[ ] Roles & Permissions page — plan approved 2026-12-10** (per role + per-person exceptions, settings row, no migration; Fraud Checker on for Staff). Start `tasks/todo-permissions.md` P1. Skills: `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:security-and-hardening`.
+0. **[ ] Roles & Permissions — P2 next** (`tasks/todo-permissions.md`): `PermissionsService` reading `site_settings.admin_role_permissions`; filter unknown keys before `RolePermissionsSchema.parse`, then `effectivePermissions`. Skills: `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:security-and-hardening`.
 1. **[ ] Restart web `next dev`**, then browser-check My Orders (320/768/1440, cancel flow) and Checkpoint R4.
 2. **[ ] Owner adds `MIGRATION_DATABASE_URL`** (GitHub → Environments → production) before the next merge to `main`.
 3. **[ ] R5 SEO** (R5.1 metadata helper + JSON-LD), `tasks/todo.md` Phase R.
