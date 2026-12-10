@@ -80,6 +80,21 @@ export async function loadPrimaryImageUrls(productIds: string[]): Promise<Record
   return pickPrimaryImageUrls(imageRows);
 }
 
+const COST_KEYS = new Set(['purchasePrice', 'basePurchasePrice']);
+
+/** Deep-copies an admin response without purchase-price keys (callers lacking `products.costPrice`). */
+export function withoutCost<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(withoutCost) as T;
+  if (value && typeof value === 'object' && !(value instanceof Date)) {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => !COST_KEYS.has(key))
+        .map(([key, v]) => [key, withoutCost(v)]),
+    ) as T;
+  }
+  return value;
+}
+
 @Injectable()
 export class ProductsService {
   private readonly logger = new Logger(ProductsService.name);
@@ -643,7 +658,8 @@ export class ProductsService {
   async saveAdminProductWorkspace(
     dto: ProductWorkspaceSave,
     existingId?: string,
-    options: { revalidate?: boolean } = {},
+    // keepCost: the caller can't see purchase price, so leave stored values alone (new rows get null).
+    options: { revalidate?: boolean; keepCost?: boolean } = {},
   ) {
     let existingRecord: { id: string; slug: string } | undefined;
     if (existingId) {
@@ -725,12 +741,19 @@ export class ProductsService {
       if (targetId) {
         await tx
           .update(products)
-          .set({ ...productValues, updatedAt: new Date() })
+          .set({
+            ...productValues,
+            ...(options.keepCost ? { basePurchasePrice: undefined } : {}),
+            updatedAt: new Date(),
+          })
           .where(eq(products.id, targetId));
       } else {
         const [inserted] = await tx
           .insert(products)
-          .values(productValues)
+          .values({
+            ...productValues,
+            ...(options.keepCost ? { basePurchasePrice: null } : {}),
+          })
           .returning({ id: products.id });
         if (!inserted) {
           throw new Error('Failed to create product record');
@@ -792,7 +815,11 @@ export class ProductsService {
             skuToVariantId.set(variant.sku, variant.id);
             await tx
               .update(productVariants)
-              .set({ ...variantRow, updatedAt: new Date() })
+              .set({
+                ...variantRow,
+                ...(options.keepCost ? { purchasePrice: undefined } : {}),
+                updatedAt: new Date(),
+              })
               .where(eq(productVariants.id, variant.id));
           } else {
             const [insertedVariant] = await tx
@@ -800,6 +827,7 @@ export class ProductsService {
               .values({
                 productId: targetId,
                 ...variantRow,
+                ...(options.keepCost ? { purchasePrice: null } : {}),
               })
               .returning({ id: productVariants.id, sku: productVariants.sku });
             if (insertedVariant) {
@@ -894,6 +922,7 @@ export class ProductsService {
    */
   async bulkImportAdminProducts(
     dto: AdminProductBulkImport,
+    options: { keepCost?: boolean } = {},
   ): Promise<AdminProductBulkImportResult> {
     const result: AdminProductBulkImportResult = { created: [], failed: [] };
 
@@ -902,6 +931,7 @@ export class ProductsService {
         await this.assertImportSkusFree(product.variants?.map((v) => v.sku) ?? []);
         const saved = await this.saveAdminProductWorkspace(product, undefined, {
           revalidate: false,
+          keepCost: options.keepCost === true,
         });
         result.created.push({ index, id: saved.id, name: saved.name, slug: saved.slug });
       } catch (error) {
