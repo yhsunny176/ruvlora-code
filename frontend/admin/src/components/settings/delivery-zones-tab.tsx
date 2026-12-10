@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Loader2, Pencil, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { useCan } from '@/lib/use-admin-session';
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -159,6 +160,7 @@ export function DeliveryZonesTab(): React.JSX.Element {
     queryFn: fetchDeliveryZones,
   });
   const toggle = useZoneMutation();
+  const canEdit = useCan('deliveryZones.edit');
 
   const onToggle = (zone: AdminDeliveryZone, isActive: boolean): void => {
     toggle.mutate(
@@ -238,20 +240,24 @@ export function DeliveryZonesTab(): React.JSX.Element {
                     <td className="px-3 py-3">
                       <Switch
                         checked={zone.isActive}
-                        disabled={toggle.isPending && toggle.variables?.id === zone.id}
+                        disabled={
+                          !canEdit || (toggle.isPending && toggle.variables?.id === zone.id)
+                        }
                         onCheckedChange={(next) => onToggle(zone, next)}
                         ariaLabel={`${zone.isActive ? 'Deactivate' : 'Activate'} ${zone.name}`}
                       />
                     </td>
                     <td className="py-3 pr-4 pl-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setEditing(zone)}
-                        aria-label={`Edit ${zone.name}`}
-                        className="text-walnut hover:bg-btn-gray hover:text-espresso focus-visible:ring-focus-ring inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
-                      >
-                        <Pencil className="h-4 w-4" aria-hidden="true" />
-                      </button>
+                      {canEdit ? (
+                        <button
+                          type="button"
+                          onClick={() => setEditing(zone)}
+                          aria-label={`Edit ${zone.name}`}
+                          className="text-walnut hover:bg-btn-gray hover:text-espresso focus-visible:ring-focus-ring inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 ))}

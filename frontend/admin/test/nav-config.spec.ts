@@ -62,6 +62,7 @@ describe('requiredPermission', () => {
     expect(requiredPermission('/customers/blocklist')).toBe('blocklist.manage');
     expect(requiredPermission('/content/banners')).toBe('banners.manage');
     expect(requiredPermission('/permissions')).toBe('permissions.manage');
+    expect(requiredPermission('/settings')).toBe('settings.view');
     expect(requiredPermission('/')).toBe('dashboard.view');
   });
 

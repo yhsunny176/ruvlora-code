@@ -235,12 +235,11 @@ export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
     id: 'system',
     label: 'System',
     items: [
-      // shortcut: Settings stays owner-only (an owner-only key) until P13 moves it to settings.view.
       {
         id: 'settings',
         label: 'Settings',
         href: '/settings',
-        permission: 'permissions.manage',
+        permission: 'settings.view',
         icon: Settings,
       },
       {

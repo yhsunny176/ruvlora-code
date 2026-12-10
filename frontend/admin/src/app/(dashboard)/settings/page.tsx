@@ -16,33 +16,40 @@ import {
   fetchSeoSettings,
   settingsTabFrom,
 } from '@/lib/admin-settings-client';
-import { useAdminSession } from '@/lib/use-admin-session';
+import { useAdminSession, useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
 
 function SettingsContent(): React.JSX.Element | null {
   const router = useRouter();
-  const tab = settingsTabFrom(useSearchParams().get('tab'));
-  const { role, isLoading: sessionLoading } = useAdminSession();
-  const isOwner = role === 'owner';
+  const requestedTab = settingsTabFrom(useSearchParams().get('tab'));
+  const { isLoading: sessionLoading } = useAdminSession();
+  const canView = useCan('settings.view');
+  const canEdit = useCan('settings.edit');
+  const canZones = useCan('deliveryZones.view');
+  const canRedirects = useCan('redirects.view');
+  const tabs = SETTINGS_TABS.filter(
+    (t) => (t.id !== 'delivery' || canZones) && (t.id !== 'redirects' || canRedirects),
+  );
+  const tab = tabs.find((t) => t.id === requestedTab)?.id ?? 'general';
 
-  // The sidebar hides Settings from managers and staff; a typed URL lands them on the dashboard.
+  // The sidebar hides Settings without settings.view; a typed URL lands them on the dashboard.
   React.useEffect(() => {
-    if (!sessionLoading && !isOwner) router.replace('/');
-  }, [sessionLoading, isOwner, router]);
+    if (!sessionLoading && !canView) router.replace('/');
+  }, [sessionLoading, canView, router]);
 
   const generalQuery = useQuery({
     queryKey: adminSettingsKeys.general,
     queryFn: fetchGeneralSettings,
-    enabled: isOwner && tab === 'general',
+    enabled: canView && tab === 'general',
   });
   const seoQuery = useQuery({
     queryKey: adminSettingsKeys.seo,
     queryFn: fetchSeoSettings,
-    enabled: isOwner && tab === 'seo',
+    enabled: canView && tab === 'seo',
   });
   const formQuery = tab === 'seo' ? seoQuery : generalQuery;
 
-  if (sessionLoading || !isOwner) return null;
+  if (sessionLoading || !canView) return null;
 
   return (
     <div className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 space-y-5 px-4 py-6 sm:px-8 sm:py-7">
@@ -53,7 +60,7 @@ function SettingsContent(): React.JSX.Element | null {
         aria-label="Settings sections"
         className="bg-linen inline-flex max-w-full overflow-x-auto rounded-md p-1"
       >
-        {SETTINGS_TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -91,10 +98,15 @@ function SettingsContent(): React.JSX.Element | null {
               Retry
             </Button>
           </div>
-        ) : tab === 'seo' ? (
-          <SeoTab initial={seoQuery.data ?? null} />
         ) : (
-          <GeneralForm initial={generalQuery.data ?? null} />
+          // Without settings.edit every field and Save is disabled (the API 403s anyway).
+          <fieldset disabled={!canEdit} className="min-w-0">
+            {tab === 'seo' ? (
+              <SeoTab initial={seoQuery.data ?? null} />
+            ) : (
+              <GeneralForm initial={generalQuery.data ?? null} />
+            )}
+          </fieldset>
         )}
       </div>
     </div>

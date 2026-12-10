@@ -6,6 +6,7 @@ import { AlertCircle, Loader2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-re
 import { toast } from 'sonner';
 import type { AdminRedirect } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
+import { useCan } from '@/lib/use-admin-session';
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -147,6 +148,7 @@ export function RedirectsTab(): React.JSX.Element {
   const queryClient = useQueryClient();
   const [dialog, setDialog] = React.useState<DialogState | null>(null);
   const query = useQuery({ queryKey: adminSettingsKeys.redirects, queryFn: fetchRedirects });
+  const canEdit = useCan('redirects.edit');
 
   const toggle = useMutation({
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
@@ -195,10 +197,12 @@ export function RedirectsTab(): React.JSX.Element {
       <Card>
         <CardHeader>
           <CardTitle>Redirects</CardTitle>
-          <Button variant="save" onClick={() => setDialog({ kind: 'form' })}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Redirect
-          </Button>
+          {canEdit ? (
+            <Button variant="save" onClick={() => setDialog({ kind: 'form' })}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add Redirect
+            </Button>
+          ) : null}
         </CardHeader>
         <CardBody className="p-0">
           {query.data.length === 0 ? (
@@ -247,7 +251,9 @@ export function RedirectsTab(): React.JSX.Element {
                       <td className="px-3 py-3">
                         <Switch
                           checked={redirect.isActive}
-                          disabled={toggle.isPending && toggle.variables?.id === redirect.id}
+                          disabled={
+                            !canEdit || (toggle.isPending && toggle.variables?.id === redirect.id)
+                          }
                           onCheckedChange={(next) =>
                             toggle.mutate({ id: redirect.id, isActive: next })
                           }
@@ -255,24 +261,26 @@ export function RedirectsTab(): React.JSX.Element {
                         />
                       </td>
                       <td className="py-3 pr-4 pl-3">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            type="button"
-                            className={iconButtonClass}
-                            onClick={() => setDialog({ kind: 'form', redirect })}
-                            aria-label={`Edit redirect ${redirect.sourcePath}`}
-                          >
-                            <Pencil className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            className={iconButtonClass}
-                            onClick={() => setDialog({ kind: 'delete', redirect })}
-                            aria-label={`Delete redirect ${redirect.sourcePath}`}
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                        </div>
+                        {canEdit ? (
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              className={iconButtonClass}
+                              onClick={() => setDialog({ kind: 'form', redirect })}
+                              aria-label={`Edit redirect ${redirect.sourcePath}`}
+                            >
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              className={iconButtonClass}
+                              onClick={() => setDialog({ kind: 'delete', redirect })}
+                              aria-label={`Delete redirect ${redirect.sourcePath}`}
+                            >
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        ) : null}
                       </td>
                     </tr>
                   ))}

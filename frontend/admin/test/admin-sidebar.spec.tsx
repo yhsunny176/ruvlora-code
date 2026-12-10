@@ -44,9 +44,17 @@ describe('Admin Sidebar RBAC & Layout Shell', () => {
     ]);
   });
 
-  it('hides Settings for managers but keeps customers, fraud and content', () => {
-    const sections = ids('manager').map(([id]) => id);
-    expect(sections).toEqual(['overview', 'sales', 'customers', 'catalog', 'content', 'media']);
+  it('shows managers Settings but not Admin Users or Permissions', () => {
+    expect(ids('manager').map(([id]) => id)).toEqual([
+      'overview',
+      'sales',
+      'customers',
+      'catalog',
+      'content',
+      'media',
+      'system',
+    ]);
+    expect(ids('manager').find(([id]) => id === 'system')?.[1]).toEqual(['settings']);
   });
 
   it('limits staff to read-only catalog, sales and the gallery, dropping empty sections', () => {
