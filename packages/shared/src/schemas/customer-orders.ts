@@ -35,6 +35,14 @@ export const CustomerOrderCancelSchema = z
   })
   .strict();
 
+/** First few lines of an order, for thumbnails in the order list. */
+export const CustomerOrderPreviewItemSchema = z.object({
+  productName: z.string(),
+  variantLabel: z.string(),
+  quantity: z.number().int(),
+  image: z.string().nullable(),
+});
+
 export const CustomerOrderSummarySchema = z.object({
   orderNumber: z.string(),
   status: OrderStatusEnum,
@@ -42,6 +50,8 @@ export const CustomerOrderSummarySchema = z.object({
   totalAmount: z.number(),
   itemCount: z.number().int(),
   canCancel: z.boolean(),
+  /** Optional while web and API deploy separately. */
+  previewItems: z.array(CustomerOrderPreviewItemSchema).optional(),
 });
 
 export const CustomerOrderItemSchema = z.object({
@@ -50,6 +60,8 @@ export const CustomerOrderItemSchema = z.object({
   quantity: z.number().int(),
   unitPrice: z.number(),
   totalPrice: z.number(),
+  /** Product's primary image (R2 key or URL); optional while web and API deploy separately. */
+  image: z.string().nullable().optional(),
 });
 
 export const CustomerOrderDetailSchema = CustomerOrderSummarySchema.extend({
@@ -68,5 +80,6 @@ export const CustomerOrderDetailSchema = CustomerOrderSummarySchema.extend({
 
 export type CustomerOrderCancelInput = z.infer<typeof CustomerOrderCancelSchema>;
 export type CustomerOrderSummary = z.infer<typeof CustomerOrderSummarySchema>;
+export type CustomerOrderPreviewItem = z.infer<typeof CustomerOrderPreviewItemSchema>;
 export type CustomerOrderItem = z.infer<typeof CustomerOrderItemSchema>;
 export type CustomerOrderDetail = z.infer<typeof CustomerOrderDetailSchema>;

@@ -11,6 +11,7 @@ import { formatOrderDate } from '@/components/checkout/order-confirmation-view';
 import { AuthApiError, cancelMyOrder, fetchMyOrder } from '@/lib/auth-client';
 import { isFinalOrderStatus, usePollWhileVisible } from '@/hooks/use-poll-while-visible';
 import { SignInPrompt } from './my-orders-list';
+import { OrderItemThumb } from './order-item-thumb';
 import { OrderStatusBadge, formatBdt } from './order-status-badge';
 
 const REASON_MAX = 300;
@@ -171,11 +172,19 @@ export function MyOrderDetail({ orderNumber }: { orderNumber: string }): React.J
 
           <ul role="list" className="divide-hairline divide-y">
             {order.items.map((item, index) => (
-              <li key={`${item.productName}-${index}`} className="flex gap-4 py-4">
+              <li key={`${item.productName}-${index}`} className="flex items-center gap-4 py-4">
+                <OrderItemThumb
+                  image={item.image}
+                  alt={item.productName}
+                  className="h-[86px] w-[72px]"
+                />
                 <div className="min-w-0 flex-1">
-                  <p className="text-brand text-sm font-medium">{item.productName}</p>
-                  <p className="text-secondary mt-0.5 text-xs">
-                    {item.variantLabel} · Qty {item.quantity} · {formatBdt(item.unitPrice)} each
+                  <p className="text-brand line-clamp-2 text-sm font-semibold">
+                    {item.productName}
+                  </p>
+                  <p className="text-secondary mt-0.5 text-xs">{item.variantLabel}</p>
+                  <p className="text-secondary mt-1 text-xs tabular-nums">
+                    Qty {item.quantity} × {formatBdt(item.unitPrice)}
                   </p>
                 </div>
                 <span className="text-brand text-sm font-medium whitespace-nowrap tabular-nums">

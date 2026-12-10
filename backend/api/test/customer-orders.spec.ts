@@ -181,14 +181,24 @@ describe('customer order list and detail (service)', () => {
             from: () =>
               chain([
                 {
-                  productName: 'Oud Noir',
-                  variantLabel: null,
-                  variantVolumeMl: 100,
-                  quantity: 1,
-                  unitPrice: '2500.00',
-                  totalPrice: '2500.00',
+                  item: {
+                    productName: 'Oud Noir',
+                    variantLabel: null,
+                    variantVolumeMl: 100,
+                    quantity: 1,
+                    unitPrice: '2500.00',
+                    totalPrice: '2500.00',
+                  },
+                  productId: id(30),
                 },
               ]),
+          }) as never,
+      )
+      .mockImplementationOnce(
+        () =>
+          ({
+            from: () =>
+              chain([{ productId: id(30), imageUrl: 'products/oud.webp', isPrimary: true }]),
           }) as never,
       );
 
@@ -210,11 +220,61 @@ describe('customer order list and detail (service)', () => {
       canCancel: true,
       totalAmount: 2570,
       itemCount: 1,
-      items: [{ variantLabel: '100 ml', quantity: 1 }],
+      items: [{ variantLabel: '100 ml', quantity: 1, image: 'products/oud.webp' }],
     });
     // Same data as the admin invoice, minus the staff-editable order note
     expect(getInvoiceData).toHaveBeenCalledWith(id(1));
     expect(detail.invoice).toMatchObject({ orderNumber: 'RL-20261209-AB12', note: null });
+  });
+});
+
+describe('customer order list previews (service)', () => {
+  const line = (orderId: string, name: string, productId: string) => ({
+    item: { orderId, productName: name, variantLabel: '50 ml', variantVolumeMl: 50, quantity: 1 },
+    productId,
+  });
+
+  it('adds up to 3 preview lines with images per order', async () => {
+    const order = (n: number) => ({
+      id: id(n),
+      orderNumber: `RL-20261209-AB${n}`,
+      status: 'shipped',
+      createdAt: new Date('2026-12-09T10:00:00Z'),
+      totalAmount: '1000.00',
+      itemCount: 4,
+    });
+    jest
+      .spyOn(db, 'select')
+      .mockImplementationOnce(() => ({ from: () => chain([order(1), order(2)]) }) as never)
+      .mockImplementationOnce(
+        () =>
+          ({
+            from: () =>
+              chain([
+                line(id(1), 'A', id(31)),
+                line(id(1), 'B', id(32)),
+                line(id(1), 'C', id(31)),
+                line(id(1), 'D', id(33)),
+              ]),
+          }) as never,
+      )
+      .mockImplementationOnce(
+        () =>
+          ({
+            from: () =>
+              chain([{ productId: id(31), imageUrl: 'products/a.webp', isPrimary: true }]),
+          }) as never,
+      );
+
+    const [first, second] = await new CustomerOrdersService({} as OrdersRepository).list(profileId);
+
+    expect(first.previewItems).toEqual([
+      { productName: 'A', variantLabel: '50 ml', quantity: 1, image: 'products/a.webp' },
+      { productName: 'B', variantLabel: '50 ml', quantity: 1, image: null },
+      { productName: 'C', variantLabel: '50 ml', quantity: 1, image: 'products/a.webp' },
+    ]);
+    expect(second.previewItems).toEqual([]);
+    expect(first).not.toHaveProperty('id');
   });
 });
 

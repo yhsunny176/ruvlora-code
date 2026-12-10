@@ -1,18 +1,47 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import {
   buildOrderVariantLabel,
   customerCanCancelOrder,
   type CustomerOrderDetail,
+  type CustomerOrderPreviewItem,
   type CustomerOrderSummary,
 } from '@ruvlora/shared';
 import { db } from '../../database';
-import { orderItems, orders } from '../../database/schema';
+import { orderItems, orders, productVariants } from '../../database/schema';
+import { loadPrimaryImageUrls } from '../catalog/products.service';
 import { qualifiedOrderId } from '../../common/qualified-order-id';
 import { OrdersRepository } from './orders.repository';
 
 /** Most recent orders shown in the account; older ones stay reachable through support. */
 export const CUSTOMER_ORDERS_LIMIT = 50;
+/** Thumbnails shown per order in the list; the rest is summed up as "+N more". */
+export const CUSTOMER_ORDER_PREVIEW_ITEMS = 3;
+
+type ItemRow = {
+  item: typeof orderItems.$inferSelect;
+  productId: string;
+};
+
+function variantLabelOf(item: ItemRow['item']): string {
+  return (
+    item.variantLabel ??
+    buildOrderVariantLabel({ volumeMl: item.variantVolumeMl, variantType: null })
+  );
+}
+
+/** Order lines with the product id, needed to look up the product's current primary image. */
+function selectItemsWithProduct() {
+  return db
+    .select({ item: orderItems, productId: productVariants.productId })
+    .from(orderItems)
+    .innerJoin(productVariants, eq(orderItems.variantId, productVariants.id));
+}
+
+async function withImages(rows: ItemRow[]) {
+  const images = await loadPrimaryImageUrls([...new Set(rows.map((r) => r.productId))]);
+  return rows.map((row) => ({ ...row, image: images[row.productId] ?? null }));
+}
 
 type OrderRow = {
   orderNumber: string;
@@ -44,6 +73,7 @@ export class CustomerOrdersService {
   async list(profileId: string): Promise<CustomerOrderSummary[]> {
     const rows = await db
       .select({
+        id: orders.id,
         orderNumber: orders.orderNumber,
         status: orders.status,
         createdAt: orders.createdAt,
@@ -54,7 +84,38 @@ export class CustomerOrdersService {
       .where(and(eq(orders.placedByProfileId, profileId), isNull(orders.deletedAt)))
       .orderBy(desc(orders.createdAt))
       .limit(CUSTOMER_ORDERS_LIMIT);
-    return rows.map((row) => toSummary(row, Number(row.itemCount)));
+    const previews = await this.previewItems(rows.map((row) => row.id));
+    return rows.map((row) => ({
+      ...toSummary(row, Number(row.itemCount)),
+      previewItems: previews.get(row.id) ?? [],
+    }));
+  }
+
+  private async previewItems(orderIds: string[]): Promise<Map<string, CustomerOrderPreviewItem[]>> {
+    const byOrder = new Map<string, CustomerOrderPreviewItem[]>();
+    if (orderIds.length === 0) return byOrder;
+    // shortcut: loads every line of up to 50 orders (a few hundred rows); window per order if it grows.
+    const rows = await selectItemsWithProduct()
+      .where(inArray(orderItems.orderId, orderIds))
+      .orderBy(desc(orderItems.totalPrice), asc(orderItems.id));
+    const perOrder = new Map<string, number>();
+    const kept = rows.filter(({ item }) => {
+      const count = perOrder.get(item.orderId) ?? 0;
+      perOrder.set(item.orderId, count + 1);
+      return count < CUSTOMER_ORDER_PREVIEW_ITEMS;
+    });
+    for (const { item, image } of await withImages(kept)) {
+      byOrder.set(item.orderId, [
+        ...(byOrder.get(item.orderId) ?? []),
+        {
+          productName: item.productName,
+          variantLabel: variantLabelOf(item),
+          quantity: item.quantity,
+          image,
+        },
+      ]);
+    }
+    return byOrder;
   }
 
   async detail(profileId: string, orderNumber: string): Promise<CustomerOrderDetail> {
@@ -73,11 +134,15 @@ export class CustomerOrdersService {
       throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found.' });
     }
 
-    const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order.id));
+    const items = await withImages(
+      await selectItemsWithProduct()
+        .where(eq(orderItems.orderId, order.id))
+        .orderBy(desc(orderItems.totalPrice), asc(orderItems.id)),
+    );
     return {
       ...toSummary(
         order,
-        items.reduce((sum, item) => sum + item.quantity, 0),
+        items.reduce((sum, { item }) => sum + item.quantity, 0),
       ),
       customerName: order.customerName,
       customerPhone: order.customerPhone,
@@ -87,14 +152,13 @@ export class CustomerOrdersService {
       subtotalAmount: Number(order.subtotalAmount),
       discountAmount: Number(order.discountAmount),
       deliveryCharge: Number(order.deliveryCharge),
-      items: items.map((item) => ({
+      items: items.map(({ item, image }) => ({
         productName: item.productName,
-        variantLabel:
-          item.variantLabel ??
-          buildOrderVariantLabel({ volumeMl: item.variantVolumeMl, variantType: null }),
+        variantLabel: variantLabelOf(item),
         quantity: item.quantity,
         unitPrice: Number(item.unitPrice),
         totalPrice: Number(item.totalPrice),
+        image,
       })),
       // Same data as the admin invoice; the order note stays out because staff can edit it.
       invoice: { ...(await this.ordersRepository.getInvoiceData(order.id)), note: null },
