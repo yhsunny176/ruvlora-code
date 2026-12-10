@@ -6,6 +6,7 @@ import { useStorefrontAuth } from '@/components/providers/auth-provider';
 import { cn } from '@/lib/utils';
 
 export const PROFILE_PATH = '/profile';
+export const MY_ORDERS_PATH = '/account/orders';
 
 export interface AccountMenuProps {
   /** Opens the dropdown on first render (used for static rendering tests). */
@@ -50,7 +51,7 @@ const menuItemClass =
 /**
  * Storefront header account control.
  * Guests get a direct `/login` link; signed-in customers get a disclosure menu with their
- * name, a shortcut to `/profile`, and Sign Out.
+ * name, shortcuts to `/profile` and `/account/orders`, and Sign Out.
  */
 export function AccountMenu({
   defaultOpen = false,
@@ -141,6 +142,11 @@ export function AccountMenu({
             <li>
               <Link href={PROFILE_PATH} onClick={() => setOpen(false)} className={menuItemClass}>
                 My Profile
+              </Link>
+            </li>
+            <li>
+              <Link href={MY_ORDERS_PATH} onClick={() => setOpen(false)} className={menuItemClass}>
+                My Orders
               </Link>
             </li>
             <li>

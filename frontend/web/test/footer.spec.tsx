@@ -129,6 +129,20 @@ describe('StorefrontFooter (Section 8 — ruvlora-design/footer.jpg)', () => {
     expect(html).not.toContain('Facebook');
   });
 
+  it('always links My Orders under Useful Links, once, even with a saved footer', async () => {
+    expect((await renderFooter()).match(/href="\/account\/orders"/g)).toHaveLength(1);
+
+    vi.mocked(fetchSiteContent).mockResolvedValue({
+      footer: {
+        ...D,
+        usefulLinks: [{ label: 'Orders', href: '/account/orders' }],
+      },
+    });
+    const html = await renderFooter();
+    expect(html.match(/href="\/account\/orders"/g)).toHaveLength(1);
+    expect(html).not.toContain('My Orders');
+  });
+
   it('falls back to the built-in footer when settings exist but no footer is saved', async () => {
     vi.mocked(fetchSiteContent).mockResolvedValue({});
     const html = await renderFooter();

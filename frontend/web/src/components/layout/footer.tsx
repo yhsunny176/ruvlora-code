@@ -7,6 +7,9 @@ import { fetchSiteContent } from '@/lib/site-content';
 
 type SocialNetwork = FooterSettings['socialLinks'][number]['network'];
 
+// Not imported from account-menu: that is a client module, and its plain exports aren't values here.
+const MY_ORDERS_PATH = '/account/orders';
+
 const SOCIAL: Record<SocialNetwork, { label: string; Icon: typeof Facebook }> = {
   facebook: { label: 'Facebook', Icon: Facebook },
   instagram: { label: 'Instagram', Icon: Instagram },
@@ -30,6 +33,10 @@ export async function StorefrontFooter({
   className,
 }: StorefrontFooterProps): Promise<React.JSX.Element> {
   const footer = (await fetchSiteContent())?.footer ?? DEFAULT_FOOTER_SETTINGS;
+  // My Orders is always reachable, even if a footer saved in admin leaves it out.
+  const usefulLinks = footer.usefulLinks.some((item) => item.href === MY_ORDERS_PATH)
+    ? footer.usefulLinks
+    : [...footer.usefulLinks, { label: 'My Orders', href: MY_ORDERS_PATH }];
   const currentYear = new Date().getFullYear();
 
   return (
@@ -88,7 +95,7 @@ export async function StorefrontFooter({
               Useful Links
             </h2>
             <ul className="mt-3 space-y-0 md:mt-6 md:space-y-[18px]">
-              {footer.usefulLinks.map((item) => (
+              {usefulLinks.map((item) => (
                 <li key={`${item.href}-${item.label}`}>
                   <Link href={item.href} className={FOOTER_LINK_CLASS}>
                     {item.label}
