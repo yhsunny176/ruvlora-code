@@ -51,10 +51,11 @@ import {
 @Controller('admin/orders')
 @UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
 @Roles('owner', 'manager', 'staff')
+// Every route needs orders.view; write routes override with their own key (handler wins).
+@Can('orders.view')
 export class OrdersAdminController {
   constructor(private readonly ordersService: OrdersService) {}
 
-  @Can('orders.view')
   @Get()
   async listOrders(
     @Query(new ZodValidationPipe(AdminOrderListQuerySchema)) query: AdminOrderListQuery,
@@ -111,6 +112,7 @@ export class OrdersAdminController {
   }
 
   /** Move several orders to one status (any status to any other). */
+  @Can('orders.status')
   @Post('status')
   async bulkUpdateOrderStatus(
     @Body(new ZodValidationPipe(AdminOrderBulkStatusSchema)) body: AdminOrderBulkStatus,
@@ -119,6 +121,7 @@ export class OrdersAdminController {
     return this.ordersService.bulkUpdateOrderStatus(body, req.user.id);
   }
 
+  @Can('orders.trash')
   @Post('trash')
   async trashOrders(
     @Body(new ZodValidationPipe(AdminOrderIdsSchema)) body: AdminOrderIds,
@@ -127,11 +130,13 @@ export class OrdersAdminController {
     return this.ordersService.trashOrders(body.ids, req.user.id);
   }
 
+  @Can('orders.delete')
   @Post('trash/empty')
   async emptyTrash() {
     return this.ordersService.emptyTrash();
   }
 
+  @Can('orders.trash')
   @Post('restore')
   async restoreOrders(
     @Body(new ZodValidationPipe(AdminOrderIdsSchema)) body: AdminOrderIds,
@@ -140,6 +145,7 @@ export class OrdersAdminController {
     return this.ordersService.restoreOrders(body.ids, req.user.id);
   }
 
+  @Can('orders.delete')
   @Post('delete-permanently')
   async deleteOrdersPermanently(
     @Body(new ZodValidationPipe(AdminOrderIdsSchema)) body: AdminOrderIds,
@@ -147,6 +153,7 @@ export class OrdersAdminController {
     return this.ordersService.deleteOrdersPermanently(body.ids);
   }
 
+  @Can('orders.create')
   @Post('manual')
   async createManualOrder(
     @Body(new ZodValidationPipe(AdminManualOrderSchema)) input: AdminManualOrder,
@@ -160,6 +167,7 @@ export class OrdersAdminController {
     return this.ordersService.getOrderById(id);
   }
 
+  @Can('orders.edit')
   @Patch(':id')
   async editOrderDetails(
     @Param('id', ParseUUIDPipe) id: string,
@@ -169,6 +177,7 @@ export class OrdersAdminController {
     return this.ordersService.editOrderDetails(id, input, req.user.id);
   }
 
+  @Can('orders.edit')
   @Put(':id/items')
   async editOrderItems(
     @Param('id', ParseUUIDPipe) id: string,
@@ -178,6 +187,7 @@ export class OrdersAdminController {
     return this.ordersService.editOrderItems(id, input, req.user.id);
   }
 
+  @Can('orders.edit')
   @Patch(':id/notes')
   async updateOrderNotes(
     @Param('id', ParseUUIDPipe) id: string,
@@ -186,6 +196,7 @@ export class OrdersAdminController {
     return this.ordersService.updateOrderNotes(id, notes);
   }
 
+  @Can('orders.status')
   @Patch(':id/status')
   async updateOrderStatus(
     @Param('id', ParseUUIDPipe) id: string,

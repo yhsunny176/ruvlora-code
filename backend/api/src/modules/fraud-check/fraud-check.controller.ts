@@ -19,6 +19,8 @@ import {
 } from '@ruvlora/shared';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { Can } from '../auth/can.decorator';
+import { PermissionsGuard } from '../permissions/permissions.guard';
 import { Roles, type AuthenticatedUser } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { clientIp } from '../../common/client-ip';
@@ -26,13 +28,14 @@ import { FraudCheckService } from './fraud-check.service';
 
 /** Manual courier re-check, phone lookup and the owner's risk thresholds (spec/SPEC-courier-fraud-check.md). */
 @Controller('admin')
-@UseGuards(AuthGuard, RolesGuard)
+@UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
 export class FraudCheckController {
   constructor(private readonly fraudCheckService: FraudCheckService) {}
 
   @Post('orders/:id/fraud-check')
   @HttpCode(200)
   @Roles('owner', 'manager', 'staff')
+  @Can('fraudCheck.order')
   recheck(@Param('id', ParseUUIDPipe) id: string) {
     return this.fraudCheckService.recheck(id);
   }
