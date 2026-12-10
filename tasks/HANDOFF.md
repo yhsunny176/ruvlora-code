@@ -2,7 +2,7 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-10):**
-  - **Register form:** red `*` on Full Name, Phone, Email, Password, Confirm; **phone now required** (shared `CustomerRegisterSchema`). Checkout already had red `*` (Name/Phone/Address). **Email optional on register is pending an owner decision** (needs `customer_profiles.email` nullable + a way to verify phone-only accounts; no SMS OTP yet).
+  - **Register form:** red `*` on Full Name, Phone, Email, Password, Confirm; **phone now required** (shared `CustomerRegisterSchema`). Checkout already had red `*` (Name/Phone/Address). **Owner decision (2026-12-10): email stays required on register until SMS OTP exists**, then make it optional (needs `customer_profiles.email` nullable).
   - **Admin Users: owner can delete other admins** (`DELETE /admin/users/:id`, row "Delete" + confirm). Same guards as edit: not self, last active owner kept; signs out everywhere, voids unused set-password links, audit row keeps email/name/role (orders/history keep the old id, names show blank). Delete button stays off until the admin's email is typed. Unit tests only, not clicked in a browser.
   - **Sales Report SR-6 was already built** (e4e10f4); plan just unticked. Browser-checked: Daily = Product/Brand/Zone tabs, no chart; Monthly = Day tab + chart; 1440/768/375 no overflow; units/discount now correct (9 units, ৳800 for Dec).
   - **Prod migrations now automatic:** `deploy.yml` job `migrate-production` runs `db:migrate` before production deploys (push to `main`). Needs GitHub `production` environment secret `MIGRATION_DATABASE_URL` (Supabase Session pooler, 5432); without it the main deploy stops before deploying. Owner adds it once.
@@ -17,8 +17,6 @@
 - **API has no global prefix**; `/api/v1` is only the frontends' proxy path.
 
 ## Next Task
-
-- **[ ] Owner decision: email optional on register** (see Last Completed). Ask first: DB schema change.
 
 0. **[ ] Roles & Permissions page — plan approved 2026-12-10** (per role + per-person exceptions, settings row, no migration; Fraud Checker on for Staff). Start `tasks/todo-permissions.md` P1. Skills: `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:security-and-hardening`.
 1. **[ ] Restart web `next dev`**, then browser-check My Orders (320/768/1440, cancel flow) and Checkpoint R4.
