@@ -138,9 +138,9 @@ Keys: `products.view`, `products.edit` (create/workspace/bulk/import/delete), `b
 **Description:** Strip `basePurchasePrice` / `purchasePrice` (and any margin) from every admin read path when missing; ignore them on writes and CSV import; hide the column, summary dialog rows, pricing/variant inputs.
 **Acceptance:**
 
-- [ ] Staff responses for product list, detail, workspace, stats, export and order variant lookup contain no purchase-price key (test walks the JSON)
-- [ ] Staff PATCH/workspace save leaves stored purchase price unchanged
-- [ ] Admin UI shows no purchase-price column/input for Staff
+- [x] Staff responses for product list, detail, workspace, stats, export and order variant lookup contain no purchase-price key (test walks the JSON)
+- [x] Staff PATCH/workspace save leaves stored purchase price unchanged
+- [x] Admin UI shows no purchase-price column/input for Staff
       **Files:** `products.service.ts` (one `withoutCost()` mapper), `products-admin.controller.ts`, `tab-pricing.tsx` + `variants-ledger-table.tsx` + `products-table.tsx` via `useCan`, test. **Deps:** P8. **Scope:** M (split if CSV import needs its own slice)
 
 ### Task P10: Field — revenue + Sales Report
