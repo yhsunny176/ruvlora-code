@@ -10,6 +10,7 @@ import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/card';
 import { FraudCheckBadge } from '@/components/orders/fraud-check-badge';
 import { checkedAgo, recheckFraud } from '@/lib/admin-fraud-check-client';
 import { adminOrderKeys } from '@/lib/admin-orders-client';
+import { useCan } from '@/lib/use-admin-session';
 
 const PROVIDER_LABELS: Record<string, string> = { smartpos: 'SmartPOS' };
 
@@ -125,12 +126,13 @@ export function FraudCheckCard({ order }: { order: AdminOrderDetail }): React.JS
 
   const running = mutation.isPending || check?.status === 'pending';
   const disabled = check?.status === 'disabled';
+  const canRecheck = useCan('fraudCheck.order');
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Courier history</CardTitle>
-        {disabled ? null : (
+        {disabled || !canRecheck ? null : (
           <Button variant="outline" size="sm" disabled={running} onClick={() => mutation.mutate()}>
             {running ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

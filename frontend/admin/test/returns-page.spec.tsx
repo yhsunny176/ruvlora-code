@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/use-admin-session', () => ({ useCan: () => true }));
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { AdminOrderListItem, AdminReturnsSummary } from '@ruvlora/shared';

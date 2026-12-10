@@ -274,6 +274,8 @@ export function getVisibleSidebarSections(
 
 /** Key needed to open this page (from its nav item), or null for pages without one. */
 export function requiredPermission(pathname: string): PermissionKey | null {
+  // The order edit page has no nav item of its own.
+  if (/^\/orders\/[^/]+\/edit$/.test(pathname)) return 'orders.edit';
   for (const section of SIDEBAR_NAV_SECTIONS) {
     for (const item of section.items) {
       if (isNavHrefActive(item.href, pathname, null)) return item.permission;

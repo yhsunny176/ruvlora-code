@@ -55,6 +55,9 @@ describe('requiredPermission', () => {
     expect(requiredPermission('/orders')).toBe('orders.view');
     expect(requiredPermission('/orders/123e4567-e89b-12d3-a456-426614174000')).toBe('orders.view');
     expect(requiredPermission('/orders/new')).toBe('orders.create');
+    expect(requiredPermission('/orders/123e4567-e89b-12d3-a456-426614174000/edit')).toBe(
+      'orders.edit',
+    );
     expect(requiredPermission('/products/new')).toBe('products.edit');
     expect(requiredPermission('/customers/blocklist')).toBe('blocklist.manage');
     expect(requiredPermission('/content/banners')).toBe('banners.manage');

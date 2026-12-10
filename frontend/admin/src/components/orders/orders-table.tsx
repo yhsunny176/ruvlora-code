@@ -11,6 +11,7 @@ import { FraudCheckBadge } from '@/components/orders/fraud-check-badge';
 import type { StatusTarget } from '@/components/orders/order-status-dialog';
 import type { OrderTrashAction } from '@/components/orders/order-trash-dialog';
 import { ORDER_SOURCE_LABELS, formatOrderDateTime } from '@/lib/order-list-format';
+import { useCan } from '@/lib/use-admin-session';
 import { cn, formatBdt } from '@/lib/utils';
 
 /** The invoice page (`/orders/[id]/invoice`) is live; set false to hide invoice links. */
@@ -23,16 +24,32 @@ const iconButtonClass =
 export function orderMenuItems(
   order: AdminOrderListItem,
   onAction: (action: OrderTrashAction, order: AdminOrderListItem) => void,
+  can: { edit: boolean; trash: boolean },
 ) {
   return [
-    { label: 'Edit order', icon: Pencil, to: `/orders/${order.id}/edit` },
-    {
-      label: 'Move to trash',
-      icon: Trash2,
-      danger: true,
-      onSelect: () => onAction('trash', order),
-    },
+    ...(can.edit ? [{ label: 'Edit order', icon: Pencil, to: `/orders/${order.id}/edit` }] : []),
+    ...(can.trash
+      ? [
+          {
+            label: 'Move to trash',
+            icon: Trash2,
+            danger: true,
+            onSelect: () => onAction('trash', order),
+          },
+        ]
+      : []),
   ];
+}
+
+/** Which order row actions the signed-in admin may use. */
+export function useOrderRowPermissions() {
+  return {
+    edit: useCan('orders.edit'),
+    trash: useCan('orders.trash'),
+    delete: useCan('orders.delete'),
+    status: useCan('orders.status'),
+    fraudCheck: useCan('fraudCheck.order'),
+  };
 }
 
 const th = 'px-1.5 py-3.5 font-semibold whitespace-nowrap';
@@ -114,6 +131,7 @@ export function OrdersTable({
   onStatusPick,
   onFraudCheck,
 }: OrdersTableProps): React.JSX.Element {
+  const can = useOrderRowPermissions();
   const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
   const selectable = Boolean(selectedIds && onToggle && onTogglePage);
   const headerRef = React.useRef<HTMLInputElement>(null);
@@ -264,7 +282,7 @@ export function OrdersTable({
                 <td className={td}>
                   <FraudStatusCell
                     order={order}
-                    onCheck={mode === 'trash' ? undefined : onFraudCheck}
+                    onCheck={mode === 'trash' || !can.fraudCheck ? undefined : onFraudCheck}
                   />
                 </td>
                 <td className={td}>
@@ -341,7 +359,7 @@ export function OrdersTable({
                   {order.shippingMethod ?? <span className="text-muted">—</span>}
                 </td>
                 <td className={td}>
-                  {onStatusPick && mode !== 'trash' ? (
+                  {onStatusPick && can.status && mode !== 'trash' ? (
                     <OrderStatusMenu order={order} onPick={onStatusPick} />
                   ) : (
                     <OrderStatusBadge status={order.status} />
@@ -370,27 +388,31 @@ export function OrdersTable({
                     </Link>
                     {mode === 'trash' ? (
                       <>
-                        <button
-                          type="button"
-                          className={iconButtonClass}
-                          onClick={() => onAction?.('restore', order)}
-                          aria-label={`Restore order ${order.orderNumber}`}
-                          title="Restore"
-                        >
-                          <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          className={cn(
-                            iconButtonClass,
-                            'hover:bg-status-danger-bg hover:text-status-danger-ink',
-                          )}
-                          onClick={() => onAction?.('delete', order)}
-                          aria-label={`Delete order ${order.orderNumber} permanently`}
-                          title="Delete permanently"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
+                        {can.trash ? (
+                          <button
+                            type="button"
+                            className={iconButtonClass}
+                            onClick={() => onAction?.('restore', order)}
+                            aria-label={`Restore order ${order.orderNumber}`}
+                            title="Restore"
+                          >
+                            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        ) : null}
+                        {can.delete ? (
+                          <button
+                            type="button"
+                            className={cn(
+                              iconButtonClass,
+                              'hover:bg-status-danger-bg hover:text-status-danger-ink',
+                            )}
+                            onClick={() => onAction?.('delete', order)}
+                            aria-label={`Delete order ${order.orderNumber} permanently`}
+                            title="Delete permanently"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        ) : null}
                       </>
                     ) : (
                       <>
@@ -406,10 +428,10 @@ export function OrdersTable({
                             <ReceiptText className="h-4 w-4" aria-hidden="true" />
                           </a>
                         ) : null}
-                        {onAction ? (
+                        {onAction && (can.edit || can.trash) ? (
                           <OrderRowMenu
                             label={`More actions for ${order.orderNumber}`}
-                            items={orderMenuItems(order, onAction)}
+                            items={orderMenuItems(order, onAction, can)}
                           />
                         ) : null}
                       </>

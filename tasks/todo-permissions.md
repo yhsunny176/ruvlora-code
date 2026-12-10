@@ -123,6 +123,8 @@ Keys: `orders.view`, `orders.create` (manual + lookups), `orders.status`, `order
 **Acceptance:** each route 403s without its key (table-driven test); order page hides Edit/Status/Trash buttons without the key; defaults unchanged.
 **Files:** `orders-admin.controller.ts`, `fraud-check.controller.ts` (order check), orders detail/table action components, test. **Deps:** P6. **Scope:** M
 
+- [x] Done 2026-12-10: class-level `@Can('orders.view')` + per-route keys (shared names: `orders.delete`, `orders.blocklistOverride` stays owner-only in the service); 18-route table test; detail/table/cards/bulk bar/trash page/notes/fraud re-check follow keys; `/orders/:id/edit` needs `orders.edit`
+
 ### Task P8: Catalog + inventory
 
 Keys: `products.view`, `products.edit` (create/workspace/bulk/import/delete), `brands.edit`, `inventory.view`, `inventory.adjust`.

@@ -1,10 +1,25 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { AdminOrderListItem } from '@ruvlora/shared';
 import { OrdersTable } from '@/components/orders/orders-table';
 import { OrderStatsCards } from '@/components/orders/order-stats-cards';
 import { OrdersBulkBar } from '@/components/orders/orders-bulk-bar';
+import { OrderCardList } from '@/components/orders/order-card-list';
+
+/** Keys the signed-in admin holds; tests remove some to check what hides. */
+const held = vi.hoisted(() => ({ keys: new Set<string>() }));
+vi.mock('@/lib/use-admin-session', () => ({ useCan: (key: string) => held.keys.has(key) }));
+const ALL_ORDER_KEYS = [
+  'orders.edit',
+  'orders.trash',
+  'orders.delete',
+  'orders.status',
+  'fraudCheck.order',
+];
+beforeEach(() => {
+  held.keys = new Set(ALL_ORDER_KEYS);
+});
 
 const order: AdminOrderListItem = {
   id: '123e4567-e89b-12d3-a456-426614174000',
@@ -150,6 +165,84 @@ describe('status changes from the table', () => {
       <OrdersBulkBar selectedIds={[order.id]} onClear={noop} />,
     );
     expect(text(withoutMenu)).not.toContain('Mark as');
+  });
+});
+
+describe('actions follow permissions', () => {
+  const noop = () => undefined;
+  const trashed = { ...order, deletedAt: '2026-12-01T06:00:00.000Z' };
+
+  it('hides the ⋯ menu, status menu and fraud Check without their keys', () => {
+    held.keys = new Set();
+    for (const html of [
+      renderToStaticMarkup(
+        <OrdersTable
+          items={[order]}
+          onAction={noop}
+          onStatusPick={noop}
+          onFraudCheck={async () => undefined}
+        />,
+      ),
+      renderToStaticMarkup(<OrderCardList items={[order]} onAction={noop} onStatusPick={noop} />),
+    ]) {
+      expect(html).not.toContain('More actions');
+      expect(html).not.toContain('Change status');
+      expect(html).not.toContain('Run fraud check');
+    }
+  });
+
+  it('keeps the ⋯ menu with only one of edit or trash', () => {
+    held.keys = new Set(['orders.trash']);
+    expect(renderToStaticMarkup(<OrdersTable items={[order]} onAction={noop} />)).toContain(
+      'More actions',
+    );
+  });
+
+  it('shows Restore with orders.trash and Delete with orders.delete only', () => {
+    held.keys = new Set(['orders.trash']);
+    for (const html of [
+      renderToStaticMarkup(<OrdersTable items={[trashed]} mode="trash" onAction={noop} />),
+      renderToStaticMarkup(<OrderCardList items={[trashed]} mode="trash" onAction={noop} />),
+    ]) {
+      expect(html).toContain('Restore order');
+      expect(html).not.toContain('permanently');
+    }
+    held.keys = new Set(['orders.delete']);
+    const html = renderToStaticMarkup(
+      <OrdersTable items={[trashed]} mode="trash" onAction={noop} />,
+    );
+    expect(html).not.toContain('Restore order');
+    expect(html).toContain('permanently');
+  });
+
+  it('bulk bar drops Mark as, Move to trash, Restore and Delete without keys', () => {
+    held.keys = new Set();
+    const active = text(
+      renderToStaticMarkup(
+        <OrdersBulkBar
+          selectedIds={[order.id]}
+          onClear={noop}
+          onMarkStatus={noop}
+          onTrash={noop}
+        />,
+      ),
+    );
+    expect(active).not.toContain('Mark as');
+    expect(active).not.toContain('Move to trash');
+    expect(active).toContain('Print invoices');
+    const trash = text(
+      renderToStaticMarkup(
+        <OrdersBulkBar
+          selectedIds={[order.id]}
+          onClear={noop}
+          mode="trash"
+          onRestore={noop}
+          onDelete={noop}
+        />,
+      ),
+    );
+    expect(trash).not.toContain('Restore');
+    expect(trash).not.toContain('Delete permanently');
   });
 });
 

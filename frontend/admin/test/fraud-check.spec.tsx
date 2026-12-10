@@ -12,8 +12,11 @@ import {
 } from '@/lib/admin-fraud-check-client';
 import { CourierCheckSettings } from '@/components/customers/courier-check-settings';
 
-const session = vi.hoisted(() => ({ role: 'owner' as 'owner' | 'manager' }));
-vi.mock('@/lib/use-admin-session', () => ({ useAdminSession: () => ({ role: session.role }) }));
+const session = vi.hoisted(() => ({ role: 'owner' as 'owner' | 'manager', canRecheck: true }));
+vi.mock('@/lib/use-admin-session', () => ({
+  useAdminSession: () => ({ role: session.role }),
+  useCan: () => session.canRecheck,
+}));
 import { FraudCheckCard } from '@/components/orders/fraud-check-card';
 import { FraudCheckBadge } from '@/components/orders/fraud-check-badge';
 
@@ -123,6 +126,17 @@ describe('FraudCheckCard', () => {
     const html = render(null);
     expect(html).toContain('not been checked yet');
     expect(html).toContain('Check now');
+  });
+
+  it('hides the button without fraudCheck.order but still shows the result', () => {
+    session.canRecheck = false;
+    try {
+      const html = render(done({}));
+      expect(html).toContain('Safe 96%');
+      expect(html).not.toContain('<button');
+    } finally {
+      session.canRecheck = true;
+    }
   });
 });
 

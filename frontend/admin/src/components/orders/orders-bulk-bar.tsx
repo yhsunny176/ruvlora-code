@@ -5,6 +5,7 @@ import { Printer, RotateCcw, Trash2, X } from 'lucide-react';
 import type { OrderStatus } from '@ruvlora/shared';
 import { BulkStatusMenu } from '@/components/orders/order-status-actions';
 import { MAX_BULK_INVOICES, bulkInvoicesHref } from '@/lib/invoice-batch';
+import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
 
 const barButton =
@@ -33,6 +34,9 @@ export function OrdersBulkBar({
   onMarkStatus,
 }: OrdersBulkBarProps): React.JSX.Element {
   const count = selectedIds.length;
+  const canTrash = useCan('orders.trash');
+  const canDelete = useCan('orders.delete');
+  const canStatus = useCan('orders.status');
   const tooManyToPrint = count > MAX_BULK_INVOICES;
   return (
     <div
@@ -45,18 +49,24 @@ export function OrdersBulkBar({
       </span>
       {mode === 'trash' ? (
         <>
-          <button type="button" className={barButton} onClick={onRestore}>
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Restore
-          </button>
-          <button type="button" className={cn(barButton, 'hover:bg-btn-red')} onClick={onDelete}>
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-            Delete permanently
-          </button>
+          {canTrash ? (
+            <button type="button" className={barButton} onClick={onRestore}>
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Restore
+            </button>
+          ) : null}
+          {canDelete ? (
+            <button type="button" className={cn(barButton, 'hover:bg-btn-red')} onClick={onDelete}>
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              Delete permanently
+            </button>
+          ) : null}
         </>
       ) : (
         <>
-          {onMarkStatus ? <BulkStatusMenu onPick={onMarkStatus} className={barButton} /> : null}
+          {onMarkStatus && canStatus ? (
+            <BulkStatusMenu onPick={onMarkStatus} className={barButton} />
+          ) : null}
           {tooManyToPrint ? (
             <span className="text-sidebar-muted px-1 text-xs">
               Print up to {MAX_BULK_INVOICES} at a time
@@ -73,7 +83,7 @@ export function OrdersBulkBar({
               Print invoices
             </a>
           )}
-          {onTrash ? (
+          {onTrash && canTrash ? (
             <button type="button" className={cn(barButton, 'hover:bg-btn-red')} onClick={onTrash}>
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               Move to trash

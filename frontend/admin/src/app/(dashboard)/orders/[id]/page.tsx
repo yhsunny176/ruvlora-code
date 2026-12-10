@@ -23,6 +23,7 @@ import { adminOrderKeys, getAdminOrder } from '@/lib/admin-orders-client';
 import { ORDER_SOURCE_LABELS, formatOrderDateTime } from '@/lib/order-list-format';
 import { statusChangeOptions } from '@/lib/order-status-change';
 import { ApiError } from '@/lib/query-client';
+import { useCan } from '@/lib/use-admin-session';
 
 export default function OrderDetailPage(): React.JSX.Element {
   const params = useParams<{ id: string }>();
@@ -39,7 +40,13 @@ export default function OrderDetailPage(): React.JSX.Element {
   });
   const order = orderQuery.data;
   const inTrash = Boolean(order?.deletedAt);
-  const canChange = order && !inTrash ? statusChangeOptions(order.status).length > 0 : false;
+  const canEdit = useCan('orders.edit');
+  const canTrash = useCan('orders.trash');
+  const canDelete = useCan('orders.delete');
+  const canChange =
+    useCan('orders.status') && order && !inTrash
+      ? statusChangeOptions(order.status).length > 0
+      : false;
 
   return (
     <div className="mx-auto w-full max-w-[1440px] flex-1 space-y-5 px-4 py-6 pb-28 sm:px-8 sm:py-7">
@@ -107,7 +114,7 @@ export default function OrderDetailPage(): React.JSX.Element {
                   Print invoice
                 </Button>
               )}
-              {!inTrash ? (
+              {!inTrash && canEdit ? (
                 <Link
                   href={`/orders/${order.id}/edit`}
                   className="border-strong bg-paper text-walnut hover:bg-btn-gray hover:text-espresso inline-flex h-10 items-center gap-2 rounded-md border px-5 text-sm"
@@ -116,7 +123,7 @@ export default function OrderDetailPage(): React.JSX.Element {
                   Edit order
                 </Link>
               ) : null}
-              {!inTrash ? (
+              {!inTrash && canTrash ? (
                 <Button
                   variant="outline"
                   size="lg"
@@ -147,14 +154,18 @@ export default function OrderDetailPage(): React.JSX.Element {
                 from All Orders and can’t change status until restored.
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button variant="save" size="md" onClick={() => setTrashAction('restore')}>
-                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                  Restore
-                </Button>
-                <Button variant="danger" size="md" onClick={() => setTrashAction('delete')}>
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  Delete permanently
-                </Button>
+                {canTrash ? (
+                  <Button variant="save" size="md" onClick={() => setTrashAction('restore')}>
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    Restore
+                  </Button>
+                ) : null}
+                {canDelete ? (
+                  <Button variant="danger" size="md" onClick={() => setTrashAction('delete')}>
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    Delete permanently
+                  </Button>
+                ) : null}
               </div>
             </div>
           ) : null}

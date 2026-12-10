@@ -1,27 +1,26 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (2026-12-10):** Permissions **P6**: `useAdminSession()` now returns `permissions` (from `/me`, role defaults if omitted, all keys in preview) + `useCan(key)`. `nav-config.ts` items take `permission` (not `roles`); defaults give the same sidebar per role as before. New owner nav item **Roles & Permissions** (`permissions.manage`). `requiredPermission(pathname)` + the shell render `components/ui/no-access.tsx` for a page opened by URL without its key (not while `/me` loads). Mobile bottom bar Orders/Pending and "+ Product" follow keys too. Shortcuts (commented): Fraud Checker uses `fraudCheck.settingsView` until P11; Settings uses owner-only `permissions.manage` until P13. Browser-checked (stubbed `/me`, staff minus orders keys) at 1440/375: no Orders in nav, `/orders` shows No Access.
-- **Earlier (P5):** owner page `/permissions` (matrix, save/discard). Real owner save still not run live (no owner creds).
-- **Earlier (P4):** owner-only `GET/PUT /admin/permissions`, audit `admin_permissions.update`, cache `invalidate()`.
-- **Note:** `GET /settings/admin` (manager) returns all `site_settings` rows, so managers can read the permissions row (read-only; the generic PUT rejects the key).
-- **Checkpoint A (2026-12-10):** live on :4100 with the seeded E2E manager (`db:seed:test-admin`, now created on dev DB): manager 35 keys → 200, same account as staff 18 keys → 200, staff with a per-person `deny: ['orders.view']` → 11 keys → 403. DB restored (no settings row, role manager). Owner not checked live (no owner creds; owner path is unit + HTTP tested). HTTP test: `test/orders-admin-permissions.spec.ts`. Remaining: owner review before Phase 2.
-- **Dev DB gotcha (not fixed):** `DATABASE_URL` uses Supabase **session** pooler (:5432, max 15 clients). `SERVER_POOL_MAX` 20 → a second process gets `EMAXCONNSESSION`. Second process: port **6543** + `DB_POOL_MAX=4`. Owner decision pending: `DB_POOL_MAX=10` or move dev to 6543.
+- **Last Completed (2026-12-10):** Permissions **P7 Orders**. API: `OrdersAdminController` has class-level `@Can('orders.view')`; write routes override it: `orders.create` (manual), `orders.edit` (PATCH :id, PUT items, PATCH notes), `orders.status` (single + bulk), `orders.trash` (trash/restore), `orders.delete` (delete-permanently, trash/empty). `POST /admin/orders/:id/fraud-check` needs `fraudCheck.order` (`PermissionsGuard` added to `FraudCheckController`; lookup/settings still `@Roles` until P11). Blocklist override stays owner-only in `OrdersService` (key is `ownerOnly`). Test: `test/orders-admin-permissions.spec.ts` covers 18 routes (403 with every other key, passes with only that key).
+- **Admin UI:** `useOrderRowPermissions()` in `orders-table.tsx` gates the row ⋯ menu (Edit/Trash items), status menu, fraud Check, trash Restore/Delete in table + cards; bulk bar, detail page header, trash banner, Empty trash, Save notes (fields read-only), courier Check again follow keys. `requiredPermission('/orders/:id/edit')` → `orders.edit`.
+- **Not done:** no browser check of the hidden buttons (unit render tests only); dashboard "/orders/new" link still shows without `orders.create` (page shows No Access).
+- **Earlier:** P6 `useCan` + sidebar; P5 `/permissions` page; P4 owner `GET/PUT /admin/permissions`. Checkpoint A done live (manager/staff); owner path unit/HTTP-tested only (no owner creds).
+- **Dev DB gotcha (not fixed):** `DATABASE_URL` uses Supabase **session** pooler (:5432, max 15 clients). Second process: port **6543** + `DB_POOL_MAX=4`. Owner decision pending.
 - **E2E/test API recipe:** in `backend/api`: `DB_POOL_MAX=4 PORT=4100 CLOUDFLARE_TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA pnpm exec nest start`. Browser: route `/api/v1/*` to :4100, stub Turnstile (see `e2e/order-admin-journey.spec.ts`).
 - **API has no global prefix**; `/api/v1` is only the frontends' proxy path.
 
 ## Next Task
 
-1. **[ ] Owner review of Phase 1 + P4** (owner: one live save via the API/page).
-2. **[ ] Checkpoint B** (owner unticks a page for Staff live → nav + No Access + API 403, audit row), then **P7 Orders** (`tasks/todo-permissions.md` Phase 3).
+1. **[ ] Owner review of Phase 1 + P4** (owner: one live save) and **Checkpoint B** (owner unticks a page for Staff live → nav + No Access + API 403, audit row).
+2. **[ ] P8 Catalog + inventory** (`tasks/todo-permissions.md` Phase 3, Task P8): `products-admin.controller.ts`, `products.controller.ts`, `brands.controller.ts`, `inventory.controller.ts`, test; hide Add Product / Drafts / bulk / Adjust stock without keys. Same pattern as P7 (class `@Can` + overrides, table test with a Proxy service mock — exclude `then`).
 3. **[ ] Checkpoint R4** sign-off. **[ ] Owner adds `MIGRATION_DATABASE_URL`** (GitHub → Environments → production) before next merge to `main` (0017–0019 pending on prod).
 4. **[ ] R5 SEO** (`tasks/todo.md` Phase R). Open for owner: guest Track Order page; `products.costPrice` default for Staff; untracked `frontend/web/public/logo/Ruvlora-Logo-2.png`.
 
-- **Skills to Use (invoke before coding):** `ruvlora-workflow`; P7: `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:api-and-interface-design`; before push: `/agent-skills:code-review-and-quality`.
+- **Skills to Use (invoke before coding):** `ruvlora-workflow`; P8: `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:api-and-interface-design`; before push: `/agent-skills:code-review-and-quality`.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 
 - Node `26.13.1`, `pnpm@12.21.0`. PowerShell 5.1 chains with `; if ($?) { ... }`. Git Bash rewrites `/path` args: prefix `MSYS_NO_PATHCONV=1`.
-- Admin Vitest runs in `node` (no jsdom). `next build` rewrites `frontend/admin/next-env.d.ts`; `git checkout` it after.
+- Admin Vitest runs in `node` (no jsdom); components using `useCan` need `vi.mock('@/lib/use-admin-session', ...)` with `useCan`. `next build` rewrites `frontend/admin/next-env.d.ts`; `git checkout` it after.
 - Tailwind v4: never `[var(--...)]`. Tiptap needs `immediatelyRender: false`. commitlint rejects sentence-case subjects.
 - Ad-hoc dev-DB scripts: `node --env-file=.env -e` in `backend/api`. Playwright: `channel: 'msedge'`. Web settings cache: POST `/api/revalidate?tag=site-settings` with `x-revalidate-secret`.

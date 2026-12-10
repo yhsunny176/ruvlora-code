@@ -10,7 +10,11 @@ import { FraudCheckBadge } from '@/components/orders/fraud-check-badge';
 import type { StatusTarget } from '@/components/orders/order-status-dialog';
 import { OrderRowMenu } from '@/components/orders/order-row-menu';
 import type { OrderTrashAction } from '@/components/orders/order-trash-dialog';
-import { INVOICE_PAGE_READY, orderMenuItems } from '@/components/orders/orders-table';
+import {
+  INVOICE_PAGE_READY,
+  orderMenuItems,
+  useOrderRowPermissions,
+} from '@/components/orders/orders-table';
 import { ORDER_SOURCE_LABELS, formatOrderDateTime } from '@/lib/order-list-format';
 import { cn, formatBdt } from '@/lib/utils';
 
@@ -37,6 +41,7 @@ export function OrderCardList({
   /** Makes the status chip a menu to move the order to any status. */
   onStatusPick?: ((orders: readonly StatusTarget[], status: OrderStatus) => void) | undefined;
 }): React.JSX.Element {
+  const can = useOrderRowPermissions();
   return (
     <ul className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4">
       {items.map((order) => (
@@ -56,7 +61,7 @@ export function OrderCardList({
               </p>
             </div>
             <div className="flex items-center gap-2">
-              {onStatusPick && mode !== 'trash' ? (
+              {onStatusPick && can.status && mode !== 'trash' ? (
                 <OrderStatusMenu order={order} onPick={onStatusPick} />
               ) : (
                 <OrderStatusBadge status={order.status} />
@@ -146,22 +151,26 @@ export function OrderCardList({
             </Link>
             {mode === 'trash' ? (
               <>
-                <button
-                  type="button"
-                  onClick={() => onAction?.('restore', order)}
-                  className={`${actionClass} max-w-12`}
-                  aria-label={`Restore order ${order.orderNumber}`}
-                >
-                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onAction?.('delete', order)}
-                  className={`${actionClass} text-status-danger-ink max-w-12`}
-                  aria-label={`Delete order ${order.orderNumber} permanently`}
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </button>
+                {can.trash ? (
+                  <button
+                    type="button"
+                    onClick={() => onAction?.('restore', order)}
+                    className={`${actionClass} max-w-12`}
+                    aria-label={`Restore order ${order.orderNumber}`}
+                  >
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                ) : null}
+                {can.delete ? (
+                  <button
+                    type="button"
+                    onClick={() => onAction?.('delete', order)}
+                    className={`${actionClass} text-status-danger-ink max-w-12`}
+                    aria-label={`Delete order ${order.orderNumber} permanently`}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                ) : null}
               </>
             ) : (
               <>
@@ -176,10 +185,10 @@ export function OrderCardList({
                     <ReceiptText className="h-4 w-4" aria-hidden="true" />
                   </a>
                 ) : null}
-                {onAction ? (
+                {onAction && (can.edit || can.trash) ? (
                   <OrderRowMenu
                     label={`More actions for ${order.orderNumber}`}
-                    items={orderMenuItems(order, onAction)}
+                    items={orderMenuItems(order, onAction, can)}
                     className="border-strong h-10 w-12 shrink-0 border"
                   />
                 ) : null}
