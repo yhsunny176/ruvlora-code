@@ -40,6 +40,7 @@ describe('Admin Users page wiring', () => {
     const fetchSpy = vi.spyOn(queryClient, 'adminApiFetch').mockResolvedValue({});
     await updateAdminUser(admin.id, { isActive: false });
     await runAdminUserAction(admin.id, 'reset-mfa');
+    await runAdminUserAction(admin.id, 'delete');
     expect(fetchSpy.mock.calls[0]).toEqual([
       `/admin/users/${admin.id}`,
       { method: 'PATCH', body: JSON.stringify({ isActive: false }) },
@@ -48,5 +49,6 @@ describe('Admin Users page wiring', () => {
       `/admin/users/${admin.id}/reset-mfa`,
       { method: 'POST' },
     ]);
+    expect(fetchSpy.mock.calls[2]).toEqual([`/admin/users/${admin.id}`, { method: 'DELETE' }]);
   });
 });

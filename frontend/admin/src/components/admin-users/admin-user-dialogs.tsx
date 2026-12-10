@@ -266,6 +266,13 @@ const ACTIONS: Record<
     confirm: 'Send link',
     done: 'Password link sent.',
   },
+  delete: {
+    title: 'Delete admin?',
+    body: (name) =>
+      `${name}’s account is permanently deleted and they are signed out everywhere. Orders and history they touched are kept. This can’t be undone; to pause access instead, turn the account off with Edit.`,
+    confirm: 'Delete admin',
+    done: 'Admin deleted.',
+  },
 };
 
 export function AdminActionDialog({

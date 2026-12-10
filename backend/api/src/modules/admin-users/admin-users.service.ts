@@ -15,6 +15,7 @@ import {
   auditLogs,
   authAuditLogs,
   authSessions,
+  authTokens,
   type AuthAuditEventType,
 } from '../../database/schema';
 import { isUniqueViolation } from '../../common/pg-errors';
@@ -125,6 +126,37 @@ export class AdminUsersService {
       await this.audit(tx, actor, 'admin_user.update', id, {
         before: { role: target.role, isActive: target.isActive },
         after: changes,
+      });
+    });
+    return { id };
+  }
+
+  /**
+   * Permanently removes the account. Orders and history keep the old admin id (no foreign key),
+   * so the audit row records who it was.
+   */
+  async remove(id: string, actor: Actor): Promise<{ id: string }> {
+    this.refuseSelf(id, actor);
+    await db.transaction(async (tx) => {
+      const target = await this.lockAdmin(tx, id);
+      if (target.role === 'owner' && target.isActive) await this.assertAnotherActiveOwner(tx, id);
+      await this.signOutEverywhere(tx, id);
+      // Void unused set-password links so a deleted admin's invite can't be used.
+      await tx
+        .update(authTokens)
+        .set({ usedAt: new Date() })
+        .where(
+          and(
+            eq(authTokens.userId, id),
+            eq(authTokens.appScope, 'admin'),
+            isNull(authTokens.usedAt),
+          ),
+        );
+      await tx.delete(adminUsers).where(eq(adminUsers.id, id));
+      await this.audit(tx, actor, 'admin_user.delete', id, {
+        email: target.email,
+        fullName: target.fullName,
+        role: target.role,
       });
     });
     return { id };

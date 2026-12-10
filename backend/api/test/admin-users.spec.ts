@@ -1,7 +1,13 @@
 import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { db } from '../src/database';
-import { adminTrustedDevices, adminUsers, auditLogs, authSessions } from '../src/database/schema';
+import {
+  adminTrustedDevices,
+  adminUsers,
+  auditLogs,
+  authSessions,
+  authTokens,
+} from '../src/database/schema';
 import type { AuthMailerService } from '../src/modules/auth/auth-mailer.service';
 import type { AuthSecurityService } from '../src/modules/auth/auth-security.service';
 import { ROLES_KEY, type AuthenticatedUser } from '../src/modules/auth/roles.decorator';
@@ -42,6 +48,7 @@ describe('AdminUsersService', () => {
   let otherOwners: Row[];
   const updates: Array<{ table: unknown; values: Row }> = [];
   const inserts: Array<{ table: unknown; values: Row }> = [];
+  const deletes: unknown[] = [];
   let mailer: { sendAdminInvite: jest.Mock };
   let security: { hashPassword: jest.Mock; issueToken: jest.Mock };
   let selectCalls: number;
@@ -49,6 +56,7 @@ describe('AdminUsersService', () => {
   beforeEach(() => {
     updates.length = 0;
     inserts.length = 0;
+    deletes.length = 0;
     otherOwners = [];
     selectCalls = 0;
     const tx = {
@@ -62,6 +70,10 @@ describe('AdminUsersService', () => {
           return { where: () => Promise.resolve(undefined) };
         },
       })),
+      delete: jest.fn((table: unknown) => {
+        deletes.push(table);
+        return { where: () => Promise.resolve(undefined) };
+      }),
       insert: jest.fn((table: unknown) => ({
         values: (values: Row) => {
           inserts.push({ table, values });
@@ -94,6 +106,7 @@ describe('AdminUsersService', () => {
     ['reset two-factor', () => service().resetTwoFactor(OWNER, actor)],
     ['sign out', () => service().signOut(OWNER, actor)],
     ['password link', () => service().resendSetPasswordLink(OWNER, actor)],
+    ['delete', () => service().remove(OWNER, actor)],
   ])('refuses to %s the owner’s own account', async (_label, run) => {
     await expect(run()).rejects.toBeInstanceOf(BadRequestException);
     expect(updates).toHaveLength(0);
@@ -129,6 +142,28 @@ describe('AdminUsersService', () => {
     expect(selectCalls).toBe(1);
     expect(adminUpdate()).toMatchObject({ isActive: false });
     expect(revoked()).toHaveLength(2);
+  });
+
+  it('refuses to delete the last active owner', async () => {
+    target = admin(2, { role: 'owner' });
+    otherOwners = [];
+    await expect(service().remove(id(2), actor)).rejects.toBeInstanceOf(ConflictException);
+    expect(deletes).toHaveLength(0);
+  });
+
+  it('deletes an admin, signs them out, voids their links and audits who it was', async () => {
+    target = admin(3);
+    await service().remove(id(3), actor);
+    expect(deletes).toEqual([adminUsers]);
+    expect(revoked()).toHaveLength(2);
+    expect(updates.some((u) => u.table === authTokens && u.values.usedAt instanceof Date)).toBe(
+      true,
+    );
+    expect(audit()[0]).toMatchObject({
+      action: 'admin_user.delete',
+      entityId: id(3),
+      diffJson: { email: 'a3@ruvlora.test', fullName: 'Admin 3', role: 'staff' },
+    });
   });
 
   it('reset two-factor clears the authenticator but keeps two-factor required', async () => {

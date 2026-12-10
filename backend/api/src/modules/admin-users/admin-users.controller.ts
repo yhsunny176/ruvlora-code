@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -71,6 +72,15 @@ export class AdminUsersController {
     @Req() req: FastifyRequest,
   ) {
     return this.adminUsers.update(id, dto, this.actor(user, req));
+  }
+
+  @Delete(':id')
+  async remove(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: FastifyRequest,
+  ) {
+    return this.adminUsers.remove(id, this.actor(user, req));
   }
 
   @Post(':id/reset-mfa')

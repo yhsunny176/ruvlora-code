@@ -13,6 +13,7 @@ import {
   RefreshCw,
   ShieldCheck,
   ShieldOff,
+  Trash2,
   UserCheck,
   UserX,
   Users,
@@ -147,6 +148,15 @@ function RowActions({
           </Button>
         </>
       ) : null}
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={action('delete')}
+        aria-label={`Delete ${admin.fullName}`}
+      >
+        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+        Delete
+      </Button>
     </div>
   );
 }

@@ -43,11 +43,14 @@ export async function updateAdminUser(id: string, input: AdminUserUpdate): Promi
   });
 }
 
-export type AdminUserAction = 'reset-mfa' | 'sign-out' | 'password-link';
+export type AdminUserAction = 'reset-mfa' | 'sign-out' | 'password-link' | 'delete';
 
 export async function runAdminUserAction(
   id: string,
   action: AdminUserAction,
 ): Promise<{ emailSent?: boolean }> {
+  if (action === 'delete') {
+    return adminApiFetch(`/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
   return adminApiFetch(`/admin/users/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
 }
