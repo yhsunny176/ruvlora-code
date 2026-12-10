@@ -530,18 +530,20 @@ export class CustomerAuthService {
           fullName: existingByEmail.fullName,
           verifyUrl,
         });
-      } else {
-        await this.securityService.equalizeDummyPasswordVerify(dto.password);
-      }
-      return uniformResponse;
-    }
-
-    if (normalizedPhone) {
-      const existingByPhone = await this.repo.findProfileByPhone(normalizedPhone);
-      if (existingByPhone) {
-        await this.securityService.equalizeDummyPasswordVerify(dto.password);
         return uniformResponse;
       }
+      // Owner decision 2026-12-10: say so plainly (trades email-enumeration privacy for clarity; Turnstile + lockout limit probing)
+      throw new ConflictException({
+        code: 'EMAIL_IN_USE',
+        message: 'This email already has an account. Sign in or reset your password.',
+      });
+    }
+
+    if (normalizedPhone && (await this.repo.findProfileByPhone(normalizedPhone))) {
+      throw new ConflictException({
+        code: 'PHONE_IN_USE',
+        message: 'This phone number is already linked to another Ruvlora account.',
+      });
     }
 
     const passwordHash = await this.securityService.hashPassword(dto.password);
