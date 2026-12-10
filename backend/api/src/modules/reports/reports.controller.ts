@@ -10,13 +10,16 @@ import {
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { Can } from '../auth/can.decorator';
+import { PermissionsGuard } from '../permissions/permissions.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { ReportsService } from './reports.service';
 
-/** Sales figures; any admin role (owner decision 2026-11-30: no new role limits). */
+/** Sales figures; every route (CSV export included) needs `reports.view`. */
 @Controller('admin/reports')
-@UseGuards(AuthGuard, RolesGuard)
+@UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
 @Roles('owner', 'manager', 'staff')
+@Can('reports.view')
 export class ReportsController {
   constructor(private readonly reportsService: ReportsService) {}
 

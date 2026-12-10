@@ -3,24 +3,33 @@ import { DashboardSummaryQuerySchema, type DashboardSummaryQuery } from '@ruvlor
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { CurrentUser, Roles, type AuthenticatedUser } from '../auth/roles.decorator';
+import { PermissionsService } from '../permissions/permissions.service';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { DashboardService } from './dashboard.service';
-
-/** Roles that see money figures on the dashboard. */
-const REVENUE_ROLES = new Set(['owner', 'manager']);
 
 @Controller('admin/dashboard')
 @UseGuards(AuthGuard, RolesGuard)
 export class DashboardController {
-  constructor(private readonly dashboardService: DashboardService) {}
+  constructor(
+    private readonly dashboardService: DashboardService,
+    private readonly permissions: PermissionsService,
+  ) {}
 
-  /** Counts for the admin home; revenue is left out for staff. */
+  private async seesRevenue(user: AuthenticatedUser): Promise<boolean> {
+    if (user.role === 'owner') return true;
+    if (user.role !== 'manager' && user.role !== 'staff') return false;
+    return (await this.permissions.forAdmin({ id: user.id, role: user.role })).includes(
+      'dashboard.revenue',
+    );
+  }
+
+  /** Counts for the admin home; revenue is left out unless the caller holds `dashboard.revenue`. */
   @Get('summary')
   @Roles('owner', 'manager', 'staff')
   async summary(
     @Query(new ZodValidationPipe(DashboardSummaryQuerySchema)) query: DashboardSummaryQuery,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.dashboardService.getSummary(query.range, REVENUE_ROLES.has(user.role));
+    return this.dashboardService.getSummary(query.range, await this.seesRevenue(user));
   }
 }

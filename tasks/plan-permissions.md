@@ -62,10 +62,10 @@ See `tasks/todo-permissions.md` for acceptance criteria and verification.
 
 ### Phase 3: Area by area
 
-- [ ] P7: Orders actions
-- [ ] P8: Catalog + inventory actions
-- [ ] P9: Field: purchase price
-- [ ] P10: Field: revenue + Sales Report
+- [x] P7: Orders actions
+- [x] P8: Catalog + inventory actions
+- [x] P9: Field: purchase price
+- [x] P10: Field: revenue + Sales Report
 - [ ] P11: Customers, blocklist, fraud check, coupons
 - [ ] P12: Content, banners, reviews, media
 - [ ] P13: Settings, delivery zones, redirects
