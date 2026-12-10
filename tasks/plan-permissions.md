@@ -66,7 +66,7 @@ See `tasks/todo-permissions.md` for acceptance criteria and verification.
 - [x] P8: Catalog + inventory actions
 - [x] P9: Field: purchase price
 - [x] P10: Field: revenue + Sales Report
-- [ ] P11: Customers, blocklist, fraud check, coupons
+- [x] P11: Customers, blocklist, fraud check, coupons
 - [ ] P12: Content, banners, reviews, media
 - [ ] P13: Settings, delivery zones, redirects
 

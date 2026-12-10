@@ -154,6 +154,8 @@ Keys: `dashboard.revenue` (replaces the hard-coded `includeRevenue` role check),
 Keys: `customers.view`, `customers.edit` (incl. merge/delete), `blocklist.manage`, `fraudCheck.lookup` (**default on for Staff**: owner decision, a change from today), `coupons.view`, `coupons.edit`. Fraud-check **settings** stay owner-only.
 **Files:** 4 controllers + test. **Deps:** P6. **Scope:** M
 
+- [x] Done 2026-12-10: class `@Can('customers.view')` + `customers.edit` on every write (merge/delete/block incl.); `blocklist.manage` on the blocklist; `fraudCheck.lookup` on lookup, `fraudCheck.settingsView` on GET settings, PUT settings stays `@Roles('owner')`; `coupons.view`/`coupons.edit`; 25-route table test (`test/customers-coupons-permissions.spec.ts`). Admin: Fraud Checker nav uses `fraudCheck.lookup`, settings card needs `fraudCheck.settingsView`
+
 ### Task P12: Content, banners, reviews, media
 
 Keys: `content.edit` (pages, menus, footer, homepage), `banners.edit`, `reviews.moderate`, `media.view`, `media.upload` (upload/convert/edit/delete).
