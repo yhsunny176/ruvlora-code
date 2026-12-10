@@ -29,9 +29,9 @@ Verification commands: api `pnpm test` / `pnpm exec tsc --noEmit -p .`; admin + 
 
 **Acceptance criteria:**
 
-- [ ] No settings row → defaults; owner always gets every key including owner-only
-- [ ] Corrupt/unknown values never grant extra access (parsed with the shared schema)
-- [ ] Cache returns the stored value within the TTL and refetches after `invalidate()`
+- [x] No settings row → defaults; owner always gets every key including owner-only
+- [x] Corrupt/unknown values never grant extra access (parsed with the shared schema)
+- [x] Cache returns the stored value within the TTL and refetches after `invalidate()`
 
 **Verification:** jest unit tests with mocked db; typecheck.
 **Dependencies:** P1
