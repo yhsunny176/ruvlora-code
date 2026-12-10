@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CustomerOrderDetail } from '@ruvlora/shared';
 import { useStorefrontAuth } from '@/components/providers/auth-provider';
@@ -127,7 +127,18 @@ export function MyOrderDetail({ orderNumber }: { orderNumber: string }): React.J
 
   return (
     <div>
-      <BackLink />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <BackLink />
+        {order.invoice ? (
+          <Link
+            href={`/account/orders/${encodeURIComponent(order.orderNumber)}/invoice`}
+            className="border-hairline text-brand ease-editorial hover:border-brand mb-4 inline-flex min-h-11 items-center gap-1.5 rounded-[4px] border px-4 text-sm font-medium transition-colors duration-[250ms] motion-reduce:transition-none"
+          >
+            <FileText className="h-4 w-4" aria-hidden="true" />
+            Invoice
+          </Link>
+        ) : null}
+      </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section
           aria-labelledby="order-items-heading"

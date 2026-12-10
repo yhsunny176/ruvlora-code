@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { buildInvoiceView, type InvoiceData, type InvoiceStore } from '@ruvlora/shared';
 import { InvoiceDocument } from '@ruvlora/shared/invoice-document';
+import { fetchMyOrder } from '@/lib/auth-client';
 import { loadOrderReceipt } from '@/lib/checkout-client';
 
 /** Built-in store details, same as the admin's, used until Settings > General is saved. */
@@ -92,6 +93,34 @@ export function OrderSuccessInvoice({
 
   const back = {
     backHref: `/order-success/${encodeURIComponent(orderNumber)}`,
+    backLabel: 'Back to order',
+  };
+  if (invoice === undefined) return null;
+  if (!invoice) return <InvoiceUnavailable {...back} />;
+  return <StorefrontInvoice data={invoice} store={store} {...back} />;
+}
+
+/** Signed-in customer: the invoice comes from their My Orders detail (same data as the admin's). */
+export function AccountOrderInvoice({
+  orderNumber,
+  store,
+}: {
+  orderNumber: string;
+  store: InvoiceStore;
+}): React.JSX.Element | null {
+  const [invoice, setInvoice] = React.useState<InvoiceData | null | undefined>(undefined);
+  React.useEffect(() => {
+    const controller = new AbortController();
+    fetchMyOrder(orderNumber, { signal: controller.signal })
+      .then((order) => setInvoice(order.invoice ?? null))
+      .catch(() => {
+        if (!controller.signal.aborted) setInvoice(null);
+      });
+    return () => controller.abort();
+  }, [orderNumber]);
+
+  const back = {
+    backHref: `/account/orders/${encodeURIComponent(orderNumber)}`,
     backLabel: 'Back to order',
   };
   if (invoice === undefined) return null;
