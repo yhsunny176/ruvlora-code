@@ -11,6 +11,7 @@ import {
   verifyCustomerEmail,
 } from '@/lib/auth-client';
 import { TurnstileField } from './turnstile-field';
+import { RateLimitNotice, formatWait, retryAfterFrom } from './rate-limit-notice';
 
 /**
  * Deduplicates single-use email verification requests per token across React 19 Strict Mode
@@ -43,6 +44,8 @@ export interface VerifyEmailCardProps {
 
 export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps): React.JSX.Element {
   const [cooldown, setCooldown] = React.useState(0);
+  const [retryUntil, setRetryUntil] = React.useState<number | null>(null);
+  const clearRetry = React.useCallback(() => setRetryUntil(null), []);
   const [verifyState, setVerifyState] = React.useState<'idle' | 'verified' | 'failed'>('idle');
   const [verifyMessage, setVerifyMessage] = React.useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = React.useState<string | undefined>(undefined);
@@ -101,6 +104,12 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
         return;
       } catch (err) {
         setTurnstileResetKey((k) => k + 1);
+        const wait = retryAfterFrom(err);
+        if (wait) {
+          setCooldown(wait);
+          setRetryUntil(Date.now() + wait * 1000);
+          return;
+        }
         toast.error(
           err instanceof AuthApiError
             ? err.message
@@ -132,6 +141,8 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
           </span>
         </div>
 
+        {retryUntil ? <RateLimitNotice until={retryUntil} onExpire={clearRetry} /> : null}
+
         <TurnstileField onTokenChange={setTurnstileToken} resetKey={turnstileResetKey} />
 
         <button
@@ -140,7 +151,9 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
           onClick={() => void handleResend()}
           className="bg-brand ease-editorial hover:bg-primary inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
         >
-          {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend verification email'}
+          {cooldown > 0
+            ? `Resend available in ${formatWait(cooldown)}`
+            : 'Resend verification email'}
         </button>
       </div>
     );
@@ -185,6 +198,8 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
         </div>
       </div>
 
+      {retryUntil ? <RateLimitNotice until={retryUntil} onExpire={clearRetry} /> : null}
+
       <TurnstileField onTokenChange={setTurnstileToken} resetKey={turnstileResetKey} />
 
       <button
@@ -193,7 +208,7 @@ export function VerifyEmailCard({ token, email, status }: VerifyEmailCardProps):
         onClick={() => void handleResend()}
         className="border-input-border bg-surface-elevated text-brand ease-editorial hover:border-brand inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] border px-5 text-sm font-medium transition-colors duration-[250ms] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
-        {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Resend verification email'}
+        {cooldown > 0 ? `Resend available in ${formatWait(cooldown)}` : 'Resend verification email'}
       </button>
 
       <div className="pt-1 text-center">
