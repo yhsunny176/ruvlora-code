@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ImageSkeletonOverlay } from '@/components/ui/skeleton';
 import { useImageReady } from '@/lib/use-image-ready';
-import { cn } from '@/lib/utils';
+import { cn, getDiscountPercent } from '@/lib/utils';
 
 export interface StorefrontProduct {
   readonly id: string;
@@ -51,6 +51,7 @@ export function ProductCard({
   const isHorizontalMobile = mobileLayout === 'horizontal';
   const isSoldOut = product.inStock === false;
   const image = useImageReady(product.imageSrc);
+  const discountPercent = getDiscountPercent(product.priceBdt, product.compareAtPriceBdt);
 
   return (
     <article
@@ -89,6 +90,15 @@ export function ProductCard({
           />
         </Link>
         <ImageSkeletonOverlay ready={image.ready} />
+
+        {discountPercent > 0 ? (
+          <span
+            data-discount-badge="true"
+            className="bg-badge-discount pointer-events-none absolute top-2 left-2 z-10 inline-flex items-center rounded-[2px] px-1.5 py-0.5 font-sans text-[10px] leading-none font-medium text-white tabular-nums sm:top-3 sm:left-3 sm:px-2 sm:py-1 sm:text-[11px]"
+          >
+            {discountPercent}% Off
+          </span>
+        ) : null}
 
         <button
           type="button"
