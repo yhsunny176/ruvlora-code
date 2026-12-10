@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { useProductWorkspace } from '@/components/products/product-workspace-provider';
+import { useCan } from '@/lib/use-admin-session';
 
 export function TabPricing(): React.JSX.Element {
   const {
@@ -28,6 +29,7 @@ export function TabPricing(): React.JSX.Element {
         ? Math.min(sellingNum, Math.round((sellingNum * discountVal) / 100))
         : Math.min(sellingNum, discountVal)
       : 0;
+  const seesCost = useCan('products.costPrice');
   const discountedSellingPrice = Math.max(0, sellingNum - discountAmount);
 
   return (
@@ -37,23 +39,25 @@ export function TabPricing(): React.JSX.Element {
           <div className="space-y-4">
             <h2 className="text-espresso text-lg font-semibold">Pricing &amp; Discount</h2>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="base-purchase-price" required>
-                Base Purchase Price (৳)
-              </Label>
-              <Input
-                id="base-purchase-price"
-                type="number"
-                min={0}
-                step="1"
-                disabled={isReadOnly}
-                value={state.basePurchasePrice}
-                onChange={(e) =>
-                  updateState((prev) => ({ ...prev, basePurchasePrice: e.target.value }))
-                }
-                placeholder="0"
-              />
-            </div>
+            {seesCost ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="base-purchase-price" required>
+                  Base Purchase Price (৳)
+                </Label>
+                <Input
+                  id="base-purchase-price"
+                  type="number"
+                  min={0}
+                  step="1"
+                  disabled={isReadOnly}
+                  value={state.basePurchasePrice}
+                  onChange={(e) =>
+                    updateState((prev) => ({ ...prev, basePurchasePrice: e.target.value }))
+                  }
+                  placeholder="0"
+                />
+              </div>
+            ) : null}
 
             <div className="space-y-1.5">
               <Label htmlFor="base-selling-price" required>
@@ -140,7 +144,7 @@ export function TabPricing(): React.JSX.Element {
                 disabled={isSaving}
                 onClick={() =>
                   resetFields({
-                    basePurchasePrice: '',
+                    ...(seesCost ? { basePurchasePrice: '' } : {}),
                     basePrice: '',
                     discountType: 'percentage',
                     discountValue: '',

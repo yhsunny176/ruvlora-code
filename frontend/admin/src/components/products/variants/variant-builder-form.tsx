@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
 import { VARIANT_TYPE_CONFIG, computeNetVariantPrice } from './variant-types';
 
@@ -71,6 +72,7 @@ export function VariantBuilderForm({
   };
 
   const rawSelling = Number(draft.sellingPrice || baseSellingPrice || 0);
+  const seesCost = useCan('products.costPrice');
   const rawPurchase = Number(draft.purchasePrice || basePurchasePrice || 0);
   const rawDiscount = Number(draft.discountValue || 0);
   const netSelling = computeNetVariantPrice(rawSelling, draft.discountType, rawDiscount);
@@ -155,18 +157,20 @@ export function VariantBuilderForm({
           />
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="variant-purchase-price">Purchase Price (৳, Optional)</Label>
-          <Input
-            id="variant-purchase-price"
-            type="number"
-            min={0}
-            disabled={isReadOnly}
-            value={draft.purchasePrice}
-            onChange={(e) => onChange((prev) => ({ ...prev, purchasePrice: e.target.value }))}
-            placeholder={basePurchasePrice || 'Purchase Price'}
-          />
-        </div>
+        {seesCost ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="variant-purchase-price">Purchase Price (৳, Optional)</Label>
+            <Input
+              id="variant-purchase-price"
+              type="number"
+              min={0}
+              disabled={isReadOnly}
+              value={draft.purchasePrice}
+              onChange={(e) => onChange((prev) => ({ ...prev, purchasePrice: e.target.value }))}
+              placeholder={basePurchasePrice || 'Purchase Price'}
+            />
+          </div>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

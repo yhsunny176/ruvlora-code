@@ -166,6 +166,11 @@ describe('Full 6-Tab Product Workspace (Draft Anywhere & Strict Publish)', () =>
     };
 
     expect(validateWorkspaceForPublish(completeState)).toEqual([]);
+
+    // Without products.costPrice the purchase price is hidden, so it is not required.
+    const noCost = { ...completeState, basePurchasePrice: '' };
+    expect(validateWorkspaceForPublish(noCost).map((g) => g.tabId)).toEqual(['pricing']);
+    expect(validateWorkspaceForPublish(noCost, { seesCost: false })).toEqual([]);
   });
 
   it('derives the main variant from the information and pricing fields', () => {

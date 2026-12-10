@@ -411,7 +411,11 @@ export function buildWorkspacePayload(
   } as ProductWorkspaceSave;
 }
 
-export function validateWorkspaceForPublish(state: ProductWorkspaceState): PublishTabErrorGroup[] {
+/** `seesCost: false` (no `products.costPrice`): the purchase price is hidden, so it isn't required. */
+export function validateWorkspaceForPublish(
+  state: ProductWorkspaceState,
+  { seesCost = true }: { seesCost?: boolean } = {},
+): PublishTabErrorGroup[] {
   const infoErrors: string[] = [];
   const pricingErrors: string[] = [];
   const seoErrors: string[] = [];
@@ -445,7 +449,7 @@ export function validateWorkspaceForPublish(state: ProductWorkspaceState): Publi
 
   const purchase = parseOptionalNumber(state.basePurchasePrice);
   const selling = parseOptionalNumber(state.basePrice);
-  if (!purchase || purchase <= 0) {
+  if (seesCost && (!purchase || purchase <= 0)) {
     pricingErrors.push('Base Purchase Price must be greater than 0.');
   }
   if (!selling || selling <= 0) {
@@ -507,7 +511,10 @@ export function validateWorkspaceForPublish(state: ProductWorkspaceState): Publi
   // Also run shared Zod schema as final belt-and-suspenders guard
   if (groups.length === 0) {
     const payload = buildWorkspacePayload(state, 'publish');
-    const check = ProductWorkspacePublishSchema.safeParse(payload);
+    const schema = seesCost
+      ? ProductWorkspacePublishSchema
+      : ProductWorkspacePublishSchema.omit({ basePurchasePrice: true });
+    const check = schema.safeParse(payload);
     if (!check.success) {
       groups.push({
         tabId: 'information',
@@ -558,6 +565,7 @@ export function ProductWorkspaceProvider({
   const router = useRouter();
   const queryClient = useQueryClient();
   const isReadOnly = !useCan('products.edit');
+  const seesCost = useCan('products.costPrice');
 
   const [productId, setProductId] = React.useState<string | undefined>(initialProduct?.id);
   const [isActive, setIsActive] = React.useState<boolean>(initialProduct?.isActive ?? false);
@@ -609,7 +617,7 @@ export function ProductWorkspaceProvider({
   /** Validates and saves with saveMode 'publish'; returns true when the product is live. */
   const savePublished = React.useCallback(
     async (intent: 'draft' | 'publish', successMessage: string): Promise<boolean> => {
-      const groups = validateWorkspaceForPublish(state);
+      const groups = validateWorkspaceForPublish(state, { seesCost });
       if (groups.length > 0) {
         setPublishErrors(groups);
         toast.error(intent === 'publish' ? 'Cannot publish yet.' : 'Cannot save a live product.', {
@@ -647,7 +655,7 @@ export function ProductWorkspaceProvider({
         setSavingIntent(null);
       }
     },
-    [state, productId, queryClient, router],
+    [state, seesCost, productId, queryClient, router],
   );
 
   const saveDraft = React.useCallback(
