@@ -13,7 +13,7 @@
 
 1. **[ ] Owner review of Phase 1 + P4** (owner: one live save) and **Checkpoint B** (owner unticks a page for Staff live → nav + No Access + API 403, audit row).
 2. **[ ] P8 Catalog + inventory** (`tasks/todo-permissions.md` Phase 3, Task P8): `products-admin.controller.ts`, `products.controller.ts`, `brands.controller.ts`, `inventory.controller.ts`, test; hide Add Product / Drafts / bulk / Adjust stock without keys. Same pattern as P7 (class `@Can` + overrides, table test with a Proxy service mock — exclude `then`).
-3. **[ ] Checkpoint R4** sign-off. **[ ] Owner adds `MIGRATION_DATABASE_URL`** (GitHub → Environments → production) before next merge to `main` (0017–0019 pending on prod).
+3. **[ ] Checkpoint R4** sign-off. **[x] `MIGRATION_DATABASE_URL`** added (2026-12-10) to GitHub env `production`. Dev and prod share ONE Supabase project (`rghgbhoaawqyuzszagzy`): local dev writes hit live data; migrate job on `main` is a no-op for already-applied migrations.
 4. **[ ] R5 SEO** (`tasks/todo.md` Phase R). Open for owner: guest Track Order page; `products.costPrice` default for Staff; untracked `frontend/web/public/logo/Ruvlora-Logo-2.png`.
 
 - **Skills to Use (invoke before coding):** `ruvlora-workflow`; P8: `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:api-and-interface-design`; before push: `/agent-skills:code-review-and-quality`.
