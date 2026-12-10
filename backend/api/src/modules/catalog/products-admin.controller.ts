@@ -14,6 +14,8 @@ import { ProductsService } from './products.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { Can } from '../auth/can.decorator';
+import { PermissionsGuard } from '../permissions/permissions.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
   AdminProductBulkImportSchema,
@@ -31,8 +33,10 @@ import {
 } from '@ruvlora/shared';
 
 @Controller('admin/products')
-@UseGuards(AuthGuard, RolesGuard)
+@UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
 @Roles('owner', 'manager', 'staff')
+// Reads need products.view; write routes override with their own key (handler wins).
+@Can('products.view')
 export class ProductsAdminController {
   constructor(private readonly productsService: ProductsService) {}
 
@@ -49,7 +53,7 @@ export class ProductsAdminController {
   }
 
   @Patch('bulk-status')
-  @Roles('owner', 'manager')
+  @Can('products.edit')
   async bulkSetStatus(
     @Body(new ZodValidationPipe(AdminProductBulkStatusSchema)) dto: AdminProductBulkStatus,
   ) {
@@ -57,7 +61,7 @@ export class ProductsAdminController {
   }
 
   @Post('bulk-import')
-  @Roles('owner', 'manager')
+  @Can('products.import')
   async bulkImport(
     @Body(new ZodValidationPipe(AdminProductBulkImportSchema)) dto: AdminProductBulkImport,
   ) {
@@ -70,7 +74,7 @@ export class ProductsAdminController {
   }
 
   @Post('workspace')
-  @Roles('owner', 'manager')
+  @Can('products.edit')
   async createProductWorkspace(
     @Body(new ZodValidationPipe(ProductWorkspaceSaveSchema)) dto: ProductWorkspaceSave,
   ) {
@@ -78,7 +82,7 @@ export class ProductsAdminController {
   }
 
   @Patch(':id/workspace')
-  @Roles('owner', 'manager')
+  @Can('products.edit')
   async updateProductWorkspace(
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(ProductWorkspaceSaveSchema)) dto: ProductWorkspaceSave,
@@ -87,7 +91,7 @@ export class ProductsAdminController {
   }
 
   @Post()
-  @Roles('owner', 'manager')
+  @Can('products.edit')
   async createProductInformation(
     @Body(new ZodValidationPipe(ProductInformationCreateSchema)) dto: ProductInformationCreate,
   ) {
@@ -95,7 +99,7 @@ export class ProductsAdminController {
   }
 
   @Patch(':id')
-  @Roles('owner', 'manager')
+  @Can('products.edit')
   async updateProductInformation(
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(ProductInformationUpdateSchema)) dto: ProductInformationUpdate,
@@ -104,7 +108,7 @@ export class ProductsAdminController {
   }
 
   @Delete(':id')
-  @Roles('owner', 'manager')
+  @Can('products.edit')
   async deleteProduct(@Param('id', ParseUUIDPipe) id: string) {
     return this.productsService.deleteAdminProduct(id);
   }

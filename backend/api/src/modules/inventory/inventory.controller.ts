@@ -8,6 +8,8 @@ import {
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, type AuthenticatedUser } from '../auth/roles.decorator';
+import { Can } from '../auth/can.decorator';
+import { PermissionsGuard } from '../permissions/permissions.guard';
 import {
   AdminInventoryLogQuerySchema,
   AdminInventoryQuerySchema,
@@ -17,13 +19,15 @@ import {
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 
 @Controller('admin/inventory')
-@UseGuards(AuthGuard, RolesGuard)
+@UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
+@Roles('owner', 'manager', 'staff')
+// Reads need inventory.view; adjust overrides it (handler wins).
+@Can('inventory.view')
 export class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
 
   /** Variant stock with low/out levels; defaults to low + out. */
   @Get()
-  @Roles('owner', 'manager', 'staff')
   async listStock(
     @Query(new ZodValidationPipe(AdminInventoryQuerySchema)) query: AdminInventoryQuery,
   ) {
@@ -32,7 +36,6 @@ export class InventoryController {
 
   /** Stock audit log with order/admin references; filters by variant, type, days and search. */
   @Get('logs')
-  @Roles('owner', 'manager', 'staff')
   async listLogs(
     @Query(new ZodValidationPipe(AdminInventoryLogQuerySchema)) query: AdminInventoryLogQuery,
   ) {
@@ -40,7 +43,7 @@ export class InventoryController {
   }
 
   @Post('adjust')
-  @Roles('owner', 'manager')
+  @Can('inventory.adjust')
   async adjustStock(
     @Body(new ZodValidationPipe(AdjustInventoryDtoSchema))
     dto: AdjustInventoryDto,

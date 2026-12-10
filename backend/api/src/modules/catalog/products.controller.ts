@@ -3,6 +3,8 @@ import { ProductsService } from './products.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, Public } from '../auth/roles.decorator';
+import { Can } from '../auth/can.decorator';
+import { PermissionsGuard } from '../permissions/permissions.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
   ProductSchema,
@@ -30,8 +32,9 @@ export class ProductsController {
   }
 
   @Post()
-  @UseGuards(AuthGuard, RolesGuard)
-  @Roles('owner', 'manager')
+  @UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
+  @Roles('owner', 'manager', 'staff')
+  @Can('products.edit')
   async createProduct(@Body(new ZodValidationPipe(ProductSchema)) dto: Product) {
     return this.productsService.createProduct(dto);
   }
