@@ -1,7 +1,8 @@
-import { Controller, Post, Body, Req, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, Req, HttpCode, HttpStatus, Logger } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import { Throttle } from '@nestjs/throttler';
 import { CheckoutService } from './checkout.service';
+import { CustomerAddressesService } from './customer-addresses.service';
 import { Public } from '../auth/roles.decorator';
 import { AuthService } from '../auth/auth.service';
 import { CustomerAuthService } from '../auth/customer-auth.service';
@@ -23,10 +24,13 @@ function header(request: FastifyRequest, name: string): string | undefined {
 
 @Controller('checkout')
 export class CheckoutController {
+  private readonly logger = new Logger(CheckoutController.name);
+
   constructor(
     private readonly checkoutService: CheckoutService,
     private readonly authService: AuthService,
     private readonly customerAuthService: CustomerAuthService,
+    private readonly customerAddresses: CustomerAddressesService,
   ) {}
 
   @Post('cod')
@@ -36,12 +40,25 @@ export class CheckoutController {
     @Body(new ZodValidationPipe(CreateOrderDtoSchema)) dto: CreateOrderDto,
     @Req() req: FastifyRequest,
   ) {
-    return this.checkoutService.processCodCheckout(
+    const profileId = await this.signedInProfileId(req);
+    const result = await this.checkoutService.processCodCheckout(
       dto,
       clientIp(req),
       req.headers['user-agent'],
-      await this.signedInProfileId(req),
+      profileId,
     );
+    if (profileId) {
+      // The order is placed; a failed address save must not turn it into an error.
+      await this.customerAddresses
+        .rememberFromOrder(profileId, {
+          label: null,
+          district: dto.deliveryDistrict,
+          city: dto.deliveryCity.trim(),
+          address: dto.deliveryAddress.trim(),
+        })
+        .catch((err) => this.logger.warn(`Address not saved for ${profileId}: ${String(err)}`));
+    }
+    return result;
   }
 
   /** Live order status for the storefront tracker (polled every ~10 s while the page is open). */

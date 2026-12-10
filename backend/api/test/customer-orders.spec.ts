@@ -14,6 +14,7 @@ import type { CustomerAuthService } from '../src/modules/auth/customer-auth.serv
 import type { AuthenticatedUser } from '../src/modules/auth/roles.decorator';
 import { CheckoutController } from '../src/modules/orders/checkout.controller';
 import type { CheckoutService } from '../src/modules/orders/checkout.service';
+import type { CustomerAddressesService } from '../src/modules/orders/customer-addresses.service';
 import { CustomerOrdersController } from '../src/modules/orders/customer-orders.controller';
 import { CustomerOrdersService } from '../src/modules/orders/customer-orders.service';
 import { customerDetailSql } from '../src/modules/customers/customers.query';
@@ -348,15 +349,24 @@ describe('customer orders controller', () => {
 });
 
 describe('checkout links the order to the signed-in account', () => {
-  const dto = {} as never;
-  const build = (verify: jest.Mock, active: jest.Mock) => {
+  const dto = {
+    deliveryDistrict: 'Dhaka',
+    deliveryCity: ' Dhanmondi ',
+    deliveryAddress: ' House 12, Road 5, Flat 3B ',
+  } as never;
+  const build = (
+    verify: jest.Mock,
+    active: jest.Mock,
+    remember = jest.fn().mockResolvedValue(undefined),
+  ) => {
     const checkout = { processCodCheckout: jest.fn().mockResolvedValue({ success: true }) };
     const controller = new CheckoutController(
       checkout as unknown as CheckoutService,
       { verifyToken: verify } as unknown as AuthService,
       { requireActiveProfileId: active } as unknown as CustomerAuthService,
+      { rememberFromOrder: remember } as unknown as CustomerAddressesService,
     );
-    return { controller, checkout };
+    return { controller, checkout, remember };
   };
   const placedBy = (checkout: { processCodCheckout: jest.Mock }) =>
     checkout.processCodCheckout.mock.calls[0]?.[3];
@@ -379,6 +389,37 @@ describe('checkout links the order to the signed-in account', () => {
     );
     await controller.placeCodOrder(dto, req({ cookie, origin: ORIGIN }));
     expect(placedBy(checkout)).toBe(profileId);
+  });
+
+  it('saves the order address to the signed-in account (trimmed)', async () => {
+    const { controller, remember } = build(
+      jest.fn().mockResolvedValue({ id: profileId }),
+      jest.fn().mockResolvedValue(profileId),
+    );
+    await controller.placeCodOrder(dto, req({ cookie, origin: ORIGIN }));
+    expect(remember).toHaveBeenCalledWith(profileId, {
+      label: null,
+      district: 'Dhaka',
+      city: 'Dhanmondi',
+      address: 'House 12, Road 5, Flat 3B',
+    });
+  });
+
+  it('never saves an address for a guest order', async () => {
+    const { controller, remember } = build(jest.fn(), jest.fn());
+    await controller.placeCodOrder(dto, req({ origin: ORIGIN }));
+    expect(remember).not.toHaveBeenCalled();
+  });
+
+  it('still returns the placed order when saving the address fails', async () => {
+    const { controller } = build(
+      jest.fn().mockResolvedValue({ id: profileId }),
+      jest.fn().mockResolvedValue(profileId),
+      jest.fn().mockRejectedValue(new Error('db down')),
+    );
+    await expect(controller.placeCodOrder(dto, req({ cookie, origin: ORIGIN }))).resolves.toEqual({
+      success: true,
+    });
   });
 
   it('falls back to a guest order for a cross-site request', async () => {

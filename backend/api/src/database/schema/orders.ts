@@ -89,6 +89,31 @@ export const customerAddresses = pgTable(
   ],
 );
 
+// Storefront account address book (checkout autofill). Owned by the signed-in account, never
+// matched by phone. Separate from the admin CRM's `customer_addresses`.
+export const customerProfileAddresses = pgTable(
+  'customer_profile_addresses',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => customerProfiles.id, { onDelete: 'cascade' }),
+    label: varchar('label', { length: 40 }),
+    district: varchar('district', { length: 100 }).notNull(),
+    city: varchar('city', { length: 100 }).notNull(),
+    address: text('address').notNull(),
+    isDefault: boolean('is_default').default(false).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_customer_profile_addresses_profile').on(table.profileId),
+    uniqueIndex('uq_customer_profile_addresses_one_default')
+      .on(table.profileId)
+      .where(sql`${table.isDefault}`),
+  ],
+);
+
 // Delivery Zones (Inside Dhaka = Dhaka district, Outside Dhaka = all other districts)
 export const deliveryZones = pgTable('delivery_zones', {
   id: uuid('id').defaultRandom().primaryKey(),

@@ -8,16 +8,24 @@ import { OrdersService } from './orders.service';
 import { OrdersAdminController } from './orders-admin.controller';
 import { CustomerOrdersController } from './customer-orders.controller';
 import { CustomerOrdersService } from './customer-orders.service';
+import { CustomerAddressesController } from './customer-addresses.controller';
+import { CustomerAddressesService } from './customer-addresses.service';
 
 @Module({
   imports: [FraudCheckModule],
-  controllers: [CheckoutController, OrdersAdminController, CustomerOrdersController],
+  controllers: [
+    CheckoutController,
+    OrdersAdminController,
+    CustomerOrdersController,
+    CustomerAddressesController,
+  ],
   providers: [
     CheckoutService,
     AntiFraudService,
     OrdersRepository,
     OrdersService,
     CustomerOrdersService,
+    CustomerAddressesService,
   ],
   exports: [CheckoutService, OrdersRepository, AntiFraudService, OrdersService],
 })
