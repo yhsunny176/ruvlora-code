@@ -16,6 +16,8 @@ import type { FastifyRequest } from 'fastify';
 import { OrdersService } from './orders.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { Can } from '../auth/can.decorator';
+import { PermissionsGuard } from '../permissions/permissions.guard';
 import { Roles, type AuthenticatedUser } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { z } from 'zod';
@@ -47,11 +49,12 @@ import {
 } from '@ruvlora/shared';
 
 @Controller('admin/orders')
-@UseGuards(AuthGuard, RolesGuard)
+@UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
 @Roles('owner', 'manager', 'staff')
 export class OrdersAdminController {
   constructor(private readonly ordersService: OrdersService) {}
 
+  @Can('orders.view')
   @Get()
   async listOrders(
     @Query(new ZodValidationPipe(AdminOrderListQuerySchema)) query: AdminOrderListQuery,

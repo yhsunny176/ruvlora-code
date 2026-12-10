@@ -44,9 +44,9 @@ Verification commands: api `pnpm test` / `pnpm exec tsc --noEmit -p .`; admin + 
 
 **Acceptance criteria:**
 
-- [ ] Staff without `orders.view` gets 403 on `GET /admin/orders`; with it, 200
-- [ ] Owner passes every `@Can`
-- [ ] `/me` returns the resolved list; admin `auth-client` Zod schema accepts it
+- [x] Staff without `orders.view` gets 403 on `GET /admin/orders`; with it, 200
+- [x] Owner passes every `@Can`
+- [x] `/me` returns the resolved list; admin `auth-client` Zod schema accepts it
 
 **Verification:** jest guard + controller tests; admin vitest for the `/me` parser.
 **Dependencies:** P2
@@ -55,7 +55,7 @@ Verification commands: api `pnpm test` / `pnpm exec tsc --noEmit -p .`; admin + 
 
 ### Checkpoint A
 
-- [ ] All api/admin/shared tests, typecheck, lint pass
+- [x] All api/admin/shared tests, typecheck, lint pass
 - [ ] Live on dev API: owner/manager/staff get the same responses as before on orders list
 - [ ] Commit + push; review with owner before Phase 2
 

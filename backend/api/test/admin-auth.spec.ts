@@ -16,6 +16,7 @@ import {
 } from '../src/modules/auth/auth-security.service';
 import { AuthMailerService } from '../src/modules/auth/auth-mailer.service';
 import { AdminAuthController } from '../src/modules/auth/admin-auth.controller';
+import { PermissionsService } from '../src/modules/permissions/permissions.service';
 import {
   ADMIN_AUTH_REPO_PORT,
   AdminAuthService,
@@ -521,6 +522,10 @@ describe('AdminAuthController, TOTP MFA & aal2 Enforcement (Task A4e)', () => {
           provide: AntiFraudService,
           useValue: { verifyTurnstileToken: jest.fn().mockResolvedValue(true) },
         },
+        {
+          provide: PermissionsService,
+          useValue: { forAdmin: jest.fn().mockResolvedValue(['orders.view']) },
+        },
         { provide: APP_FILTER, useClass: GlobalHttpExceptionFilter },
       ],
     }).compile();
@@ -629,6 +634,7 @@ describe('AdminAuthController, TOTP MFA & aal2 Enforcement (Task A4e)', () => {
       .set('Cookie', `ruvlora_admin_at=${adminAccess}`);
     expect(meRes.status).toBe(200);
     expect(meRes.body.admin.mfaVerified).toBe(true);
+    expect(meRes.body.admin.permissions).toEqual(['orders.view']);
 
     // 5. Refresh rotates admin session while preserving aal2
     const refreshRes = await request(server)
@@ -784,6 +790,10 @@ describe('Admin two-factor is optional per admin, with "remember this device"', 
         {
           provide: AntiFraudService,
           useValue: { verifyTurnstileToken: jest.fn().mockResolvedValue(true) },
+        },
+        {
+          provide: PermissionsService,
+          useValue: { forAdmin: jest.fn().mockResolvedValue(['orders.view']) },
         },
         { provide: APP_FILTER, useClass: GlobalHttpExceptionFilter },
       ],

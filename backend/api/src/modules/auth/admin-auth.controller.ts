@@ -33,6 +33,7 @@ import { AdminAuthService, type AdminLoginInput } from './admin-auth.service';
 import { AuthGuard } from './auth.guard';
 import { AuthScope, CurrentUser, Public, Roles, type AuthenticatedUser } from './roles.decorator';
 import { RolesGuard } from './roles.guard';
+import { PermissionsService } from '../permissions/permissions.service';
 
 const AdminMfaEnrollBodySchema = z.object({
   challengeToken: z.string().trim().min(16).optional(),
@@ -62,7 +63,10 @@ function assertRequestCsrf(request: FastifyRequest): void {
 
 @Controller('admin/auth')
 export class AdminAuthController {
-  constructor(private readonly adminAuthService: AdminAuthService) {}
+  constructor(
+    private readonly adminAuthService: AdminAuthService,
+    private readonly permissions: PermissionsService,
+  ) {}
 
   @Public()
   @Post('login')
@@ -282,6 +286,9 @@ export class AdminAuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     reply.header('Cache-Control', 'no-store');
-    return this.adminAuthService.getCurrentAdmin(user);
+    const { admin } = await this.adminAuthService.getCurrentAdmin(user);
+    // Role from the DB row, not the token, so a role change applies without re-login.
+    const permissions = await this.permissions.forAdmin({ id: admin.id, role: admin.role });
+    return { admin: { ...admin, permissions } };
   }
 }

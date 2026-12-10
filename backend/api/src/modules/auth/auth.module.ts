@@ -14,9 +14,12 @@ import {
 } from './password-recovery.controller';
 import { AdminAuthService } from './admin-auth.service';
 import { AdminAuthController } from './admin-auth.controller';
+import { PermissionsModule } from '../permissions/permissions.module';
 
 @Global()
 @Module({
+  // Re-exported so any module can use PermissionsGuard / PermissionsService.
+  imports: [PermissionsModule],
   controllers: [
     CustomerAuthController,
     CustomerPasswordRecoveryController,
@@ -43,6 +46,7 @@ import { AdminAuthController } from './admin-auth.controller';
     CustomerAuthService,
     PasswordRecoveryService,
     AdminAuthService,
+    PermissionsModule,
   ],
 })
 export class AuthModule {}

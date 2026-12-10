@@ -12,6 +12,8 @@ export interface AdminSessionUser {
   mfaEnrolledAt: string | null;
   /** Browsers that skip the code step ("Remember this device"); only from `/admin/auth/me`. */
   trustedDeviceCount?: number | undefined;
+  /** Resolved permission keys; only from `/admin/auth/me`. Older APIs omit it. */
+  permissions?: string[] | undefined;
 }
 
 export interface AdminMfaEnrollmentPayload {
