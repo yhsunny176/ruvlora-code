@@ -36,7 +36,8 @@ export interface OrderTrackingPanelProps {
   readonly orderNumber: string;
   readonly formattedDate: string;
   readonly status: string;
-  readonly onDownloadInvoice: () => void;
+  /** Omit to hide the Download Invoice button (My Orders has its own invoice link). */
+  readonly onDownloadInvoice?: () => void;
 }
 
 /**
@@ -216,14 +217,16 @@ export function OrderTrackingPanel({
         </ol>
       </div>
 
-      <button
-        type="button"
-        onClick={onDownloadInvoice}
-        className="bg-brand hover:bg-primary text-on-dark ease-editorial focus-visible:outline-focus mt-6 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-[6px] px-5 font-sans text-[14.5px] font-medium transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none print:hidden"
-      >
-        <ReceiptText aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
-        <span>Download Invoice</span>
-      </button>
+      {onDownloadInvoice ? (
+        <button
+          type="button"
+          onClick={onDownloadInvoice}
+          className="bg-brand hover:bg-primary text-on-dark ease-editorial focus-visible:outline-focus mt-6 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-[6px] px-5 font-sans text-[14.5px] font-medium transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none print:hidden"
+        >
+          <ReceiptText aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
+          <span>Download Invoice</span>
+        </button>
+      ) : null}
     </aside>
   );
 }

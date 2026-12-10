@@ -8,6 +8,7 @@ import type { CustomerOrderDetail } from '@ruvlora/shared';
 import { useStorefrontAuth } from '@/components/providers/auth-provider';
 import { Skeleton, SkeletonRegion } from '@/components/ui/skeleton';
 import { formatOrderDate } from '@/components/checkout/order-confirmation-view';
+import { OrderTrackingPanel } from '@/components/checkout/order-tracking-panel';
 import { AuthApiError, cancelMyOrder, fetchMyOrder } from '@/lib/auth-client';
 import { isFinalOrderStatus, usePollWhileVisible } from '@/hooks/use-poll-while-visible';
 import { SignInPrompt } from './my-orders-list';
@@ -217,6 +218,11 @@ export function MyOrderDetail({ orderNumber }: { orderNumber: string }): React.J
         </section>
 
         <div className="space-y-6">
+          <OrderTrackingPanel
+            orderNumber={order.orderNumber}
+            formattedDate={formatOrderDate(order.createdAt)}
+            status={order.status}
+          />
           <section
             aria-labelledby="delivery-heading"
             className="border-hairline bg-surface-elevated rounded-[6px] border p-4 sm:p-6"
