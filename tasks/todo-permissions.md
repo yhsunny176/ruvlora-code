@@ -131,6 +131,8 @@ Keys: `products.view`, `products.edit` (create/workspace/bulk/import/delete), `b
 **Acceptance:** route table test; Add Product / Drafts / bulk actions / Adjust stock hidden without keys.
 **Files:** `products-admin.controller.ts`, `products.controller.ts`, `brands.controller.ts`, `inventory.controller.ts`, test. **Deps:** P6. **Scope:** M
 
+- [x] Done 2026-12-10: `products.view` reads (incl. `GET /catalog/brands/admin`), `products.edit` writes, `products.import` for `POST /admin/products/bulk-import`, `brands.edit`, `inventory.view`/`inventory.adjust`; 18-route table test (`test/catalog-permissions.spec.ts`); products list/editor, CSV import, brands, inventory pages use `useCan` instead of `isReadOnly`
+
 ### Task P9: Field — purchase price (`products.costPrice`)
 
 **Description:** Strip `basePurchasePrice` / `purchasePrice` (and any margin) from every admin read path when missing; ignore them on writes and CSV import; hide the column, summary dialog rows, pricing/variant inputs.
