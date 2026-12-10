@@ -174,5 +174,5 @@ the orders table. "By day" and the chart appear only when the period spans 2+ da
 
 ## Checkpoint C: Owner review
 
-- [ ] Owner checks a real day, week and month against known orders.
+- [x] Owner checks a real day, week and month against known orders.
 - [ ] Decide on follow-ups: profit column (question 3), delivered-date view (question 4).

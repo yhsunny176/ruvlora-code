@@ -171,7 +171,7 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 ## Checkpoint B: Orders operable
 
 - [ ] Real storefront order → visible in All Orders → confirmed → shipped → delivered; a second order cancelled with stock back and history rows correct.
-- [ ] Admin build + tests green. Review with the owner.
+- [x] Admin build + tests green. Review with the owner.
 
 ---
 
@@ -225,7 +225,7 @@ Store block shows only the company name **Ruvlora** and **ruvlora.official@gmail
 
 ## Checkpoint C: Invoice
 
-- [ ] Owner prints a real order invoice from the eye/receipt actions and from bulk.
+- [x] Owner prints a real order invoice from the eye/receipt actions and from bulk.
 
 ---
 
@@ -359,7 +359,7 @@ Submit has a double-click guard; on success go to `/orders/[id]` with a toast. F
 
 ## Checkpoint E: Edit and delete
 
-- [ ] Owner edits a real order, trashes it, restores it, and permanently deletes a test order.
+- [x] Owner edits a real order, trashes it, restores it, and permanently deletes a test order.
 
 ---
 

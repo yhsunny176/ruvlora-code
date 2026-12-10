@@ -57,7 +57,7 @@ Verification commands: api `pnpm test` / `pnpm exec tsc --noEmit -p .`; admin + 
 
 - [x] All api/admin/shared tests, typecheck, lint pass
 - [x] Live on dev API: manager/staff get the same responses as before on orders list (owner: unit/HTTP tests only, no owner credentials)
-- [ ] Commit + push; review with owner before Phase 2
+- [x] Commit + push; review with owner before Phase 2
 
 ---
 
@@ -110,8 +110,8 @@ Verification commands: api `pnpm test` / `pnpm exec tsc --noEmit -p .`; admin + 
 
 ### Checkpoint B
 
-- [ ] Owner unticks a page for Staff → within a minute Staff loses the nav item, the URL shows No Access, the API returns 403
-- [ ] Audit log row present; commit + push; owner reviews the page
+- [x] Owner unticks a page for Staff → within a minute Staff loses the nav item, the URL shows No Access, the API returns 403
+- [x] Audit log row present; commit + push; owner reviews the page
 
 ---
 

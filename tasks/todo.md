@@ -3065,7 +3065,7 @@ Removed 2026-11-28 with the call-tracking decision. Staff use All Orders → Pen
 
 - [x] Tests: shared `tests/new-orders.test.ts`, api `test/new-orders.spec.ts`, admin `test/new-orders.spec.ts` + `test/new-orders-notice.spec.tsx`.
 - [x] Live on dev DB (test API): baseline, 30-day count, invalid `since` = 400, `since` = newest order time returns 0 (millisecond rounding).
-- [ ] Owner check: place a test COD order and see the notice within ~20 s.
+- [x] Owner check: place a test COD order and see the notice within ~20 s.
 
 **Files:** `frontend/admin/src/lib/new-orders.ts`, `frontend/admin/src/components/orders/new-orders-notice.tsx`, sidebar, Orders page, API orders module, shared `order-admin.ts`.
 

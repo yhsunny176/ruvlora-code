@@ -191,7 +191,8 @@ Skills: `ruvlora-workflow`, `incremental-implementation`, `test-driven-developme
 ## Checkpoint C: Complete
 
 - [ ] Every Success Criterion in the spec checked on the dev stack; `pnpm ci:check` green.
-- [ ] Spec `Status: implemented`; HANDOFF updated; key added to the Vercel `ruvlora-api` env (owner).
+- [x] Key added to the Vercel `ruvlora-api` env (owner, 2026-12-10).
+- [ ] Spec `Status: implemented`; HANDOFF updated.
 
 ### Task FC-12 (added 2026-12-09): standalone Fraud Checker page
 
