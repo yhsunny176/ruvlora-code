@@ -1,0 +1,171 @@
+import { z } from 'zod';
+
+/**
+ * Everything an invoice needs about one order, in neutral names. The admin builds it from its
+ * order detail; the storefront receives it from the API (checkout response, My Orders detail).
+ */
+export const InvoiceDataSchema = z.object({
+  orderNumber: z.string(),
+  createdAt: z.string(),
+  customerName: z.string(),
+  customerPhone: z.string(),
+  customerEmail: z.string().nullable(),
+  deliveryAddress: z.string(),
+  deliveryCity: z.string(),
+  deliveryDistrict: z.string().nullable(),
+  deliveryZone: z.string().nullable(),
+  /** The order note (from checkout or the admin). Courier notes are never on an invoice. */
+  note: z.string().nullable(),
+  subtotal: z.number(),
+  discount: z.number(),
+  deliveryCharge: z.number(),
+  total: z.number(),
+  items: z.array(
+    z.object({
+      productName: z.string(),
+      variantLabel: z.string(),
+      sku: z.string(),
+      quantity: z.number().int(),
+      unitPrice: z.number(),
+      originalUnitPrice: z.number().nullable(),
+      totalPrice: z.number(),
+      image: z.string().nullable(),
+    }),
+  ),
+});
+export type InvoiceData = z.infer<typeof InvoiceDataSchema>;
+
+/** Store details printed in the invoice header and footer. */
+export interface InvoiceStore {
+  name: string;
+  email: string;
+  address: string | null;
+}
+
+export interface InvoiceLine {
+  index: number;
+  productName: string;
+  /** "100 ml · Tester · SKU RL-100-T" */
+  detail: string;
+  quantity: number;
+  unitPrice: string;
+  /** Pre-discount price, only when the item was actually discounted. */
+  originalUnitPrice: string | null;
+  amount: string;
+  /** Product image URL for the small square thumbnail; null shows an empty frame. */
+  image: string | null;
+}
+
+export interface InvoiceView {
+  /** The order's ID, e.g. RL-20261130-ZA7G. */
+  orderNumber: string;
+  /** Invoice number derived from the order ID, e.g. INV-20261130-ZA7G. */
+  invoiceNumber: string;
+  date: string;
+  billTo: { name: string; phone: string; email: string | null };
+  shipTo: string[];
+  delivery: string | null;
+  lines: InvoiceLine[];
+  /** "3 pieces · 2 products" */
+  quantity: string;
+  totals: {
+    subtotal: string;
+    discount: string | null;
+    /** What the products cost after every discount: total minus delivery. */
+    orderAmount: string;
+    deliveryLabel: string;
+    delivery: string;
+    total: string;
+  };
+  note: string | null;
+}
+
+/**
+ * Formats an amount in Bangladeshi Taka (BDT): 1250 -> "৳1,250", 1250.5 -> "৳1,250.50"
+ * (no decimals unless non-zero).
+ */
+export function formatBdt(amount: number | string): string {
+  const numeric = typeof amount === 'string' ? Number.parseFloat(amount) : amount;
+  if (!Number.isFinite(numeric)) {
+    return '৳0';
+  }
+  const hasFraction = Math.abs(numeric % 1) > 0.001;
+  const formatted = new Intl.NumberFormat('en-BD', {
+    minimumFractionDigits: hasFraction ? 2 : 0,
+    maximumFractionDigits: hasFraction ? 2 : 0,
+  }).format(numeric);
+  return `৳${formatted}`;
+}
+
+const invoiceDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Dhaka',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+/** "1 Dec 2026", the calendar day in Bangladesh. */
+export function formatInvoiceDate(iso: string): string {
+  return invoiceDateFormatter.format(new Date(iso));
+}
+
+/** One invoice per order, numbered after it: RL-20261130-ZA7G -> INV-20261130-ZA7G. */
+export function invoiceNumberFor(orderNumber: string): string {
+  return orderNumber.startsWith('RL-') ? `INV-${orderNumber.slice(3)}` : `INV-${orderNumber}`;
+}
+
+/** "Dhanmondi, Dhaka"; just the area for older orders without a district, never "Dhaka, Dhaka". */
+function areaLine(area: string, district: string | null): string {
+  const a = area.trim();
+  const d = district?.trim() ?? '';
+  if (!d || a.toLowerCase() === d.toLowerCase()) return a;
+  return a ? `${a}, ${d}` : d;
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** Everything the printed invoice shows, already formatted. Same output in admin and storefront. */
+export function buildInvoiceView(data: InvoiceData): InvoiceView {
+  const zoneName = data.deliveryZone;
+  const note = data.note?.trim();
+  return {
+    orderNumber: data.orderNumber,
+    invoiceNumber: invoiceNumberFor(data.orderNumber),
+    date: formatInvoiceDate(data.createdAt),
+    billTo: {
+      name: data.customerName,
+      phone: data.customerPhone,
+      email: data.customerEmail?.trim() || null,
+    },
+    shipTo: [data.deliveryAddress, areaLine(data.deliveryCity, data.deliveryDistrict)].filter(
+      (line) => line.trim(),
+    ),
+    delivery: zoneName,
+    lines: data.items.map((item, i) => ({
+      index: i + 1,
+      productName: item.productName,
+      detail: `${item.variantLabel} · SKU ${item.sku}`,
+      quantity: item.quantity,
+      unitPrice: formatBdt(item.unitPrice),
+      originalUnitPrice:
+        item.originalUnitPrice !== null && item.originalUnitPrice > item.unitPrice
+          ? formatBdt(item.originalUnitPrice)
+          : null,
+      amount: formatBdt(item.totalPrice),
+      image: item.image,
+    })),
+    quantity: `${plural(
+      data.items.reduce((sum, item) => sum + item.quantity, 0),
+      'piece',
+    )} · ${plural(data.items.length, 'product')}`,
+    totals: {
+      subtotal: formatBdt(data.subtotal),
+      discount: data.discount > 0 ? `− ${formatBdt(data.discount)}` : null,
+      orderAmount: formatBdt(data.total - data.deliveryCharge),
+      deliveryLabel: zoneName ? `Delivery (${zoneName})` : 'Delivery',
+      delivery: formatBdt(data.deliveryCharge),
+      total: formatBdt(data.total),
+    },
+    note: note ? note : null,
+  };
+}

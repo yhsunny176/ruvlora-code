@@ -5,22 +5,7 @@ export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }
 
-/**
- * Formats an amount in Bangladeshi Taka (BDT) per SPEC-admin-pages §3:
- * e.g. 1250 -> "৳1,250", 1250.5 -> "৳1,250.50" (no decimals unless non-zero).
- */
-export function formatBdt(amount: number | string): string {
-  const numeric = typeof amount === 'string' ? Number.parseFloat(amount) : amount;
-  if (!Number.isFinite(numeric)) {
-    return '৳0';
-  }
-  const hasFraction = Math.abs(numeric % 1) > 0.001;
-  const formatted = new Intl.NumberFormat('en-BD', {
-    minimumFractionDigits: hasFraction ? 2 : 0,
-    maximumFractionDigits: hasFraction ? 2 : 0,
-  }).format(numeric);
-  return `৳${formatted}`;
-}
+export { formatBdt } from '@ruvlora/shared';
 
 /**
  * Normalizes and formats a Bangladesh phone number for display (`+880 1XXX-XXXXXX`)
