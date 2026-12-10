@@ -6,6 +6,7 @@ import { fetchBrandsMenu } from '@/lib/brands-menu';
 import { fetchMenuNavItems } from '@/lib/site-content';
 import { StorefrontFooter } from '@/components/layout/footer';
 import { ProfileForm } from '@/components/auth/profile-form';
+import { ProfileAddresses } from '@/components/account/profile-addresses';
 
 export const metadata: Metadata = {
   title: 'My Profile',
@@ -38,6 +39,7 @@ export default async function CustomerProfilePage(): Promise<React.JSX.Element> 
           </header>
 
           <ProfileForm />
+          <ProfileAddresses />
         </div>
       </main>
       <StorefrontFooter />

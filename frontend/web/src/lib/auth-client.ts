@@ -1,6 +1,9 @@
 import {
+  CustomerAddressSchema,
   CustomerOrderDetailSchema,
   CustomerOrderSummarySchema,
+  type CustomerAddress,
+  type CustomerAddressInput,
   type CustomerOrderDetail,
   type CustomerOrderSummary,
 } from '@ruvlora/shared';
@@ -82,7 +85,7 @@ export function resolveAuthApiUrl(path: string, explicitBaseUrl?: string): strin
 async function requestAuthJson<T>(
   path: string,
   init: {
-    method: 'GET' | 'POST' | 'PATCH';
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
     body?: unknown;
   },
   options?: AuthRequestOptions,
@@ -379,4 +382,62 @@ export async function cancelMyOrder(
       ),
     options,
   );
+}
+
+/** Saved delivery addresses of this account (`GET /account/addresses`), default first. */
+export async function fetchMyAddresses(options?: AuthRequestOptions): Promise<CustomerAddress[]> {
+  const payload = await withSessionRetry(
+    () => requestAuthJson<unknown>('/account/addresses', { method: 'GET' }, options),
+    options,
+  );
+  const addresses = (payload as { addresses?: unknown } | null)?.addresses;
+  return parseOrResponseError(CustomerAddressSchema.array(), addresses);
+}
+
+/** Creates (no id) or updates (id) a saved address. 409 `ADDRESS_EXISTS` for a duplicate. */
+export async function saveMyAddress(
+  input: CustomerAddressInput,
+  id?: string,
+  options?: AuthRequestOptions,
+): Promise<CustomerAddress> {
+  const payload = await withSessionRetry(
+    () =>
+      requestAuthJson<unknown>(
+        id ? `/account/addresses/${encodeURIComponent(id)}` : '/account/addresses',
+        { method: id ? 'PATCH' : 'POST', body: input },
+        options,
+      ),
+    options,
+  );
+  return parseOrResponseError(CustomerAddressSchema, payload);
+}
+
+export async function deleteMyAddress(id: string, options?: AuthRequestOptions): Promise<void> {
+  await withSessionRetry(
+    () =>
+      requestAuthJson(
+        `/account/addresses/${encodeURIComponent(id)}`,
+        { method: 'DELETE' },
+        options,
+      ),
+    options,
+  );
+}
+
+/** Makes one address the default; returns the whole updated list. */
+export async function setMyDefaultAddress(
+  id: string,
+  options?: AuthRequestOptions,
+): Promise<CustomerAddress[]> {
+  const payload = await withSessionRetry(
+    () =>
+      requestAuthJson<unknown>(
+        `/account/addresses/${encodeURIComponent(id)}/default`,
+        { method: 'POST' },
+        options,
+      ),
+    options,
+  );
+  const addresses = (payload as { addresses?: unknown } | null)?.addresses;
+  return parseOrResponseError(CustomerAddressSchema.array(), addresses);
 }

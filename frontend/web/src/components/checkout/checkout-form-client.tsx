@@ -17,6 +17,8 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
+import type { CustomerAddress } from '@ruvlora/shared';
+import { SavedAddresses } from '@/components/account/saved-addresses';
 import { TurnstileField } from '@/components/auth/turnstile-field';
 import { CheckoutItemCard } from '@/components/checkout/checkout-item-card';
 import { CheckoutSelect } from '@/components/checkout/checkout-select';
@@ -114,6 +116,11 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
   const [deliveryDistrict, setDeliveryDistrict] = React.useState('');
   const [deliveryThana, setDeliveryThana] = React.useState('');
   const [deliveryAddress, setDeliveryAddress] = React.useState('');
+  /** Saved address the form was filled from; cleared once the customer edits a field by hand. */
+  const [savedAddressId, setSavedAddressId] = React.useState<string | null>(null);
+  // Latest district for the async address-book load (its callback is captured on mount).
+  const deliveryDistrictRef = React.useRef(deliveryDistrict);
+  deliveryDistrictRef.current = deliveryDistrict;
   const [showOrderNotes, setShowOrderNotes] = React.useState(false);
   const [orderNotes, setOrderNotes] = React.useState('');
 
@@ -216,7 +223,24 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
     });
   }, []);
 
+  const fillFromSavedAddress = (address: CustomerAddress): void => {
+    setSavedAddressId(address.id);
+    setDeliveryDistrict(address.district);
+    setDeliveryThana(address.city);
+    setDeliveryAddress(address.address);
+    clearFieldError('deliveryDistrict');
+    clearFieldError('deliveryCity');
+    clearFieldError('deliveryAddress');
+  };
+
+  // Preselect the default saved address, unless the customer already started typing one.
+  const handleSavedAddressesLoaded = (addresses: CustomerAddress[]): void => {
+    const preferred = addresses.find((a) => a.isDefault) ?? addresses[0];
+    if (preferred && !deliveryDistrictRef.current) fillFromSavedAddress(preferred);
+  };
+
   const handleDistrictChange = (nextDistrict: string): void => {
+    setSavedAddressId(null);
     setDeliveryDistrict(nextDistrict);
     setDeliveryThana('');
     clearFieldError('deliveryDistrict');
@@ -224,6 +248,7 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
   };
 
   const handleThanaChange = (nextThana: string): void => {
+    setSavedAddressId(null);
     setDeliveryThana(nextThana);
     clearFieldError('deliveryCity');
   };
@@ -784,6 +809,16 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
                   Address<span className="text-badge-discount">*</span>
                 </span>
 
+                {user ? (
+                  <div className="mb-3">
+                    <SavedAddresses
+                      selectedId={savedAddressId}
+                      onSelect={fillFromSavedAddress}
+                      onLoaded={handleSavedAddressesLoaded}
+                    />
+                  </div>
+                ) : null}
+
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <CheckoutSelect
@@ -845,6 +880,7 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
                       fieldErrors.deliveryAddress ? 'checkout-address-error' : undefined
                     }
                     onChange={(e) => {
+                      setSavedAddressId(null);
                       setDeliveryAddress(e.target.value);
                       clearFieldError('deliveryAddress');
                     }}
