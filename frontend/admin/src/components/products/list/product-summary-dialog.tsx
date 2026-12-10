@@ -13,6 +13,7 @@ import {
   type AdminProductRecord,
 } from '@/lib/admin-products-client';
 import { storefrontProductUrl } from '@/lib/env';
+import { useCan } from '@/lib/use-admin-session';
 import { formatDiscountLabel, formatListDate } from '@/lib/product-list-format';
 import { cn, formatBdt } from '@/lib/utils';
 
@@ -89,6 +90,7 @@ function Chips({ values }: { values: string[] }): React.JSX.Element {
 }
 
 export function ProductSummary({ product }: { product: AdminProductRecord }): React.JSX.Element {
+  const seesCost = useCan('products.costPrice');
   const primary = product.images.find((img) => img.isPrimary) ?? product.images[0];
   const description = tiptapToParagraphs(product.descriptionJson);
   const notesBy = (tier: 'top' | 'heart' | 'base') =>
@@ -151,7 +153,9 @@ export function ProductSummary({ product }: { product: AdminProductRecord }): Re
       <Section title="Pricing">
         <Facts
           items={[
-            ['Base purchase price', money(product.basePurchasePrice)],
+            ...(seesCost
+              ? [['Base purchase price', money(product.basePurchasePrice)] as [string, string]]
+              : []),
             ['Base selling price', money(product.basePrice)],
             ['Discount', formatDiscountLabel(product.discountType, product.discountValue)],
           ]}
@@ -170,7 +174,7 @@ export function ProductSummary({ product }: { product: AdminProductRecord }): Re
                     'Type',
                     'SKU',
                     'Size',
-                    'P. Price',
+                    ...(seesCost ? ['P. Price'] : []),
                     'S. Price',
                     'Discount',
                     'Final',
@@ -200,7 +204,9 @@ export function ProductSummary({ product }: { product: AdminProductRecord }): Re
                       </td>
                       <td className="px-3 py-2 font-mono">{v.sku}</td>
                       <td className="px-3 py-2 tabular-nums">{v.volumeMl} ml</td>
-                      <td className="px-3 py-2 tabular-nums">{money(v.purchasePrice)}</td>
+                      {seesCost ? (
+                        <td className="px-3 py-2 tabular-nums">{money(v.purchasePrice)}</td>
+                      ) : null}
                       <td className="px-3 py-2 tabular-nums">{money(v.price)}</td>
                       <td className="px-3 py-2">
                         {formatDiscountLabel(v.discountType, v.discountValue)}

@@ -7,6 +7,7 @@ import type { AdminStockState } from '@ruvlora/shared';
 import { Switch } from '@/components/ui/switch';
 import type { AdminProductListItem } from '@/lib/admin-products-client';
 import { storefrontProductUrl } from '@/lib/env';
+import { useCan } from '@/lib/use-admin-session';
 import { formatDiscountLabel, formatListDate, STOCK_STATE_LABELS } from '@/lib/product-list-format';
 import { cn, formatBdt } from '@/lib/utils';
 
@@ -49,6 +50,7 @@ export function ProductsTable({
   onView,
 }: ProductsTableProps): React.JSX.Element {
   const headerRef = React.useRef<HTMLInputElement>(null);
+  const seesCost = useCan('products.costPrice');
   const selectedOnPage = items.filter((item) => selectedIds.has(item.id)).length;
   const allSelected = items.length > 0 && selectedOnPage === items.length;
 
@@ -90,9 +92,11 @@ export function ProductsTable({
             <th scope="col" className="px-3 py-3.5">
               Stock
             </th>
-            <th scope="col" className="px-3 py-3.5 text-right">
-              P. Price
-            </th>
+            {seesCost ? (
+              <th scope="col" className="px-3 py-3.5 text-right">
+                P. Price
+              </th>
+            ) : null}
             <th scope="col" className="px-3 py-3.5 text-right">
               S. Price
             </th>
@@ -188,9 +192,11 @@ export function ProductsTable({
                     {item.totalStock} {item.totalStock === 1 ? 'unit' : 'units'}
                   </span>
                 </td>
-                <td className="text-espresso px-3 py-3 text-right tabular-nums">
-                  {purchase > 0 ? formatBdt(purchase) : '—'}
-                </td>
+                {seesCost ? (
+                  <td className="text-espresso px-3 py-3 text-right tabular-nums">
+                    {purchase > 0 ? formatBdt(purchase) : '—'}
+                  </td>
+                ) : null}
                 <td className="text-espresso px-3 py-3 text-right tabular-nums">
                   {sale > 0 ? formatBdt(sale) : '—'}
                 </td>
