@@ -192,10 +192,14 @@ describe('customer order list and detail (service)', () => {
           }) as never,
       );
 
-    const detail = await new CustomerOrdersService({} as OrdersRepository).detail(
-      profileId,
-      'RL-20261209-AB12',
-    );
+    const getInvoiceData = jest.fn().mockResolvedValue({
+      orderNumber: 'RL-20261209-AB12',
+      note: 'VIP, call after 6pm',
+      items: [{ sku: 'OUD-100' }],
+    });
+    const detail = await new CustomerOrdersService({
+      getInvoiceData,
+    } as unknown as OrdersRepository).detail(profileId, 'RL-20261209-AB12');
 
     expect(render(where).params).toEqual(expect.arrayContaining([profileId]));
     const json = JSON.stringify(detail);
@@ -208,6 +212,9 @@ describe('customer order list and detail (service)', () => {
       itemCount: 1,
       items: [{ variantLabel: '100 ml', quantity: 1 }],
     });
+    // Same data as the admin invoice, minus the staff-editable order note
+    expect(getInvoiceData).toHaveBeenCalledWith(id(1));
+    expect(detail.invoice).toMatchObject({ orderNumber: 'RL-20261209-AB12', note: null });
   });
 });
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { OrderStatusEnum } from './order';
+import { InvoiceDataSchema } from '../invoice';
 
 /** History note prefix for a cancel done by the customer from their account. */
 export const CUSTOMER_CANCEL_NOTE = 'Cancelled by customer';
@@ -61,6 +62,8 @@ export const CustomerOrderDetailSchema = CustomerOrderSummarySchema.extend({
   discountAmount: z.number(),
   deliveryCharge: z.number(),
   items: z.array(CustomerOrderItemSchema),
+  /** Same invoice the admin prints (without the order note). Optional while web and API deploy separately. */
+  invoice: InvoiceDataSchema.optional(),
 });
 
 export type CustomerOrderCancelInput = z.infer<typeof CustomerOrderCancelSchema>;

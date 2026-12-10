@@ -42,6 +42,12 @@ export class CheckoutService {
     // Runs after the response; scheduleForOrder never throws.
     this.fraudCheckService.scheduleForOrder(result.orderId);
 
+    // The order is already saved: a failed invoice read must not turn it into an error.
+    const invoice = await this.ordersRepository.getInvoiceData(result.orderId).catch((err) => {
+      this.logger.warn(`Invoice for ${result.orderNumber} not loaded: ${String(err)}`);
+      return null;
+    });
+
     return {
       success: true,
       orderNumber: result.orderNumber,
@@ -54,6 +60,7 @@ export class CheckoutService {
         deliveryCharge: result.deliveryCharge,
         total: result.totalAmount,
       },
+      invoice,
       message:
         'Order placed successfully. Our customer support will contact you to verify details before dispatch.',
     };

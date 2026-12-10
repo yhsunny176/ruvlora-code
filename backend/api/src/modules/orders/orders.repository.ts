@@ -55,6 +55,9 @@ import {
   toLocalBdPhone,
   zoneKindForDistrict,
   zoneKindForZoneName,
+  DEFAULT_FRAUD_CHECK_SETTINGS,
+  invoiceDataFromOrder,
+  type InvoiceData,
 } from '@ruvlora/shared';
 import { loadPrimaryImageUrls } from '../catalog/products.service';
 import { couponNotFoundMessage, toCouponRules } from '../coupons/coupons.service';
@@ -911,6 +914,13 @@ export class OrdersRepository {
         count > 0 && latest && !Number.isNaN(latest.getTime()) ? latest.toISOString() : null,
       serverTime,
     };
+  }
+
+  /** Invoice data for one order, built exactly like the admin invoice (risk settings don't affect it). */
+  async getInvoiceData(orderId: string): Promise<InvoiceData> {
+    return invoiceDataFromOrder(
+      await this.getAdminOrderDetail(orderId, DEFAULT_FRAUD_CHECK_SETTINGS),
+    );
   }
 
   async getAdminOrderDetail(

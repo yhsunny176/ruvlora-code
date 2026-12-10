@@ -96,6 +96,8 @@ export class CustomerOrdersService {
         unitPrice: Number(item.unitPrice),
         totalPrice: Number(item.totalPrice),
       })),
+      // Same data as the admin invoice; the order note stays out because staff can edit it.
+      invoice: { ...(await this.ordersRepository.getInvoiceData(order.id)), note: null },
     };
   }
 
