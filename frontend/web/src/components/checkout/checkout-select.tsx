@@ -190,7 +190,8 @@ export function CheckoutSelect({
             role="listbox"
             aria-label={label}
             data-lenis-prevent=""
-            className="max-h-[240px] overflow-y-auto py-1"
+            // Shorter on short screens so the list stays on-screen inside the address dialog.
+            className="max-h-[min(240px,30dvh)] overflow-y-auto py-1"
           >
             {filteredOptions.length === 0 ? (
               <li className="text-secondary px-3.5 py-2.5 font-sans text-[13px]">
