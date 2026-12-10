@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ReviewSubmitSchema } from '@ruvlora/shared';
 import { db } from '../src/database';
-import { ROLES_KEY } from '../src/modules/auth/roles.decorator';
+import { CAN_KEY } from '../src/modules/auth/can.decorator';
 import {
   ReviewsAdminController,
   ReviewsPublicController,
@@ -323,7 +323,7 @@ describe('ReviewsPublicController', () => {
 });
 
 describe('ReviewsAdminController', () => {
-  it('is for owners and managers only', () => {
-    expect(Reflect.getMetadata(ROLES_KEY, ReviewsAdminController)).toEqual(['owner', 'manager']);
+  it('needs reviews.manage', () => {
+    expect(Reflect.getMetadata(CAN_KEY, ReviewsAdminController)).toBe('reviews.manage');
   });
 });

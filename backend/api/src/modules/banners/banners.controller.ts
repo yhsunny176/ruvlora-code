@@ -25,14 +25,17 @@ import {
 } from '@ruvlora/shared';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { Can } from '../auth/can.decorator';
+import { PermissionsGuard } from '../permissions/permissions.guard';
 import { Public, Roles } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { BannersService } from './banners.service';
 
-/** Content pages are owner + manager, same as the admin sidebar. */
+/** Banners: every admin route needs `banners.manage`. */
 @Controller('admin/banners')
-@UseGuards(AuthGuard, RolesGuard)
-@Roles('owner', 'manager')
+@UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
+@Roles('owner', 'manager', 'staff')
+@Can('banners.manage')
 export class BannersController {
   constructor(private readonly bannersService: BannersService) {}
 

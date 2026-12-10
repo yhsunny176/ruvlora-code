@@ -28,6 +28,8 @@ import {
 } from '@ruvlora/shared';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { Can } from '../auth/can.decorator';
+import { PermissionsGuard } from '../permissions/permissions.guard';
 import { Public, Roles, type AuthenticatedUser } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { clientIp } from '../../common/client-ip';
@@ -74,10 +76,11 @@ export class ReviewsFeaturedController {
   }
 }
 
-/** Moderation and manual entry, like other website content: owners and managers. Audit-logged. */
+/** Moderation and manual entry; every route needs `reviews.manage`. Audit-logged. */
 @Controller('admin/reviews')
-@UseGuards(AuthGuard, RolesGuard)
-@Roles('owner', 'manager')
+@UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
+@Roles('owner', 'manager', 'staff')
+@Can('reviews.manage')
 export class ReviewsAdminController {
   constructor(private readonly reviewsService: ReviewsService) {}
 
