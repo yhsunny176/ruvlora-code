@@ -286,6 +286,9 @@ export function AdminActionDialog({
 }): React.JSX.Element {
   const refresh = useRefresh();
   const copy = ACTIONS[action];
+  // Delete needs the admin's email typed, so a wrong row or a stray click can't remove anyone.
+  const [typed, setTyped] = React.useState('');
+  const blocked = action === 'delete' && typed.trim().toLowerCase() !== admin.email.toLowerCase();
   const mutation = useMutation({
     mutationFn: () => runAdminUserAction(admin.id, action),
     onSuccess: async (result) => {
@@ -313,7 +316,7 @@ export function AdminActionDialog({
           </Button>
           <Button
             variant={action === 'password-link' ? 'save' : 'danger'}
-            disabled={mutation.isPending}
+            disabled={mutation.isPending || blocked}
             onClick={() => mutation.mutate()}
           >
             <Pending on={mutation.isPending} />
@@ -323,6 +326,20 @@ export function AdminActionDialog({
       }
     >
       <p className="text-walnut text-sm">{copy.body(admin.fullName)}</p>
+      {action === 'delete' ? (
+        <div className="mt-4 space-y-1.5">
+          <Label htmlFor="admin-delete-confirm">
+            Type <span className="font-mono font-semibold">{admin.email}</span> to confirm
+          </Label>
+          <Input
+            id="admin-delete-confirm"
+            autoComplete="off"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            className="font-mono"
+          />
+        </div>
+      ) : null}
     </Modal>
   );
 }
