@@ -69,9 +69,9 @@ Verification commands: api `pnpm test` / `pnpm exec tsc --noEmit -p .`; admin + 
 
 **Acceptance criteria:**
 
-- [ ] Non-owner → 403; cross-site → 403 before any write
-- [ ] Owner-only or unknown keys → 400; prerequisites auto-added
-- [ ] Audit row shows added/removed keys per role
+- [x] Non-owner → 403; cross-site → 403 before any write
+- [x] Owner-only or unknown keys → 400; prerequisites auto-added
+- [x] Audit row shows added/removed keys per role (unit-tested diff; owner save not run live: no owner creds)
 
 **Verification:** jest; live curl on :4100 with owner + staff cookies.
 **Dependencies:** P3
