@@ -9,6 +9,7 @@ import {
   type CheckoutOrderSubmission,
 } from '@/lib/checkout-client';
 import type { CartItem } from '@/stores/cart-store';
+import { INVOICE_FIXTURE } from './fixtures/invoice';
 
 const dummyItem: CartItem = {
   id: 'rayhaan-lion:100',
@@ -74,6 +75,36 @@ describe('submitCodCheckout', () => {
     const body = JSON.parse(String(init.body)) as Record<string, unknown>;
     expect(body['deliveryDistrict']).toBe('Dhaka');
     expect(body['deliveryCity']).toBe('Gulshan');
+  });
+
+  it('keeps the invoice the API sent and drops a malformed one', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
+    const respond = (invoice: unknown) =>
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          async () =>
+            new Response(
+              JSON.stringify({ orderNumber: 'RL-20261210-AB12', breakdown: {}, invoice }),
+              {
+                status: 201,
+                headers: { 'content-type': 'application/json' },
+              },
+            ),
+        ),
+      );
+    const live = {
+      ...submission,
+      deliveryZone: { ...FALLBACK_CHECKOUT_ZONES[0]!, id: '123e4567-e89b-12d3-a456-426614174000' },
+      items: [{ ...dummyItem, variantId: '123e4567-e89b-12d3-a456-426614174001' }],
+    };
+    const invoice = { ...INVOICE_FIXTURE };
+
+    respond(invoice);
+    expect((await submitCodCheckout(live)).invoice).toEqual(invoice);
+
+    respond({ orderNumber: 'RL-20261210-AB12' });
+    expect((await submitCodCheckout(live)).invoice).toBeNull();
   });
 
   it('still returns a local preview receipt when no API is configured', async () => {

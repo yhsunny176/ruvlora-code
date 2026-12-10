@@ -27,6 +27,7 @@ const SAMPLE_RECEIPT: CheckoutOrderReceipt = {
   deliveryAddress: 'Flat 5C, House 223, Cantonment',
   deliveryZoneName: 'Outside Dhaka',
   estimatedDeliveryDays: '3–5 Days',
+  invoice: null,
   items: [
     {
       id: 'french-avenue-liquid-brun:100',

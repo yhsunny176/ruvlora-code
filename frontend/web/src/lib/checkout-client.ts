@@ -1,6 +1,8 @@
 import {
   CouponPreviewResponseSchema,
   CreateOrderDtoSchema,
+  InvoiceDataSchema,
+  type InvoiceData,
   zoneKindForDistrict,
   zoneKindForZoneName,
 } from '@ruvlora/shared';
@@ -73,6 +75,8 @@ export interface CheckoutOrderReceipt {
   readonly couponCode?: string | undefined;
   readonly orderNotes?: string | undefined;
   readonly items: readonly CheckoutOrderReceiptItem[];
+  /** The admin's invoice data for this order (null in preview mode or if the API sent none). */
+  readonly invoice: InvoiceData | null;
   readonly breakdown: {
     readonly itemCount: number;
     readonly subtotal: number;
@@ -280,6 +284,7 @@ function buildPreviewReceipt(submission: CheckoutOrderSubmission): CheckoutOrder
     couponCode: submission.couponCode?.trim().toUpperCase() || undefined,
     orderNotes: submission.orderNotes?.trim() || undefined,
     items: receiptItems,
+    invoice: null,
     breakdown: {
       itemCount,
       subtotal,
@@ -417,6 +422,7 @@ export async function submitCodCheckout(
     couponCode: submission.couponCode?.trim().toUpperCase() || undefined,
     orderNotes: submission.orderNotes?.trim() || undefined,
     items: receiptItems,
+    invoice: InvoiceDataSchema.safeParse(payload['invoice']).data ?? null,
     breakdown: {
       itemCount,
       subtotal: toPositiveNumber(breakdown['subtotal'] as number | string, fallbackSubtotal),

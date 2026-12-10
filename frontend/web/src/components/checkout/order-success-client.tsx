@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import { Skeleton, SkeletonRegion } from '@/components/ui/skeleton';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
@@ -39,6 +40,7 @@ function OrderConfirmationSkeleton(): React.JSX.Element {
  * coordinates clipboard copy & invoice print actions, and applies restrained GSAP entrance motion.
  */
 export function OrderSuccessClient({ orderNumber }: OrderSuccessClientProps): React.JSX.Element {
+  const router = useRouter();
   const containerRef = React.useRef<HTMLDivElement>(null);
   const copyTimerRef = React.useRef<number | null>(null);
 
@@ -96,8 +98,9 @@ export function OrderSuccessClient({ orderNumber }: OrderSuccessClientProps): Re
     }
   };
 
+  // Opens the same A4 invoice the admin prints (built from the checkout response).
   const handleDownloadInvoice = (): void => {
-    window.print();
+    router.push(`/order-success/${encodeURIComponent(orderNumber)}/invoice`);
   };
 
   if (!hasMounted) {
