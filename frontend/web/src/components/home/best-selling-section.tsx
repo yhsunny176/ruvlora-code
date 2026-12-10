@@ -41,6 +41,11 @@ const DRAG_PIXELS_PER_CARD = 260;
 const DRAG_LOCK_THRESHOLD_PX = 8;
 const DRAG_CLICK_SUPPRESS_PX = 6;
 const MAX_CONCAVE_Z_PX = 380;
+/** Card images bend on the same radius as the wall, so the gallery reads as one curve. */
+const CARD_CURVE = {
+  radiusPx: CONCAVE_CAROUSEL_CONFIG.radiusPx,
+  widthPx: CONCAVE_CAROUSEL_CONFIG.cardWidthPx,
+};
 
 /**
  * Wraps any slide index into `[0, total - 1]`. Returns `0` when `total <= 0`.
@@ -121,6 +126,33 @@ export function concaveCardInitialStyle(
     opacity: t.opacity,
     zIndex: t.zIndex,
     pointerEvents: t.isVisible && t.opacity > 0.15 ? 'auto' : 'none',
+  };
+}
+
+/**
+ * The stage camera expressed in a card's own (untransformed) space, as CSS `perspective` and
+ * `perspective-origin` for that card's image. Projecting the bent image onto the card plane from
+ * the real eye, then the card through the same eye, equals projecting it directly, so cards stay
+ * flat (no shared 3D context, whose plane splitting leaves hairline seams).
+ */
+export function cardCurveView(
+  t: Pick<ConcaveCardTransform, 'x' | 'z' | 'rotationY' | 'scale'>,
+  cardWidthPx: number,
+  cardHeightPx: number,
+  stageHeightPx: number,
+  perspectivePx: number = CONCAVE_CAROUSEL_CONFIG.perspectivePx,
+): { perspectivePx: number; originXPx: number; originYPx: number } {
+  // Eye minus card centre, then undo rotateY and scale (card transform order: translate, rotate, scale).
+  const a = (t.rotationY * Math.PI) / 180;
+  const dx = -t.x;
+  const dz = perspectivePx - t.z;
+  const eyeX = (dx * Math.cos(a) - dz * Math.sin(a)) / t.scale;
+  const eyeZ = (dx * Math.sin(a) + dz * Math.cos(a)) / t.scale;
+  const eyeY = (stageHeightPx - cardHeightPx) / 2 / t.scale;
+  return {
+    perspectivePx: eyeZ,
+    originXPx: eyeX + cardWidthPx / 2,
+    originYPx: eyeY + cardHeightPx / 2,
   };
 }
 
@@ -247,6 +279,11 @@ export function BestSellingSection({
         return;
       }
 
+      // Layout reads only; nothing below changes layout.
+      const firstCard = cardRefs.current.find(Boolean);
+      const stageHeightPx = (firstCard?.offsetParent as HTMLElement | null)?.offsetHeight ?? 0;
+      const cardHeightPx = firstCard?.offsetHeight ?? 0;
+
       for (let index = 0; index < productCount; index += 1) {
         const cardEl = cardRefs.current[index];
         if (!cardEl) {
@@ -255,6 +292,18 @@ export function BestSellingSection({
 
         const signedOffset = wrapSignedOffset(index, virtualPosition, productCount);
         const transform = computeConcaveCardTransform(signedOffset);
+
+        const viewEl = cardEl.querySelector<HTMLElement>('[data-curve-view]');
+        if (viewEl && transform.isVisible) {
+          const view = cardCurveView(
+            transform,
+            CONCAVE_CAROUSEL_CONFIG.cardWidthPx,
+            cardHeightPx,
+            stageHeightPx,
+          );
+          viewEl.style.perspective = `${view.perspectivePx}px`;
+          viewEl.style.perspectiveOrigin = `${view.originXPx}px ${view.originYPx}px`;
+        }
 
         gsap.set(cardEl, {
           x: transform.x,
@@ -638,6 +687,7 @@ export function BestSellingSection({
                     onAddToCart={handleAddToCart}
                     onCardClick={handleCardLinkClick}
                     tabIndex={index === activeIndex ? 0 : -1}
+                    curve={CARD_CURVE}
                   />
                 </div>
               ))}

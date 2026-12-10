@@ -4,6 +4,7 @@ import * as React from 'react';
 import {
   BestSellingSection,
   CONCAVE_CAROUSEL_CONFIG,
+  cardCurveView,
   computeConcaveCardTransform,
   concaveCardInitialStyle,
   normalizeCarouselIndex,
@@ -58,6 +59,30 @@ describe('BestSellingSection concave carousel math', () => {
     const hidden = computeConcaveCardTransform(CONCAVE_CAROUSEL_CONFIG.maxVisibleOffset + 0.2);
     expect(hidden.opacity).toBe(0);
     expect(hidden.isVisible).toBe(false);
+  });
+});
+
+describe('cardCurveView (bent card images)', () => {
+  const W = CONCAVE_CAROUSEL_CONFIG.cardWidthPx;
+  const P = CONCAVE_CAROUSEL_CONFIG.perspectivePx;
+
+  it('puts the centre card eye at the stage camera', () => {
+    const view = cardCurveView(computeConcaveCardTransform(0), W, 470, 516);
+    expect(view.perspectivePx).toBeCloseTo(P);
+    expect(view.originXPx).toBeCloseTo(W / 2);
+    expect(view.originYPx).toBeCloseTo(258);
+  });
+
+  it.each([-1.3, 0.6, 2.2])('maps back to the stage camera at offset %s', (offset) => {
+    const t = computeConcaveCardTransform(offset);
+    const view = cardCurveView(t, W, 470, 516);
+    // Card space -> stage space: scale, rotateY, translate (relative to the card centre).
+    const lx = (view.originXPx - W / 2) * t.scale;
+    const lz = view.perspectivePx * t.scale;
+    const a = (t.rotationY * Math.PI) / 180;
+    expect(lx * Math.cos(a) + lz * Math.sin(a) + t.x).toBeCloseTo(0);
+    expect(-lx * Math.sin(a) + lz * Math.cos(a) + t.z).toBeCloseTo(P);
+    expect((view.originYPx - 235) * t.scale).toBeCloseTo(258 - 235);
   });
 });
 

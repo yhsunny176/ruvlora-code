@@ -2,6 +2,7 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-10):**
+  - **Best-selling carousel images bend with the wall** (owner: flat images broke the concave look): `ProductCard` `curve` prop slices the image into 16 strips on the wall's cylinder; the section sets each card's `perspective`/`perspective-origin` to the stage camera in card space (`cardCurveView`, tested), so cards stay flat (a shared preserve-3d context split the button with hairline seams). Screenshotted 375/768/1440, not checked mid-drag.
   - **Home product cards show the "N% Off" pill** (owner: missing): `ProductCard` now renders the same top-left badge as `ShopProductCard` (via `getDiscountPercent`). Not browser-checked.
   - **Order details page layout fixed** (owner: tracking missing, then overlapping): full-width "Delivery progress" card above items using new `OrderProgress` (extracted from `OrderTrackingPanel`; steps switch vertical/horizontal by container width via `@container`/`@md:`, so they never collide). Delivery + Cancel cards sit side by side at md. Screenshotted 320/768/1024/1440 with mocked API (pending/processing/cancelled), no overflow.
   - **Home editorial text reveal smoothed** (`components/home/text-section.tsx`): scrub `true` (was 0.6, doubled Lenis smoothing = lag), trigger is the paragraph not the padded section (`top 85%` -> `bottom 55%`), words start muted in CSS under `motion-safe` (no dark-then-grey flash on hydration). Not browser-checked.

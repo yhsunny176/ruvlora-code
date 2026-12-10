@@ -29,7 +29,52 @@ export interface ProductCardProps {
   tabIndex?: number;
   mobileLayout?: 'vertical' | 'horizontal';
   noteSummary?: string | undefined;
+  /**
+   * Bends the image along a concave cylinder (3D carousels). The parent sets `perspective` and
+   * `perspective-origin` on `[data-curve-view]` to the viewer's eye in card space.
+   */
+  curve?: { radiusPx: number; widthPx: number } | undefined;
   className?: string;
+}
+
+const CURVE_STRIPS = 16;
+
+/** The image cut into vertical strips placed on a cylinder, so it bends with the carousel wall. */
+function CurvedImage({
+  src,
+  radiusPx,
+  widthPx,
+}: { src: string } & NonNullable<ProductCardProps['curve']>): React.JSX.Element {
+  const stripPx = widthPx / CURVE_STRIPS;
+  return (
+    <>
+      {Array.from({ length: CURVE_STRIPS }, (_, i) => {
+        const u = (i + 0.5) * stripPx - widthPx / 2;
+        const angle = u / radiusPx;
+        return (
+          <span
+            key={i}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 overflow-hidden bg-[#F0F0F4]"
+            style={{
+              left: i * stripPx,
+              width: stripPx + 1, // 1px overlap hides seams between strips
+              transform: `translate3d(${radiusPx * Math.sin(angle) - u}px, 0, ${radiusPx * (1 - Math.cos(angle))}px) rotateY(${-angle}rad)`,
+            }}
+          >
+            <img
+              src={src}
+              alt=""
+              draggable={false}
+              decoding="async"
+              className="absolute top-0 h-full max-w-none object-cover"
+              style={{ left: -i * stripPx, width: widthPx }}
+            />
+          </span>
+        );
+      })}
+    </>
+  );
 }
 
 /**
@@ -46,6 +91,7 @@ export function ProductCard({
   tabIndex,
   mobileLayout = 'vertical',
   noteSummary,
+  curve,
   className,
 }: ProductCardProps): React.JSX.Element {
   const isHorizontalMobile = mobileLayout === 'horizontal';
@@ -64,7 +110,9 @@ export function ProductCard({
     >
       <div
         className={cn(
-          'relative aspect-[302/360] overflow-hidden bg-[#F0F0F4]',
+          'relative aspect-[302/360]',
+          // Bent edges must not be clipped; min-h-0 stops aspect-ratio growing to fit them.
+          curve ? 'min-h-0' : 'overflow-hidden bg-[#F0F0F4]',
           isHorizontalMobile
             ? 'w-[114px] shrink-0 self-start min-[375px]:w-[128px] sm:w-full sm:self-auto'
             : 'w-full',
@@ -75,6 +123,7 @@ export function ProductCard({
           {...(onCardClick ? { onClick: onCardClick } : {})}
           {...(tabIndex !== undefined ? { tabIndex } : {})}
           draggable={false}
+          {...(curve ? { 'data-curve-view': true } : {})}
           className="focus-visible:outline-focus block h-full w-full focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
         >
           <img
@@ -86,8 +135,12 @@ export function ProductCard({
             draggable={false}
             loading="lazy"
             decoding="async"
-            className="ease-editorial h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            className={cn(
+              'ease-editorial h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]',
+              curve && 'opacity-0',
+            )}
           />
+          {curve ? <CurvedImage src={product.imageSrc} {...curve} /> : null}
         </Link>
         <ImageSkeletonOverlay ready={image.ready} />
 
