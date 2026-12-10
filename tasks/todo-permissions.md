@@ -56,7 +56,7 @@ Verification commands: api `pnpm test` / `pnpm exec tsc --noEmit -p .`; admin + 
 ### Checkpoint A
 
 - [x] All api/admin/shared tests, typecheck, lint pass
-- [ ] Live on dev API: owner/manager/staff get the same responses as before on orders list
+- [x] Live on dev API: manager/staff get the same responses as before on orders list (owner: unit/HTTP tests only, no owner credentials)
 - [ ] Commit + push; review with owner before Phase 2
 
 ---
