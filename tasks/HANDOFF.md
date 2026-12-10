@@ -2,6 +2,7 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-10):**
+  - Saved address cards: edit/delete are now icon-only buttons in the top-right corner (`saved-addresses.tsx`); delete confirm and "Set as default" stay below the address. Not browser-checked.
   - **Saved delivery addresses** (owner-approved: new table, location only, existing styling). Migration **0019** `customer_profile_addresses` (account-owned, never phone-matched; one default per account via partial unique index; max 10). **Applied on dev; prod picks it up via the `migrate-production` job.**
     - Shared: `CustomerAddressInputSchema` / `CustomerAddressSchema` / `CUSTOMER_ADDRESSES_MAX` (`schemas/customer-addresses.ts`); dedupe reuses `customerAddressKey`.
     - API `account/addresses`: GET, POST, PATCH `:id`, DELETE `:id`, POST `:id/default` (web scope, live-session check, same-site origin on writes, 60/10 min/IP). Every write locks the `customer_profiles` row. Deleting the default promotes the newest remaining one. 409 `ADDRESS_EXISTS`, 400 `ADDRESS_LIMIT`, 404 `ADDRESS_NOT_FOUND`.

@@ -35,6 +35,9 @@ const errorMessage = (err: unknown, fallback: string): string =>
 const outlineButton =
   'border-input-border bg-surface-elevated text-brand hover:border-brand inline-flex h-9 items-center gap-1.5 rounded-[4px] border px-3 text-[13px] font-medium transition-colors duration-150 disabled:opacity-50';
 
+const iconButton =
+  'text-secondary hover:text-brand hover:bg-surface-subtle inline-flex size-9 items-center justify-center rounded-[4px] transition-colors duration-150';
+
 /** The signed-in customer's saved delivery addresses: list, add, edit, delete, default. */
 export function SavedAddresses({
   selectedId,
@@ -150,7 +153,7 @@ export function SavedAddresses({
             return (
               <li
                 key={address.id}
-                className={`bg-surface-elevated flex flex-col rounded-[6px] border p-3.5 transition-colors duration-150 ${
+                className={`bg-surface-elevated relative flex flex-col rounded-[6px] border p-3.5 transition-colors duration-150 ${
                   selected ? 'border-brand' : 'border-hairline'
                 }`}
               >
@@ -159,7 +162,7 @@ export function SavedAddresses({
                   disabled={!checkoutMode}
                   aria-pressed={checkoutMode ? selected : undefined}
                   onClick={() => onSelect?.(address)}
-                  className="flex min-w-0 flex-1 items-start gap-2.5 text-left disabled:cursor-default"
+                  className="flex min-w-0 flex-1 items-start gap-2.5 pr-20 text-left disabled:cursor-default"
                 >
                   <span
                     className={`mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full border ${
@@ -189,58 +192,61 @@ export function SavedAddresses({
                   </span>
                 </button>
 
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {confirmDeleteId === address.id ? (
-                    <>
-                      <span className="text-brand text-[13px]">Delete this address?</span>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void handleDelete(address)}
-                        className="bg-badge-discount inline-flex h-9 items-center rounded-[4px] px-3 text-[13px] font-medium text-white disabled:opacity-50"
-                      >
-                        {busy ? 'Deleting…' : 'Delete'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => setConfirmDeleteId(null)}
-                        className={outlineButton}
-                      >
-                        Keep
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setEditing({ address })}
-                        className={outlineButton}
-                        aria-label={`Edit ${address.label ?? 'address'}: ${address.address}`}
-                      >
-                        <Pencil className="size-3.5" aria-hidden="true" /> Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(address.id)}
-                        className={outlineButton}
-                        aria-label={`Delete ${address.label ?? 'address'}: ${address.address}`}
-                      >
-                        <Trash2 className="size-3.5" aria-hidden="true" /> Delete
-                      </button>
-                      {!checkoutMode && !address.isDefault ? (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void handleSetDefault(address)}
-                          className="text-brand h-9 px-1 text-[13px] font-medium underline-offset-2 hover:underline disabled:opacity-50"
-                        >
-                          Set as default
-                        </button>
-                      ) : null}
-                    </>
-                  )}
-                </div>
+                {confirmDeleteId === address.id ? null : (
+                  <div className="absolute top-2 right-2 flex gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setEditing({ address })}
+                      className={iconButton}
+                      aria-label={`Edit ${address.label ?? 'address'}: ${address.address}`}
+                      title="Edit"
+                    >
+                      <Pencil className="size-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(address.id)}
+                      className={iconButton}
+                      aria-label={`Delete ${address.label ?? 'address'}: ${address.address}`}
+                      title="Delete"
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+
+                {confirmDeleteId === address.id ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="text-brand text-[13px]">Delete this address?</span>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleDelete(address)}
+                      className="bg-badge-discount inline-flex h-9 items-center rounded-[4px] px-3 text-[13px] font-medium text-white disabled:opacity-50"
+                    >
+                      {busy ? 'Deleting…' : 'Delete'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setConfirmDeleteId(null)}
+                      className={outlineButton}
+                    >
+                      Keep
+                    </button>
+                  </div>
+                ) : !checkoutMode && !address.isDefault ? (
+                  <div className="mt-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleSetDefault(address)}
+                      className="text-brand h-9 px-1 text-[13px] font-medium underline-offset-2 hover:underline disabled:opacity-50"
+                    >
+                      Set as default
+                    </button>
+                  </div>
+                ) : null}
               </li>
             );
           })}
