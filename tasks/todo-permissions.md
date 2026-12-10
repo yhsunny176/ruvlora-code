@@ -84,9 +84,9 @@ Verification commands: api `pnpm test` / `pnpm exec tsc --noEmit -p .`; admin + 
 
 **Acceptance criteria:**
 
-- [ ] Load, toggle, save, discard; skeleton, error + Retry states
-- [ ] Keyboard and screen-reader usable (checkbox labels "Staff: Create manual order")
-- [ ] 320/768/1440 without horizontal page overflow (table scrolls inside its card)
+- [x] Load, toggle, save, discard; skeleton, error + Retry states
+- [x] Keyboard and screen-reader usable (checkbox labels "Staff: Create manual order")
+- [x] 320/768/1440 without horizontal page overflow (table scrolls inside its card)
 
 **Verification:** admin vitest for the toggle/requires logic; browser check at 3 widths.
 **Dependencies:** P4
