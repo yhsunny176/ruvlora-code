@@ -5,6 +5,7 @@ import {
   FileText,
   FilePen,
   FilePlus2,
+  KeyRound,
   Images,
   LayoutGrid,
   LayoutTemplate,
@@ -29,13 +30,14 @@ import {
   UserCog,
   Users,
 } from 'lucide-react';
-import type { AdminRole } from '@/lib/auth-client';
+import type { PermissionKey } from '@ruvlora/shared';
 
 export interface SidebarNavItem {
   id: string;
   label: string;
   href: string;
-  roles: readonly AdminRole[];
+  /** Key the admin needs to see this item and open its page. */
+  permission: PermissionKey;
   icon: LucideIcon;
 }
 
@@ -45,14 +47,16 @@ export interface SidebarNavSection {
   items: readonly SidebarNavItem[];
 }
 
-const ALL_ROLES: readonly AdminRole[] = ['owner', 'manager', 'staff'];
-const MANAGERS: readonly AdminRole[] = ['owner', 'manager'];
-
 /** Website content pages live under /content/<id>. */
 export const CMS_PAGES: Record<string, string> = {};
-function cms(id: string, label: string, icon: LucideIcon): SidebarNavItem {
+function cms(
+  id: string,
+  label: string,
+  icon: LucideIcon,
+  permission: PermissionKey = 'pages.manage',
+): SidebarNavItem {
   CMS_PAGES[id] = label;
-  return { id, label, href: `/content/${id}`, roles: MANAGERS, icon };
+  return { id, label, href: `/content/${id}`, permission, icon };
 }
 
 export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
@@ -60,13 +64,18 @@ export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
     id: 'overview',
     label: 'Overview',
     items: [
-      { id: 'dashboard', label: 'Dashboard', href: '/', roles: ALL_ROLES, icon: LayoutGrid },
-      // Every admin sees every Sales page for now; a Roles & Permissions page comes later.
+      {
+        id: 'dashboard',
+        label: 'Dashboard',
+        href: '/',
+        permission: 'dashboard.view',
+        icon: LayoutGrid,
+      },
       {
         id: 'sales-report',
         label: 'Sales Report',
         href: '/sales/reports',
-        roles: ALL_ROLES,
+        permission: 'reports.view',
         icon: TrendingUp,
       },
     ],
@@ -79,51 +88,70 @@ export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
         id: 'all-orders',
         label: 'All Orders',
         href: '/orders',
-        roles: ALL_ROLES,
+        permission: 'orders.view',
         icon: ShoppingCart,
       },
       {
         id: 'pending-confirmation',
         label: 'Pending Confirmation',
         href: '/orders?status=pending',
-        roles: ALL_ROLES,
+        permission: 'orders.view',
         icon: PhoneCall,
       },
       {
         id: 'manual-order',
         label: 'Manual Order',
         href: '/orders/new',
-        roles: ALL_ROLES,
+        permission: 'orders.create',
         icon: FilePlus2,
       },
       {
         id: 'returns',
         label: 'Returns & Cancellations',
         href: '/orders/returns',
-        roles: ALL_ROLES,
+        permission: 'orders.view',
         icon: RotateCcw,
       },
-      { id: 'coupons', label: 'Coupons', href: '/sales/coupons', roles: ALL_ROLES, icon: Percent },
-      { id: 'orders-trash', label: 'Trash', href: '/orders/trash', roles: ALL_ROLES, icon: Trash2 },
+      {
+        id: 'coupons',
+        label: 'Coupons',
+        href: '/sales/coupons',
+        permission: 'coupons.view',
+        icon: Percent,
+      },
+      {
+        id: 'orders-trash',
+        label: 'Trash',
+        href: '/orders/trash',
+        permission: 'orders.trash',
+        icon: Trash2,
+      },
     ],
   },
   {
     id: 'customers',
     label: 'Customers',
     items: [
-      { id: 'customers', label: 'Customers', href: '/customers', roles: MANAGERS, icon: Users },
+      {
+        id: 'customers',
+        label: 'Customers',
+        href: '/customers',
+        permission: 'customers.view',
+        icon: Users,
+      },
       {
         id: 'fraud-checker',
         label: 'Fraud Checker',
         href: '/fraud-checker',
-        roles: MANAGERS,
+        // shortcut: lookup stays manager-only on the API until P11; switch to fraudCheck.lookup then.
+        permission: 'fraudCheck.settingsView',
         icon: ShieldCheck,
       },
       {
         id: 'blocklist',
         label: 'Fraud Blocklist',
         href: '/customers/blocklist',
-        roles: MANAGERS,
+        permission: 'blocklist.manage',
         icon: ShieldAlert,
       },
     ],
@@ -136,25 +164,37 @@ export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
         id: 'all-products',
         label: 'All Products',
         href: '/products',
-        roles: ALL_ROLES,
+        permission: 'products.view',
         icon: Package,
       },
       {
         id: 'add-new-product',
         label: 'Add New Product',
         href: '/products/new',
-        roles: MANAGERS,
+        permission: 'products.edit',
         icon: PackagePlus,
       },
       {
         id: 'drafts',
         label: 'Drafts',
         href: '/products?status=draft',
-        roles: MANAGERS,
+        permission: 'products.edit',
         icon: FilePen,
       },
-      { id: 'brands', label: 'Brands', href: '/catalog/brands', roles: ALL_ROLES, icon: Tag },
-      { id: 'inventory', label: 'Inventory', href: '/inventory', roles: ALL_ROLES, icon: Boxes },
+      {
+        id: 'brands',
+        label: 'Brands',
+        href: '/catalog/brands',
+        permission: 'products.view',
+        icon: Tag,
+      },
+      {
+        id: 'inventory',
+        label: 'Inventory',
+        href: '/inventory',
+        permission: 'inventory.view',
+        icon: Boxes,
+      },
     ],
   },
   {
@@ -163,12 +203,12 @@ export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
     // shortcut: these open the /content/[page] placeholder until each editor is built (5.6+).
     items: [
       cms('homepage', 'Homepage', LayoutTemplate),
-      cms('banners', 'Banners', SlidersVertical),
+      cms('banners', 'Banners', SlidersVertical, 'banners.manage'),
       cms('hero-badges', 'Hero Badges', Award),
       cms('footer-contact', 'Footer & Contact', FileText),
-      cms('reviews', 'Reviews', Star),
+      cms('reviews', 'Reviews', Star, 'reviews.manage'),
       cms('menu-manager', 'Menu Manager', Menu),
-      cms('product-reviews', 'Product Reviews', MessageSquareText),
+      cms('product-reviews', 'Product Reviews', MessageSquareText, 'reviews.manage'),
       cms('popup-ads', 'Popup Ads', Megaphone),
     ],
   },
@@ -180,14 +220,14 @@ export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
         id: 'image-gallery',
         label: 'Image Gallery',
         href: '/media',
-        roles: ALL_ROLES,
+        permission: 'media.view',
         icon: Images,
       },
       {
         id: 'image-converter',
         label: 'Image Converter',
         href: '/media/convert',
-        roles: MANAGERS,
+        permission: 'media.edit',
         icon: RefreshCw,
       },
     ],
@@ -196,24 +236,50 @@ export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
     id: 'system',
     label: 'System',
     items: [
-      { id: 'settings', label: 'Settings', href: '/settings', roles: ['owner'], icon: Settings },
+      // shortcut: Settings stays owner-only (an owner-only key) until P13 moves it to settings.view.
+      {
+        id: 'settings',
+        label: 'Settings',
+        href: '/settings',
+        permission: 'permissions.manage',
+        icon: Settings,
+      },
       {
         id: 'admin-users',
         label: 'Admin Users',
         href: '/admin-users',
-        roles: ['owner'],
+        permission: 'adminUsers.manage',
         icon: UserCog,
+      },
+      {
+        id: 'permissions',
+        label: 'Roles & Permissions',
+        href: '/permissions',
+        permission: 'permissions.manage',
+        icon: KeyRound,
       },
     ],
   },
 ];
 
-/** Sections with only the items this role may see; empty sections are dropped. */
-export function getVisibleSidebarSections(role: AdminRole): SidebarNavSection[] {
+/** Sections with only the items these permissions allow; empty sections are dropped. */
+export function getVisibleSidebarSections(
+  permissions: readonly PermissionKey[],
+): SidebarNavSection[] {
   return SIDEBAR_NAV_SECTIONS.map((section) => ({
     ...section,
-    items: section.items.filter((item) => item.roles.includes(role)),
+    items: section.items.filter((item) => permissions.includes(item.permission)),
   })).filter((section) => section.items.length > 0);
+}
+
+/** Key needed to open this page (from its nav item), or null for pages without one. */
+export function requiredPermission(pathname: string): PermissionKey | null {
+  for (const section of SIDEBAR_NAV_SECTIONS) {
+    for (const item of section.items) {
+      if (isNavHrefActive(item.href, pathname, null)) return item.permission;
+    }
+  }
+  return null;
 }
 
 /** Order routes that are their own nav items (not an order detail page). */

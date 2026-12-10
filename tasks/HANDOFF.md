@@ -1,7 +1,8 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (2026-12-10):** Permissions **P5**: owner-only page `/permissions` (`app/(dashboard)/permissions/page.tsx`, `components/permissions/permissions-matrix.tsx`, `lib/permissions-client.ts`, test `test/permissions.spec.tsx`). Rows grouped by area; Owner column locked ✓, owner-only rows show a lock + reason; ticking adds prerequisites, unticking removes dependents (`togglePermission`), and a status line names the extra keys changed. Save/Discard bar, beforeunload warning, skeleton/error+Retry. `people` is sent back unchanged (P15 edits it). Browser-checked with stubbed API at 320/768/1440 (no page overflow; table scrolls in its card at 320), save PUT body verified. **No nav item yet** (P6 adds it); open by URL. Real owner save still not run live (no owner creds).
+- **Last Completed (2026-12-10):** Permissions **P6**: `useAdminSession()` now returns `permissions` (from `/me`, role defaults if omitted, all keys in preview) + `useCan(key)`. `nav-config.ts` items take `permission` (not `roles`); defaults give the same sidebar per role as before. New owner nav item **Roles & Permissions** (`permissions.manage`). `requiredPermission(pathname)` + the shell render `components/ui/no-access.tsx` for a page opened by URL without its key (not while `/me` loads). Mobile bottom bar Orders/Pending and "+ Product" follow keys too. Shortcuts (commented): Fraud Checker uses `fraudCheck.settingsView` until P11; Settings uses owner-only `permissions.manage` until P13. Browser-checked (stubbed `/me`, staff minus orders keys) at 1440/375: no Orders in nav, `/orders` shows No Access.
+- **Earlier (P5):** owner page `/permissions` (matrix, save/discard). Real owner save still not run live (no owner creds).
 - **Earlier (P4):** owner-only `GET/PUT /admin/permissions`, audit `admin_permissions.update`, cache `invalidate()`.
 - **Note:** `GET /settings/admin` (manager) returns all `site_settings` rows, so managers can read the permissions row (read-only; the generic PUT rejects the key).
 - **Checkpoint A (2026-12-10):** live on :4100 with the seeded E2E manager (`db:seed:test-admin`, now created on dev DB): manager 35 keys → 200, same account as staff 18 keys → 200, staff with a per-person `deny: ['orders.view']` → 11 keys → 403. DB restored (no settings row, role manager). Owner not checked live (no owner creds; owner path is unit + HTTP tested). HTTP test: `test/orders-admin-permissions.spec.ts`. Remaining: owner review before Phase 2.
@@ -12,11 +13,11 @@
 ## Next Task
 
 1. **[ ] Owner review of Phase 1 + P4** (owner: one live save via the API/page).
-2. **[ ] Permissions P6** `useCan` + sidebar `permission` + Roles & Permissions nav item + `<NoAccess />` (`tasks/todo-permissions.md`), then Checkpoint B.
+2. **[ ] Checkpoint B** (owner unticks a page for Staff live → nav + No Access + API 403, audit row), then **P7 Orders** (`tasks/todo-permissions.md` Phase 3).
 3. **[ ] Checkpoint R4** sign-off. **[ ] Owner adds `MIGRATION_DATABASE_URL`** (GitHub → Environments → production) before next merge to `main` (0017–0019 pending on prod).
 4. **[ ] R5 SEO** (`tasks/todo.md` Phase R). Open for owner: guest Track Order page; `products.costPrice` default for Staff; untracked `frontend/web/public/logo/Ruvlora-Logo-2.png`.
 
-- **Skills to Use (invoke before coding):** `ruvlora-workflow`; P6: `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:frontend-ui-engineering`; before push: `/agent-skills:code-review-and-quality`.
+- **Skills to Use (invoke before coding):** `ruvlora-workflow`; P7: `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:api-and-interface-design`; before push: `/agent-skills:code-review-and-quality`.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 

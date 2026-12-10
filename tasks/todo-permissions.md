@@ -99,9 +99,9 @@ Verification commands: api `pnpm test` / `pnpm exec tsc --noEmit -p .`; admin + 
 
 **Acceptance criteria:**
 
-- [ ] Sidebar for each role equals today's with defaults (test per role)
-- [ ] Unticking `orders.view` for Staff removes All Orders / Pending from their sidebar and the URL shows No Access
-- [ ] Preview mode (no API) still shows everything
+- [x] Sidebar for each role equals today's with defaults (test per role)
+- [x] Unticking `orders.view` for Staff removes All Orders / Pending from their sidebar and the URL shows No Access
+- [x] Preview mode (no API) still shows everything
 
 **Verification:** admin vitest (nav per role); browser check as staff.
 **Dependencies:** P3 (P5 for the end-to-end check)

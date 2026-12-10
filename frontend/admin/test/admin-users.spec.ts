@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as queryClient from '@/lib/query-client';
+import { defaultPermissions } from '@ruvlora/shared';
 import { getVisibleSidebarSections } from '@/components/layout/nav-config';
 import { listAdminUsers, runAdminUserAction, updateAdminUser } from '@/lib/admin-users-client';
 
 const hrefs = (role: 'owner' | 'manager' | 'staff') =>
-  getVisibleSidebarSections(role).flatMap((s) => s.items.map((i) => i.href));
+  getVisibleSidebarSections(defaultPermissions(role)).flatMap((s) => s.items.map((i) => i.href));
 
 const admin = {
   id: '123e4567-e89b-12d3-a456-426614174001',

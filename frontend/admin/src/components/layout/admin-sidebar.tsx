@@ -4,11 +4,13 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { FileSpreadsheet, LayoutGrid, Menu, Package, PhoneCall, X } from 'lucide-react';
+import type { PermissionKey } from '@ruvlora/shared';
 import { cn } from '@/lib/utils';
 import { isAdminAuthApiConfigured, logoutAdmin } from '@/lib/auth-client';
 import { formatNewOrderBadge, useNewOrders } from '@/lib/new-orders';
-import { useAdminSession } from '@/lib/use-admin-session';
-import { getVisibleSidebarSections, isNavHrefActive } from './nav-config';
+import { useAdminSession, useCan } from '@/lib/use-admin-session';
+import { NoAccess } from '@/components/ui/no-access';
+import { getVisibleSidebarSections, isNavHrefActive, requiredPermission } from './nav-config';
 
 /** Count of storefront orders placed since the admin last looked at the Orders list. */
 function NewOrdersBadge({
@@ -41,10 +43,10 @@ function SidebarContent({ onNavigate }: SidebarContentProps): React.JSX.Element 
   const pathname = usePathname() || '/';
   const searchParams = useSearchParams();
   const searchStatus = searchParams?.get('status') ?? null;
-  const { admin, role } = useAdminSession();
+  const { admin, permissions } = useAdminSession();
   const newOrders = useNewOrders();
 
-  const sections = React.useMemo(() => getVisibleSidebarSections(role), [role]);
+  const sections = React.useMemo(() => getVisibleSidebarSections(permissions), [permissions]);
 
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
 
@@ -161,10 +163,11 @@ function MobileOrdersLinks({
 }: {
   pathname: string;
   searchStatus: string | null;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const ordersActive = isNavHrefActive('/orders', pathname, searchStatus);
   const pendingActive = isNavHrefActive('/orders?status=pending', pathname, searchStatus);
   const newOrders = useNewOrders();
+  if (!useCan('orders.view')) return null;
   return (
     <>
       <Link
@@ -208,6 +211,11 @@ export function AdminDashboardShell({
 }): React.JSX.Element {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const pathname = usePathname() || '/';
+  const { permissions, isLoading } = useAdminSession();
+  const can = (key: PermissionKey): boolean => permissions.includes(key);
+  const needed = requiredPermission(pathname);
+  // While /me loads, render the page; its own API calls are still guarded server-side.
+  const blocked = !isLoading && needed !== null && !can(needed);
 
   React.useEffect(() => {
     setMobileOpen(false);
@@ -255,12 +263,16 @@ export function AdminDashboardShell({
           />
         </Link>
 
-        <Link
-          href="/products/new"
-          className="bg-btn-blue rounded-md px-3 py-1.5 text-xs font-medium text-white"
-        >
-          + Product
-        </Link>
+        {can('products.edit') ? (
+          <Link
+            href="/products/new"
+            className="bg-btn-blue rounded-md px-3 py-1.5 text-xs font-medium text-white"
+          >
+            + Product
+          </Link>
+        ) : (
+          <span className="w-10" aria-hidden="true" />
+        )}
       </header>
 
       {/* Mobile Slide-Over Drawer */}
@@ -293,7 +305,9 @@ export function AdminDashboardShell({
       ) : null}
 
       {/* Main Workspace */}
-      <div className="flex min-h-screen flex-col pb-16 lg:pb-0 lg:pl-60">{children}</div>
+      <div className="flex min-h-screen flex-col pb-16 lg:pb-0 lg:pl-60">
+        {blocked ? <NoAccess /> : children}
+      </div>
 
       {/* Mobile Persistent Bottom Bar */}
       <nav
@@ -315,19 +329,21 @@ export function AdminDashboardShell({
         <React.Suspense fallback={<MobileOrdersLinks pathname={pathname} searchStatus={null} />}>
           <MobileOrdersLinksWithStatus pathname={pathname} />
         </React.Suspense>
-        <Link
-          href="/products"
-          aria-current={pathname.startsWith('/products') ? 'page' : undefined}
-          className={cn(
-            'flex flex-col items-center gap-0.5 px-3 py-1 text-xs',
-            pathname.startsWith('/products')
-              ? 'text-espresso font-semibold'
-              : 'text-walnut font-medium',
-          )}
-        >
-          <Package className="h-4 w-4" aria-hidden="true" />
-          <span>Products</span>
-        </Link>
+        {can('products.view') ? (
+          <Link
+            href="/products"
+            aria-current={pathname.startsWith('/products') ? 'page' : undefined}
+            className={cn(
+              'flex flex-col items-center gap-0.5 px-3 py-1 text-xs',
+              pathname.startsWith('/products')
+                ? 'text-espresso font-semibold'
+                : 'text-walnut font-medium',
+            )}
+          >
+            <Package className="h-4 w-4" aria-hidden="true" />
+            <span>Products</span>
+          </Link>
+        ) : null}
       </nav>
     </div>
   );

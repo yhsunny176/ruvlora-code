@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
+import { defaultPermissions } from '@ruvlora/shared';
 import { getVisibleSidebarSections } from '@/components/layout/nav-config';
 import { AdminDashboardShell } from '@/components/layout/admin-sidebar';
 import { AdminQueryProvider } from '@/lib/query-client';
 
 const ids = (role: 'owner' | 'manager' | 'staff') =>
-  getVisibleSidebarSections(role).map((s) => [s.id, s.items.map((i) => i.id)]);
+  getVisibleSidebarSections(defaultPermissions(role)).map((s) => [s.id, s.items.map((i) => i.id)]);
 
 describe('Admin Sidebar RBAC & Layout Shell', () => {
   it('groups every page into flat sections for the owner', () => {
@@ -39,7 +40,7 @@ describe('Admin Sidebar RBAC & Layout Shell', () => {
         ],
       ],
       ['media', ['image-gallery', 'image-converter']],
-      ['system', ['settings', 'admin-users']],
+      ['system', ['settings', 'admin-users', 'permissions']],
     ]);
   });
 

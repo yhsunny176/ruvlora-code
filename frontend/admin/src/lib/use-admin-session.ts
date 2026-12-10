@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { defaultPermissions, type PermissionKey } from '@ruvlora/shared';
 import {
   fetchCurrentAdmin,
   isAdminAuthApiConfigured,
@@ -20,6 +21,8 @@ const PREVIEW_ADMIN: AdminSessionUser = {
 export interface UseAdminSessionResult {
   admin: AdminSessionUser | null;
   role: AdminRole;
+  /** Resolved keys from `/me`; role defaults when the API omits them. */
+  permissions: readonly PermissionKey[];
   isLoading: boolean;
   isReadOnly: boolean;
   isPreviewMode: boolean;
@@ -44,6 +47,7 @@ export function useAdminSession(): UseAdminSessionResult {
     return {
       admin: PREVIEW_ADMIN,
       role: PREVIEW_ADMIN.role,
+      permissions: defaultPermissions('owner'),
       isLoading: false,
       isReadOnly: false,
       isPreviewMode: true,
@@ -56,8 +60,14 @@ export function useAdminSession(): UseAdminSessionResult {
   return {
     admin,
     role,
+    permissions: (admin?.permissions as PermissionKey[] | undefined) ?? defaultPermissions(role),
     isLoading: query.isLoading,
     isReadOnly: role === 'staff',
     isPreviewMode: false,
   };
+}
+
+/** Whether the signed-in admin holds this permission key. */
+export function useCan(key: PermissionKey): boolean {
+  return useAdminSession().permissions.includes(key);
 }

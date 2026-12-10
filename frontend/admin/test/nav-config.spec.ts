@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { getVisibleSidebarSections, isNavHrefActive } from '@/components/layout/nav-config';
+import { defaultPermissions, effectivePermissions, type PermissionKey } from '@ruvlora/shared';
+import {
+  getVisibleSidebarSections,
+  isNavHrefActive,
+  requiredPermission,
+} from '@/components/layout/nav-config';
+import { togglePermission } from '@/lib/permissions-client';
 
 const hrefs = (role: 'owner' | 'manager' | 'staff') =>
-  getVisibleSidebarSections(role).flatMap((s) => s.items.map((i) => i.href));
+  getVisibleSidebarSections(defaultPermissions(role)).flatMap((s) => s.items.map((i) => i.href));
 
 describe('Sidebar sections', () => {
   it('shows the same Sales pages to every admin role (no new role limits yet)', () => {
     const sales = (role: 'owner' | 'manager' | 'staff') =>
-      getVisibleSidebarSections(role)
+      getVisibleSidebarSections(defaultPermissions(role))
         .find((s) => s.id === 'sales')
         ?.items.map((i) => i.id);
     expect(sales('staff')).toEqual(sales('owner'));
@@ -18,6 +24,46 @@ describe('Sidebar sections', () => {
     const owner = hrefs('owner');
     expect(owner).not.toContain('/orders/queue');
     expect(new Set(owner).size).toBe(owner.length);
+  });
+});
+
+describe('Permission-driven sidebar', () => {
+  const ids = (keys: readonly PermissionKey[]) =>
+    getVisibleSidebarSections(keys).flatMap((s) => s.items.map((i) => i.id));
+
+  it('drops All Orders and Pending for staff without orders.view (and what needs it)', () => {
+    const staff = effectivePermissions('staff', {
+      manager: defaultPermissions('manager') as never,
+      staff: togglePermission(defaultPermissions('staff'), 'orders.view', false) as never,
+      people: {},
+    });
+    const visible = ids(staff);
+    expect(visible).not.toContain('all-orders');
+    expect(visible).not.toContain('pending-confirmation');
+    expect(visible).not.toContain('manual-order');
+    expect(visible).toContain('all-products');
+  });
+
+  it('shows Roles & Permissions to the owner only', () => {
+    expect(ids(defaultPermissions('owner'))).toContain('permissions');
+    expect(ids(defaultPermissions('manager'))).not.toContain('permissions');
+  });
+});
+
+describe('requiredPermission', () => {
+  it('maps a URL to the key of its nav item', () => {
+    expect(requiredPermission('/orders')).toBe('orders.view');
+    expect(requiredPermission('/orders/123e4567-e89b-12d3-a456-426614174000')).toBe('orders.view');
+    expect(requiredPermission('/orders/new')).toBe('orders.create');
+    expect(requiredPermission('/products/new')).toBe('products.edit');
+    expect(requiredPermission('/customers/blocklist')).toBe('blocklist.manage');
+    expect(requiredPermission('/content/banners')).toBe('banners.manage');
+    expect(requiredPermission('/permissions')).toBe('permissions.manage');
+    expect(requiredPermission('/')).toBe('dashboard.view');
+  });
+
+  it('leaves pages without a nav item open', () => {
+    expect(requiredPermission('/account')).toBeNull();
   });
 });
 
