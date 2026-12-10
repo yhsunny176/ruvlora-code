@@ -11,12 +11,14 @@ import { Label } from '@/components/ui/label';
 import { CourierCheckSettings } from '@/components/customers/courier-check-settings';
 import { FraudCheckResult } from '@/components/orders/fraud-check-card';
 import { lookupFraud } from '@/lib/admin-fraud-check-client';
+import { useCan } from '@/lib/use-admin-session';
 
 /** Courier delivery history for any phone number, without an order. */
 export default function FraudCheckerPage(): React.JSX.Element {
   const [phone, setPhone] = React.useState('');
   const [fieldError, setFieldError] = React.useState<string | null>(null);
   const mutation = useMutation({ mutationFn: lookupFraud });
+  const canSeeSettings = useCan('fraudCheck.settingsView');
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,9 +110,11 @@ export default function FraudCheckerPage(): React.JSX.Element {
           </CardBody>
         </Card>
 
-        <div className="min-w-0 lg:self-start">
-          <CourierCheckSettings />
-        </div>
+        {canSeeSettings && (
+          <div className="min-w-0 lg:self-start">
+            <CourierCheckSettings />
+          </div>
+        )}
       </div>
     </div>
   );

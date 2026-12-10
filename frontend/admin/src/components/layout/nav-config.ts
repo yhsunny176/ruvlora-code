@@ -143,8 +143,7 @@ export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
         id: 'fraud-checker',
         label: 'Fraud Checker',
         href: '/fraud-checker',
-        // shortcut: lookup stays manager-only on the API until P11; switch to fraudCheck.lookup then.
-        permission: 'fraudCheck.settingsView',
+        permission: 'fraudCheck.lookup',
         icon: ShieldCheck,
       },
       {

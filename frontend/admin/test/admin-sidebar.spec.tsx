@@ -63,6 +63,7 @@ describe('Admin Sidebar RBAC & Layout Shell', () => {
           'orders-trash',
         ],
       ],
+      ['customers', ['fraud-checker']],
       ['catalog', ['all-products', 'brands', 'inventory']],
       ['media', ['image-gallery']],
     ]);
