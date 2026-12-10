@@ -33,12 +33,13 @@ const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '
 describe('OrdersTable', () => {
   const html = renderToStaticMarkup(<OrdersTable items={[order]} />);
 
-  it('has the twelve requested columns in order', () => {
+  it('has the thirteen requested columns (Source included) in order', () => {
     const headers = [...html.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]);
     expect(headers).toEqual([
       'Order ID',
       'Customer',
       'Phone',
+      'Source',
       'Fraud Status',
       'Product',
       'Variant',
@@ -69,6 +70,11 @@ describe('OrdersTable', () => {
     expect(t).toContain('Phone');
     expect(t).toContain('01712345678');
     expect(html).not.toContain('tel:');
+  });
+
+  it('labels storefront orders as Website', () => {
+    const web = renderToStaticMarkup(<OrdersTable items={[{ ...order, source: 'web' }]} />);
+    expect(text(web)).toContain('Website');
   });
 
   it('links the view action to the order page', () => {

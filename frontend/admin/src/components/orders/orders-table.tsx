@@ -137,7 +137,7 @@ export function OrdersTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[960px] border-collapse text-left text-sm">
+      <table className="w-full min-w-[1040px] border-collapse text-left text-sm">
         <thead>
           <tr className="border-ledger text-espresso border-b text-sm">
             {selectable ? (
@@ -160,6 +160,9 @@ export function OrdersTable({
             </th>
             <th scope="col" className={th}>
               Phone
+            </th>
+            <th scope="col" className={th}>
+              Source
             </th>
             <th scope="col" className={th}>
               Fraud Status
@@ -239,16 +242,23 @@ export function OrdersTable({
                   >
                     {order.customerName}
                   </span>
-                  {order.source !== 'web' ? (
-                    <span className="bg-amber-wash text-amber-deep mt-0.5 inline-block rounded-sm px-1.5 text-xs">
-                      {ORDER_SOURCE_LABELS[order.source]}
-                    </span>
-                  ) : null}
                 </td>
                 <td className={td}>
                   {/* Plain text on purpose (owner request): no tel: link. */}
                   <span className="text-espresso whitespace-nowrap tabular-nums">
                     {order.customerPhone}
+                  </span>
+                </td>
+                <td className={td}>
+                  <span
+                    className={cn(
+                      'inline-block rounded-sm px-1.5 py-0.5 text-sm whitespace-nowrap',
+                      order.source === 'web'
+                        ? 'bg-linen text-walnut'
+                        : 'bg-amber-wash text-amber-deep',
+                    )}
+                  >
+                    {ORDER_SOURCE_LABELS[order.source]}
                   </span>
                 </td>
                 <td className={td}>

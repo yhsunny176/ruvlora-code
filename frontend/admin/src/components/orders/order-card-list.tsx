@@ -12,7 +12,7 @@ import { OrderRowMenu } from '@/components/orders/order-row-menu';
 import type { OrderTrashAction } from '@/components/orders/order-trash-dialog';
 import { INVOICE_PAGE_READY, orderMenuItems } from '@/components/orders/orders-table';
 import { ORDER_SOURCE_LABELS, formatOrderDateTime } from '@/lib/order-list-format';
-import { formatBdt } from '@/lib/utils';
+import { cn, formatBdt } from '@/lib/utils';
 
 const actionClass =
   'border-strong text-espresso hover:bg-btn-gray focus-visible:ring-focus-ring inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md border text-sm focus-visible:ring-2 focus-visible:outline-none';
@@ -78,11 +78,14 @@ export function OrderCardList({
           <div className="mt-3">
             <p className="text-espresso font-medium break-words">
               {order.customerName}
-              {order.source !== 'web' ? (
-                <span className="bg-amber-wash text-amber-deep ml-2 rounded-sm px-1.5 text-xs font-normal">
-                  {ORDER_SOURCE_LABELS[order.source]}
-                </span>
-              ) : null}
+              <span
+                className={cn(
+                  'ml-2 rounded-sm px-1.5 text-xs font-normal',
+                  order.source === 'web' ? 'bg-linen text-walnut' : 'bg-amber-wash text-amber-deep',
+                )}
+              >
+                {ORDER_SOURCE_LABELS[order.source]}
+              </span>
             </p>
             {/* Plain text on purpose (owner request): no tel: link. */}
             <p className="text-espresso text-sm tabular-nums">{order.customerPhone}</p>
