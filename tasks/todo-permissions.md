@@ -154,6 +154,8 @@ Keys: `dashboard.revenue` (replaces the hard-coded `includeRevenue` role check),
 Keys: `customers.view`, `customers.edit` (incl. merge/delete), `blocklist.manage`, `fraudCheck.lookup` (**default on for Staff**: owner decision, a change from today), `coupons.view`, `coupons.edit`. Fraud-check **settings** stay owner-only.
 **Files:** 4 controllers + test. **Deps:** P6. **Scope:** M
 
+- [x] Done 2026-12-10: real keys are `pages.manage`, `banners.manage`, `reviews.manage`, `media.view` (list) and `media.edit` (upload/convert/batches/edit/delete), not the names above. Controllers now `@Roles('owner','manager','staff')` + `PermissionsGuard`; 22-route table test (`test/content-media-permissions.spec.ts`). Admin nav was already keyed (P6). There is no menus/footer/homepage controller yet
+
 - [x] Done 2026-12-10: class `@Can('customers.view')` + `customers.edit` on every write (merge/delete/block incl.); `blocklist.manage` on the blocklist; `fraudCheck.lookup` on lookup, `fraudCheck.settingsView` on GET settings, PUT settings stays `@Roles('owner')`; `coupons.view`/`coupons.edit`; 25-route table test (`test/customers-coupons-permissions.spec.ts`). Admin: Fraud Checker nav uses `fraudCheck.lookup`, settings card needs `fraudCheck.settingsView`
 
 ### Task P12: Content, banners, reviews, media
