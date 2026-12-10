@@ -43,13 +43,15 @@ export class FraudCheckController {
   /** Fraud Checker page: courier history for any phone (not stored). */
   @Post('fraud-check/lookup')
   @HttpCode(200)
-  @Roles('owner', 'manager')
+  @Roles('owner', 'manager', 'staff')
+  @Can('fraudCheck.lookup')
   lookup(@Body(new ZodValidationPipe(FraudCheckLookupSchema)) body: FraudCheckLookup) {
     return this.fraudCheckService.lookup(body.phone);
   }
 
   @Get('fraud-check/settings')
-  @Roles('owner', 'manager')
+  @Roles('owner', 'manager', 'staff')
+  @Can('fraudCheck.settingsView')
   getSettings() {
     return this.fraudCheckService.getSettingsView();
   }

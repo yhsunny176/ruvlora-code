@@ -9,10 +9,10 @@ const rolesOf = (method: keyof FraudCheckController) =>
   Reflect.getMetadata(ROLES_KEY, FraudCheckController.prototype[method]);
 
 describe('FraudCheckController', () => {
-  it('lets every admin role re-check, owner+manager read settings, only the owner save', () => {
+  it('gates re-check, lookup and settings view on permission keys; only the owner saves', () => {
     expect(rolesOf('recheck')).toEqual(['owner', 'manager', 'staff']);
-    expect(rolesOf('getSettings')).toEqual(['owner', 'manager']);
-    expect(rolesOf('lookup')).toEqual(['owner', 'manager']);
+    expect(rolesOf('getSettings')).toEqual(['owner', 'manager', 'staff']);
+    expect(rolesOf('lookup')).toEqual(['owner', 'manager', 'staff']);
     expect(rolesOf('updateSettings')).toEqual(['owner']);
   });
 

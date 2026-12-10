@@ -34,17 +34,20 @@ import {
 } from '@ruvlora/shared';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { Can } from '../auth/can.decorator';
+import { PermissionsGuard } from '../permissions/permissions.guard';
 import { Roles, type AuthenticatedUser } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { CustomersService } from './customers.service';
 
 /**
  * Customers: list, add, edit (name, numbers, addresses), delete (no orders only), merge,
- * block/unblock. Owner/manager only.
+ * block/unblock. Reads need `customers.view`, every change `customers.edit`.
  */
 @Controller('admin/customers')
-@UseGuards(AuthGuard, RolesGuard)
-@Roles('owner', 'manager')
+@UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
+@Roles('owner', 'manager', 'staff')
+@Can('customers.view')
 export class CustomersController {
   constructor(private readonly customersService: CustomersService) {}
 
@@ -55,6 +58,7 @@ export class CustomersController {
     return this.customersService.list(query);
   }
 
+  @Can('customers.edit')
   @Post()
   async create(@Body(new ZodValidationPipe(AdminCustomerCreateSchema)) body: AdminCustomerCreate) {
     return this.customersService.create(body);
@@ -71,6 +75,7 @@ export class CustomersController {
     return this.customersService.detail(id);
   }
 
+  @Can('customers.edit')
   @Patch(':id')
   async update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -79,6 +84,7 @@ export class CustomersController {
     return this.customersService.update(id, body);
   }
 
+  @Can('customers.edit')
   @Post(':id/phones')
   async addPhone(
     @Param('id', ParseUUIDPipe) id: string,
@@ -87,6 +93,7 @@ export class CustomersController {
     return this.customersService.addPhone(id, body);
   }
 
+  @Can('customers.edit')
   @Patch(':id/phones/:phoneId')
   async updatePhone(
     @Param('id', ParseUUIDPipe) id: string,
@@ -96,6 +103,7 @@ export class CustomersController {
     return this.customersService.updatePhone(id, phoneId, body);
   }
 
+  @Can('customers.edit')
   @Delete(':id/phones/:phoneId')
   async removePhone(
     @Param('id', ParseUUIDPipe) id: string,
@@ -104,6 +112,7 @@ export class CustomersController {
     return this.customersService.removePhone(id, phoneId);
   }
 
+  @Can('customers.edit')
   @Post(':id/addresses')
   async addAddress(
     @Param('id', ParseUUIDPipe) id: string,
@@ -112,6 +121,7 @@ export class CustomersController {
     return this.customersService.addAddress(id, body);
   }
 
+  @Can('customers.edit')
   @Put(':id/addresses/:addressId')
   async updateAddress(
     @Param('id', ParseUUIDPipe) id: string,
@@ -121,6 +131,7 @@ export class CustomersController {
     return this.customersService.updateAddress(id, addressId, body);
   }
 
+  @Can('customers.edit')
   @Delete(':id/addresses/:addressId')
   async removeAddress(
     @Param('id', ParseUUIDPipe) id: string,
@@ -130,6 +141,7 @@ export class CustomersController {
   }
 
   /** Fold a duplicate customer into this one. */
+  @Can('customers.edit')
   @Post(':id/merge')
   @HttpCode(200)
   async merge(
@@ -139,11 +151,13 @@ export class CustomersController {
     return this.customersService.merge(id, body.sourceId);
   }
 
+  @Can('customers.edit')
   @Delete(':id')
   async remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.customersService.remove(id);
   }
 
+  @Can('customers.edit')
   @Post(':id/block')
   async block(
     @Param('id', ParseUUIDPipe) id: string,
@@ -153,6 +167,7 @@ export class CustomersController {
     return this.customersService.block(id, body.reason, req.user.id);
   }
 
+  @Can('customers.edit')
   @Post(':id/unblock')
   @HttpCode(200)
   async unblock(@Param('id', ParseUUIDPipe) id: string) {
