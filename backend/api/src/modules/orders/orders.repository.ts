@@ -916,6 +916,16 @@ export class OrdersRepository {
     };
   }
 
+  /** Current status of a live (not trashed) order, for the storefront tracker. */
+  async findOrderStatus(orderNumber: string): Promise<{ status: string; updatedAt: Date } | null> {
+    const [row] = await db
+      .select({ status: orders.status, updatedAt: orders.updatedAt })
+      .from(orders)
+      .where(and(eq(orders.orderNumber, orderNumber), isNull(orders.deletedAt)))
+      .limit(1);
+    return row ?? null;
+  }
+
   /** Invoice data for one order, built exactly like the admin invoice (risk settings don't affect it). */
   async getInvoiceData(orderId: string): Promise<InvoiceData> {
     return invoiceDataFromOrder(

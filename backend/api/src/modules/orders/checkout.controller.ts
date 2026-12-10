@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Req } from '@nestjs/common';
+import { Controller, Post, Body, Req, HttpCode, HttpStatus } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import { Throttle } from '@nestjs/throttler';
 import { CheckoutService } from './checkout.service';
@@ -9,7 +9,12 @@ import { readScopedAuthCookie, verifyCsrfOrigin } from '../auth/auth-cookies.uti
 import { parseAllowedOrigins } from '../../config/cors.config';
 import { clientIp } from '../../common/client-ip';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { CreateOrderDtoSchema, type CreateOrderDto } from '@ruvlora/shared';
+import {
+  CreateOrderDtoSchema,
+  OrderTrackingRequestSchema,
+  type CreateOrderDto,
+  type OrderTrackingRequest,
+} from '@ruvlora/shared';
 
 function header(request: FastifyRequest, name: string): string | undefined {
   const value = request.headers[name];
@@ -37,6 +42,15 @@ export class CheckoutController {
       req.headers['user-agent'],
       await this.signedInProfileId(req),
     );
+  }
+
+  /** Live order status for the storefront tracker (polled every ~10 s while the page is open). */
+  @Post('track')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  trackOrder(@Body(new ZodValidationPipe(OrderTrackingRequestSchema)) dto: OrderTrackingRequest) {
+    return this.checkoutService.trackOrder(dto);
   }
 
   /**

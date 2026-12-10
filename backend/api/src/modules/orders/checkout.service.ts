@@ -1,8 +1,9 @@
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { AntiFraudService } from './anti-fraud.service';
 import { OrdersRepository } from './orders.repository';
 import { FraudCheckService } from '../fraud-check/fraud-check.service';
-import type { CreateOrderDto } from '@ruvlora/shared';
+import type { CreateOrderDto, OrderTracking, OrderTrackingRequest } from '@ruvlora/shared';
+import { isValidOrderTrackingToken, orderTrackingToken } from './order-tracking';
 
 @Injectable()
 export class CheckoutService {
@@ -61,8 +62,23 @@ export class CheckoutService {
         total: result.totalAmount,
       },
       invoice,
+      trackingToken: orderTrackingToken(result.orderNumber),
       message:
         'Order placed successfully. Our customer support will contact you to verify details before dispatch.',
+    };
+  }
+
+  /** Live status for the storefront tracker. A wrong key and an unknown order look the same. */
+  async trackOrder(dto: OrderTrackingRequest): Promise<OrderTracking> {
+    const notFound = () =>
+      new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found.' });
+    if (!isValidOrderTrackingToken(dto.orderNumber, dto.token)) throw notFound();
+    const row = await this.ordersRepository.findOrderStatus(dto.orderNumber);
+    if (!row) throw notFound();
+    return {
+      orderNumber: dto.orderNumber,
+      status: row.status as OrderTracking['status'],
+      updatedAt: row.updatedAt.toISOString(),
     };
   }
 }

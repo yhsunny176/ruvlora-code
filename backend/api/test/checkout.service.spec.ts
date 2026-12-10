@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, ConflictException } from '@nestjs/common';
+import { orderTrackingToken } from '../src/modules/orders/order-tracking';
 import { CheckoutService } from '../src/modules/orders/checkout.service';
 import { AntiFraudService } from '../src/modules/orders/anti-fraud.service';
 import { OrdersRepository } from '../src/modules/orders/orders.repository';
@@ -98,6 +99,12 @@ describe('CheckoutService', () => {
 
     expect(mockOrdersRepository.getInvoiceData).toHaveBeenCalledWith('order-123');
     expect(result.invoice).toEqual({ orderNumber: 'RL-20261123-ABCD' });
+  });
+
+  it('returns a tracking key for the new order', async () => {
+    process.env.AUTH_JWT_SECRET = 'x'.repeat(40);
+    const result = await service.processCodCheckout(validDto, '127.0.0.1');
+    expect(result.trackingToken).toBe(orderTrackingToken('RL-20261123-ABCD'));
   });
 
   it('still confirms a saved order when loading its invoice fails', async () => {
