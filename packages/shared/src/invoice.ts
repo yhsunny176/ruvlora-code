@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { AdminOrderDetailSchema } from './schemas/order-admin';
+import type { GeneralSettings } from './schemas/site-content';
 
 type AdminOrderDetail = z.infer<typeof AdminOrderDetailSchema>;
 
@@ -79,6 +80,19 @@ export interface InvoiceStore {
   name: string;
   email: string;
   address: string | null;
+}
+
+/** Store details for invoices from Settings > General; the invoice address wins over the shop address. */
+export function invoiceStoreFrom(
+  general: GeneralSettings | null | undefined,
+  fallback: InvoiceStore,
+): InvoiceStore {
+  if (!general) return fallback;
+  return {
+    name: general.storeName,
+    email: general.supportEmail ?? fallback.email,
+    address: general.invoiceAddress ?? general.address ?? fallback.address,
+  };
 }
 
 export interface InvoiceLine {

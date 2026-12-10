@@ -309,18 +309,4 @@ export function redirectFormToInput(form: RedirectFormValues): RedirectFormResul
 // Invoice
 // ---------------------------------------------------------------------------
 
-export type { InvoiceStore } from '@ruvlora/shared';
-import type { InvoiceStore } from '@ruvlora/shared';
-
-/** Store details for printed invoices; the invoice address wins over the shop address. */
-export function invoiceStoreFrom(
-  general: GeneralSettings | null | undefined,
-  fallback: InvoiceStore,
-): InvoiceStore {
-  if (!general) return fallback;
-  return {
-    name: general.storeName,
-    email: general.supportEmail ?? fallback.email,
-    address: general.invoiceAddress ?? general.address ?? fallback.address,
-  };
-}
+export { invoiceStoreFrom, type InvoiceStore } from '@ruvlora/shared';
