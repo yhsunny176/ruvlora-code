@@ -612,6 +612,7 @@ describe('CustomerAuthController & Cookie AuthGuard (Task A4c Supertest Flow)', 
     await request(server).post('/auth/register').send({
       fullName: 'Farhana Karim',
       email: 'farhana@ruvlora.com',
+      phone: '01812345679',
       password: 'Perfume2026',
       confirmPassword: 'Perfume2026',
       acceptTerms: true,
@@ -658,7 +659,7 @@ describe('CustomerAuthController & Cookie AuthGuard (Task A4c Supertest Flow)', 
   describe('PATCH /auth/profile (Task A5d)', () => {
     async function registerVerifyAndLogin(
       server: ReturnType<NestFastifyApplication['getHttpServer']>,
-      input: { fullName: string; email: string; phone?: string },
+      input: { fullName: string; email: string; phone: string },
     ): Promise<string> {
       await request(server)
         .post('/auth/register')
@@ -692,6 +693,7 @@ describe('CustomerAuthController & Cookie AuthGuard (Task A4c Supertest Flow)', 
       const access = await registerVerifyAndLogin(server, {
         fullName: 'Tanvir Ahmed',
         email: 'tanvir@ruvlora.com',
+        phone: '01812345678',
       });
 
       const res = await request(server)
@@ -738,6 +740,7 @@ describe('CustomerAuthController & Cookie AuthGuard (Task A4c Supertest Flow)', 
       const access = await registerVerifyAndLogin(server, {
         fullName: 'Second Customer',
         email: 'second@ruvlora.com',
+        phone: '01612345678',
       });
 
       const res = await request(server)
@@ -748,7 +751,9 @@ describe('CustomerAuthController & Cookie AuthGuard (Task A4c Supertest Flow)', 
 
       expect(res.status).toBe(409);
       expect(res.body.code).toBe('PHONE_IN_USE');
-      expect(store.profiles.find((p) => p.email === 'second@ruvlora.com')?.phone).toBeNull();
+      expect(store.profiles.find((p) => p.email === 'second@ruvlora.com')?.phone).toBe(
+        '+8801612345678',
+      );
     });
 
     it('rejects unauthenticated, cross-origin (CSRF), and invalid payload requests', async () => {
@@ -763,6 +768,7 @@ describe('CustomerAuthController & Cookie AuthGuard (Task A4c Supertest Flow)', 
       const access = await registerVerifyAndLogin(server, {
         fullName: 'Rafi Islam',
         email: 'rafi@ruvlora.com',
+        phone: '01312345678',
       });
 
       const csrf = await request(server)

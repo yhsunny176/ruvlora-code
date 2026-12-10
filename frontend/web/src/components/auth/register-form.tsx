@@ -68,7 +68,7 @@ export function RegisterForm(): React.JSX.Element {
       await registerCustomer({
         fullName: parsed.data.fullName,
         email: parsed.data.email,
-        phone: parsed.data.phone || undefined,
+        phone: parsed.data.phone,
         password: parsed.data.password,
         confirmPassword: parsed.data.confirmPassword,
         acceptTerms: parsed.data.acceptTerms,
@@ -120,14 +120,15 @@ export function RegisterForm(): React.JSX.Element {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
-      {/* Row 1: Full Name + Optional BD Phone (2 columns on sm+) */}
+      {/* Row 1: Full Name + BD Phone (2 columns on sm+) */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <div className="space-y-1">
           <label htmlFor="register-full-name" className="text-brand block text-sm font-medium">
-            Full Name
+            Full Name<span className="text-badge-discount">*</span>
           </label>
           <input
             id="register-full-name"
+            required
             name="fullName"
             type="text"
             autoComplete="name"
@@ -146,16 +147,12 @@ export function RegisterForm(): React.JSX.Element {
         </div>
 
         <div className="space-y-1">
-          <div className="flex items-center justify-between gap-1.5">
-            <label htmlFor="register-phone" className="text-brand block text-sm font-medium">
-              Phone Number
-            </label>
-            <span title="SMS OTP coming soon" className="text-secondary text-[11px]">
-              Optional
-            </span>
-          </div>
+          <label htmlFor="register-phone" className="text-brand block text-sm font-medium">
+            Phone Number<span className="text-badge-discount">*</span>
+          </label>
           <input
             id="register-phone"
+            required
             name="phone"
             type="tel"
             inputMode="tel"
@@ -178,10 +175,11 @@ export function RegisterForm(): React.JSX.Element {
       {/* Row 2: Full-width Email Address */}
       <div className="space-y-1">
         <label htmlFor="register-email" className="text-brand block text-sm font-medium">
-          Email Address
+          Email Address<span className="text-badge-discount">*</span>
         </label>
         <input
           id="register-email"
+          required
           name="email"
           type="email"
           autoComplete="email"
@@ -206,6 +204,7 @@ export function RegisterForm(): React.JSX.Element {
             id="register-password"
             name="password"
             label="Password"
+            required
             autoComplete="new-password"
             placeholder="Min. 8 characters"
             value={password}
@@ -216,6 +215,7 @@ export function RegisterForm(): React.JSX.Element {
             id="register-confirm-password"
             name="confirmPassword"
             label="Confirm Password"
+            required
             autoComplete="new-password"
             placeholder="Re-enter password"
             value={confirmPassword}

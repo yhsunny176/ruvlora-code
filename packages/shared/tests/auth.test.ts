@@ -87,19 +87,22 @@ describe('Auth Zod Schemas & Security Utilities', () => {
       expect(phoneRes.success).toBe(true);
     });
 
-    it('enforces email required, optional phone, matching passwords, and terms on register', () => {
-      const validNoPhone = CustomerRegisterSchema.safeParse({
+    it('enforces email and phone required, matching passwords, and terms on register', () => {
+      const base = {
         fullName: 'Nusrat Jahan',
         email: 'Nusrat@Example.com',
-        phone: '',
         password: 'Password123',
         confirmPassword: 'Password123',
         acceptTerms: true,
-      });
-      expect(validNoPhone.success).toBe(true);
-      if (validNoPhone.success) {
-        expect(validNoPhone.data.email).toBe('nusrat@example.com');
+      };
+      const valid = CustomerRegisterSchema.safeParse({ ...base, phone: '01712345678' });
+      expect(valid.success).toBe(true);
+      if (valid.success) {
+        expect(valid.data.email).toBe('nusrat@example.com');
       }
+
+      expect(CustomerRegisterSchema.safeParse({ ...base, phone: '' }).success).toBe(false);
+      expect(CustomerRegisterSchema.safeParse(base).success).toBe(false);
 
       const mismatch = CustomerRegisterSchema.safeParse({
         fullName: 'Nusrat Jahan',

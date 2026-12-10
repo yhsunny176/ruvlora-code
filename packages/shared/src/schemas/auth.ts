@@ -176,9 +176,8 @@ export const CustomerRegisterSchema = z
     phone: z
       .string()
       .trim()
-      .optional()
-      .or(z.literal(''))
-      .refine((val) => !val || normalizeBdPhone(val) !== null, {
+      .min(1, 'Phone number is required')
+      .refine((val) => normalizeBdPhone(val) !== null, {
         message: 'Enter a valid Bangladesh mobile number (e.g. 01712345678)',
       }),
     password: CustomerPasswordField,

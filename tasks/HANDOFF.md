@@ -2,6 +2,7 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-10):**
+  - **Register form:** red `*` on Full Name, Phone, Email, Password, Confirm; **phone now required** (shared `CustomerRegisterSchema`). Checkout already had red `*` (Name/Phone/Address). **Email optional on register is pending an owner decision** (needs `customer_profiles.email` nullable + a way to verify phone-only accounts; no SMS OTP yet).
   - **Admin Users: owner can delete other admins** (`DELETE /admin/users/:id`, row "Delete" + confirm). Same guards as edit: not self, last active owner kept; signs out everywhere, voids unused set-password links, audit row keeps email/name/role (orders/history keep the old id, names show blank). Delete button stays off until the admin's email is typed. Unit tests only, not clicked in a browser.
   - **Sales Report SR-6 was already built** (e4e10f4); plan just unticked. Browser-checked: Daily = Product/Brand/Zone tabs, no chart; Monthly = Day tab + chart; 1440/768/375 no overflow; units/discount now correct (9 units, ৳800 for Dec).
   - **Prod migrations now automatic:** `deploy.yml` job `migrate-production` runs `db:migrate` before production deploys (push to `main`). Needs GitHub `production` environment secret `MIGRATION_DATABASE_URL` (Supabase Session pooler, 5432); without it the main deploy stops before deploying. Owner adds it once.
@@ -11,12 +12,13 @@
   - **Coupons: once per customer phone** (checkout refuses reuse; cancelled orders count, trashed do not). Checkout preview has no phone, so the refusal shows only when placing the order.
   - **Admin Users (owner-only, `/admin-users`)**: list (role, status, two-factor, last sign-in), add (set-password email, 24 h link; two-factor setup at first sign-in), edit role / turn off, reset 2FA, sign out everywhere, send password link. Owner can't act on self; last active owner protected; every change revokes sessions + logged in `audit_logs`; writes origin-checked. Live: 17/17 API checks; page screenshotted at 375/768/1440. A demoted/turned-off admin keeps access up to 15 min (access-token TTL).
   - **Fixed:** sales report showed 0 units and missed product markdowns in discount (Drizzle renders `${orders.id}` unqualified in single-table selects); My Orders showed 0 items. Use `common/qualified-order-id.ts` for such subqueries.
-  - Earlier: R4.1–R4.4 reviews done; Checkpoint R4 recheck (reject -> strip leaves) also waits on the web dev restart.
 - **Owner decisions (2026-12-09):** Admin Users page is **owner-only**; new admins get a **set-password email** (reuse admin password-reset token flow, no temp passwords); Sales Report **SR-6 build it** (breakdown tabs + chart below table, `tasks/plan-sales-report.md`).
 - **E2E/test API recipe:** in `backend/api`: `PORT=4100 CLOUDFLARE_TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA pnpm exec nest start`. Checkout allows 3 orders/15 min per IP (in-memory; restart resets). Test customers: insert a verified `customer_profiles` row (scrypt hash) and log in on :4100; the cookies also work on :3000 (same DB/secret). Clean up orders **after restoring stock**.
 - **API has no global prefix**; `/api/v1` is only the frontends' proxy path.
 
 ## Next Task
+
+- **[ ] Owner decision: email optional on register** (see Last Completed). Ask first: DB schema change.
 
 0. **[ ] Roles & Permissions page — plan approved 2026-12-10** (per role + per-person exceptions, settings row, no migration; Fraud Checker on for Staff). Start `tasks/todo-permissions.md` P1. Skills: `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:security-and-hardening`.
 1. **[ ] Restart web `next dev`**, then browser-check My Orders (320/768/1440, cancel flow) and Checkpoint R4.
