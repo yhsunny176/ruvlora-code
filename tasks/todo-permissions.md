@@ -1,0 +1,187 @@
+# Task List: Roles & Permissions
+
+Plan: `tasks/plan-permissions.md`. Status: **awaiting owner review of the open questions** (plan §Open questions). Each task ≤ 5 files, test-first.
+
+Verification commands: api `pnpm test` / `pnpm exec tsc --noEmit -p .`; admin + shared `pnpm exec vitest run`, `pnpm exec tsc --noEmit -p .`; shared rebuild `pnpm --filter @ruvlora/shared build`.
+
+---
+
+## Phase 1: Foundation (no visible change)
+
+### Task P1: Permission catalog + defaults in shared
+
+**Description:** Add `packages/shared/src/schemas/permissions.ts`: `PERMISSIONS` (key, group, label, help, `requires`, `defaultRoles`), `OWNER_ONLY` keys, `PermissionKey` type, `RolePermissionsSchema` (Zod, `{ manager, staff }` arrays of known keys), `withRequires(keys)` and `defaultPermissions(role)`. Defaults mirror today's `@Roles` per route.
+
+**Acceptance criteria:**
+
+- [ ] Every current admin action from the `@Roles` table maps to one key; defaults reproduce today's access
+- [ ] `withRequires` adds missing prerequisites (e.g. `orders.edit` → `orders.view`); unknown keys rejected by the schema
+- [ ] Owner-only keys are not accepted in the `manager`/`staff` arrays
+
+**Verification:** shared vitest; `pnpm --filter @ruvlora/shared build`; typecheck.
+**Dependencies:** None
+**Files:** `packages/shared/src/schemas/permissions.ts`, `packages/shared/src/index.ts`, `packages/shared/test/permissions.spec.ts`
+**Scope:** S
+
+### Task P2: API permission resolver
+
+**Description:** `PermissionsService` in a new `modules/permissions`: `forRole(role)` reads `site_settings` key `admin_role_permissions`, falls back to defaults, drops unknown keys, owner → all; 30 s in-process cache with `invalidate()`.
+
+**Acceptance criteria:**
+
+- [ ] No settings row → defaults; owner always gets every key including owner-only
+- [ ] Corrupt/unknown values never grant extra access (parsed with the shared schema)
+- [ ] Cache returns the stored value within the TTL and refetches after `invalidate()`
+
+**Verification:** jest unit tests with mocked db; typecheck.
+**Dependencies:** P1
+**Files:** `backend/api/src/modules/permissions/permissions.service.ts`, `permissions.module.ts`, `backend/api/test/permissions.service.spec.ts`
+**Scope:** S
+
+### Task P3: `@Can` guard, `/me` permissions, orders list as tracer
+
+**Description:** `@Can(key)` decorator + `PermissionsGuard` (403 with a plain message). `GET /admin/auth/me` adds `permissions: string[]`. Switch `GET /admin/orders` from `@Roles` to `@Can('orders.view')` as the tracer bullet.
+
+**Acceptance criteria:**
+
+- [ ] Staff without `orders.view` gets 403 on `GET /admin/orders`; with it, 200
+- [ ] Owner passes every `@Can`
+- [ ] `/me` returns the resolved list; admin `auth-client` Zod schema accepts it
+
+**Verification:** jest guard + controller tests; admin vitest for the `/me` parser.
+**Dependencies:** P2
+**Files:** `modules/auth/can.decorator.ts`, `modules/permissions/permissions.guard.ts`, `modules/auth/admin-auth.controller.ts`, `modules/orders/orders-admin.controller.ts`, `frontend/admin/src/lib/auth-client.ts`
+**Scope:** M
+
+### Checkpoint A
+
+- [ ] All api/admin/shared tests, typecheck, lint pass
+- [ ] Live on dev API: owner/manager/staff get the same responses as before on orders list
+- [ ] Commit + push; review with owner before Phase 2
+
+---
+
+## Phase 2: The page
+
+### Task P4: `GET/PUT /admin/permissions`
+
+**Description:** Owner-only controller. GET returns `{ catalog, roles: { manager, staff } }`; PUT validates with `RolePermissionsSchema`, applies `withRequires`, upserts the settings row, invalidates the cache, writes `audit_logs` (`admin_permissions.update`, before/after diff). CSRF origin check like Admin Users.
+
+**Acceptance criteria:**
+
+- [ ] Non-owner → 403; cross-site → 403 before any write
+- [ ] Owner-only or unknown keys → 400; prerequisites auto-added
+- [ ] Audit row shows added/removed keys per role
+
+**Verification:** jest; live curl on :4100 with owner + staff cookies.
+**Dependencies:** P3
+**Files:** `modules/permissions/permissions.controller.ts`, `permissions.service.ts`, `permissions.module.ts`, `app.module.ts`, `test/permissions.controller.spec.ts`
+**Scope:** M
+
+### Task P5: Roles & Permissions page (`/permissions`, owner)
+
+**Description:** Admin page matching the Admin Users / All Products look (or owner screenshot): rows grouped by area, columns Owner (locked ✓), Manager, Staff; ticking a key ticks its prerequisites, unticking a prerequisite unticks dependents (shown inline). Save / Discard bar, "unsaved changes" warning on leave, "changes apply within a minute" note. Owner-only rows shown locked with a reason.
+
+**Acceptance criteria:**
+
+- [ ] Load, toggle, save, discard; skeleton, error + Retry states
+- [ ] Keyboard and screen-reader usable (checkbox labels "Staff: Create manual order")
+- [ ] 320/768/1440 without horizontal page overflow (table scrolls inside its card)
+
+**Verification:** admin vitest for the toggle/requires logic; browser check at 3 widths.
+**Dependencies:** P4
+**Files:** `frontend/admin/src/app/(dashboard)/permissions/page.tsx`, `components/permissions/permissions-matrix.tsx`, `lib/permissions-client.ts`, `test/permissions.spec.ts`
+**Scope:** M
+
+### Task P6: `useCan` + sidebar + no-access state
+
+**Description:** `useCan(key)` from the session. `nav-config.ts` items take `permission` instead of `roles` (owner-only items keep owner). Add the Roles & Permissions nav item. Shared `<NoAccess />` state for pages opened by URL without permission.
+
+**Acceptance criteria:**
+
+- [ ] Sidebar for each role equals today's with defaults (test per role)
+- [ ] Unticking `orders.view` for Staff removes All Orders / Pending from their sidebar and the URL shows No Access
+- [ ] Preview mode (no API) still shows everything
+
+**Verification:** admin vitest (nav per role); browser check as staff.
+**Dependencies:** P3 (P5 for the end-to-end check)
+**Files:** `lib/use-admin-session.ts`, `components/layout/nav-config.ts`, `components/ui/no-access.tsx`, `test/nav-config.spec.ts`
+**Scope:** M
+
+### Checkpoint B
+
+- [ ] Owner unticks a page for Staff → within a minute Staff loses the nav item, the URL shows No Access, the API returns 403
+- [ ] Audit log row present; commit + push; owner reviews the page
+
+---
+
+## Phase 3: Area by area (each: swap `@Roles` → `@Can` on the listed routes + hide matching UI buttons)
+
+### Task P7: Orders
+
+Keys: `orders.view`, `orders.create` (manual + lookups), `orders.status`, `orders.edit` (items, details, notes), `orders.trash` (trash/restore), `orders.deletePermanently`, `orders.overrideBlocklist` (owner default).
+**Acceptance:** each route 403s without its key (table-driven test); order page hides Edit/Status/Trash buttons without the key; defaults unchanged.
+**Files:** `orders-admin.controller.ts`, `fraud-check.controller.ts` (order check), orders detail/table action components, test. **Deps:** P6. **Scope:** M
+
+### Task P8: Catalog + inventory
+
+Keys: `products.view`, `products.edit` (create/workspace/bulk/import/delete), `brands.edit`, `inventory.view`, `inventory.adjust`.
+**Acceptance:** route table test; Add Product / Drafts / bulk actions / Adjust stock hidden without keys.
+**Files:** `products-admin.controller.ts`, `products.controller.ts`, `brands.controller.ts`, `inventory.controller.ts`, test. **Deps:** P6. **Scope:** M
+
+### Task P9: Field — purchase price (`products.costPrice`)
+
+**Description:** Strip `basePurchasePrice` / `purchasePrice` (and any margin) from every admin read path when missing; ignore them on writes and CSV import; hide the column, summary dialog rows, pricing/variant inputs.
+**Acceptance:**
+
+- [ ] Staff responses for product list, detail, workspace, stats, export and order variant lookup contain no purchase-price key (test walks the JSON)
+- [ ] Staff PATCH/workspace save leaves stored purchase price unchanged
+- [ ] Admin UI shows no purchase-price column/input for Staff
+      **Files:** `products.service.ts` (one `withoutCost()` mapper), `products-admin.controller.ts`, `tab-pricing.tsx` + `variants-ledger-table.tsx` + `products-table.tsx` via `useCan`, test. **Deps:** P8. **Scope:** M (split if CSV import needs its own slice)
+
+### Task P10: Field — revenue + Sales Report
+
+Keys: `dashboard.revenue` (replaces the hard-coded `includeRevenue` role check), `reports.view`, `reports.export`, and **if owner answers Q2 yes** `orders.amounts`.
+**Acceptance:** dashboard revenue follows the key; report routes 403 without key; nav hides Sales Report.
+**Files:** `dashboard.controller.ts`, `reports.controller.ts`, dashboard/report UI gate, test. **Deps:** P6. **Scope:** S–M
+
+### Task P11: Customers, blocklist, fraud check, coupons
+
+Keys: `customers.view`, `customers.edit` (incl. merge/delete), `blocklist.manage`, `fraudCheck.lookup`, `coupons.view`, `coupons.edit`. Fraud-check **settings** stay owner-only.
+**Files:** 4 controllers + test. **Deps:** P6. **Scope:** M
+
+### Task P12: Content, banners, reviews, media
+
+Keys: `content.edit` (pages, menus, footer, homepage), `banners.edit`, `reviews.moderate`, `media.view`, `media.upload` (upload/convert/edit/delete).
+**Files:** 4 controllers + test. **Deps:** P6. **Scope:** M
+
+### Task P13: Settings, delivery zones, redirects
+
+Keys: `settings.view`, `settings.edit`, `deliveryZones.edit`, `redirects.edit`.
+**Files:** `settings.controller.ts` + test (+ settings page buttons). **Deps:** P6. **Scope:** S
+
+### Checkpoint C
+
+- [ ] No admin route uses `@Roles('owner','manager'…)` any more (owner-only routes may keep `@Roles('owner')`)
+- [ ] Full api/admin/shared suites pass; live dev API run as staff + manager with defaults matches today
+
+---
+
+## Phase 4: Lock-in
+
+### Task P14: Coverage test, cleanup, docs, live check
+
+**Description:** Jest test that walks all admin controllers via Nest metadata and fails if a non-public route lacks `@Can` or `@Roles('owner')`. Remove the role-hierarchy path from `RolesGuard` if unused. ADR-006 (permission model). Update SPEC-architecture §5.2 and SPEC-admin-pages. Live script: create a staff admin, untick keys, assert 403/field stripping, restore, clean up.
+**Acceptance:** coverage test fails when a `@Can` is removed (proved once); docs merged; live script all green.
+**Files:** `test/admin-route-coverage.spec.ts`, `roles.guard.ts`, `docs/decisions/ADR-006-admin-permissions.md`, `spec/SPEC-architecture.md`, `spec/SPEC-admin-pages.md`. **Deps:** P7–P13. **Scope:** M
+
+### Checkpoint D (owner)
+
+- [ ] Owner sets Staff = "create order + see orders, no purchase price" and confirms in a staff login
+- [ ] Prod: no migration needed (settings row); first save creates it
+
+---
+
+## Phase 5 (only if owner answers Q1 "per person") — needs schema approval
+
+- [ ] P15: `admin_users.permission_overrides` jsonb (grant/deny) + resolver merge + Admin Users "Permissions" dialog

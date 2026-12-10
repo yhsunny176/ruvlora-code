@@ -18,6 +18,7 @@
 
 ## Next Task
 
+0. **[ ] Roles & Permissions page — planned, waiting on owner answers** (`tasks/plan-permissions.md` Open questions 1–5, then `tasks/todo-permissions.md` P1). Skills: `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:security-and-hardening`.
 1. **[ ] Restart web `next dev`**, then browser-check My Orders (320/768/1440, cancel flow) and Checkpoint R4.
 2. **[ ] Owner adds `MIGRATION_DATABASE_URL`** (GitHub → Environments → production) before the next merge to `main`.
 3. **[ ] R5 SEO** (R5.1 metadata helper + JSON-LD), `tasks/todo.md` Phase R.
