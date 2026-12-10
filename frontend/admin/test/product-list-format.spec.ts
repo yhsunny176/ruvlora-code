@@ -68,6 +68,13 @@ describe('toProductExportRows', () => {
       },
     ]);
   });
+
+  it('drops the purchase price column when the API omitted it', () => {
+    const { purchasePrice: _hidden, ...noCost } = item;
+    const [row] = toProductExportRows([noCost as typeof item]);
+    expect(row).not.toHaveProperty('Purchase price (BDT)');
+    expect(row).toHaveProperty('Sale price (BDT)', 2500);
+  });
 });
 
 describe('toCsv', () => {

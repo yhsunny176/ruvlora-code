@@ -46,7 +46,8 @@ export function toProductExportRows(items: AdminProductListItem[]): ProductExpor
     Created: formatListDate(item.createdAt),
     Stock: STOCK_STATE_LABELS[item.stockState],
     Units: item.totalStock,
-    'Purchase price (BDT)': toAmount(item.purchasePrice),
+    // The API omits the key for admins without products.costPrice; drop the column then.
+    ...('purchasePrice' in item ? { 'Purchase price (BDT)': toAmount(item.purchasePrice) } : {}),
     'Sale price (BDT)': toAmount(item.price),
     Discount: formatDiscountLabel(item.discountType, item.discountValue),
     Status: item.isActive ? 'Published' : 'Draft',
