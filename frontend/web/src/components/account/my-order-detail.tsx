@@ -9,6 +9,7 @@ import { useStorefrontAuth } from '@/components/providers/auth-provider';
 import { Skeleton, SkeletonRegion } from '@/components/ui/skeleton';
 import { formatOrderDate } from '@/components/checkout/order-confirmation-view';
 import { AuthApiError, cancelMyOrder, fetchMyOrder } from '@/lib/auth-client';
+import { isFinalOrderStatus, usePollWhileVisible } from '@/hooks/use-poll-while-visible';
 import { SignInPrompt } from './my-orders-list';
 import { OrderStatusBadge, formatBdt } from './order-status-badge';
 
@@ -71,6 +72,15 @@ export function MyOrderDetail({ orderNumber }: { orderNumber: string }): React.J
     void load(controller.signal);
     return () => controller.abort();
   }, [user, isLoading, load]);
+
+  // Status changes made in the admin show up here within ~10 s, no refresh needed.
+  usePollWhileVisible(
+    async (signal) => {
+      const order = await fetchMyOrder(orderNumber, { signal });
+      setState({ kind: 'ready', order });
+    },
+    state.kind === 'ready' && !isFinalOrderStatus(state.order.status) && !submitting,
+  );
 
   const handleCancel = async (): Promise<void> => {
     setSubmitting(true);

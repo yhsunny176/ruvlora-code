@@ -3,6 +3,7 @@ import {
   CheckoutApiError,
   FALLBACK_CHECKOUT_ZONES,
   fetchCheckoutDeliveryZones,
+  fetchOrderTracking,
   previewCheckoutCoupon,
   submitCodCheckout,
   zoneSlugForDistrict,
@@ -323,5 +324,44 @@ describe('submitCodCheckout before delivery zones have loaded', () => {
     expect((error as CheckoutApiError).message).toMatch(/৳\s?100/);
     expect((error as CheckoutApiError).liveZones?.[0]?.id).toBe(liveInsideId);
     expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('/checkout/cod'))).toBe(false);
+  });
+});
+
+describe('fetchOrderTracking', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('posts the order number and key, and returns the parsed status', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
+    const fetchSpy = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            orderNumber: 'RL-1',
+            status: 'shipped',
+            updatedAt: '2026-12-10T08:00:00Z',
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    );
+    vi.stubGlobal('fetch', fetchSpy);
+
+    await expect(fetchOrderTracking('RL-1', 'k'.repeat(43))).resolves.toMatchObject({
+      status: 'shipped',
+    });
+    const [url, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain('/checkout/track');
+    expect(JSON.parse(String(init.body))).toEqual({ orderNumber: 'RL-1', token: 'k'.repeat(43) });
+  });
+
+  it('throws on a refused lookup so the page keeps the last status', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 404 })),
+    );
+    await expect(fetchOrderTracking('RL-1', 'k'.repeat(43))).rejects.toThrow();
   });
 });

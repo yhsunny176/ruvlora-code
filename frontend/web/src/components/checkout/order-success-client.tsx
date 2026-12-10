@@ -2,12 +2,17 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
+import { isFinalOrderStatus, usePollWhileVisible } from '@/hooks/use-poll-while-visible';
 import { Skeleton, SkeletonRegion } from '@/components/ui/skeleton';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { OrderConfirmationView } from '@/components/checkout/order-confirmation-view';
 import { MOTION_CONFIG } from '@/components/providers/smooth-scroll-provider';
-import { loadOrderReceipt, type CheckoutOrderReceipt } from '@/lib/checkout-client';
+import {
+  loadOrderReceipt,
+  type CheckoutOrderReceipt,
+  fetchOrderTracking,
+} from '@/lib/checkout-client';
 
 gsap.registerPlugin(useGSAP);
 
@@ -47,6 +52,18 @@ export function OrderSuccessClient({ orderNumber }: OrderSuccessClientProps): Re
   const [hasMounted, setHasMounted] = React.useState(false);
   const [receipt, setReceipt] = React.useState<CheckoutOrderReceipt | null>(null);
   const [copied, setCopied] = React.useState(false);
+  const [liveStatus, setLiveStatus] = React.useState<string | null>(null);
+  const trackingToken = receipt?.trackingToken ?? null;
+  const status = liveStatus ?? receipt?.status ?? '';
+
+  // Status changes made in the admin show up here within ~10 s, no refresh needed.
+  usePollWhileVisible(
+    async (signal) => {
+      if (!trackingToken) return;
+      setLiveStatus((await fetchOrderTracking(orderNumber, trackingToken, signal)).status);
+    },
+    Boolean(trackingToken) && !isFinalOrderStatus(status),
+  );
 
   React.useEffect(() => {
     setHasMounted(true);
@@ -111,7 +128,7 @@ export function OrderSuccessClient({ orderNumber }: OrderSuccessClientProps): Re
     <div ref={containerRef}>
       <OrderConfirmationView
         orderNumber={orderNumber}
-        receipt={receipt}
+        receipt={receipt && liveStatus ? { ...receipt, status: liveStatus } : receipt}
         copied={copied}
         onCopyOrderNumber={() => void handleCopyOrderNumber()}
         onDownloadInvoice={handleDownloadInvoice}

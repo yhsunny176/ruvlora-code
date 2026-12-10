@@ -135,7 +135,8 @@ describe('OrderConfirmationView & OrderTrackingPanel', () => {
   });
 
   it('maps order statuses to the 4-stage tracking stepper and marks current step', () => {
-    expect(getTrackingStepIndex('pending')).toBe(0);
+    // Pending = not yet confirmed by phone: no step reached (owner flagged the old "Order Confirmed").
+    expect(getTrackingStepIndex('pending')).toBe(-1);
     expect(getTrackingStepIndex('confirmed')).toBe(0);
     expect(getTrackingStepIndex('processing')).toBe(1);
     expect(getTrackingStepIndex('packed')).toBe(1);
@@ -159,6 +160,26 @@ describe('OrderConfirmationView & OrderTrackingPanel', () => {
     expect(html).toContain('aria-current="step"');
     expect(html).not.toContain('##RUV-20261127-4821');
     expect(html).toContain('#RUV-20261127-4821');
+  });
+
+  it('shows a note instead of a reached step for pending, cancelled and returned orders', () => {
+    const panel = (status: string) =>
+      renderToStaticMarkup(
+        React.createElement(OrderTrackingPanel, {
+          orderNumber: 'RL-20261210-AB12',
+          formattedDate: '10 Dec, 2026',
+          status,
+          onDownloadInvoice: () => {},
+        }),
+      );
+
+    expect(panel('pending')).toContain('Waiting for our confirmation call');
+    expect(panel('pending')).not.toContain('aria-current="step"');
+    expect(panel('returned')).toContain('Order Returned');
+    expect(panel('returned')).not.toContain('aria-current="step"');
+    expect(panel('cancelled')).toContain('Order Cancelled');
+    expect(panel('confirmed')).toContain('aria-current="step"');
+    expect(panel('confirmed')).not.toContain('Waiting for our confirmation call');
   });
 
   it('renders graceful guest fallback when session receipt is null', () => {

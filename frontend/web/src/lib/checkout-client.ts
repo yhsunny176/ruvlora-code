@@ -2,6 +2,8 @@ import {
   CouponPreviewResponseSchema,
   CreateOrderDtoSchema,
   InvoiceDataSchema,
+  OrderTrackingSchema,
+  type OrderTracking,
   type InvoiceData,
   zoneKindForDistrict,
   zoneKindForZoneName,
@@ -77,6 +79,8 @@ export interface CheckoutOrderReceipt {
   readonly items: readonly CheckoutOrderReceiptItem[];
   /** The admin's invoice data for this order (null in preview mode or if the API sent none). */
   readonly invoice: InvoiceData | null;
+  /** Key for live status lookups (null in preview mode or for receipts saved before tracking). */
+  readonly trackingToken?: string | null | undefined;
   readonly breakdown: {
     readonly itemCount: number;
     readonly subtotal: number;
@@ -423,6 +427,7 @@ export async function submitCodCheckout(
     orderNotes: submission.orderNotes?.trim() || undefined,
     items: receiptItems,
     invoice: InvoiceDataSchema.safeParse(payload['invoice']).data ?? null,
+    trackingToken: typeof payload['trackingToken'] === 'string' ? payload['trackingToken'] : null,
     breakdown: {
       itemCount,
       subtotal: toPositiveNumber(breakdown['subtotal'] as number | string, fallbackSubtotal),
@@ -553,4 +558,23 @@ export function loadOrderReceipt(orderNumber: string): CheckoutOrderReceipt | nu
   } catch {
     return null;
   }
+}
+
+/** Current status of an order, using the tracking key from its checkout response. */
+export async function fetchOrderTracking(
+  orderNumber: string,
+  token: string,
+  signal?: AbortSignal,
+): Promise<OrderTracking> {
+  const response = await fetch(resolveAuthApiUrl('/checkout/track'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ orderNumber, token }),
+    cache: 'no-store',
+    ...(signal ? { signal } : {}),
+  });
+  if (!response.ok) {
+    throw new Error(`Order status lookup failed (${response.status})`);
+  }
+  return OrderTrackingSchema.parse(await response.json());
 }

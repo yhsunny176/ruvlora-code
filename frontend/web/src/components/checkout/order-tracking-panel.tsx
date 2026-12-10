@@ -18,8 +18,19 @@ export function getTrackingStepIndex(status: string): number {
   if (normalized === 'processing' || normalized === 'packed') {
     return 1;
   }
-  return 0;
+  if (normalized === 'confirmed') {
+    return 0;
+  }
+  // Pending: placed but not yet confirmed by phone, so no step is reached yet.
+  return -1;
 }
+
+/** Statuses shown as a note instead of the progress steps. */
+const STATUS_NOTES: Record<string, string> = {
+  pending: 'Waiting for our confirmation call',
+  cancelled: 'Order Cancelled',
+  returned: 'Order Returned',
+};
 
 export interface OrderTrackingPanelProps {
   readonly orderNumber: string;
@@ -39,7 +50,10 @@ export function OrderTrackingPanel({
   onDownloadInvoice,
 }: OrderTrackingPanelProps): React.JSX.Element {
   const cleanOrderNumber = orderNumber.replace(/^#+/, '');
-  const isCancelled = status.trim().toLowerCase() === 'cancelled';
+  const normalized = status.trim().toLowerCase();
+  // Cancelled and returned orders show no progress; pending shows a note with no step reached.
+  const isCancelled = normalized === 'cancelled' || normalized === 'returned';
+  const statusNote = STATUS_NOTES[normalized];
   const activeStepIndex = isCancelled ? -1 : getTrackingStepIndex(status);
 
   return (
@@ -68,14 +82,20 @@ export function OrderTrackingPanel({
           </p>
         </div>
 
-        {isCancelled ? (
-          <div
-            role="status"
-            className="border-badge-discount/30 bg-surface-elevated text-badge-discount mt-4 inline-flex items-center rounded-[4px] border px-3 py-1.5 font-sans text-[12.5px] font-semibold"
-          >
-            Order Cancelled
-          </div>
-        ) : null}
+        <div role="status" aria-live="polite">
+          {statusNote ? (
+            <div
+              className={cn(
+                'bg-surface-elevated mt-4 inline-flex items-center rounded-[4px] border px-3 py-1.5 font-sans text-[12.5px] font-semibold',
+                isCancelled
+                  ? 'border-badge-discount/30 text-badge-discount'
+                  : 'border-navbar-border text-brand',
+              )}
+            >
+              {statusNote}
+            </div>
+          ) : null}
+        </div>
 
         {/* Mobile (< sm): Vertical 4-step progress list to prevent cramped horizontal labels at 320px */}
         <ol aria-label="Order delivery progress" className="mt-5 flex flex-col sm:hidden">
