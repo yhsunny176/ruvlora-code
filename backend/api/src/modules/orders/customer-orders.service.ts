@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import {
   buildOrderVariantLabel,
   customerCanCancelOrder,
@@ -81,7 +81,8 @@ export class CustomerOrdersService {
         itemCount: sql<number>`(select coalesce(sum(${orderItems.quantity}), 0)::int from ${orderItems} where ${orderItems.orderId} = ${qualifiedOrderId})`,
       })
       .from(orders)
-      .where(and(eq(orders.placedByProfileId, profileId), isNull(orders.deletedAt)))
+      // Trashed orders stay visible: admin trash is staff-only housekeeping.
+      .where(eq(orders.placedByProfileId, profileId))
       .orderBy(desc(orders.createdAt))
       .limit(CUSTOMER_ORDERS_LIMIT);
     const previews = await this.previewItems(rows.map((row) => row.id));
@@ -122,13 +123,7 @@ export class CustomerOrdersService {
     const [order] = await db
       .select()
       .from(orders)
-      .where(
-        and(
-          eq(orders.orderNumber, orderNumber),
-          eq(orders.placedByProfileId, profileId),
-          isNull(orders.deletedAt),
-        ),
-      )
+      .where(and(eq(orders.orderNumber, orderNumber), eq(orders.placedByProfileId, profileId)))
       .limit(1);
     if (!order) {
       throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found.' });

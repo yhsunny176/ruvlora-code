@@ -916,12 +916,12 @@ export class OrdersRepository {
     };
   }
 
-  /** Current status of a live (not trashed) order, for the storefront tracker. */
+  /** Current status of an order for the storefront tracker (trashed orders included). */
   async findOrderStatus(orderNumber: string): Promise<{ status: string; updatedAt: Date } | null> {
     const [row] = await db
       .select({ status: orders.status, updatedAt: orders.updatedAt })
       .from(orders)
-      .where(and(eq(orders.orderNumber, orderNumber), isNull(orders.deletedAt)))
+      .where(eq(orders.orderNumber, orderNumber))
       .limit(1);
     return row ?? null;
   }

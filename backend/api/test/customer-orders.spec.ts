@@ -212,6 +212,8 @@ describe('customer order list and detail (service)', () => {
     } as unknown as OrdersRepository).detail(profileId, 'RL-20261209-AB12');
 
     expect(render(where).params).toEqual(expect.arrayContaining([profileId]));
+    // Admin trash is staff-only housekeeping: the customer still sees the order.
+    expect(render(where).sql).not.toContain('deleted_at');
     const json = JSON.stringify(detail);
     for (const secret of ['VIP', 'fragile', 'internal', '203.0.113.9', 'Mozilla', profileId]) {
       expect(json).not.toContain(secret);
@@ -243,9 +245,12 @@ describe('customer order list previews (service)', () => {
       totalAmount: '1000.00',
       itemCount: 4,
     });
+    let where: unknown;
     jest
       .spyOn(db, 'select')
-      .mockImplementationOnce(() => ({ from: () => chain([order(1), order(2)]) }) as never)
+      .mockImplementationOnce(
+        () => ({ from: () => chain([order(1), order(2)], (w) => (where = w)) }) as never,
+      )
       .mockImplementationOnce(
         () =>
           ({
@@ -275,6 +280,22 @@ describe('customer order list previews (service)', () => {
     ]);
     expect(second.previewItems).toEqual([]);
     expect(first).not.toHaveProperty('id');
+    expect(render(where).sql).not.toContain('deleted_at');
+  });
+});
+
+describe('storefront tracker status', () => {
+  it('still returns a status for an order staff moved to the trash', async () => {
+    let where: unknown;
+    jest
+      .spyOn(db, 'select')
+      .mockImplementationOnce(
+        () => ({ from: () => chain([{ status: 'cancelled' }], (w) => (where = w)) }) as never,
+      );
+    await expect(new OrdersRepository().findOrderStatus('RL-20261209-AB12')).resolves.toEqual({
+      status: 'cancelled',
+    });
+    expect(render(where).sql).not.toContain('deleted_at');
   });
 });
 
