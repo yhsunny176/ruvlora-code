@@ -9,6 +9,7 @@ import { AuthApiError, isAuthApiConfigured, registerCustomer } from '@/lib/auth-
 import { PasswordInput } from './password-input';
 import { PasswordStrengthMeter } from './password-strength-meter';
 import { TurnstileField } from './turnstile-field';
+import { RateLimitNotice, retryAfterFrom } from './rate-limit-notice';
 
 interface RegisterErrors {
   fullName?: string;
@@ -30,6 +31,8 @@ export function RegisterForm(): React.JSX.Element {
   const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
   const [errors, setErrors] = React.useState<RegisterErrors>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [retryUntil, setRetryUntil] = React.useState<number | null>(null);
+  const clearRetry = React.useCallback(() => setRetryUntil(null), []);
   const [submittedEmail, setSubmittedEmail] = React.useState<string | null>(null);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
@@ -77,11 +80,16 @@ export function RegisterForm(): React.JSX.Element {
       setSubmittedEmail(parsed.data.email);
     } catch (err) {
       setTurnstileResetKey((k) => k + 1);
-      toast.error(
-        err instanceof AuthApiError
-          ? err.message
-          : 'Unable to create your account right now. Please try again.',
-      );
+      const wait = retryAfterFrom(err);
+      if (wait) {
+        setRetryUntil(Date.now() + wait * 1000);
+      } else {
+        toast.error(
+          err instanceof AuthApiError
+            ? err.message
+            : 'Unable to create your account right now. Please try again.',
+        );
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -260,11 +268,13 @@ export function RegisterForm(): React.JSX.Element {
         ) : null}
       </div>
 
+      {retryUntil ? <RateLimitNotice until={retryUntil} onExpire={clearRetry} /> : null}
+
       <TurnstileField onTokenChange={setTurnstileToken} resetKey={turnstileResetKey} />
 
       <button
         type="submit"
-        disabled={isSubmitting}
+        disabled={isSubmitting || retryUntil !== null}
         className="bg-brand ease-editorial hover:bg-primary focus-visible:outline-focus inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
         {isSubmitting ? 'Creating account...' : 'Create account'}

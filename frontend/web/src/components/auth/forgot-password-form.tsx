@@ -7,6 +7,7 @@ import { ForgotPasswordSchema } from '@ruvlora/shared';
 import { MailCheck } from 'lucide-react';
 import { AuthApiError, isAuthApiConfigured, requestCustomerPasswordReset } from '@/lib/auth-client';
 import { TurnstileField } from './turnstile-field';
+import { RateLimitNotice, retryAfterFrom } from './rate-limit-notice';
 
 export function ForgotPasswordForm(): React.JSX.Element {
   const [email, setEmail] = React.useState('');
@@ -14,6 +15,8 @@ export function ForgotPasswordForm(): React.JSX.Element {
   const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
   const [error, setError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [retryUntil, setRetryUntil] = React.useState<number | null>(null);
+  const clearRetry = React.useCallback(() => setRetryUntil(null), []);
   const [submitted, setSubmitted] = React.useState(false);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
@@ -44,11 +47,16 @@ export function ForgotPasswordForm(): React.JSX.Element {
       setSubmitted(true);
     } catch (err) {
       setTurnstileResetKey((k) => k + 1);
-      toast.error(
-        err instanceof AuthApiError
-          ? err.message
-          : 'Unable to send password reset instructions right now.',
-      );
+      const wait = retryAfterFrom(err);
+      if (wait) {
+        setRetryUntil(Date.now() + wait * 1000);
+      } else {
+        toast.error(
+          err instanceof AuthApiError
+            ? err.message
+            : 'Unable to send password reset instructions right now.',
+        );
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -102,11 +110,13 @@ export function ForgotPasswordForm(): React.JSX.Element {
         ) : null}
       </div>
 
+      {retryUntil ? <RateLimitNotice until={retryUntil} onExpire={clearRetry} /> : null}
+
       <TurnstileField onTokenChange={setTurnstileToken} resetKey={turnstileResetKey} />
 
       <button
         type="submit"
-        disabled={isSubmitting}
+        disabled={isSubmitting || retryUntil !== null}
         className="bg-brand ease-editorial hover:bg-primary focus-visible:outline-focus inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
         {isSubmitting ? 'Sending reset link...' : 'Send reset link'}
