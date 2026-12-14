@@ -74,6 +74,23 @@ describe('trackMetaEvent', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('drops events whose value is not a positive number, on both Pixel and CAPI', () => {
+    const win = fakeBrowser();
+    for (const value of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(trackMetaEvent('AddToCart', { currency: 'BDT', value })).toBeNull();
+    }
+    expect(win.fbq).toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(
+      MetaBrowserEventSchema.safeParse({
+        event_name: 'AddToCart',
+        event_id: `atc_${crypto.randomUUID()}`,
+        event_source_url: 'https://ruvlora.com/shop',
+        custom_data: { currency: 'BDT', value: 0 },
+      }).success,
+    ).toBe(false);
+  });
+
   it('never throws when fbq or fetch blow up', () => {
     const win = fakeBrowser();
     win.fbq = Object.assign(

@@ -1,5 +1,11 @@
 import type { MetaCustomData } from '@ruvlora/shared';
-import { hasTrackingConsent, loadMetaPixel, metaPixelId, trackMetaEvent } from './pixel-client';
+import {
+  hasTrackingConsent,
+  isMetaValue,
+  loadMetaPixel,
+  metaPixelId,
+  trackMetaEvent,
+} from './pixel-client';
 
 export interface MetaCartLine {
   readonly variantId: string;
@@ -53,6 +59,7 @@ export interface MetaPurchaseOrder {
 export function trackPurchase(order: MetaPurchaseOrder): void {
   const pixelId = metaPixelId();
   if (order.isPreviewMode || !pixelId || !hasTrackingConsent()) return;
+  if (!isMetaValue(order.breakdown.total)) return;
   const guardKey = `meta_purchased_${order.orderNumber}`;
   try {
     if (sessionStorage.getItem(guardKey)) return;

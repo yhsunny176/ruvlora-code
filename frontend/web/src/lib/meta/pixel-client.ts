@@ -21,6 +21,9 @@ export const metaPixelId = (): string =>
 // shortcut: no consent banner yet (owner decision 2026-12-14); return the banner state here once one exists.
 export const hasTrackingConsent = (): boolean => true;
 
+/** Meta wants value as a number > 0; 0 or NaN means a pricing bug, so such events are dropped. */
+export const isMetaValue = (value: number): boolean => Number.isFinite(value) && value > 0;
+
 export const newMetaEventId = (name: MetaBrowserEventName): string =>
   `${metaEventIdPrefix(name)}_${crypto.randomUUID()}`;
 
@@ -66,6 +69,7 @@ export function trackMetaEvent(
 ): string | null {
   const pixelId = metaPixelId();
   if (!pixelId || !hasTrackingConsent() || typeof window === 'undefined') return null;
+  if (customData?.value !== undefined && !isMetaValue(customData.value)) return null;
   const eventId = newMetaEventId(name);
   try {
     loadMetaPixel(pixelId);

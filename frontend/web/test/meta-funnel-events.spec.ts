@@ -93,6 +93,13 @@ describe('trackPurchase', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('stays silent when the order total is not a positive number', () => {
+    trackPurchase({ ...order, breakdown: { total: 0 } });
+    trackPurchase({ ...order, breakdown: { total: Number.NaN } });
+    expect(purchases()).toEqual([]);
+    expect(store.size).toBe(0);
+  });
+
   it('stays silent for preview receipts and when tracking is off', () => {
     trackPurchase({ ...order, isPreviewMode: true });
     vi.stubEnv('NEXT_PUBLIC_META_TRACKING_ENABLED', 'false');

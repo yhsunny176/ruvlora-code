@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { metaCapiConfig } from '../src/config/app.config';
 import {
   buildPurchaseEvent,
   metaPhone,
@@ -28,7 +29,7 @@ describe('buildPurchaseEvent', () => {
     expect(e.event_id).toBe('purchase_RL-20261215-ABCD');
     expect(e.event_time).toBe(1_700_000_000);
     expect(e.action_source).toBe('website');
-    expect(e.event_source_url).toBe('http://localhost:3000/checkout');
+    expect(e!.event_source_url).toBe('http://localhost:3000/checkout');
     expect(e.custom_data).toEqual({
       currency: 'BDT',
       value: 5880,
@@ -55,8 +56,8 @@ describe('buildPurchaseEvent', () => {
       1,
       'https://ruvlora.com',
     );
-    expect(e.event_source_url).toBe('https://ruvlora.com/checkout?x=1');
-    expect(e.user_data).toEqual({
+    expect(e!.event_source_url).toBe('https://ruvlora.com/checkout?x=1');
+    expect(e!.user_data).toEqual({
       em: sha('rahim@example.com'),
       ph: sha('8801712345678'),
       fn: sha('rahim'),
@@ -78,12 +79,74 @@ describe('buildPurchaseEvent', () => {
       1,
       'https://ruvlora.com',
     );
-    expect(e.user_data).not.toHaveProperty('em');
-    expect(e.user_data).not.toHaveProperty('ln');
-    expect(e.user_data).not.toHaveProperty('client_ip_address');
-    expect(e.user_data.fn).toBe(sha('rahim'));
+    expect(e!.user_data).not.toHaveProperty('em');
+    expect(e!.user_data).not.toHaveProperty('ln');
+    expect(e!.user_data).not.toHaveProperty('client_ip_address');
+    expect(e!.user_data.fn).toBe(sha('rahim'));
     // A referer from another site is not trusted as the source URL.
-    expect(e.event_source_url).toBe('https://ruvlora.com/checkout');
+    expect(e!.event_source_url).toBe('https://ruvlora.com/checkout');
+  });
+});
+
+describe('buildPurchaseEvent normalization', () => {
+  it('strips case, spaces, punctuation and digits from names and city, keeping Bangla letters', () => {
+    const e = buildPurchaseEvent(
+      { ...order, customerName: " MD. Abdur-Rahim  O'Neil ", deliveryCity: ' Cox’s Bazar-2 ' },
+      {},
+      1,
+      'https://ruvlora.com',
+    );
+    expect(e!.user_data.fn).toBe(sha('md'));
+    expect(e!.user_data.ln).toBe(sha('oneil'));
+    expect(e!.user_data.ct).toBe(sha('coxsbazar'));
+    const bn = buildPurchaseEvent(
+      { ...order, customerName: 'রহিম খান', deliveryCity: 'ঢাকা' },
+      {},
+      1,
+      'https://ruvlora.com',
+    );
+    expect(bn!.user_data.fn).toBe(sha('রহিম'.normalize('NFKC')));
+    expect(bn!.user_data.ct).toBe(sha('ঢাকা'.normalize('NFKC')));
+  });
+
+  it('hashes every PII field as 64-char lowercase hex and never leaks the raw value', () => {
+    const e = buildPurchaseEvent(order, {}, 1, 'https://ruvlora.com');
+    for (const key of ['em', 'ph', 'fn', 'ln', 'ct', 'country', 'external_id'] as const) {
+      expect(e!.user_data[key]).toMatch(/^[0-9a-f]{64}$/);
+    }
+    expect(JSON.stringify(e)).not.toMatch(/rahim|01712|cust-1|dhanmondi/i);
+  });
+
+  it('keeps value a positive number, and builds no event for a zero or broken total', () => {
+    const e = buildPurchaseEvent(order, {}, 1, 'https://ruvlora.com');
+    expect(typeof e?.custom_data.value).toBe('number');
+    expect(e?.custom_data.value).toBeGreaterThan(0);
+    for (const totalAmount of ['0.00', '-1', 'abc', '']) {
+      expect(
+        buildPurchaseEvent({ ...order, totalAmount }, {}, 1, 'https://ruvlora.com'),
+      ).toBeNull();
+    }
+  });
+});
+
+describe('metaCapiConfig kill switch', () => {
+  const env = { ...process.env };
+  afterEach(() => {
+    process.env = { ...env };
+  });
+
+  it('is off unless META_TRACKING_ENABLED is exactly "true" with a pixel id and token', () => {
+    process.env.META_PIXEL_ID = '123';
+    process.env.META_CAPI_ACCESS_TOKEN = 'x'.repeat(24);
+    process.env.META_TRACKING_ENABLED = 'false';
+    expect(metaCapiConfig()).toBeNull();
+    process.env.META_TRACKING_ENABLED = 'TRUE';
+    expect(metaCapiConfig()).toBeNull();
+    process.env.META_TRACKING_ENABLED = 'true';
+    process.env.META_CAPI_ACCESS_TOKEN = ' ';
+    expect(metaCapiConfig()).toBeNull();
+    process.env.META_CAPI_ACCESS_TOKEN = 'x'.repeat(24);
+    expect(metaCapiConfig()?.pixelId).toBe('123');
   });
 });
 
