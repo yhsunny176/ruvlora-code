@@ -31,7 +31,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.66.0",
     "@ruvlora/eslint-config": "workspace:*",
     "@ruvlora/typescript-config": "workspace:*",
     "@tailwindcss/postcss": "4.3.5",
