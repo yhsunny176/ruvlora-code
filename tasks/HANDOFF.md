@@ -24,3 +24,4 @@
 - Jest stub for any service: a `Proxy` must return `undefined` for `then` and `on*/before*` hooks, or Nest init hangs (see P11 test).
 - Tailwind v4: never `[var(--...)]`. Tiptap needs `immediatelyRender: false`. commitlint rejects sentence-case subjects.
 - Ad-hoc dev-DB scripts: `node --env-file=.env -e` in `backend/api`. Playwright: `channel: 'msedge'`. Web settings cache: POST `/api/revalidate?tag=site-settings` with `x-revalidate-secret`.
+- Vercel CLI: `vercel logs` returns 0 records for ruvlora-web (use the dashboard Logs); `env pull` gives 11-char placeholders for Secret vars. Test CAPI with a browser User-Agent: curl's default UA never shows in Test Events. CAPI token rotated 2026-12-14 and confirmed in Test Events.
