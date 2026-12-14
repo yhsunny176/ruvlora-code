@@ -1,7 +1,7 @@
 /**
- * Live permission check against a running API (P14). Creates a throwaway staff admin, checks that
+ * Live permission check against a running API (P14/P15). Creates a throwaway staff admin, checks that
  * each sample route answers 200/403 to match their permissions, then gives that one person
- * exceptions (deny some defaults, allow customers.view) and checks again. Everything is undone in
+ * exceptions (deny some defaults, allow customers.view and products.costPrice) and checks again. Everything is undone in
  * `finally`: the person's exception entry is removed (other roles/people are never touched), the
  * settings row is deleted again if this script created it, and the admin is deleted.
  *
@@ -104,6 +104,10 @@ async function checkRound(label: string, cookie: string) {
   if (perms.includes('products.view') && !perms.includes('products.costPrice')) {
     check(!/purchasePrice/i.test(products), 'purchase prices stripped without products.costPrice');
   }
+  // The list item always carries the field (null when unset) for holders, so this needs one product.
+  if (perms.includes('products.costPrice')) {
+    check(/"purchasePrice"/.test(products), 'purchase prices shown with products.costPrice');
+  }
   return perms;
 }
 
@@ -137,11 +141,11 @@ try {
 
   const before = await checkRound('staff role as saved', cookie);
 
-  // Exceptions for this person only: deny three keys they hold, allow customers.view.
-  const deny = ['dashboard.view', 'orders.view', 'products.costPrice'].filter((k) =>
-    before.includes(k),
-  );
-  const exception = JSON.stringify({ allow: ['customers.view'], deny });
+  // Exceptions for this person only: deny two keys they hold, allow customers.view and (P15) the
+  // purchase price that Staff lacks by default.
+  const deny = ['dashboard.view', 'orders.view'].filter((k) => before.includes(k));
+  const allow = ['customers.view', 'products.costPrice'];
+  const exception = JSON.stringify({ allow, deny });
   const updated = await client.query(
     `update site_settings set value_json = jsonb_set(value_json, array['people', $1], $2::jsonb, true)
      where key = $3`,
@@ -160,12 +164,14 @@ try {
     ]);
     createdRow = true;
   }
-  console.info(`\nset exception for this person: allow customers.view, deny ${deny.join(', ')}`);
+  console.info(
+    `\nset exception for this person: allow ${allow.join(', ')}, deny ${deny.join(', ')}`,
+  );
   console.info(`waiting ${CACHE_WAIT_MS / 1000}s for the API permission cache...`);
   await new Promise((r) => setTimeout(r, CACHE_WAIT_MS));
 
   const after = await checkRound('with per-person exceptions', cookie);
-  check(after.includes('customers.view'), 'allow exception adds customers.view');
+  for (const k of allow) check(after.includes(k), `allow exception adds ${k}`);
   for (const k of deny) check(!after.includes(k), `deny exception removes ${k}`);
 } finally {
   if (cookie)

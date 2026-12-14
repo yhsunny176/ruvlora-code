@@ -205,7 +205,7 @@ Keys: `settings.view`, `settings.edit`, `deliveryZones.edit`, `redirects.edit`.
 
 **Acceptance criteria:**
 
-- [ ] Owner gives one staff member `products.costPrice`; only that person sees purchase prices (API + UI) — logic covered by tests; live browser check pending owner OK
+- [x] Owner gives one staff member `products.costPrice`; only that person sees purchase prices (API + UI) — 2026-12-14: UI checked in browser with stubbed API (21 checks); live script (owner OK) green: staff default 17 keys without purchase price, person allow shows it; cleanup verified
 - [x] Owner-only keys can't be allowed for a person; owners can't be picked
 - [x] Changing a person's role keeps their exceptions; Reset to role clears them
 
