@@ -40,6 +40,8 @@ import {
   type CheckoutDeliveryZone,
   zoneSlugForDistrict,
 } from '@/lib/checkout-client';
+import { metaCartData } from '@/lib/meta/funnel-events';
+import { trackMetaEvent } from '@/lib/meta/pixel-client';
 import {
   selectCartItemCount,
   selectCartSubtotalBdt,
@@ -168,6 +170,14 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
 
     router.replace('/checkout', { scroll: false });
   }, [addItem, buyNow, router]);
+
+  // Once per checkout visit, as soon as the bag (incl. a buy-now item) is non-empty.
+  const hasTrackedCheckoutRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!hasMounted || hasTrackedCheckoutRef.current || items.length === 0) return;
+    hasTrackedCheckoutRef.current = true;
+    trackMetaEvent('InitiateCheckout', metaCartData(items));
+  }, [hasMounted, items]);
 
   React.useEffect(() => {
     const controller = new AbortController();

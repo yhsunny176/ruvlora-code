@@ -11,6 +11,8 @@ import { debounce, useQueryStates } from 'nuqs';
 import { ShopFilterDrawer } from '@/components/shop/filter-drawer';
 import { ShopFilterSidebar } from '@/components/shop/filter-sidebar';
 import { ShopProductCard } from '@/components/shop/shop-product-card';
+import { trackAddToCart } from '@/lib/meta/funnel-events';
+import { trackMetaEvent } from '@/lib/meta/pixel-client';
 import {
   DEFAULT_SHOP_QUERY_STATE,
   SHOP_PER_PAGE_OPTIONS,
@@ -58,6 +60,7 @@ function buildPaginationItems(currentPage: number, totalPages: number): (number 
 }
 
 const SEARCH_DEBOUNCE_MS = 350;
+const SEARCH_TRACK_SETTLE_MS = 1000;
 
 export interface ShopCatalogClientProps {
   /** Server-fetched page for the current URL state; never dummy data. */
@@ -86,6 +89,18 @@ export function ShopCatalogClient({ catalog, brands }: ShopCatalogClientProps): 
 
   React.useEffect(() => {
     setSearchInput(queryState.q);
+  }, [queryState.q]);
+
+  // One Search per settled query: covers header submits, shop submits and live typing.
+  const lastTrackedSearch = React.useRef('');
+  React.useEffect(() => {
+    const searchString = queryState.q.trim().slice(0, 200);
+    if (!searchString || searchString === lastTrackedSearch.current) return;
+    const timer = window.setTimeout(() => {
+      lastTrackedSearch.current = searchString;
+      trackMetaEvent('Search', { search_string: searchString });
+    }, SEARCH_TRACK_SETTLE_MS);
+    return () => window.clearTimeout(timer);
   }, [queryState.q]);
 
   const pageItems: readonly CatalogListItem[] = catalog.ok ? catalog.data.items : [];
@@ -161,7 +176,9 @@ export function ShopCatalogClient({ catalog, brands }: ShopCatalogClientProps): 
 
   const handleAddToCart = (product: CatalogListItem): void => {
     if (!product.inStock) return;
-    addItem(buildCardCartItemInput(product));
+    const cartInput = buildCardCartItemInput(product);
+    addItem(cartInput);
+    trackAddToCart(cartInput);
   };
 
   const handleSearchTyping = (next: string): void => {
