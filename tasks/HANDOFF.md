@@ -1,7 +1,8 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (2026-12-14):** **Checkpoint R4 signed off.** Live review loop on the shared DB (submit -> pending hidden -> approve -> PDP -> delete), test data and its audit rows purged; no fabricated reviews in code or DB. Admin login needs `turnstileToken`; DELETE must not send a JSON content-type without a body (Fastify 400).
+- **Last Completed (2026-12-15):** **Guest orders in `/account/orders`** (owner: no guest Track Order page). `customer-orders.service.ts` `ownedBy`: own orders + guest orders (no account) matching the account phone (any spelling) or **verified** email; guest orders view-only (no cancel). Phone added later on profile works too (matched at read time). Risk accepted by owner until SMS OTP: unverified phone exposes that number's guest orders; then require verified phone in `ownedBy`. API 940/940; live-DB query ran (no matching data yet).
+- **Earlier (2026-12-14):** **Checkpoint R4 signed off.** Live review loop verified; test data purged.
 - **Earlier (2026-12-14):** **Meta Pixel + CAPI Phase 3** (funnel): ViewContent, Search, AddToCart (user clicks only), InitiateCheckout via `lib/meta/funnel-events.ts`. Browser-verified with the real Dev dataset; web 335/335. Details: `docs/meta-handoffs/phase-3-handoff.md`. Meta autoConfig off (no SubscribedButtonClick). Amber Oud Gold ৳6,000 was a stale PDP cache, not a bug.
 - **Previous (2026-12-14):** **Meta Phase 2** (core engine). Shared `MetaBrowserEventSchema`; web `/api/meta/capi` (server-only sender, Purchase 403, same-origin), `trackMetaEvent()` dual dispatch with one `event_id`, PageView provider in root layout, `_fbc` cookie from `?fbclid=` in `proxy.ts`, CSP hosts. Browser-verified (one deduped PageView + CAPI per route). Web 333/333, shared 198/198. Details: `docs/meta-handoffs/phase-2-handoff.md`.
 - **P14 live run (2026-12-14):** staff green; **manager not run** (script only creates staff).
@@ -12,7 +13,7 @@
 
 ## Next Task
 
-1. **[ ] R5 SEO** (`tasks/todo.md` Phase R). Open for owner: Checkpoint D checks. Guest Track Order page **dropped** (owner 2026-12-15): guests register with the same phone/email to see orders in `/account/orders`.
+1. **[ ] R5 SEO** (`tasks/todo.md` Phase R). Open for owner: Checkpoint D checks.
 2. **[ ] Meta Pixel + CAPI Phase 4** (dev and prod share ONE Supabase project `rghgbhoaawqyuzszagzy`: test orders hit live data, purge them after; server Purchase in NestJS checkout with DB totals + Thank You page Pixel Purchase, `purchase_${orderNumber}`, sessionStorage guard). Ask before touching the order handler. Invoke the `meta-pixel-capi` skill.
 
 - **Skills to Use (invoke before coding):** `ruvlora-workflow`; every task: verify in a running app (`/agent-skills:browser-testing-with-devtools`); R5: `/agent-skills:incremental-implementation`, `/agent-skills:frontend-ui-engineering`; Meta Phase 4: `meta-pixel-capi`, `/agent-skills:test-driven-development`; before push: `/agent-skills:code-review-and-quality`.

@@ -47,6 +47,11 @@ beforeAll(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
+const noProfileContacts = { phone: null, email: 'a@example.com', emailVerifiedAt: null };
+/** The account lookup every list/detail call makes first. */
+const profileSelect = (profile: Row = noProfileContacts) =>
+  (() => ({ from: () => chain([profile]) })) as never;
+
 describe('customer cancels an order (repository)', () => {
   let lockedOrder: Row | undefined;
   let orderWhere: unknown;
@@ -173,6 +178,7 @@ describe('customer order list and detail (service)', () => {
     let where: unknown;
     jest
       .spyOn(db, 'select')
+      .mockImplementationOnce(profileSelect())
       .mockImplementationOnce(
         () => ({ from: () => chain([fullOrder], (w) => (where = w)) }) as never,
       )
@@ -231,6 +237,61 @@ describe('customer order list and detail (service)', () => {
   });
 });
 
+describe('guest orders in the account (service)', () => {
+  const guestOrder = (placedByProfileId: string | null) => ({
+    id: id(1),
+    orderNumber: 'RL-20261209-AB12',
+    status: 'pending',
+    createdAt: new Date('2026-12-09T10:00:00Z'),
+    totalAmount: '1000.00',
+    itemCount: 1,
+    placedByProfileId,
+  });
+
+  async function listWith(profile: Row, placedBy: string | null) {
+    let where: unknown;
+    jest
+      .spyOn(db, 'select')
+      .mockImplementationOnce(profileSelect(profile))
+      .mockImplementationOnce(
+        () => ({ from: () => chain([guestOrder(placedBy)], (w) => (where = w)) }) as never,
+      )
+      .mockImplementationOnce(() => ({ from: () => chain([]) }) as never);
+    const [summary] = await new CustomerOrdersService({} as OrdersRepository).list(profileId);
+    return { summary, query: render(where) };
+  }
+
+  it('matches guest orders by any spelling of the account phone and by verified email', async () => {
+    const { query } = await listWith(
+      { phone: '+8801712345678', email: 'Rahim@Example.com', emailVerifiedAt: new Date() },
+      null,
+    );
+    expect(query.sql).toContain('"placed_by_profile_id" is null');
+    expect(query.params).toEqual(
+      expect.arrayContaining([profileId, '01712345678', '+8801712345678', 'rahim@example.com']),
+    );
+  });
+
+  it('ignores an unverified email and an account with no phone', async () => {
+    const { query } = await listWith(noProfileContacts, null);
+    expect(query.sql).not.toContain('is null');
+    expect(query.params).toEqual([profileId]);
+  });
+
+  it('shows a matched guest order as view-only (no cancel)', async () => {
+    const { summary } = await listWith(
+      { phone: '01712345678', email: null, emailVerifiedAt: null },
+      null,
+    );
+    expect(summary.canCancel).toBe(false);
+  });
+
+  it('still lets the account cancel a pending order it placed', async () => {
+    const { summary } = await listWith(noProfileContacts, profileId);
+    expect(summary.canCancel).toBe(true);
+  });
+});
+
 describe('customer order list previews (service)', () => {
   const line = (orderId: string, name: string, productId: string) => ({
     item: { orderId, productName: name, variantLabel: '50 ml', variantVolumeMl: 50, quantity: 1 },
@@ -249,6 +310,7 @@ describe('customer order list previews (service)', () => {
     let where: unknown;
     jest
       .spyOn(db, 'select')
+      .mockImplementationOnce(profileSelect())
       .mockImplementationOnce(
         () => ({ from: () => chain([order(1), order(2)], (w) => (where = w)) }) as never,
       )
