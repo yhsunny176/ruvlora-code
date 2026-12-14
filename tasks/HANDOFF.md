@@ -1,8 +1,8 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (2026-12-14):** **Meta Pixel + CAPI Phase 2** (core engine). Shared `MetaBrowserEventSchema`; web `/api/meta/capi` (server-only sender, Purchase 403, same-origin), `trackMetaEvent()` dual dispatch with one `event_id`, PageView provider in root layout, `_fbc` cookie from `?fbclid=` in `proxy.ts`, CSP hosts. Browser-verified (one deduped PageView + CAPI per route). Web 333/333, shared 198/198. Details: `docs/meta-handoffs/phase-2-handoff.md`.
-- **Previous (2026-12-14):** Permissions P15 per-person exceptions, verified; `products.costPrice` off for Staff by default.
+- **Last Completed (2026-12-14):** **Meta Pixel + CAPI Phase 3** (funnel): ViewContent, Search, AddToCart (user clicks only), InitiateCheckout via `lib/meta/funnel-events.ts`. Browser-verified with the real Dev dataset; web 335/335. Details: `docs/meta-handoffs/phase-3-handoff.md`. **Owner:** card vs PDP price mismatch (৳5,800 vs ৳6,000, same variant).
+- **Previous (2026-12-14):** **Meta Phase 2** (core engine). Shared `MetaBrowserEventSchema`; web `/api/meta/capi` (server-only sender, Purchase 403, same-origin), `trackMetaEvent()` dual dispatch with one `event_id`, PageView provider in root layout, `_fbc` cookie from `?fbclid=` in `proxy.ts`, CSP hosts. Browser-verified (one deduped PageView + CAPI per route). Web 333/333, shared 198/198. Details: `docs/meta-handoffs/phase-2-handoff.md`.
 - **P14 live run (2026-12-14):** staff green; **manager not run** (script only creates staff).
 - **Leftovers:** media/customers/coupons edit buttons show for view-only keys (API 403s); staff without `products.costPrice` can publish with no stored cost; `/products/:id/*` and `/sales/reports` have no page gate; dashboard "/orders/new" link shows without `orders.create`; admin dashboard has no page gate on `dashboard.view` (widgets show error state).
 - **Dev DB gotcha (not fixed):** `DATABASE_URL` uses Supabase **session** pooler (:5432, max 15 clients). Second process: port **6543** + `DB_POOL_MAX=4`. Owner decision pending.
@@ -13,9 +13,9 @@
 
 1. **[ ] Checkpoint R4** sign-off. Dev and prod share ONE Supabase project (`rghgbhoaawqyuzszagzy`): local dev writes hit live data.
 2. **[ ] R5 SEO** (`tasks/todo.md` Phase R). Open for owner: guest Track Order page; untracked `frontend/web/public/logo/Ruvlora-Logo-2.png`; Checkpoint D checks.
-3. **[ ] Meta Pixel + CAPI Phase 3** (funnel wiring: ViewContent, Search, AddToCart at click callers, InitiateCheckout). Owner first puts real Dev-dataset values in `frontend/web/.env.local` + Vercel dev (see `.env.example`). Invoke the `meta-pixel-capi` skill.
+3. **[ ] Meta Pixel + CAPI Phase 4** (server Purchase in NestJS checkout with DB totals + Thank You page Pixel Purchase, `purchase_${orderNumber}`, sessionStorage guard). Ask before touching the order handler. Invoke the `meta-pixel-capi` skill.
 
-- **Skills to Use (invoke before coding):** `ruvlora-workflow`; every task: verify in a running app (`/agent-skills:browser-testing-with-devtools`); R5: `/agent-skills:incremental-implementation`, `/agent-skills:frontend-ui-engineering`; Meta Phase 3: `meta-pixel-capi`, `/agent-skills:test-driven-development`; before push: `/agent-skills:code-review-and-quality`.
+- **Skills to Use (invoke before coding):** `ruvlora-workflow`; every task: verify in a running app (`/agent-skills:browser-testing-with-devtools`); R5: `/agent-skills:incremental-implementation`, `/agent-skills:frontend-ui-engineering`; Meta Phase 4: `meta-pixel-capi`, `/agent-skills:test-driven-development`; before push: `/agent-skills:code-review-and-quality`.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 
