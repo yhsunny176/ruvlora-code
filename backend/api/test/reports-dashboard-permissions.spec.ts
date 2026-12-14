@@ -61,15 +61,20 @@ describe('dashboard revenue + sales report permissions', () => {
 
   describe('GET /admin/dashboard/summary', () => {
     it.each([
-      ['staff with dashboard.revenue', 'staff', ['dashboard.revenue'], true],
-      ['manager without dashboard.revenue', 'manager', [], false],
-      ['staff without dashboard.revenue', 'staff', [], false],
+      ['staff with dashboard.revenue', 'staff', ['dashboard.view', 'dashboard.revenue'], true],
+      ['manager without dashboard.revenue', 'manager', ['dashboard.view'], false],
+      ['staff without dashboard.revenue', 'staff', ['dashboard.view'], false],
       ['owner', 'owner', [], true],
     ])('%s', async (_, role, keys, expected) => {
       forAdmin.mockResolvedValue(keys);
       getSummary.mockClear();
       expect((await get('/admin/dashboard/summary', role)).status).toBe(200);
       expect(getSummary).toHaveBeenCalledWith(expect.anything(), expected);
+    });
+
+    it('403 for staff without dashboard.view', async () => {
+      forAdmin.mockResolvedValue(['dashboard.revenue']);
+      expect((await get('/admin/dashboard/summary', 'staff')).status).toBe(403);
     });
   });
 
