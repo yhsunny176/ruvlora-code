@@ -12,7 +12,7 @@
 
 ## Next Task
 
-1. **[ ] R5 SEO** (`tasks/todo.md` Phase R). Open for owner: guest Track Order page; untracked `frontend/web/public/logo/Ruvlora-Logo-2.png`; Checkpoint D checks.
+1. **[ ] R5 SEO** (`tasks/todo.md` Phase R). Open for owner: guest Track Order page; Checkpoint D checks.
 2. **[ ] Meta Pixel + CAPI Phase 4** (dev and prod share ONE Supabase project `rghgbhoaawqyuzszagzy`: test orders hit live data, purge them after; server Purchase in NestJS checkout with DB totals + Thank You page Pixel Purchase, `purchase_${orderNumber}`, sessionStorage guard). Ask before touching the order handler. Invoke the `meta-pixel-capi` skill.
 
 - **Skills to Use (invoke before coding):** `ruvlora-workflow`; every task: verify in a running app (`/agent-skills:browser-testing-with-devtools`); R5: `/agent-skills:incremental-implementation`, `/agent-skills:frontend-ui-engineering`; Meta Phase 4: `meta-pixel-capi`, `/agent-skills:test-driven-development`; before push: `/agent-skills:code-review-and-quality`.
