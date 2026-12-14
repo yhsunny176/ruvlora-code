@@ -2737,7 +2737,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 ### Task 5.7.2d: Order success page & order tracking
 
-**Description:** `/order-success/[orderNumber]` reads the real order (signed access, not guessable by number alone). Add `/track-order` (order number + phone) showing status timeline from `order_status_history`. Show COD amount to prepare and delivery estimate.
+**Description:** `/order-success/[orderNumber]` reads the real order (signed access, not guessable by number alone). ~~`/track-order` for guests~~ dropped (owner, 2026-12-15): guests track only by registering with the same phone/email they ordered with; tracking lives in `/account/orders`. Show COD amount to prepare and delivery estimate.
 
 **Acceptance criteria:**
 
@@ -2747,7 +2747,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 **Verification:**
 
 - [ ] Tests pass: API spec for tracking auth and rate limit.
-- [ ] Manual check: place an order, move it to Confirmed in admin, see it on `/track-order`.
+- [ ] Manual check: place an order, move it to Confirmed in admin, see it in `/account/orders` after registering with that phone.
 
 **Dependencies:** Task 5.7.2b  
 **Files likely touched:** `backend/api/src/modules/orders/orders.controller.ts` (public tracking), `frontend/web/src/app/order-success/[orderNumber]/page.tsx`, `frontend/web/src/app/track-order/page.tsx`
