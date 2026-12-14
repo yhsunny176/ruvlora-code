@@ -173,7 +173,7 @@ Keys: `settings.view`, `settings.edit`, `deliveryZones.edit`, `redirects.edit`.
 ### Checkpoint C
 
 - [x] No admin route uses `@Roles('owner','manager'…)` any more (owner-only routes may keep `@Roles('owner')`)
-- [ ] Full api/admin/shared suites pass; live dev API run as staff + manager with defaults matches today
+- [ ] Full api/admin/shared suites pass; live dev API run as staff + manager with defaults matches today (staff done 2026-12-14 via live script; manager not run)
 
 ---
 
@@ -188,7 +188,7 @@ Keys: `settings.view`, `settings.edit`, `deliveryZones.edit`, `redirects.edit`.
 - [x] Coverage test `backend/api/test/admin-route-coverage.spec.ts` (no `@Can`/`@Roles('owner')`, missing guard, or `@Can` on `@Public` fails); proved by removing `@Can('redirects.edit')` once. It found `GET /admin/dashboard/summary` ungated: now `@Can('dashboard.view')` (default on for both roles)
 - [x] Role hierarchy removed from `RolesGuard` (only `['owner']` and `['owner','manager','staff']` were in use)
 - [x] ADR-006, SPEC-architecture §5.2 (defaults table from the catalog), SPEC-admin-pages
-- [ ] Live script `backend/api/scripts/live-permissions-check.mts` written, **not run**: it writes a temporary staff admin + a per-person exception to the shared dev/prod DB; needs owner OK
+- [x] Live script `backend/api/scripts/live-permissions-check.mts` run 2026-12-14 (owner OK) against the shared DB: staff defaults (18 keys) and per-person exceptions (allow customers.view, deny dashboard.view/orders.view/products.costPrice -> 10 keys, prerequisite cascade) all green, incl. 403 on POST and purchase price stripping; temp admin + settings row removed
 
 ### Checkpoint D (owner)
 
