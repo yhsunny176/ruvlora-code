@@ -11,7 +11,7 @@ const queueSelects = (...results: unknown[][]) => {
   const limit = jest.fn();
   results.forEach((rows) => limit.mockResolvedValueOnce(rows));
   limit.mockResolvedValue(results[results.length - 1]);
-  const chain = { from: () => chain, where: () => chain, limit };
+  const chain = { from: () => chain, where: () => chain, limit, orderBy: jest.fn() };
   (db.select as jest.Mock).mockReturnValue(chain);
   return limit;
 };
@@ -93,5 +93,21 @@ describe('PermissionsService', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('page data hides exceptions of people who are no longer managers or staff', async () => {
+    const GONE = '22222222-2222-4222-8222-222222222222';
+    const exception = { allow: ['customers.view'], deny: [] };
+    const chain = { from: () => chain, where: () => chain, limit: jest.fn(), orderBy: jest.fn() };
+    chain.limit.mockResolvedValue(
+      row({ manager: [], staff: [], people: { [PERSON]: exception, [GONE]: exception } }),
+    );
+    const admins = [{ id: PERSON, fullName: 'Rina', role: 'staff' }];
+    chain.orderBy.mockResolvedValue(admins);
+    (db.select as jest.Mock).mockReturnValue(chain);
+
+    const view = await new PermissionsService().adminView();
+    expect(view.people).toEqual({ [PERSON]: exception });
+    expect(view.admins).toEqual(admins);
   });
 });

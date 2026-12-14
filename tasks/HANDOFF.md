@@ -1,8 +1,9 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (2026-12-14):** Permissions **P14 coverage + cleanup + docs**. `backend/api/test/admin-route-coverage.spec.ts` walks all controllers via Nest metadata: fails on a non-public admin route without `@Can`/`@Roles('owner')`, a route missing the guard that reads its metadata, or `@Can` on `@Public` (exempt: `admin/auth/*`). Proved by removing a `@Can` once. It found `GET /admin/dashboard/summary` ungated: now `@Can('dashboard.view')` (default on for Manager + Staff, so no change today). `RolesGuard` role hierarchy removed. ADR-006 `docs/decisions/ADR-006-admin-permissions.md`; SPEC-architecture §5.2 now a defaults table from the catalog; SPEC-admin-pages updated. API 935/935.
-- **P14 live run done (2026-12-14, owner OK):** `node scripts/live-permissions-check.mts --i-know-this-touches-the-shared-db` against API on :4100 all green (staff defaults 18 keys; with exceptions 10 keys, denied prerequisites cascade to dependents as designed). Cleanup verified: no settings row, no temp admin left. Checkpoint C box 2: staff done, **manager not run** (script only creates staff).
+- **Last Completed (2026-12-14):** Permissions **P15 per-person exceptions**. Page has "Set permissions for" (roles or a manager/staff person). Person view: read-only role column + their own ticks, "Differs from <Role> role" marker, Reset to role. Ticks are stored as allow/deny against the role (`togglePersonPermission` in `frontend/admin/src/lib/permissions-client.ts`), so they survive role changes. API `adminView` hides exceptions of deleted / promoted-to-owner people, so the next save drops them (admin-users `remove` untouched). API 936/936, admin 521/521.
+- **P15 not done:** live browser check (owner session + 2FA; a save writes the shared live DB). Owner question still open: `products.costPrice` default for Staff (currently on).
+- **P14 live run (2026-12-14):** staff green; **manager not run** (script only creates staff).
 - **Leftovers:** media/customers/coupons edit buttons show for view-only keys (API 403s); staff without `products.costPrice` can publish with no stored cost; `/products/:id/*` and `/sales/reports` have no page gate; dashboard "/orders/new" link shows without `orders.create`; admin dashboard has no page gate on `dashboard.view` (widgets show error state).
 - **Dev DB gotcha (not fixed):** `DATABASE_URL` uses Supabase **session** pooler (:5432, max 15 clients). Second process: port **6543** + `DB_POOL_MAX=4`. Owner decision pending.
 - **E2E/test API recipe:** in `backend/api`: `DB_POOL_MAX=4 PORT=4100 CLOUDFLARE_TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA pnpm exec nest start`. Browser: route `/api/v1/*` to :4100, stub Turnstile (see `e2e/order-admin-journey.spec.ts`).
@@ -10,11 +11,11 @@
 
 ## Next Task
 
-1. **[ ] P15 per-person exceptions on the page** (`tasks/todo-permissions.md` Task P15). Owner question still open: `products.costPrice` default for Staff (currently on).
+1. **[ ] P15 browser check** with owner OK: give one staff `products.costPrice`, confirm only they see purchase prices; then Reset to role.
 2. **[ ] Checkpoint R4** sign-off. Dev and prod share ONE Supabase project (`rghgbhoaawqyuzszagzy`): local dev writes hit live data.
 3. **[ ] R5 SEO** (`tasks/todo.md` Phase R). Open for owner: guest Track Order page; untracked `frontend/web/public/logo/Ruvlora-Logo-2.png`; Checkpoint D checks.
 
-- **Skills to Use (invoke before coding):** `ruvlora-workflow`; P15: `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development`, `/agent-skills:frontend-ui-engineering`; before push: `/agent-skills:code-review-and-quality`.
+- **Skills to Use (invoke before coding):** `ruvlora-workflow`; P15 check: `/agent-skills:browser-testing-with-devtools`; R5: `/agent-skills:incremental-implementation`, `/agent-skills:frontend-ui-engineering`; before push: `/agent-skills:code-review-and-quality`.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 

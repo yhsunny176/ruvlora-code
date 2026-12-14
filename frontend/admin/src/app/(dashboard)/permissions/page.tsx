@@ -5,16 +5,19 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
-import type { PermissionKey, RolePermissions } from '@ruvlora/shared';
+import { effectivePermissions, type PermissionKey, type RolePermissions } from '@ruvlora/shared';
 import { PermissionsMatrix } from '@/components/permissions/permissions-matrix';
 import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
 import {
   getRolePermissions,
   permissionKeys,
   permissionLabel,
-  sameRoleLists,
+  resetPerson,
+  samePermissions,
   saveRolePermissions,
   togglePermission,
+  togglePersonPermission,
   type GrantableRoleName,
 } from '@/lib/permissions-client';
 import { useAdminSession } from '@/lib/use-admin-session';
@@ -31,6 +34,7 @@ function PermissionsContent(): React.JSX.Element | null {
   const isOwner = role === 'owner';
   const [draft, setDraft] = React.useState<RolePermissions | null>(null);
   const [note, setNote] = React.useState('');
+  const [personId, setPersonId] = React.useState('');
 
   // Managers and staff never see this page; a typed URL lands them on the dashboard.
   React.useEffect(() => {
@@ -42,9 +46,11 @@ function PermissionsContent(): React.JSX.Element | null {
     queryFn: getRolePermissions,
     enabled: isOwner,
   });
-  const saved = query.data;
+  const saved = query.data?.settings;
   const current = draft ?? saved;
-  const dirty = Boolean(saved && draft && !sameRoleLists(saved, draft));
+  const dirty = Boolean(saved && draft && !samePermissions(saved, draft));
+  // Undefined when the picked person was deleted or promoted since: falls back to the role view.
+  const person = query.data?.admins.find((a) => a.id === personId);
 
   React.useEffect(() => {
     if (!dirty) return;
@@ -68,19 +74,29 @@ function PermissionsContent(): React.JSX.Element | null {
 
   const onToggle = (r: GrantableRoleName, key: PermissionKey, on: boolean) => {
     if (!current) return;
-    const before = current[r] as readonly PermissionKey[];
-    const after = togglePermission(before, key, on);
+    const before = person
+      ? effectivePermissions(person.role, current, person.id)
+      : (current[r] as readonly PermissionKey[]);
+    const next = person
+      ? togglePersonPermission(current, person, key, on)
+      : { ...current, [r]: togglePermission(before, key, on) };
+    const after = person ? effectivePermissions(person.role, next, person.id) : next[r];
     const extra = (
       on ? after.filter((k) => !before.includes(k)) : before.filter((k) => !after.includes(k))
     )
       .filter((k) => k !== key)
       .map(permissionLabel);
+    const who = person ? person.fullName : ROLE_LABEL[r];
     setNote(
-      extra.length
-        ? `${ROLE_LABEL[r]}: also ${on ? 'turned on' : 'turned off'} ${extra.join(', ')}.`
-        : '',
+      extra.length ? `${who}: also ${on ? 'turned on' : 'turned off'} ${extra.join(', ')}.` : '',
     );
-    setDraft({ ...current, [r]: after });
+    setDraft(next);
+  };
+
+  const resetToRole = () => {
+    if (!current || !person) return;
+    setDraft(resetPerson(current, person.id));
+    setNote(`${person.fullName}: back to the ${ROLE_LABEL[person.role]} role ticks.`);
   };
 
   const discard = () => {
@@ -97,6 +113,51 @@ function PermissionsContent(): React.JSX.Element | null {
           minute of saving.
         </p>
       </div>
+
+      {query.data ? (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-full sm:w-72">
+            <label
+              htmlFor="permissions-for"
+              className="text-espresso mb-1.5 block text-sm font-medium"
+            >
+              Set permissions for
+            </label>
+            <Select
+              id="permissions-for"
+              value={person?.id ?? ''}
+              onChange={(e) => {
+                setPersonId(e.target.value);
+                setNote('');
+              }}
+            >
+              <option value="">Manager and Staff roles</option>
+              {query.data.admins.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.fullName} ({ROLE_LABEL[a.role]})
+                  {current?.people[a.id] ? ' · has exceptions' : ''}
+                </option>
+              ))}
+            </Select>
+          </div>
+          {person ? (
+            <>
+              <p className="text-walnut min-w-0 flex-1 basis-full text-xs sm:basis-0 sm:pb-2.5">
+                Ticks start from the {ROLE_LABEL[person.role]} role. Changes here apply to{' '}
+                {person.fullName} only and stay if their role changes.
+              </p>
+              <Button
+                variant="outline"
+                size="md"
+                onClick={resetToRole}
+                disabled={!current?.people[person.id] || mutation.isPending}
+              >
+                Reset to role
+              </Button>
+            </>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="border-strong bg-paper overflow-hidden rounded-lg border">
         {query.isLoading ? (
@@ -125,7 +186,12 @@ function PermissionsContent(): React.JSX.Element | null {
             </Button>
           </div>
         ) : (
-          <PermissionsMatrix value={current} disabled={mutation.isPending} onToggle={onToggle} />
+          <PermissionsMatrix
+            value={current}
+            person={person}
+            disabled={mutation.isPending}
+            onToggle={onToggle}
+          />
         )}
       </div>
 

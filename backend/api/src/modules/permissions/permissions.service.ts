@@ -126,7 +126,10 @@ export class PermissionsService {
         .orderBy(asc(adminUsers.fullName)),
     ]);
     const { manager, staff, people } = settings ?? defaults();
-    return { catalog: PERMISSIONS, roles: { manager, staff }, people, admins };
+    // Deleted or promoted-to-owner people drop out here, so the next save (which rejects them) removes them.
+    const ids = new Set(admins.map((a) => a.id));
+    const current = Object.fromEntries(Object.entries(people).filter(([id]) => ids.has(id)));
+    return { catalog: PERMISSIONS, roles: { manager, staff }, people: current, admins };
   }
 
   async save(

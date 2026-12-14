@@ -205,9 +205,11 @@ Keys: `settings.view`, `settings.edit`, `deliveryZones.edit`, `redirects.edit`.
 
 **Acceptance criteria:**
 
-- [ ] Owner gives one staff member `products.costPrice`; only that person sees purchase prices (API + UI)
-- [ ] Owner-only keys can't be allowed for a person; owners can't be picked
-- [ ] Changing a person's role keeps their exceptions; Reset to role clears them
+- [ ] Owner gives one staff member `products.costPrice`; only that person sees purchase prices (API + UI) — logic covered by tests; live browser check pending owner OK
+- [x] Owner-only keys can't be allowed for a person; owners can't be picked
+- [x] Changing a person's role keeps their exceptions; Reset to role clears them
+
+Done 2026-12-14: no separate `person-picker.tsx` (house `Select` inline on the page). Admin delete is not touched: `adminView` hides people who are no longer managers/staff, so the next save drops them.
 
 **Verification:** jest resolver merge + PUT tests; admin vitest; browser check.
 **Dependencies:** P5 (resolver support lands in P1/P2)
