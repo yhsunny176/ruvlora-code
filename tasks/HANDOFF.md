@@ -1,7 +1,8 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (2026-12-14):** **Meta Pixel + CAPI Phase 3** (funnel): ViewContent, Search, AddToCart (user clicks only), InitiateCheckout via `lib/meta/funnel-events.ts`. Browser-verified with the real Dev dataset; web 335/335. Details: `docs/meta-handoffs/phase-3-handoff.md`. Meta autoConfig off (no SubscribedButtonClick). Amber Oud Gold ৳6,000 was a stale PDP cache, not a bug.
+- **Last Completed (2026-12-14):** **Checkpoint R4 signed off.** Live review loop on the shared DB (submit -> pending hidden -> approve -> PDP -> delete), test data and its audit rows purged; no fabricated reviews in code or DB. Admin login needs `turnstileToken`; DELETE must not send a JSON content-type without a body (Fastify 400).
+- **Earlier (2026-12-14):** **Meta Pixel + CAPI Phase 3** (funnel): ViewContent, Search, AddToCart (user clicks only), InitiateCheckout via `lib/meta/funnel-events.ts`. Browser-verified with the real Dev dataset; web 335/335. Details: `docs/meta-handoffs/phase-3-handoff.md`. Meta autoConfig off (no SubscribedButtonClick). Amber Oud Gold ৳6,000 was a stale PDP cache, not a bug.
 - **Previous (2026-12-14):** **Meta Phase 2** (core engine). Shared `MetaBrowserEventSchema`; web `/api/meta/capi` (server-only sender, Purchase 403, same-origin), `trackMetaEvent()` dual dispatch with one `event_id`, PageView provider in root layout, `_fbc` cookie from `?fbclid=` in `proxy.ts`, CSP hosts. Browser-verified (one deduped PageView + CAPI per route). Web 333/333, shared 198/198. Details: `docs/meta-handoffs/phase-2-handoff.md`.
 - **P14 live run (2026-12-14):** staff green; **manager not run** (script only creates staff).
 - **Leftovers:** media/customers/coupons edit buttons show for view-only keys (API 403s); staff without `products.costPrice` can publish with no stored cost; `/products/:id/*` and `/sales/reports` have no page gate; dashboard "/orders/new" link shows without `orders.create`; admin dashboard has no page gate on `dashboard.view` (widgets show error state).
@@ -11,9 +12,8 @@
 
 ## Next Task
 
-1. **[ ] Checkpoint R4** sign-off. Dev and prod share ONE Supabase project (`rghgbhoaawqyuzszagzy`): local dev writes hit live data.
-2. **[ ] R5 SEO** (`tasks/todo.md` Phase R). Open for owner: guest Track Order page; untracked `frontend/web/public/logo/Ruvlora-Logo-2.png`; Checkpoint D checks.
-3. **[ ] Meta Pixel + CAPI Phase 4** (server Purchase in NestJS checkout with DB totals + Thank You page Pixel Purchase, `purchase_${orderNumber}`, sessionStorage guard). Ask before touching the order handler. Invoke the `meta-pixel-capi` skill.
+1. **[ ] R5 SEO** (`tasks/todo.md` Phase R). Open for owner: guest Track Order page; untracked `frontend/web/public/logo/Ruvlora-Logo-2.png`; Checkpoint D checks.
+2. **[ ] Meta Pixel + CAPI Phase 4** (dev and prod share ONE Supabase project `rghgbhoaawqyuzszagzy`: test orders hit live data, purge them after; server Purchase in NestJS checkout with DB totals + Thank You page Pixel Purchase, `purchase_${orderNumber}`, sessionStorage guard). Ask before touching the order handler. Invoke the `meta-pixel-capi` skill.
 
 - **Skills to Use (invoke before coding):** `ruvlora-workflow`; every task: verify in a running app (`/agent-skills:browser-testing-with-devtools`); R5: `/agent-skills:incremental-implementation`, `/agent-skills:frontend-ui-engineering`; Meta Phase 4: `meta-pixel-capi`, `/agent-skills:test-driven-development`; before push: `/agent-skills:code-review-and-quality`.
 
