@@ -1,8 +1,8 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (2026-12-14):** Permissions **P15 per-person exceptions**. Page has "Set permissions for" (roles or a manager/staff person). Person view: read-only role column + their own ticks, "Differs from <Role> role" marker, Reset to role. Ticks are stored as allow/deny against the role (`togglePersonPermission` in `frontend/admin/src/lib/permissions-client.ts`), so they survive role changes. API `adminView` hides exceptions of deleted / promoted-to-owner people, so the next save drops them (admin-users `remove` untouched). API 936/936, admin 521/521.
-- **P15 verified (2026-12-14):** browser check of the page with stubbed API (21 checks); live script (owner OK, extended to allow `products.costPrice` per person) all green, cleanup verified. `products.costPrice` now off for Staff by default (owner, 2026-12-14).
+- **Last Completed (2026-12-14):** **Meta Pixel + CAPI Phase 2** (core engine). Shared `MetaBrowserEventSchema`; web `/api/meta/capi` (server-only sender, Purchase 403, same-origin), `trackMetaEvent()` dual dispatch with one `event_id`, PageView provider in root layout, `_fbc` cookie from `?fbclid=` in `proxy.ts`, CSP hosts. Browser-verified (one deduped PageView + CAPI per route). Web 333/333, shared 198/198. Details: `docs/meta-handoffs/phase-2-handoff.md`.
+- **Previous (2026-12-14):** Permissions P15 per-person exceptions, verified; `products.costPrice` off for Staff by default.
 - **P14 live run (2026-12-14):** staff green; **manager not run** (script only creates staff).
 - **Leftovers:** media/customers/coupons edit buttons show for view-only keys (API 403s); staff without `products.costPrice` can publish with no stored cost; `/products/:id/*` and `/sales/reports` have no page gate; dashboard "/orders/new" link shows without `orders.create`; admin dashboard has no page gate on `dashboard.view` (widgets show error state).
 - **Dev DB gotcha (not fixed):** `DATABASE_URL` uses Supabase **session** pooler (:5432, max 15 clients). Second process: port **6543** + `DB_POOL_MAX=4`. Owner decision pending.
@@ -13,9 +13,9 @@
 
 1. **[ ] Checkpoint R4** sign-off. Dev and prod share ONE Supabase project (`rghgbhoaawqyuzszagzy`): local dev writes hit live data.
 2. **[ ] R5 SEO** (`tasks/todo.md` Phase R). Open for owner: guest Track Order page; untracked `frontend/web/public/logo/Ruvlora-Logo-2.png`; Checkpoint D checks.
-3. **[ ] Meta Pixel + CAPI Phase 2** (Phase 1 audit done 2026-12-14, see `docs/meta-handoffs/phase-1-handoff.md`). Decided: content_ids = variant UUID, Purchase at order placement with `purchase_${orderNumber}`, no consent banner, Pixel ID from env `NEXT_PUBLIC_META_PIXEL_ID`. Pending: owner Phase 0 in Meta, owner OK to install `server-only` and edit `proxy.ts`. Invoke the `meta-pixel-capi` skill.
+3. **[ ] Meta Pixel + CAPI Phase 3** (funnel wiring: ViewContent, Search, AddToCart at click callers, InitiateCheckout). Owner first puts real Dev-dataset values in `frontend/web/.env.local` + Vercel dev (see `.env.example`). Invoke the `meta-pixel-capi` skill.
 
-- **Skills to Use (invoke before coding):** `ruvlora-workflow`; every task: verify in a running app (`/agent-skills:browser-testing-with-devtools`); R5: `/agent-skills:incremental-implementation`, `/agent-skills:frontend-ui-engineering`; before push: `/agent-skills:code-review-and-quality`.
+- **Skills to Use (invoke before coding):** `ruvlora-workflow`; every task: verify in a running app (`/agent-skills:browser-testing-with-devtools`); R5: `/agent-skills:incremental-implementation`, `/agent-skills:frontend-ui-engineering`; Meta Phase 3: `meta-pixel-capi`, `/agent-skills:test-driven-development`; before push: `/agent-skills:code-review-and-quality`.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 

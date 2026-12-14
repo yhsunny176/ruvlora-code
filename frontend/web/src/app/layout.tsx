@@ -4,6 +4,7 @@ import Script from 'next/script';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { CartDrawer } from '@/components/cart/cart-drawer';
 import { ScrollToTopButton } from '@/components/layout/scroll-to-top-button';
+import { MetaPixelProvider } from '@/components/meta/meta-pixel-provider';
 import { PopupLoader } from '@/components/popup/popup-loader';
 import { AuthProvider } from '@/components/providers/auth-provider';
 import { SmoothScrollProvider } from '@/components/providers/smooth-scroll-provider';
@@ -64,6 +65,7 @@ export default async function RootLayout({
             {popups.length > 0 ? <PopupLoader popups={popups} /> : null}
           </SmoothScrollProvider>
           <Toaster />
+          <MetaPixelProvider />
         </AuthProvider>
         {tagScripts.map((tag) =>
           tag.src ? (
