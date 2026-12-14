@@ -13,7 +13,7 @@
 
 1. **[ ] Checkpoint R4** sign-off. Dev and prod share ONE Supabase project (`rghgbhoaawqyuzszagzy`): local dev writes hit live data.
 2. **[ ] R5 SEO** (`tasks/todo.md` Phase R). Open for owner: guest Track Order page; untracked `frontend/web/public/logo/Ruvlora-Logo-2.png`; Checkpoint D checks.
-3. **[ ] Meta Pixel + CAPI Phase 2** (Phase 1 audit done 2026-12-14, see `docs/meta-handoffs/phase-1-handoff.md`). Decided: content_ids = variant UUID, Purchase at order placement with `purchase_${orderNumber}`, no consent banner. Pending: owner sign-off on Pixel ID = env var, owner Phase 0 in Meta. Invoke the `meta-pixel-capi` skill.
+3. **[ ] Meta Pixel + CAPI Phase 2** (Phase 1 audit done 2026-12-14, see `docs/meta-handoffs/phase-1-handoff.md`). Decided: content_ids = variant UUID, Purchase at order placement with `purchase_${orderNumber}`, no consent banner, Pixel ID from env `NEXT_PUBLIC_META_PIXEL_ID`. Pending: owner Phase 0 in Meta, owner OK to install `server-only` and edit `proxy.ts`. Invoke the `meta-pixel-capi` skill.
 
 - **Skills to Use (invoke before coding):** `ruvlora-workflow`; every task: verify in a running app (`/agent-skills:browser-testing-with-devtools`); R5: `/agent-skills:incremental-implementation`, `/agent-skills:frontend-ui-engineering`; before push: `/agent-skills:code-review-and-quality`.
 

@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-14
 - **Phase Completed:** Phase 1 — Codebase Audit & Architecture Alignment (no code written)
-- **Status:** Complete. One item awaits owner sign-off (Pixel ID source, see section 5).
+- **Status:** Complete.
 
 ## 1. Decisions Made & User Confirmations
 
@@ -12,6 +12,7 @@
 - **Purchase `event_id` = `purchase_${orderNumber}`.** The checkout response and the thank-you page only know `orderNumber`; the UUID `orderId` is never sent to the browser. `orderNumber` is unique.
 - **No consent banner.** `hasTrackingConsent()` returns `true` (a banner can be added later).
 - **Environments (owner, 2026-12-14):** the current Supabase project and the Vercel deployment are both dev/testing. Real production will be a **VPS with self-hosted Supabase**, so the dev and prod DBs will be separate.
+- **Pixel ID comes from env `NEXT_PUBLIC_META_PIXEL_ID`** (owner, 2026-12-14), set per deployment next to `META_CAPI_ACCESS_TOKEN` and `META_TEST_EVENT_CODE`. It is inlined at build time, so a change needs a rebuild. The admin SEO `metaPixelId` field stays unused (can be removed later).
 
 ## 2. Files Created or Modified
 
@@ -51,7 +52,6 @@
 
 ## 5. Open Questions / Risks / Notes for Next Session
 
-- **Pixel ID source, awaiting owner sign-off.** Recommended: env `NEXT_PUBLIC_META_PIXEL_ID` per deployment, next to `META_CAPI_ACCESS_TOKEN` and `META_TEST_EVENT_CODE`, which are also env-only. Note that `NEXT_PUBLIC_*` is inlined at build time. The admin `metaPixelId` field would stay unused (or be removed later). The owner explained the environments but did not pick an option.
 - The backend also needs the Pixel ID plus `META_CAPI_ACCESS_TOKEN` in `backend/api/.env.example` / config (`backend/api/src/config`) for Purchase.
 - Client IP: the API has a `clientIp` helper in `backend/api/src/common`. Phase 6 must check proxy headers on the **VPS** (likely nginx/Cloudflare), not Vercel.
 - Owner must do **Phase 0** (Dev + Prod datasets, CAPI token, test code) before Phase 2 testing.
