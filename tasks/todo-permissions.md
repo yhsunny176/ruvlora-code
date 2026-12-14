@@ -185,6 +185,11 @@ Keys: `settings.view`, `settings.edit`, `deliveryZones.edit`, `redirects.edit`.
 **Acceptance:** coverage test fails when a `@Can` is removed (proved once); docs merged; live script all green.
 **Files:** `test/admin-route-coverage.spec.ts`, `roles.guard.ts`, `docs/decisions/ADR-006-admin-permissions.md`, `spec/SPEC-architecture.md`, `spec/SPEC-admin-pages.md`. **Deps:** P7–P13. **Scope:** M
 
+- [x] Coverage test `backend/api/test/admin-route-coverage.spec.ts` (no `@Can`/`@Roles('owner')`, missing guard, or `@Can` on `@Public` fails); proved by removing `@Can('redirects.edit')` once. It found `GET /admin/dashboard/summary` ungated: now `@Can('dashboard.view')` (default on for both roles)
+- [x] Role hierarchy removed from `RolesGuard` (only `['owner']` and `['owner','manager','staff']` were in use)
+- [x] ADR-006, SPEC-architecture §5.2 (defaults table from the catalog), SPEC-admin-pages
+- [ ] Live script `backend/api/scripts/live-permissions-check.mts` written, **not run**: it writes a temporary staff admin + a per-person exception to the shared dev/prod DB; needs owner OK
+
 ### Checkpoint D (owner)
 
 - [ ] Owner sets Staff = "create order + see orders, no purchase price" and confirms in a staff login

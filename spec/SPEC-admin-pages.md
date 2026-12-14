@@ -44,27 +44,14 @@ flowchart LR
   Dash --> Account["/account"]
 ```
 
-**Sidebar groups** (matches `frontend/admin/src/components/layout/nav-config.ts`; filtered by role, hidden rather than disabled when access is denied):
-
-| Group              | Items                                                                                                       | Owner | Manager |          Staff          |
-| ------------------ | ----------------------------------------------------------------------------------------------------------- | :---: | :-----: | :---------------------: |
-| —                  | Dashboard                                                                                                   |  ✅   |   ✅    |           ✅            |
-| Product Management | All Products · Image Gallery · Brands · Inventory                                                           |  ✅   |   ✅    |       👁 view only       |
-| Product Management | Add New Product · Image Converter · Drafts                                                                  |  ✅   |   ✅    |           ❌            |
-| Sales              | All Orders · Pending Confirmation · Manual Order · Trash · Returns & Cancellations · Coupons · Sales Report |  ✅   |   ✅    | ✅ (no new role limits) |
-| —                  | Customers · Fraud Blocklist                                                                                 |  ✅   |   ✅    |           ❌            |
-| —                  | Banners                                                                                                     |  ✅   |   ✅    |           ❌            |
-| —                  | Settings (General, SEO, Delivery zones, Redirects)                                                          |  ✅   |   ❌    |           ❌            |
-| —                  | Account (profile, MFA, sign out; header menu)                                                               |  ✅   |   ✅    |           ✅            |
-
-Every admin sees every Sales page until a Roles & Permissions page exists (owner decision 2026-11-30); the one owner-only Sales action is overriding the blocklist on a manual order. Abandoned Carts and Wishlist are not built (todo.md 5.7.3c/d).
+**Sidebar groups** (`frontend/admin/src/components/layout/nav-config.ts`): each item declares a permission key and is hidden, not disabled, when the signed-in admin lacks it (`useCan`). Which keys Manager and Staff hold is set by the owner on **System → Roles & Permissions** (`/permissions`, owner only); defaults and the full key list are in `SPEC-architecture.md` §5.2 and [ADR-006](../docs/decisions/ADR-006-admin-permissions.md). Owner sees everything. Admin Users and Roles & Permissions are owner-only and can't be granted. Abandoned Carts and Wishlist are not built (`todo.md` R6).
 
 **Mobile:** the sidebar becomes a bottom bar with Dashboard · Orders · More. Sections not fully supported on phones (catalog editing, settings) stay readable but show a hint to use a larger screen for editing.
 
 ## 3. Cross-cutting behaviour (applies to every page)
 
 - **Auth & session:** Supabase session plus a mandatory TOTP step. TanStack Query retries once on 401 after a silent refresh; if refresh fails, go to `/login?next=…`. A session that isn't MFA-verified is always sent to `/login/mfa`.
-- **Role guard:** server-side route guard plus UI filtering. A direct visit to a forbidden route shows a 403 page ("Your role can't open this page") with a link back. No silent redirect.
+- **Permission guard:** the API enforces every permission key (`@Can`, 403 otherwise); the UI hides nav items and controls with `useCan`. A page the admin can't open shows a "You don't have access to this page" state with a link back. No silent redirect.
 - **Data states:** every list/detail has skeleton, empty (the empty state explains what to do next), error (with message and Retry), and permission states. Long lists paginate on the server.
 - **URL as state:** filters, search, sort, page and active tab live in search params, so views can be shared and the Back button works.
 - **Mutations:** a toast confirms success or failure. Destructive or irreversible actions (cancel order, mark returned, delete redirect, block phone) go through a confirm step with a required reason where the domain requires one. No optimistic updates on stock or order status: wait for the server.
@@ -203,13 +190,13 @@ Each page lists: **Job**, **Roles**, **Features**, **States/edge cases**, **API*
 - **API:** ❌ none (`5.6a`).
 - **Todo:** `5.6a`, `5.6b`.
 
-### 4.14 Settings — `/settings` (tabs, owner)
+### 4.14 Settings — `/settings` (tabs; `settings.view`, tabs need `deliveryZones.view` / `redirects.view`)
 
 - **General:** store name, logo, contact phone/email, address (used on invoices), social links.
 - **SEO:** title template, default meta description, default OG image, GA4/GTM IDs.
 - **Delivery zones:** 3 tiers: name, charge ৳, coverage areas, estimated days, active.
 - **Redirects:** list (source → target, 301/302, active, hit count); add/edit/delete; validation (no loops, source starts with `/`).
-- **API:** ✅ settings get/put, zones CRUD, redirects CRUD (tighten to owner-only in `5.1c`).
+- **API:** ✅ settings get/put, zones CRUD, redirects CRUD, gated on `settings.*`, `deliveryZones.*`, `redirects.*` keys (P13).
 - **Todo:** `5.6c`, `5.6d`.
 
 ### 4.15 Account — `/account`

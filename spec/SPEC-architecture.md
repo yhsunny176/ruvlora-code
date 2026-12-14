@@ -335,23 +335,73 @@ ruvlora-code/
 | `JobsModule`      | —                                                                                                   | Internal `@nestjs/schedule` cron workers                                              | Cleans expired reservations, checks orphaned uploads                            |
 | `HealthModule`    | `GET /health`                                                                                       | —                                                                                     | `@nestjs/terminus` DB ping, memory check                                        |
 
-### 5.2 Admin Module & RBAC Permission Matrix
+### 5.2 Admin Module & Permissions
 
-| Feature / Action                                  | Owner | Manager |               Staff                |
-| ------------------------------------------------- | :---: | :-----: | :--------------------------------: |
-| View Dashboard (Sales, Orders, Revenue)           |  ✅   |   ✅    | ⚠️ (Orders count only, no revenue) |
-| Order Processing (Pending → Confirmed → Shipped)  |  ✅   |   ✅    |                 ✅                 |
-| Order Cancellation / Return Processing            |  ✅   |   ✅    |                 ❌                 |
-| Print Packing Slip / Invoice CSS                  |  ✅   |   ✅    |                 ✅                 |
-| Catalog Management (Products, Brands, Notes)      |  ✅   |   ✅    |           ❌ (View only)           |
-| Inventory Adjustment (Manual restock, stock edit) |  ✅   |   ✅    |    ❌ (View stock levels only)     |
-| Banner & Homepage Section Drag-and-Drop           |  ✅   |   ✅    |                 ❌                 |
-| Customer Directory & Blocklist Toggle             |  ✅   |   ✅    |                 ❌                 |
-| Coupon & Promotion Creation                       |  ✅   |   ❌    |                 ❌                 |
-| Delivery Zones & Charges Configuration            |  ✅   |   ❌    |                 ❌                 |
-| Site Settings, SEO Defaults & 301 Redirects       |  ✅   |   ❌    |                 ❌                 |
-| View Audit Logs                                   |  ✅   |   ❌    |                 ❌                 |
-| Manage Admin Users & Roles                        |  ✅   |   ❌    |                 ❌                 |
+Access is decided by permission keys, not a fixed matrix ([ADR-006](../docs/decisions/ADR-006-admin-permissions.md)). The owner sets the keys for the Manager and Staff roles, plus per-person exceptions, on **System → Roles & Permissions** (`/permissions`). Owner always has every key.
+
+- **Catalog:** `PERMISSIONS` in `packages/shared/src/schemas/permissions.ts` (key, label, `requires`, default roles, `ownerOnly`).
+- **API:** admin routes use `@Roles('owner','manager','staff')` + `@Can(key)` with `AuthGuard, RolesGuard, PermissionsGuard`; owner-only routes use `@Roles('owner')`. No role hierarchy. `test/admin-route-coverage.spec.ts` fails CI on an admin route without either.
+- **Field level:** purchase prices (`products.costPrice`) and revenue (`dashboard.revenue`) are stripped from responses and ignored on writes when the key is missing.
+- **Admin UI:** `/admin/auth/me` returns `permissions`; `useCan(key)` filters nav and controls.
+
+Defaults (used until the owner saves the page; ✅ on, ❌ off, 🔒 owner only, never grantable):
+
+| Group     | Key                        | What it allows                            | Manager | Staff |
+| --------- | -------------------------- | ----------------------------------------- | :-----: | :---: |
+| Dashboard | `dashboard.view`           | View dashboard                            |   ✅    |  ✅   |
+| Dashboard | `dashboard.revenue`        | See revenue on dashboard                  |   ✅    |  ❌   |
+| Orders    | `orders.view`              | View orders                               |   ✅    |  ✅   |
+| Orders    | `orders.create`            | Create manual orders                      |   ✅    |  ✅   |
+| Orders    | `orders.edit`              | Edit orders                               |   ✅    |  ✅   |
+| Orders    | `orders.status`            | Change order status                       |   ✅    |  ✅   |
+| Orders    | `orders.trash`             | Move orders to trash and restore          |   ✅    |  ✅   |
+| Orders    | `orders.delete`            | Delete orders permanently                 |   ✅    |  ✅   |
+| Orders    | `orders.blocklistOverride` | Place orders for blocked phones           |   🔒    |  🔒   |
+| Catalog   | `products.view`            | View products and brands                  |   ✅    |  ✅   |
+| Catalog   | `products.costPrice`       | See purchase price                        |   ✅    |  ✅   |
+| Catalog   | `products.edit`            | Create, edit, publish and delete products |   ✅    |  ❌   |
+| Catalog   | `products.import`          | Import products from CSV                  |   ✅    |  ❌   |
+| Catalog   | `brands.edit`              | Create, edit and delete brands            |   ✅    |  ❌   |
+| Catalog   | `inventory.view`           | View stock and stock history              |   ✅    |  ✅   |
+| Catalog   | `inventory.adjust`         | Adjust stock                              |   ✅    |  ❌   |
+| Catalog   | `reviews.manage`           | Manage reviews                            |   ✅    |  ❌   |
+| Customers | `customers.view`           | View customers                            |   ✅    |  ❌   |
+| Customers | `customers.edit`           | Edit, merge, block and delete customers   |   ✅    |  ❌   |
+| Customers | `blocklist.manage`         | Manage blocklist                          |   ✅    |  ❌   |
+| Customers | `fraudCheck.order`         | Run fraud check on an order               |   ✅    |  ✅   |
+| Customers | `fraudCheck.lookup`        | Use Fraud Checker                         |   ✅    |  ✅   |
+| Customers | `fraudCheck.settingsView`  | View fraud-check settings                 |   ✅    |  ❌   |
+| Customers | `fraudCheck.settings`      | Change fraud-check API keys               |   🔒    |  🔒   |
+| Marketing | `coupons.view`             | View coupons                              |   ✅    |  ✅   |
+| Marketing | `coupons.edit`             | Create, edit and delete coupons           |   ✅    |  ✅   |
+| Marketing | `banners.manage`           | Manage banners                            |   ✅    |  ❌   |
+| Reports   | `reports.view`             | View sales report                         |   ✅    |  ✅   |
+| Content   | `media.view`               | View media library                        |   ✅    |  ✅   |
+| Content   | `media.edit`               | Upload, edit and delete media             |   ✅    |  ❌   |
+| Content   | `pages.manage`             | Manage pages                              |   ✅    |  ❌   |
+| Settings  | `deliveryZones.view`       | View delivery zones                       |   ✅    |  ✅   |
+| Settings  | `deliveryZones.edit`       | Edit delivery zones                       |   ✅    |  ❌   |
+| Settings  | `settings.view`            | View store settings                       |   ✅    |  ❌   |
+| Settings  | `settings.edit`            | Edit store settings                       |   ✅    |  ❌   |
+| Settings  | `redirects.view`           | View redirects                            |   ✅    |  ✅   |
+| Settings  | `redirects.edit`           | Edit redirects                            |   ✅    |  ❌   |
+| System    | `adminUsers.manage`        | Manage admin users                        |   🔒    |  🔒   |
+| System    | `permissions.manage`       | Manage roles and permissions              |   🔒    |  🔒   |
+
+------------------------------------------------- | :---: | :-----: | :--------------------------------: |
+| View Dashboard (Sales, Orders, Revenue) | ✅ | ✅ | ⚠️ (Orders count only, no revenue) |
+| Order Processing (Pending → Confirmed → Shipped) | ✅ | ✅ | ✅ |
+| Order Cancellation / Return Processing | ✅ | ✅ | ❌ |
+| Print Packing Slip / Invoice CSS | ✅ | ✅ | ✅ |
+| Catalog Management (Products, Brands, Notes) | ✅ | ✅ | ❌ (View only) |
+| Inventory Adjustment (Manual restock, stock edit) | ✅ | ✅ | ❌ (View stock levels only) |
+| Banner & Homepage Section Drag-and-Drop | ✅ | ✅ | ❌ |
+| Customer Directory & Blocklist Toggle | ✅ | ✅ | ❌ |
+| Coupon & Promotion Creation | ✅ | ❌ | ❌ |
+| Delivery Zones & Charges Configuration | ✅ | ❌ | ❌ |
+| Site Settings, SEO Defaults & 301 Redirects | ✅ | ❌ | ❌ |
+| View Audit Logs | ✅ | ❌ | ❌ |
+| Manage Admin Users & Roles | ✅ | ❌ | ❌ |
 
 ---
 
