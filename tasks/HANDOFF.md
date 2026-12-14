@@ -2,7 +2,7 @@
 
 - **Branch:** `dev`
 - **Last Completed (2026-12-15):** **Meta Pixel + CAPI Phase 4 (Purchase).** API `orders/meta-purchase.service.ts`: server CAPI Purchase after the order commits (`waitUntil`, never throws), DB totals, hashed PII, `purchase_${orderNumber}`. Web `trackPurchase()` on `/order-success`: Pixel-only, same eventID, sessionStorage guard. Owner: fires at placement, value = grand total incl. delivery. API 948/948, web 337/337; live run with 5 test orders (all purged, stock restored). Details: `docs/meta-handoffs/phase-4-handoff.md`.
-- **Owner to do:** add `META_TRACKING_ENABLED`, `META_PIXEL_ID`, `META_CAPI_ACCESS_TOKEN`, `META_GRAPH_API_VERSION` (+ empty `META_TEST_EVENT_CODE` in prod) to the **API** Vercel project. The API does not read the `NEXT_PUBLIC_*` names; local `backend/api/.env` still only has those.
+- **Live (2026-12-15):** released via PR #31 (dev -> main, Actions run 49363015551 green). API `META_*` vars set in Vercel; owner confirmed a live order shows Purchase from both Browser and Server in Events Manager.
 - **Earlier (2026-12-15):** **Guest orders in `/account/orders`**: guest orders matching account phone / verified email, view-only. Risk accepted until SMS OTP (then require verified phone in `ownedBy`).
 - **Earlier (2026-12-14):** Checkpoint R4 signed off; Meta Phases 2–3 (details in `docs/meta-handoffs/`).
 - **P14 live run (2026-12-14):** staff green; **manager not run** (script only creates staff).
