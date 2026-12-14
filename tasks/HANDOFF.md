@@ -13,6 +13,7 @@
 
 1. **[ ] Checkpoint R4** sign-off. Dev and prod share ONE Supabase project (`rghgbhoaawqyuzszagzy`): local dev writes hit live data.
 2. **[ ] R5 SEO** (`tasks/todo.md` Phase R). Open for owner: guest Track Order page; untracked `frontend/web/public/logo/Ruvlora-Logo-2.png`; Checkpoint D checks.
+3. **[ ] Meta Pixel + CAPI** (queued, owner picks when): follow `docs/meta-pixel-capi-plan.md` phase by phase, starting at Phase 1 (audit, no code). Invoke the `meta-pixel-capi` skill (local, `.claude/skills/`). Owner does Phase 0 in Meta Business Manager first.
 
 - **Skills to Use (invoke before coding):** `ruvlora-workflow`; every task: verify in a running app (`/agent-skills:browser-testing-with-devtools`); R5: `/agent-skills:incremental-implementation`, `/agent-skills:frontend-ui-engineering`; before push: `/agent-skills:code-review-and-quality`.
 
