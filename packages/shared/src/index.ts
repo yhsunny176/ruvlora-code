@@ -24,6 +24,7 @@ export * from './schemas/dashboard';
 export * from './sales-report-csv';
 export * from './sales-period';
 export * from './schemas/media';
+export * from './schemas/meta-events';
 export * from './pricing';
 export * from './invoice';
 export * from './coupon-rules';
