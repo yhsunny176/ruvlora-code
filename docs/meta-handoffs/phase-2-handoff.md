@@ -43,6 +43,9 @@ Phase 3 wiring = one call: `trackMetaEvent('ViewContent', { currency: 'BDT', val
 ## 5. Open Questions / Risks / Notes for Next Session
 
 - Owner must put real values in `frontend/web/.env.local` (Dev dataset id, token, test code, `NEXT_PUBLIC_META_TRACKING_ENABLED=true`) and on the Vercel dev project; `NEXT_PUBLIC_*` needs a rebuild. Then confirm events in Events Manager > Test Events.
+- **Live check with real Dev credentials (2026-12-14, other session):** token + dataset accepted (`events_received: 1`). Browser `/tr` PageView and `/api/meta/capi` share the same `pv_` id on each page.
+- **Localhost quirk, not a bug:** the first CAPI PageView of a fresh visit gets Graph `400` (subcode 2804050, too little customer info): loopback IP is dropped and `_fbp` is not set yet. Later pages carry `_fbp` and are accepted. In production the real IP covers the first hit, **if** the VPS proxy forwards `x-forwarded-for` (Phase 6).
+- **Test quirk:** the Pixel sends nothing from a browser whose user agent contains `Headless`. Playwright checks must pass a user agent without it.
 - AddToCart: fire at user-click callers, not inside `cart-store.addItem` (buy-now/checkout re-adds are not real AddToCart; see Phase 1 handoff).
 
 ## 6. Next Session Starter Prompt
