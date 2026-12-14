@@ -331,7 +331,8 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 #### Checkpoint R4
 
-- [ ] Real review lifecycle end to end; no fabricated reviews anywhere (PRODUCT.md rule).
+- [x] Real review lifecycle end to end; no fabricated reviews anywhere (PRODUCT.md rule).
+  - 2026-12-14 done: live loop on the shared DB (API :4100 + web :3000): submit 202 pending, client verified flag ignored, pending hidden, admin approve -> public API + PDP show it, delete -> gone from both. Test review and its audit rows purged after (reviews table 0). No hard-coded reviews in code; DB had 0 reviews, nothing featured. Tests: api 21, web 6, admin 11.
 
 ---
 
