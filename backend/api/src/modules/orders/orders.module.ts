@@ -4,6 +4,7 @@ import { CheckoutController } from './checkout.controller';
 import { CheckoutService } from './checkout.service';
 import { AntiFraudService } from './anti-fraud.service';
 import { OrdersRepository } from './orders.repository';
+import { MetaPurchaseService } from './meta-purchase.service';
 import { OrdersService } from './orders.service';
 import { OrdersAdminController } from './orders-admin.controller';
 import { CustomerOrdersController } from './customer-orders.controller';
@@ -26,6 +27,7 @@ import { CustomerAddressesService } from './customer-addresses.service';
     OrdersService,
     CustomerOrdersService,
     CustomerAddressesService,
+    MetaPurchaseService,
   ],
   exports: [CheckoutService, OrdersRepository, AntiFraudService, OrdersService],
 })
