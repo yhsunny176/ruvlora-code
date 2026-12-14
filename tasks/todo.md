@@ -8,7 +8,7 @@ Conventions: Conventional Commits 1.0.0 (`<type>(<scope>): <subject>`)
 
 ## Phase R: Remaining Work to Launch (re-plan 2026-12-09) — AUTHORITATIVE
 
-Plan, budgets, security and test rules: [plan.md § Phase R](./plan.md#phase-r-remaining-work-to-launch-re-plan-2026-12-09). Supersedes the unchecked old tasks 4.7a/b, 5.6c/d, 5.7.3c/d and Phase 6 further down this file (kept for history).
+SEO (old R5 and 4.7a/b) removed from the plan by the owner on 2026-12-15; it will be planned separately. Plan, budgets, security and test rules: [plan.md § Phase R](./plan.md#phase-r-remaining-work-to-launch-re-plan-2026-12-09). Supersedes the unchecked old tasks 5.6c/d, 5.7.3c/d and Phase 6 further down this file (kept for history).
 
 **Definition of Done (every task):** typecheck + tests + eslint/prettier pass for every touched package; new logic has tests; live smoke at 1440 + 375 when UI changes; `HANDOFF.md` updated; Conventional Commit pushed to `dev`.
 
@@ -160,7 +160,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 - [x] All 5 footer links resolve once published; no raw HTML rendered anywhere.
 - [x] Readable at 320–1440 px with no horizontal scroll; TOC links jump to sections and are keyboard accessible.
-- [ ] Lighthouse SEO 100 and Accessibility ≥ 95 on a policy page.
+- [ ] Lighthouse Accessibility ≥ 95 on a policy page.
 
 **Verification:** Vitest renderer spec (each node, XSS attempts, heading anchors); web build; live check at 375/768/1440.
 
@@ -294,7 +294,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 #### Task R4.2: Storefront reviews wiring
 
-**Description:** PDP loads approved reviews server-side; the form posts to R4.1 with Turnstile and shows "Thanks — your review will appear after approval" (no fake local insert). Rating summary from approved reviews feeds JSON-LD `aggregateRating` (R5.1).
+**Description:** PDP loads approved reviews server-side; the form posts to R4.1 with Turnstile and shows "Thanks — your review will appear after approval" (no fake local insert).
 
 **Acceptance criteria:**
 
@@ -333,50 +333,6 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 - [x] Real review lifecycle end to end; no fabricated reviews anywhere (PRODUCT.md rule).
   - 2026-12-14 done: live loop on the shared DB (API :4100 + web :3000): submit 202 pending, client verified flag ignored, pending hidden, admin approve -> public API + PDP show it, delete -> gone from both. Test review and its audit rows purged after (reviews table 0). No hard-coded reviews in code; DB had 0 reviews, nothing featured. Tests: api 21, web 6, admin 11.
-
----
-
-### R5 — SEO (supersedes 4.7a/4.7b)
-
-#### Task R5.1: Metadata helper + JSON-LD
-
-**Description:** `lib/seo-metadata.ts` (title template, canonical, OG/Twitter from settings) and `components/seo/json-ld.tsx` (`Organization`, `WebSite` + `SearchAction`, `Product` + `Offer` in BDT with availability, `BreadcrumbList`, `aggregateRating` only when approved reviews exist). JSON serialised safely (escape `<`).
-
-**Acceptance criteria:**
-
-- [ ] Rich Results test passes for home and a PDP; canonical on every indexable page.
-
-**Verification:** Vitest JSON-LD snapshot + escaping test; manual Rich Results.
-
-**Dependencies:** R2.4, R4.2 · **Files:** two new files, PDP + shop + layout metadata, test · **Scope:** M
-
-#### Task R5.2: Sitemap + robots
-
-**Description:** `app/sitemap.ts` (home, shop, published products with `lastModified`, brand filters, published policy pages); `app/robots.ts` (disallow `/checkout`, `/cart`, `/account`, `/api`; sitemap URL; preview deployments `noindex`).
-
-**Acceptance criteria:**
-
-- [ ] Valid XML; drafts/unpublished excluded; preview returns `Disallow: /`.
-
-**Verification:** Vitest sitemap builder; build; curl both.
-
-**Dependencies:** R3.1a · **Files:** `sitemap.ts`, `robots.ts`, `lib/sitemap-entries.ts`, test · **Scope:** S
-
-#### Task R5.3: Redirects in `proxy.ts`
-
-**Description:** Storefront `proxy.ts` resolves admin redirects (cached map from a new public `GET /settings/redirects` list, tag `redirects`, 300 s) and issues 301/302; hit counter incremented asynchronously.
-
-**Acceptance criteria:**
-
-- [ ] Redirect created in R2.3 works on the next request after revalidation; no API call per request (cached).
-
-**Verification:** Vitest matcher; live.
-
-**Dependencies:** R2.3 · **Files:** `frontend/web/src/proxy.ts`, `lib/redirects.ts`, settings controller, tests · **Scope:** M
-
-#### Checkpoint R5
-
-- [ ] Lighthouse SEO 100 on home/PDP/policy page; sitemap submitted-ready.
 
 ---
 
@@ -420,7 +376,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 #### Checkpoint R7a (launch-ready)
 
-- [ ] All R1–R5 checkpoints closed; E2E + a11y + perf gates green on preview; owner sign-off.
+- [ ] All R1–R4 and R6 checkpoints closed; E2E + a11y + perf gates green on preview; owner sign-off.
 
 ---
 
@@ -1878,61 +1834,11 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 ---
 
-### Storefront SEO & Discovery _(Deferred — run after Admin Product Management / pre-Phase 6)_
-
-### Task 4.7a: Build JSON-LD schemas & SEO metadata helper _(superseded by R5.1)_
-
-**Description:** Build JSON-LD structured data components (`Product`, `Offer`, `BreadcrumbList`, `Organization`) with BDT currency and Open Graph / Twitter card metadata helper. _(Deferred while active development shifts to Phase 5 Admin Panel.)_
-
-**Acceptance criteria:**
-
-- [ ] Product pages output valid `Product` and `Offer` JSON-LD schemas with BDT currency.
-- [ ] Open Graph and Twitter card meta tags injected cleanly.
-
-**Verification:**
-
-- [ ] Tests pass: Rich Results test schema validation passes on generated JSON-LD.
-
-**Dependencies:** Task 4.6b  
-**Files likely touched:**
-
-- `frontend/web/src/components/seo/json-ld.tsx`
-- `frontend/web/src/lib/seo-metadata.ts`
-
-**Estimated scope:** Small (2 files)
-
----
-
-### Task 4.7b: Implement DB-driven `sitemap.ts` & `robots.ts` _(superseded by R5.2)_
-
-**Description:** Configure dynamic `sitemap.ts` querying active products, brands, and CMS pages, plus `robots.ts`. _(Deferred while active development shifts to Phase 5 Admin Panel.)_
-
-**Acceptance criteria:**
-
-- [ ] `/sitemap.xml` dynamically queries active products, brands, and CMS pages.
-- [ ] `/robots.txt` configured cleanly.
-
-**Verification:**
-
-- [ ] Manual check: Inspect `http://localhost:3000/sitemap.xml` and verify valid XML structure.
-- [ ] Build succeeds: `pnpm --filter @ruvlora/web build` compiles cleanly.
-
-**Dependencies:** Task 4.7a  
-**Files likely touched:**
-
-- `frontend/web/src/app/sitemap.ts`
-- `frontend/web/src/app/robots.ts`
-
-**Estimated scope:** Small (2 files)
-
----
-
 ## Checkpoint: Storefront Major Pages Complete (Phase 4)
 
 - [x] Storefront home, shop, product, cart (`/cart`), checkout (`/checkout`), and order confirmation (`/order-success/[orderNumber]`) pages built.
 - [x] Fragrance note pyramid pre-renders on server via RSC.
 - [x] Filtering, auto-opening Add-to-Cart sidebar, `/cart` view, and Turnstile COD checkout UI operational.
-- [ ] Dynamic sitemap and JSON-LD schemas (`Task 4.7a`–`4.7b`) completed before Phase 6 launch.
 
 ---
 
