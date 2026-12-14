@@ -51,6 +51,8 @@ export function loadMetaPixel(pixelId: string): void {
   script.async = true;
   script.src = 'https://connect.facebook.net/en_US/fbevents.js';
   document.head.appendChild(script);
+  // No automatic button-click/microdata events: they carry no event_id and duplicate ours.
+  fbq('set', 'autoConfig', false, pixelId);
   fbq('init', pixelId);
 }
 

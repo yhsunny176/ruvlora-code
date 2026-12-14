@@ -38,6 +38,7 @@ describe('trackMetaEvent', () => {
     expect(eventId).toMatch(/^vc_[0-9a-f-]{36}$/);
     expect(appended[0]?.src).toBe('https://connect.facebook.net/en_US/fbevents.js');
     expect(win.fbq?.queue).toEqual([
+      ['set', 'autoConfig', false, '1234567890'],
       ['init', '1234567890'],
       ['track', 'ViewContent', custom, { eventID: eventId }],
     ]);

@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (2026-12-14):** **Meta Pixel + CAPI Phase 3** (funnel): ViewContent, Search, AddToCart (user clicks only), InitiateCheckout via `lib/meta/funnel-events.ts`. Browser-verified with the real Dev dataset; web 335/335. Details: `docs/meta-handoffs/phase-3-handoff.md`. **Owner:** card vs PDP price mismatch (৳5,800 vs ৳6,000, same variant).
+- **Last Completed (2026-12-14):** **Meta Pixel + CAPI Phase 3** (funnel): ViewContent, Search, AddToCart (user clicks only), InitiateCheckout via `lib/meta/funnel-events.ts`. Browser-verified with the real Dev dataset; web 335/335. Details: `docs/meta-handoffs/phase-3-handoff.md`. Meta autoConfig off (no SubscribedButtonClick). Amber Oud Gold ৳6,000 was a stale PDP cache, not a bug.
 - **Previous (2026-12-14):** **Meta Phase 2** (core engine). Shared `MetaBrowserEventSchema`; web `/api/meta/capi` (server-only sender, Purchase 403, same-origin), `trackMetaEvent()` dual dispatch with one `event_id`, PageView provider in root layout, `_fbc` cookie from `?fbclid=` in `proxy.ts`, CSP hosts. Browser-verified (one deduped PageView + CAPI per route). Web 333/333, shared 198/198. Details: `docs/meta-handoffs/phase-2-handoff.md`.
 - **P14 live run (2026-12-14):** staff green; **manager not run** (script only creates staff).
 - **Leftovers:** media/customers/coupons edit buttons show for view-only keys (API 403s); staff without `products.costPrice` can publish with no stored cost; `/products/:id/*` and `/sales/reports` have no page gate; dashboard "/orders/new" link shows without `orders.create`; admin dashboard has no page gate on `dashboard.view` (widgets show error state).

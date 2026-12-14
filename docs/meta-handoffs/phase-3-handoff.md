@@ -28,8 +28,8 @@ Deliberately silent: undo-remove re-adds (cart page, checkout) and the checkout 
 
 ## 4. Open items for the owner and the next session
 
-- **Price mismatch (existed before, not fixed):** "Al Haramain Amber Oud Gold Edition EDP" costs ৳5,800 on its shop card but ৳6,000 on its PDP, for the same variant. The cart keeps whichever price was added last, so AddToCart and InitiateCheckout values differ. Check the listing vs variant price source.
-- Meta's automatic `SubscribedButtonClick` events also fire (autoConfig). Turn them off with `fbq('set','autoConfig',false,id)` before `init` if unwanted.
+- **Price check (resolved, not a bug):** the ৳6,000 seen once on the Amber Oud Gold PDP was a stale cached page; API, card, PDP and ViewContent all give ৳5,800 now.
+- Meta automatic events (`SubscribedButtonClick`, microdata) are off: `fbq('set','autoConfig',false,id)` before `init` in `pixel-client.ts`. Browser-verified.
 - Search fires 1 s after typing stops, so a fast typist who changes the query sends one Search per pause.
 
 ## 5. Next session starter
