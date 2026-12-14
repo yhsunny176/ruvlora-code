@@ -12,7 +12,7 @@ import {
 const adminId = '123e4567-e89b-12d3-a456-426614174000';
 const sorted = (keys: Iterable<string>) => [...keys].sort();
 
-// Pinned to today's @Roles per route (2026-12-10) plus owner decision: fraudCheck.lookup on for Staff.
+// Pinned to today's @Roles per route (2026-12-10) plus owner decisions: fraudCheck.lookup on for Staff, products.costPrice off for Staff (2026-12-14).
 const TODAY: Record<'manager' | 'staff', PermissionKey[]> = {
   staff: [
     'dashboard.view',
@@ -23,7 +23,6 @@ const TODAY: Record<'manager' | 'staff', PermissionKey[]> = {
     'orders.trash',
     'orders.delete',
     'products.view',
-    'products.costPrice',
     'inventory.view',
     'media.view',
     'coupons.view',
@@ -39,6 +38,7 @@ const TODAY: Record<'manager' | 'staff', PermissionKey[]> = {
 TODAY.manager = [
   ...TODAY.staff,
   'dashboard.revenue',
+  'products.costPrice',
   'products.edit',
   'products.import',
   'brands.edit',

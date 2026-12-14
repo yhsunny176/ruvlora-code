@@ -101,7 +101,7 @@ export const PERMISSIONS = [
     label: 'See purchase price',
     help: 'Purchase price on products and variants.',
     requires: ['products.view'],
-    defaultRoles: S,
+    defaultRoles: M, // owner decision 2026-12-14: staff see selling price only
   },
   {
     key: 'products.edit',

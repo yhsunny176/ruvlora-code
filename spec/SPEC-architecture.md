@@ -358,7 +358,7 @@ Defaults (used until the owner saves the page; ✅ on, ❌ off, 🔒 owner only,
 | Orders    | `orders.delete`            | Delete orders permanently                 |   ✅    |  ✅   |
 | Orders    | `orders.blocklistOverride` | Place orders for blocked phones           |   🔒    |  🔒   |
 | Catalog   | `products.view`            | View products and brands                  |   ✅    |  ✅   |
-| Catalog   | `products.costPrice`       | See purchase price                        |   ✅    |  ✅   |
+| Catalog   | `products.costPrice`       | See purchase price                        |   ✅    |  ❌   |
 | Catalog   | `products.edit`            | Create, edit, publish and delete products |   ✅    |  ❌   |
 | Catalog   | `products.import`          | Import products from CSV                  |   ✅    |  ❌   |
 | Catalog   | `brands.edit`              | Create, edit and delete brands            |   ✅    |  ❌   |

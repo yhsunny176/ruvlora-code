@@ -152,14 +152,14 @@ describe('PermissionsMatrix', () => {
 });
 
 describe('PermissionsMatrix person view', () => {
-  const s = togglePersonPermission(settings(), PERSON, 'products.costPrice', false);
+  const s = togglePersonPermission(settings(), PERSON, 'products.costPrice', true);
   const html = renderToStaticMarkup(
     <PermissionsMatrix value={s} person={PERSON} onToggle={() => undefined} />,
   );
 
   it('shows the role read-only next to the person’s own checkboxes', () => {
-    expect(html).toContain('aria-label="Staff role: See purchase price (on)"');
-    expect(html).toMatch(/aria-label="Rina: See purchase price"(?! checked)/);
+    expect(html).toContain('aria-label="Staff role: See purchase price (off)"');
+    expect(html).toMatch(/aria-label="Rina: See purchase price" checked=""/);
     expect(html).toMatch(/aria-label="Rina: View orders" checked=""/);
     expect(html).not.toContain('aria-label="Manager: ');
   });
