@@ -46,6 +46,7 @@ export class CheckoutController {
       clientIp(req),
       req.headers['user-agent'],
       profileId,
+      { cookie: header(req, 'cookie'), referer: header(req, 'referer') },
     );
     if (profileId) {
       const city = dto.deliveryCity.trim();

@@ -8,6 +8,7 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { OrderConfirmationView } from '@/components/checkout/order-confirmation-view';
 import { MOTION_CONFIG } from '@/components/providers/smooth-scroll-provider';
+import { trackPurchase } from '@/lib/meta/funnel-events';
 import {
   loadOrderReceipt,
   type CheckoutOrderReceipt,
@@ -67,7 +68,9 @@ export function OrderSuccessClient({ orderNumber }: OrderSuccessClientProps): Re
 
   React.useEffect(() => {
     setHasMounted(true);
-    setReceipt(loadOrderReceipt(orderNumber));
+    const saved = loadOrderReceipt(orderNumber);
+    setReceipt(saved);
+    if (saved) trackPurchase(saved);
 
     return () => {
       if (copyTimerRef.current !== null) {

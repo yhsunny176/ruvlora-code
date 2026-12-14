@@ -71,7 +71,7 @@ The work is sequentially decomposed into 6 phases with strict quality checkpoint
 - **Task 3.3:** Implement Order Lifecycle transitions and stock restoration engine
 - **Task 3.4:** Implement Delivery Zones (3 tiers), 301 Redirects & Site Settings
 
-### Phase 4: Customer Storefront Application (`frontend/web`) — **MAJOR PAGES COMPLETED (4.7 SEO Deferred to Pre-Launch)**
+### Phase 4: Customer Storefront Application (`frontend/web`) — **MAJOR PAGES COMPLETED**
 
 Storefront development proceeded **page by page, section by section**, matching owner-provided design screenshots in `ruvlora-design/`:
 
@@ -107,12 +107,11 @@ Storefront development proceeded **page by page, section by section**, matching 
 - **Task 4.4 _(Completed)_ — Add-to-Cart Sidebar & Cart State:** Persistent Zustand Cart store + auto-opening sliding Add-to-Cart sidebar (`vaul`, right-side drawer on desktop / bottom sheet on mobile) showing added items summary, quantity controls, BDT subtotal, and CTAs to View Cart (`/cart`) & Checkout (`/checkout`)
 - **Task 4.5 _(Completed)_ — Page 4: View Cart Page (`/cart`):** Dedicated full-page cart review (`/cart`) with line items, bottle variant details, stock-capped quantity steppers, item removal, empty state, and BDT order summary with `Proceed to Checkout` CTA
 - **Task 4.6 _(Completed)_ — Page 5: Guest COD Checkout (`/checkout` & `/order-success/[orderNumber]`):** Cloudflare Turnstile widget, BD phone validation & dynamic delivery zone fee calculation
-- **Task 4.7 _(Deferred — run after Admin Product Management / pre-Phase 6)_ — Storefront SEO & Discovery:** Dynamic SEO metadata, JSON-LD schemas, `sitemap.ts` & `robots.ts`
 
 #### Checkpoint 4: Storefront Verified
 
 - [x] Storefront major pages (`/`, `/shop`, `/product/[slug]`, Cart Sidebar, `/cart`, `/checkout`, `/order-success/[orderNumber]`) implemented and matching owner-provided screenshots.
-- [ ] Storefront SEO (`Task 4.7`) and live DB/API integration verification completed before Phase 6 launch.
+- [ ] Live DB/API integration verification completed before Phase 6 launch.
 
 ### Phase 5: Admin Management Panel (`frontend/admin`) — **MOSTLY DONE (status 2026-12-09)**
 
@@ -134,7 +133,7 @@ Everything still open is planned below as **Phase R** (re-plan 2026-12-09). The 
 | Product reviews               | Storefront form + list exist, **local state only** (nothing saved); `reviews` table exists, no API | Real submit + moderation                                                                                                                           |
 | Promotion banner              | Hard-coded image in `PromotionBannerSection`                                                       | Banners already supports location `promotion`                                                                                                      |
 | Carts / Wishlist              | Approved schema (2026-11-28), nothing built                                                        | 5.7.3c / 5.7.3d                                                                                                                                    |
-| SEO                           | `generateMetadata` on product page only                                                            | JSON-LD, sitemap, robots, canonical, settings-driven defaults                                                                                      |
+| SEO                           | `generateMetadata` on product page only                                                            | Removed from the plan (owner 2026-12-15); SEO will be planned separately later                                                                     |
 | Release                       | CI (lint/typecheck/test/gitleaks/audit/build) + `deploy.yml` exist; V10/V11 open                   | Branch protection, prod cutover + rollback drill, E2E in CI, perf budget gate, prod data seeding                                                   |
 
 ### R.1 Architecture decisions for the remaining work
@@ -202,12 +201,11 @@ R1 Settings foundation (schemas, key map, public read, revalidate)
  ├── R3 Content: Footer & Contact + Policy pages · Menu · Hero Badges · Homepage · Popup Ads
  │     └── needs R1 public read + storefront fetchSiteContent
  ├── R4 Reviews: API + storefront wiring · Product Reviews moderation · featured Reviews
- ├── R5 SEO: metadata helper + JSON-LD · sitemap/robots · redirects in proxy (needs R2 redirects)
  ├── R6 Sales extras: Carts (api/web/admin) · Wishlist (api/web/admin)
  └── R7 Release: E2E + a11y in CI · perf budget gate · V10/V11 cutover · prod seeding
 ```
 
-Order: R1 -> R2 -> R3.1 (policy pages: launch-critical, footer links 404 today) -> R3 rest -> R4 -> R5 -> R7.1-R7.3 -> R6 (post-launch allowed) -> R7.4-R7.5.
+Order: R1 -> R2 -> R3.1 (policy pages: launch-critical, footer links 404 today) -> R3 rest -> R4 -> R7.1-R7.3 -> R6 (post-launch allowed) -> R7.4-R7.5.
 
 ### R.8 Task list (detail in `tasks/todo.md` "Phase R")
 
@@ -219,8 +217,6 @@ Order: R1 -> R2 -> R3.1 (policy pages: launch-critical, footer links 404 today) 
 - **Checkpoint R3**
 - **R4 Reviews:** R4.1 reviews API (submit/list/verified/manual) · R4.2 storefront wiring · R4.3 Product Reviews moderation + manual entry · R4.4 featured Reviews (homepage)
 - **Checkpoint R4**
-- **R5 SEO:** R5.1 metadata helper + JSON-LD · R5.2 sitemap + robots · R5.3 redirects in `proxy.ts`
-- **Checkpoint R5**
 - **R7 Release (part 1):** R7.1 E2E COD flow · R7.2 E2E content + axe · R7.3 perf budget + Lighthouse CI
 - **Checkpoint R7a (launch-ready)**
 - **R6 Sales extras:** R6.1a/b/c Carts (api/web/admin) · R6.2a/b/c Wishlist (api/web/admin)

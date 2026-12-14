@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import type { MetaPurchaseService } from '../src/modules/orders/meta-purchase.service';
 import { CheckoutService } from '../src/modules/orders/checkout.service';
 import {
   isValidOrderTrackingToken,
@@ -48,6 +49,7 @@ describe('CheckoutService.trackOrder', () => {
       {} as AntiFraudService,
       repo as unknown as OrdersRepository,
       {} as FraudCheckService,
+      {} as MetaPurchaseService,
     );
     return { service, repo };
   };

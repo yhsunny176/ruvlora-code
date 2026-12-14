@@ -49,6 +49,8 @@ export interface CheckoutOrderSubmission {
 
 export interface CheckoutOrderReceiptItem {
   readonly id: string;
+  /** Meta content id; missing on receipts saved before Purchase tracking. */
+  readonly variantId?: string | undefined;
   readonly name: string;
   readonly brand: string;
   readonly concentration: string;
@@ -251,6 +253,7 @@ function generatePreviewOrderNumber(): string {
 function buildReceiptItems(items: readonly CartItem[]): CheckoutOrderReceiptItem[] {
   return items.map((item) => ({
     id: item.id,
+    variantId: item.variantId,
     name: item.name,
     brand: item.brand,
     concentration: item.concentration,

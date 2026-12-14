@@ -4,6 +4,7 @@ import { OrdersRepository } from './orders.repository';
 import { FraudCheckService } from '../fraud-check/fraud-check.service';
 import type { CreateOrderDto, OrderTracking, OrderTrackingRequest } from '@ruvlora/shared';
 import { isValidOrderTrackingToken, orderTrackingToken } from './order-tracking';
+import { MetaPurchaseService, type MetaRequestContext } from './meta-purchase.service';
 
 @Injectable()
 export class CheckoutService {
@@ -13,6 +14,7 @@ export class CheckoutService {
     private readonly antiFraudService: AntiFraudService,
     private readonly ordersRepository: OrdersRepository,
     private readonly fraudCheckService: FraudCheckService,
+    private readonly metaPurchase: MetaPurchaseService,
   ) {}
 
   async processCodCheckout(
@@ -20,6 +22,7 @@ export class CheckoutService {
     clientIp: string,
     userAgent?: string,
     placedByProfileId: string | null = null,
+    meta: Omit<MetaRequestContext, 'ip' | 'userAgent'> = {},
   ) {
     // 1. Verify Cloudflare Turnstile Token
     const isHuman = await this.antiFraudService.verifyTurnstileToken(dto.turnstileToken, clientIp);
@@ -42,6 +45,8 @@ export class CheckoutService {
     this.logger.log(`COD Checkout succeeded for order: ${result.orderNumber}`);
     // Runs after the response; scheduleForOrder never throws.
     this.fraudCheckService.scheduleForOrder(result.orderId);
+    // Server Purchase for Meta (DB totals); also runs after the response and never throws.
+    this.metaPurchase.scheduleForOrder(result.orderId, { ...meta, ip: clientIp, userAgent });
 
     // The order is already saved: a failed invoice read must not turn it into an error.
     const invoice = await this.ordersRepository.getInvoiceData(result.orderId).catch((err) => {

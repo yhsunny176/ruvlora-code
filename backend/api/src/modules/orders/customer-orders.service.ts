@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import {
+  bdPhoneSpellings,
   buildOrderVariantLabel,
   customerCanCancelOrder,
   type CustomerOrderDetail,
@@ -8,7 +9,7 @@ import {
   type CustomerOrderSummary,
 } from '@ruvlora/shared';
 import { db } from '../../database';
-import { orderItems, orders, productVariants } from '../../database/schema';
+import { customerProfiles, orderItems, orders, productVariants } from '../../database/schema';
 import { loadPrimaryImageUrls } from '../catalog/products.service';
 import { qualifiedOrderId } from '../../common/qualified-order-id';
 import { OrdersRepository } from './orders.repository';
@@ -48,22 +49,50 @@ type OrderRow = {
   status: string;
   createdAt: Date;
   totalAmount: string;
+  placedByProfileId: string | null;
 };
 
-function toSummary(row: OrderRow, itemCount: number): CustomerOrderSummary {
+/**
+ * Orders the account placed, plus guest orders (no account) made with the account's phone or
+ * verified email. shortcut: phone is not verified yet, so a guest order shows to whoever registers
+ * that number; require a verified phone here once SMS OTP ships.
+ */
+async function ownedBy(profileId: string): Promise<SQL> {
+  const own = eq(orders.placedByProfileId, profileId);
+  const [profile] = await db
+    .select({
+      phone: customerProfiles.phone,
+      email: customerProfiles.email,
+      emailVerifiedAt: customerProfiles.emailVerifiedAt,
+    })
+    .from(customerProfiles)
+    .where(eq(customerProfiles.id, profileId))
+    .limit(1);
+  const guestMatches = [
+    profile?.phone ? inArray(orders.customerPhone, bdPhoneSpellings(profile.phone)) : undefined,
+    profile?.email && profile.emailVerifiedAt
+      ? sql`lower(${orders.customerEmail}) = ${profile.email.toLowerCase()}`
+      : undefined,
+  ].filter((c): c is SQL => c !== undefined);
+  if (guestMatches.length === 0) return own;
+  return or(own, and(isNull(orders.placedByProfileId), or(...guestMatches)))!;
+}
+
+function toSummary(row: OrderRow, itemCount: number, profileId: string): CustomerOrderSummary {
   return {
     orderNumber: row.orderNumber,
     status: row.status as CustomerOrderSummary['status'],
     createdAt: row.createdAt.toISOString(),
     totalAmount: Number(row.totalAmount),
     itemCount,
-    canCancel: customerCanCancelOrder(row.status),
+    // Guest orders are view-only: the phone match is not proof of ownership.
+    canCancel: row.placedByProfileId === profileId && customerCanCancelOrder(row.status),
   };
 }
 
 /**
- * Orders a signed-in customer placed from their own account. Ownership is the order's
- * `placed_by_profile_id`, never the phone number, which is not verified. Admin-only fields
+ * A signed-in customer's orders (see `ownedBy`). Only orders placed from the account itself can
+ * be cancelled (`cancelOrderPlacedBy`). Admin-only fields
  * (notes, cancel reason, IP, fraud data) are never returned.
  */
 @Injectable()
@@ -71,6 +100,7 @@ export class CustomerOrdersService {
   constructor(private readonly ordersRepository: OrdersRepository) {}
 
   async list(profileId: string): Promise<CustomerOrderSummary[]> {
+    const owned = await ownedBy(profileId);
     const rows = await db
       .select({
         id: orders.id,
@@ -78,16 +108,17 @@ export class CustomerOrdersService {
         status: orders.status,
         createdAt: orders.createdAt,
         totalAmount: orders.totalAmount,
+        placedByProfileId: orders.placedByProfileId,
         itemCount: sql<number>`(select coalesce(sum(${orderItems.quantity}), 0)::int from ${orderItems} where ${orderItems.orderId} = ${qualifiedOrderId})`,
       })
       .from(orders)
       // Trashed orders stay visible: admin trash is staff-only housekeeping.
-      .where(eq(orders.placedByProfileId, profileId))
+      .where(owned)
       .orderBy(desc(orders.createdAt))
       .limit(CUSTOMER_ORDERS_LIMIT);
     const previews = await this.previewItems(rows.map((row) => row.id));
     return rows.map((row) => ({
-      ...toSummary(row, Number(row.itemCount)),
+      ...toSummary(row, Number(row.itemCount), profileId),
       previewItems: previews.get(row.id) ?? [],
     }));
   }
@@ -120,10 +151,11 @@ export class CustomerOrdersService {
   }
 
   async detail(profileId: string, orderNumber: string): Promise<CustomerOrderDetail> {
+    const owned = await ownedBy(profileId);
     const [order] = await db
       .select()
       .from(orders)
-      .where(and(eq(orders.orderNumber, orderNumber), eq(orders.placedByProfileId, profileId)))
+      .where(and(eq(orders.orderNumber, orderNumber), owned))
       .limit(1);
     if (!order) {
       throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found.' });
@@ -138,6 +170,7 @@ export class CustomerOrdersService {
       ...toSummary(
         order,
         items.reduce((sum, { item }) => sum + item.quantity, 0),
+        profileId,
       ),
       customerName: order.customerName,
       customerPhone: order.customerPhone,

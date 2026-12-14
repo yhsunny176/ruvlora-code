@@ -4,6 +4,7 @@ import { CheckoutService } from '../src/modules/orders/checkout.service';
 import { AntiFraudService } from '../src/modules/orders/anti-fraud.service';
 import { OrdersRepository } from '../src/modules/orders/orders.repository';
 import type { FraudCheckService } from '../src/modules/fraud-check/fraud-check.service';
+import type { MetaPurchaseService } from '../src/modules/orders/meta-purchase.service';
 import type { CreateOrderDto } from '@ruvlora/shared';
 
 describe('CheckoutService', () => {
@@ -11,6 +12,7 @@ describe('CheckoutService', () => {
   let mockAntiFraudService: jest.Mocked<AntiFraudService>;
   let mockOrdersRepository: jest.Mocked<OrdersRepository>;
   let scheduleForOrder: jest.Mock;
+  let scheduleMetaPurchase: jest.Mock;
 
   const validDto: CreateOrderDto = {
     customerName: 'Rahim Khan',
@@ -43,9 +45,13 @@ describe('CheckoutService', () => {
     } as any;
 
     scheduleForOrder = jest.fn();
-    service = new CheckoutService(mockAntiFraudService, mockOrdersRepository, {
-      scheduleForOrder,
-    } as unknown as FraudCheckService);
+    scheduleMetaPurchase = jest.fn();
+    service = new CheckoutService(
+      mockAntiFraudService,
+      mockOrdersRepository,
+      { scheduleForOrder } as unknown as FraudCheckService,
+      { scheduleForOrder: scheduleMetaPurchase } as unknown as MetaPurchaseService,
+    );
   });
 
   it('should throw BadRequestException if Turnstile verification fails', async () => {
@@ -128,6 +134,22 @@ describe('CheckoutService', () => {
 
     await expect(service.processCodCheckout(validDto, '127.0.0.1')).rejects.toThrow();
     expect(scheduleForOrder).not.toHaveBeenCalled();
+    expect(scheduleMetaPurchase).not.toHaveBeenCalled();
+  });
+
+  it('schedules one Meta Purchase with the request signals', async () => {
+    await service.processCodCheckout(validDto, '203.0.113.9', 'UA', null, {
+      cookie: '_fbp=fb.1.1.2',
+      referer: 'http://localhost:3000/checkout',
+    });
+
+    expect(scheduleMetaPurchase).toHaveBeenCalledTimes(1);
+    expect(scheduleMetaPurchase).toHaveBeenCalledWith('order-123', {
+      ip: '203.0.113.9',
+      userAgent: 'UA',
+      cookie: '_fbp=fb.1.1.2',
+      referer: 'http://localhost:3000/checkout',
+    });
   });
 
   it('does not wait for the check to finish', async () => {
