@@ -9,6 +9,7 @@ import { ImageSkeletonOverlay } from '@/components/ui/skeleton';
 import { useImageReady } from '@/lib/use-image-ready';
 import { cn, getDiscountPercent } from '@/lib/utils';
 import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
+import { trackAddToCart } from '@/lib/meta/funnel-events';
 
 /** Fields the card needs; satisfied by live `CatalogListItem`. */
 export interface ShopCardProduct extends StorefrontProduct {
@@ -45,7 +46,9 @@ export function ShopProductCard<P extends ShopCardProduct>({
   const image = useImageReady(product.imageSrc);
 
   const handleBuyNow = (): void => {
-    addItem(buildCardCartItemInput(product), { openSidebar: false });
+    const cartInput = buildCardCartItemInput(product);
+    addItem(cartInput, { openSidebar: false });
+    trackAddToCart(cartInput);
     router.push('/checkout');
   };
 

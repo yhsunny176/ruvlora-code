@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ShopProductCard, type ShopCardProduct } from '@/components/shop/shop-product-card';
 import { cn } from '@/lib/utils';
 import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
+import { trackAddToCart } from '@/lib/meta/funnel-events';
 
 export interface SimilarProductsProps {
   products: readonly ShopCardProduct[];
@@ -41,7 +42,9 @@ export function SimilarProducts({
   };
 
   const handleAddToCart = (product: ShopCardProduct): void => {
-    addItem(buildCardCartItemInput(product));
+    const cartInput = buildCardCartItemInput(product);
+    addItem(cartInput);
+    trackAddToCart(cartInput);
   };
 
   return (

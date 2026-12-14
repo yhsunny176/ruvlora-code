@@ -9,6 +9,7 @@ import { useGSAP } from '@gsap/react';
 import { ProductCard, type StorefrontProduct } from '@/components/product/product-card';
 import { cn } from '@/lib/utils';
 import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
+import { trackAddToCart } from '@/lib/meta/funnel-events';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -124,7 +125,9 @@ export function WomenCollectionSection({
 
   const handleAddToCart = React.useCallback(
     (product: StorefrontProduct) => {
-      useCartStore.getState().addItem(buildCardCartItemInput(product));
+      const cartInput = buildCardCartItemInput(product);
+      useCartStore.getState().addItem(cartInput);
+      trackAddToCart(cartInput);
       setAddedProductId(product.id);
       toast.success(`Added ${product.name} to cart`);
       if (typeof window !== 'undefined') {

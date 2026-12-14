@@ -11,6 +11,7 @@ import { ProductCard, type StorefrontProduct } from '@/components/product/produc
 import { MOTION_CONFIG } from '@/components/providers/smooth-scroll-provider';
 import { cn } from '@/lib/utils';
 import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
+import { trackAddToCart } from '@/lib/meta/funnel-events';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -240,7 +241,9 @@ export function BestSellingSection({
 
   const handleAddToCart = React.useCallback(
     (product: BestSellingProduct) => {
-      addItem(buildCardCartItemInput(product));
+      const cartInput = buildCardCartItemInput(product);
+      addItem(cartInput);
+      trackAddToCart(cartInput);
       setAddedProductId(product.id);
       toast.success(`Added ${product.name} to cart`);
       if (typeof window !== 'undefined') {
