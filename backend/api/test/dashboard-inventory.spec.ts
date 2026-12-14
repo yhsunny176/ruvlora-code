@@ -179,15 +179,6 @@ describe('role guards', () => {
       'staff',
     ]);
   });
-
-  it('only owner/manager receive revenue', async () => {
-    const service = { getSummary: jest.fn().mockResolvedValue({}) };
-    const controller = new DashboardController(service as never);
-    await controller.summary({ range: 'today' }, { role: 'staff' } as never);
-    await controller.summary({ range: 'today' }, { role: 'manager' } as never);
-    await controller.summary({ range: 'today' }, { role: 'owner' } as never);
-    expect(service.getSummary.mock.calls.map((call) => call[1])).toEqual([false, true, true]);
-  });
 });
 
 describe('InventoryService.listStock', () => {

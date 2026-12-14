@@ -25,6 +25,8 @@ import {
 import { z } from 'zod';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { Can } from '../auth/can.decorator';
+import { PermissionsGuard } from '../permissions/permissions.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
@@ -100,12 +102,14 @@ async function readUploadedFile(
 // would stop an admin mid-batch. Every route here also requires an admin session.
 @Throttle({ default: { limit: 300, ttl: 60_000 } })
 @Controller('admin/media')
-@UseGuards(AuthGuard, RolesGuard)
+@UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
+@Roles('owner', 'manager', 'staff')
+@Can('media.edit')
 export class MediaController {
   constructor(private readonly mediaService: MediaService) {}
 
   @Get()
-  @Roles('owner', 'manager', 'staff')
+  @Can('media.view')
   async listMedia(
     @Query('search') search?: string,
     @Query('folder') folder?: string,
@@ -123,7 +127,6 @@ export class MediaController {
   }
 
   @Post('upload')
-  @Roles('owner', 'manager')
   async uploadMedia(@Req() req: FastifyRequest): Promise<ProcessedMediaResult> {
     const { file: data, buffer, fields } = await readUploadedFile(req);
     const folder = readMultipartFieldValue(fields, 'folder') || 'products';
@@ -156,7 +159,6 @@ export class MediaController {
    * the same batchId/clientId returns the same draft. Drafts are saved or discarded per batch.
    */
   @Post('convert')
-  @Roles('owner', 'manager')
   async convertMedia(@Req() req: FastifyRequest): Promise<ProcessedMediaResult> {
     const { file, buffer, fields } = await readUploadedFile(req);
     const parsed = MediaConvertFieldsSchema.safeParse({
@@ -189,7 +191,6 @@ export class MediaController {
 
   /** Saves the batch's drafts (all, or `ids`) to the library. */
   @Post('batches/:batchId/commit')
-  @Roles('owner', 'manager')
   async commitBatch(
     @Param('batchId', ParseUUIDPipe) batchId: string,
     @Body(new ZodValidationPipe(MediaBatchSelectionSchema)) body: MediaBatchSelection,
@@ -199,7 +200,6 @@ export class MediaController {
 
   /** Deletes the batch's unsaved drafts (all, or `ids`); saved assets are never touched. */
   @Post('batches/:batchId/discard')
-  @Roles('owner', 'manager')
   async discardBatch(
     @Param('batchId', ParseUUIDPipe) batchId: string,
     @Body(new ZodValidationPipe(MediaBatchSelectionSchema)) body: MediaBatchSelection,
@@ -208,7 +208,6 @@ export class MediaController {
   }
 
   @Patch(':id')
-  @Roles('owner', 'manager')
   async updateMedia(
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(UpdateMediaSchema)) dto: UpdateMediaDto,
@@ -217,7 +216,6 @@ export class MediaController {
   }
 
   @Delete(':id')
-  @Roles('owner', 'manager')
   async deleteMedia(
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<{ deleted: boolean; id: string }> {

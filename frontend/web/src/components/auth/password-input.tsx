@@ -37,6 +37,7 @@ export function PasswordInput({
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={id} className="text-brand block text-sm font-medium">
           {label}
+          {props.required ? <span className="text-badge-discount">*</span> : null}
         </label>
         {labelRight}
       </div>

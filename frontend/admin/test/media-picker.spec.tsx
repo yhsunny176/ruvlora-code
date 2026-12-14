@@ -20,6 +20,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('@/lib/use-admin-session', () => ({
+  useCan: () => true,
   useAdminSession: () => ({
     admin: {
       id: 'owner-1',

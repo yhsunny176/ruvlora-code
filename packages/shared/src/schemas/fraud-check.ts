@@ -56,6 +56,21 @@ export const DEFAULT_FRAUD_CHECK_SETTINGS: FraudCheckSettings = Object.freeze({
   minParcels: 3,
 });
 
+/** `GET /admin/fraud-check/settings`: thresholds, whether the key is set, provider quota. */
+export const FraudCheckSettingsViewSchema = z.object({
+  settings: FraudCheckSettingsSchema,
+  configured: z.object({ smartpos: z.boolean() }),
+  quota: z
+    .object({
+      period: z.enum(['day', 'month']).nullable(),
+      total: z.number(),
+      used: z.number(),
+      remaining: z.number(),
+      resetsAt: z.string().nullable(),
+    })
+    .nullable(),
+});
+
 /** One order's check as the admin list (no couriers) and detail (with couriers) return it. */
 export const AdminFraudCheckSchema = z.object({
   status: FraudCheckStatusEnum,
@@ -79,6 +94,7 @@ export type FraudCheckProvider = z.infer<typeof FraudCheckProviderEnum>;
 export type CourierCheckRow = z.infer<typeof CourierCheckRowSchema>;
 export type CourierCheckResult = z.infer<typeof CourierCheckResultSchema>;
 export type FraudCheckSettings = z.infer<typeof FraudCheckSettingsSchema>;
+export type FraudCheckSettingsView = z.infer<typeof FraudCheckSettingsViewSchema>;
 export type AdminFraudCheck = z.infer<typeof AdminFraudCheckSchema>;
 
 /** Delivered share of all parcels as a 2-decimal percent; null without parcels. */

@@ -51,11 +51,29 @@ function buildContentSecurityPolicy(): string {
   const apiOrigin = parseOrigin(process.env.NEXT_PUBLIC_API_URL);
   const mediaOrigin = parseOrigin(process.env.NEXT_PUBLIC_MEDIA_URL);
   const isVercelRuntime = process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
+  // GA4/GTM IDs are runtime settings, so their hosts are always allowed; no other tag hosts are.
+  const googleTagHost = 'https://www.googletagmanager.com';
+  const googleAnalyticsHosts = ['https://*.google-analytics.com', 'https://*.analytics.google.com'];
+  // Meta Pixel: fbevents.js + its config script, and the tracking beacon (image or fetch).
+  const metaScriptHost = 'https://connect.facebook.net';
+  const metaBeaconHost = 'https://www.facebook.com';
 
-  const imgSrc = ["'self'", 'data:', 'blob:', ...(mediaOrigin ? [mediaOrigin] : [])].join(' ');
+  const imgSrc = [
+    "'self'",
+    'data:',
+    'blob:',
+    googleTagHost,
+    ...googleAnalyticsHosts,
+    metaBeaconHost,
+    ...(mediaOrigin ? [mediaOrigin] : []),
+  ].join(' ');
   const connectSrc = [
     "'self'",
     'https://challenges.cloudflare.com',
+    googleTagHost,
+    ...googleAnalyticsHosts,
+    metaScriptHost,
+    metaBeaconHost,
     ...(apiOrigin ? [apiOrigin] : []),
     ...(mediaOrigin ? [mediaOrigin] : []),
   ].join(' ');
@@ -66,6 +84,8 @@ function buildContentSecurityPolicy(): string {
     "'unsafe-inline'",
     ...(isDev ? ["'unsafe-eval'"] : []),
     'https://challenges.cloudflare.com',
+    googleTagHost,
+    metaScriptHost,
   ].join(' ');
 
   const directives = [

@@ -33,7 +33,7 @@ import {
   type AdminProductRecord,
 } from '@/lib/admin-products-client';
 import { ApiError } from '@/lib/query-client';
-import { useAdminSession } from '@/lib/use-admin-session';
+import { useCan } from '@/lib/use-admin-session';
 import {
   buildSuggestedVariantSku,
   formatDefaultVariantName,
@@ -110,7 +110,7 @@ export interface ProductWorkspaceState {
   mainSku: string;
   mainVariantId?: string | undefined;
 
-  // Tab 2: Pricing & SEO
+  // Tabs 2-3: Pricing, SEO
   basePurchasePrice: string;
   basePrice: string;
   discountType: ProductDiscountType;
@@ -411,9 +411,14 @@ export function buildWorkspacePayload(
   } as ProductWorkspaceSave;
 }
 
-export function validateWorkspaceForPublish(state: ProductWorkspaceState): PublishTabErrorGroup[] {
+/** `seesCost: false` (no `products.costPrice`): the purchase price is hidden, so it isn't required. */
+export function validateWorkspaceForPublish(
+  state: ProductWorkspaceState,
+  { seesCost = true }: { seesCost?: boolean } = {},
+): PublishTabErrorGroup[] {
   const infoErrors: string[] = [];
-  const pricingSeoErrors: string[] = [];
+  const pricingErrors: string[] = [];
+  const seoErrors: string[] = [];
   const variantErrors: string[] = [];
   const mediaErrors: string[] = [];
 
@@ -444,17 +449,17 @@ export function validateWorkspaceForPublish(state: ProductWorkspaceState): Publi
 
   const purchase = parseOptionalNumber(state.basePurchasePrice);
   const selling = parseOptionalNumber(state.basePrice);
-  if (!purchase || purchase <= 0) {
-    pricingSeoErrors.push('Base Purchase Price must be greater than 0.');
+  if (seesCost && (!purchase || purchase <= 0)) {
+    pricingErrors.push('Base Purchase Price must be greater than 0.');
   }
   if (!selling || selling <= 0) {
-    pricingSeoErrors.push('Base Selling Price must be greater than 0.');
+    pricingErrors.push('Base Selling Price must be greater than 0.');
   }
   if (state.metaTitle.trim().length < 2) {
-    pricingSeoErrors.push('Meta Title is required.');
+    seoErrors.push('Meta Title is required.');
   }
   if (state.metaDescription.trim().length < 10) {
-    pricingSeoErrors.push('Meta Description must be at least 10 characters.');
+    seoErrors.push('Meta Description must be at least 10 characters.');
   }
 
   if (!getMainVariant(state)) {
@@ -490,8 +495,11 @@ export function validateWorkspaceForPublish(state: ProductWorkspaceState): Publi
   if (infoErrors.length > 0) {
     groups.push({ tabId: 'information', tabLabel: 'Product Information', messages: infoErrors });
   }
-  if (pricingSeoErrors.length > 0) {
-    groups.push({ tabId: 'pricing-seo', tabLabel: 'Pricing & SEO', messages: pricingSeoErrors });
+  if (pricingErrors.length > 0) {
+    groups.push({ tabId: 'pricing', tabLabel: 'Pricing', messages: pricingErrors });
+  }
+  if (seoErrors.length > 0) {
+    groups.push({ tabId: 'seo', tabLabel: 'SEO', messages: seoErrors });
   }
   if (variantErrors.length > 0) {
     groups.push({ tabId: 'variants', tabLabel: 'Add Variants', messages: variantErrors });
@@ -503,7 +511,10 @@ export function validateWorkspaceForPublish(state: ProductWorkspaceState): Publi
   // Also run shared Zod schema as final belt-and-suspenders guard
   if (groups.length === 0) {
     const payload = buildWorkspacePayload(state, 'publish');
-    const check = ProductWorkspacePublishSchema.safeParse(payload);
+    const schema = seesCost
+      ? ProductWorkspacePublishSchema
+      : ProductWorkspacePublishSchema.omit({ basePurchasePrice: true });
+    const check = schema.safeParse(payload);
     if (!check.success) {
       groups.push({
         tabId: 'information',
@@ -553,7 +564,8 @@ export function ProductWorkspaceProvider({
 }: ProductWorkspaceProviderProps): React.JSX.Element {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { isReadOnly } = useAdminSession();
+  const isReadOnly = !useCan('products.edit');
+  const seesCost = useCan('products.costPrice');
 
   const [productId, setProductId] = React.useState<string | undefined>(initialProduct?.id);
   const [isActive, setIsActive] = React.useState<boolean>(initialProduct?.isActive ?? false);
@@ -602,10 +614,61 @@ export function ProductWorkspaceProvider({
     [onTabChange, productId, router],
   );
 
+  /** Validates and saves with saveMode 'publish'; returns true when the product is live. */
+  const savePublished = React.useCallback(
+    async (intent: 'draft' | 'publish', successMessage: string): Promise<boolean> => {
+      const groups = validateWorkspaceForPublish(state, { seesCost });
+      if (groups.length > 0) {
+        setPublishErrors(groups);
+        toast.error(intent === 'publish' ? 'Cannot publish yet.' : 'Cannot save a live product.', {
+          description:
+            intent === 'publish'
+              ? 'Complete the required fields listed below, or save as a draft.'
+              : 'Complete the required fields listed below, or unpublish the product first.',
+        });
+        return false;
+      }
+
+      setSavingIntent(intent);
+      try {
+        const payload = buildWorkspacePayload(state, 'publish');
+        const saved = await saveAdminProductWorkspace(payload, productId);
+        setProductId(saved.id);
+        setIsActive(saved.isActive);
+        const savedState = createInitialWorkspaceState(saved);
+        setState(savedState);
+        setBaseline(JSON.stringify(savedState));
+        queryClient.setQueryData(['admin', 'product', saved.id], saved);
+        await queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
+
+        toast.success(successMessage);
+        if (!productId) {
+          router.replace(`/products/${saved.id}/information`);
+        }
+        return true;
+      } catch (err) {
+        toast.error(
+          err instanceof ApiError ? err.message : 'Unable to save product. Please try again.',
+        );
+        return false;
+      } finally {
+        setSavingIntent(null);
+      }
+    },
+    [state, seesCost, productId, queryClient, router],
+  );
+
   const saveDraft = React.useCallback(
     async (nextTab?: ProductEditorTabId) => {
       if (isReadOnly) return;
       setPublishErrors([]);
+
+      // A published product stays published: Save updates it live instead of unpublishing it.
+      if (isActive) {
+        const ok = await savePublished('draft', 'Changes saved and live on the storefront.');
+        if (ok && nextTab) goToTab(nextTab);
+        return;
+      }
 
       if (state.name.trim().length < 2) {
         toast.error(
@@ -654,46 +717,24 @@ export function ProductWorkspaceProvider({
         setSavingIntent(null);
       }
     },
-    [isReadOnly, state, productId, queryClient, activeTab, router, goToTab],
+    [
+      isReadOnly,
+      isActive,
+      savePublished,
+      state,
+      productId,
+      queryClient,
+      activeTab,
+      router,
+      goToTab,
+    ],
   );
 
   const publishProduct = React.useCallback(async () => {
     if (isReadOnly) return;
     setPublishErrors([]);
-
-    const groups = validateWorkspaceForPublish(state);
-    if (groups.length > 0) {
-      setPublishErrors(groups);
-      toast.error('Cannot publish yet.', {
-        description: 'Complete the required fields listed below, or save as a draft.',
-      });
-      return;
-    }
-
-    setSavingIntent('publish');
-    try {
-      const payload = buildWorkspacePayload(state, 'publish');
-      const saved = await saveAdminProductWorkspace(payload, productId);
-      setProductId(saved.id);
-      setIsActive(saved.isActive);
-      const savedState = createInitialWorkspaceState(saved);
-      setState(savedState);
-      setBaseline(JSON.stringify(savedState));
-      queryClient.setQueryData(['admin', 'product', saved.id], saved);
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'products'] });
-
-      toast.success('Product published and live on the storefront.');
-      if (!productId) {
-        router.replace(`/products/${saved.id}/information`);
-      }
-    } catch (err) {
-      toast.error(
-        err instanceof ApiError ? err.message : 'Unable to publish product. Please try again.',
-      );
-    } finally {
-      setSavingIntent(null);
-    }
-  }, [isReadOnly, state, productId, queryClient, router]);
+    await savePublished('publish', 'Product published and live on the storefront.');
+  }, [isReadOnly, savePublished]);
 
   return (
     <ProductWorkspaceContext.Provider

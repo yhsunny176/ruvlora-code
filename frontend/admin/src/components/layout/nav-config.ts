@@ -1,167 +1,285 @@
-import type { AdminRole } from '@/lib/auth-client';
-
-export interface SidebarSubItem {
-  id: string;
-  label: string;
-  href: string;
-  roles: readonly AdminRole[];
-}
-
-const ALL_ROLES: readonly AdminRole[] = ['owner', 'manager', 'staff'];
+import type { LucideIcon } from 'lucide-react';
+import {
+  Award,
+  Boxes,
+  FileText,
+  FilePen,
+  FilePlus2,
+  KeyRound,
+  Images,
+  LayoutGrid,
+  LayoutTemplate,
+  Megaphone,
+  Menu,
+  MessageSquareText,
+  Package,
+  PackagePlus,
+  Percent,
+  PhoneCall,
+  RefreshCw,
+  RotateCcw,
+  Settings,
+  ShieldAlert,
+  ShieldCheck,
+  ShoppingCart,
+  SlidersVertical,
+  Star,
+  Tag,
+  Trash2,
+  TrendingUp,
+  UserCog,
+  Users,
+} from 'lucide-react';
+import type { PermissionKey } from '@ruvlora/shared';
 
 export interface SidebarNavItem {
   id: string;
   label: string;
-  href?: string;
-  roles: readonly AdminRole[];
-  icon: 'dashboard' | 'products' | 'sales' | 'customers' | 'blocklist' | 'banners' | 'settings';
-  children?: readonly SidebarSubItem[];
+  href: string;
+  /** Key the admin needs to see this item and open its page. */
+  permission: PermissionKey;
+  icon: LucideIcon;
 }
 
-export const SIDEBAR_NAV_ITEMS: readonly SidebarNavItem[] = [
+export interface SidebarNavSection {
+  id: string;
+  label: string;
+  items: readonly SidebarNavItem[];
+}
+
+/** Website content pages live under /content/<id>. */
+export const CMS_PAGES: Record<string, string> = {};
+function cms(
+  id: string,
+  label: string,
+  icon: LucideIcon,
+  permission: PermissionKey = 'pages.manage',
+): SidebarNavItem {
+  CMS_PAGES[id] = label;
+  return { id, label, href: `/content/${id}`, permission, icon };
+}
+
+export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
   {
-    id: 'dashboard',
-    label: 'Dashboard',
-    href: '/',
-    roles: ['owner', 'manager', 'staff'],
-    icon: 'dashboard',
-  },
-  {
-    id: 'product-management',
-    label: 'Product Management',
-    roles: ['owner', 'manager', 'staff'],
-    icon: 'products',
-    children: [
+    id: 'overview',
+    label: 'Overview',
+    items: [
       {
-        id: 'all-products',
-        label: 'All Products',
-        href: '/products',
-        roles: ['owner', 'manager', 'staff'],
+        id: 'dashboard',
+        label: 'Dashboard',
+        href: '/',
+        permission: 'dashboard.view',
+        icon: LayoutGrid,
       },
       {
-        id: 'add-new-product',
-        label: 'Add New Product',
-        href: '/products/new',
-        roles: ['owner', 'manager'],
-      },
-      {
-        id: 'image-gallery',
-        label: 'Image Gallery',
-        href: '/media',
-        roles: ['owner', 'manager', 'staff'],
-      },
-      {
-        id: 'image-converter',
-        label: 'Image Converter',
-        href: '/media/convert',
-        roles: ['owner', 'manager'],
-      },
-      {
-        id: 'drafts',
-        label: 'Drafts',
-        href: '/products?status=draft',
-        roles: ['owner', 'manager'],
-      },
-      {
-        id: 'brands',
-        label: 'Brands',
-        href: '/catalog/brands',
-        roles: ['owner', 'manager', 'staff'],
-      },
-      {
-        id: 'inventory',
-        label: 'Inventory',
-        href: '/inventory',
-        roles: ['owner', 'manager', 'staff'],
+        id: 'sales-report',
+        label: 'Sales Report',
+        href: '/sales/reports',
+        permission: 'reports.view',
+        icon: TrendingUp,
       },
     ],
   },
   {
     id: 'sales',
     label: 'Sales',
-    roles: ['owner', 'manager', 'staff'],
-    icon: 'sales',
-    // Every admin sees every Sales page for now; a Roles & Permissions page comes later.
-    children: [
-      { id: 'all-orders', label: 'All Orders', href: '/orders', roles: ALL_ROLES },
+    items: [
+      {
+        id: 'all-orders',
+        label: 'All Orders',
+        href: '/orders',
+        permission: 'orders.view',
+        icon: ShoppingCart,
+      },
       {
         id: 'pending-confirmation',
         label: 'Pending Confirmation',
         href: '/orders?status=pending',
-        roles: ALL_ROLES,
+        permission: 'orders.view',
+        icon: PhoneCall,
       },
       {
         id: 'manual-order',
         label: 'Manual Order',
         href: '/orders/new',
-        roles: ALL_ROLES,
-      },
-      {
-        id: 'orders-trash',
-        label: 'Trash',
-        href: '/orders/trash',
-        roles: ALL_ROLES,
+        permission: 'orders.create',
+        icon: FilePlus2,
       },
       {
         id: 'returns',
         label: 'Returns & Cancellations',
         href: '/orders/returns',
-        roles: ALL_ROLES,
+        permission: 'orders.view',
+        icon: RotateCcw,
       },
       {
         id: 'coupons',
         label: 'Coupons',
         href: '/sales/coupons',
-        roles: ALL_ROLES,
+        permission: 'coupons.view',
+        icon: Percent,
       },
       {
-        id: 'sales-report',
-        label: 'Sales Report',
-        href: '/sales/reports',
-        roles: ALL_ROLES,
+        id: 'orders-trash',
+        label: 'Trash',
+        href: '/orders/trash',
+        permission: 'orders.trash',
+        icon: Trash2,
       },
     ],
   },
   {
     id: 'customers',
     label: 'Customers',
-    href: '/customers',
-    roles: ['owner', 'manager'],
-    icon: 'customers',
+    items: [
+      {
+        id: 'customers',
+        label: 'Customers',
+        href: '/customers',
+        permission: 'customers.view',
+        icon: Users,
+      },
+      {
+        id: 'fraud-checker',
+        label: 'Fraud Checker',
+        href: '/fraud-checker',
+        permission: 'fraudCheck.lookup',
+        icon: ShieldCheck,
+      },
+      {
+        id: 'blocklist',
+        label: 'Fraud Blocklist',
+        href: '/customers/blocklist',
+        permission: 'blocklist.manage',
+        icon: ShieldAlert,
+      },
+    ],
   },
   {
-    id: 'blocklist',
-    label: 'Fraud Blocklist',
-    href: '/customers/blocklist',
-    roles: ['owner', 'manager'],
-    icon: 'blocklist',
+    id: 'catalog',
+    label: 'Catalog',
+    items: [
+      {
+        id: 'all-products',
+        label: 'All Products',
+        href: '/products',
+        permission: 'products.view',
+        icon: Package,
+      },
+      {
+        id: 'add-new-product',
+        label: 'Add New Product',
+        href: '/products/new',
+        permission: 'products.edit',
+        icon: PackagePlus,
+      },
+      {
+        id: 'drafts',
+        label: 'Drafts',
+        href: '/products?status=draft',
+        permission: 'products.edit',
+        icon: FilePen,
+      },
+      {
+        id: 'brands',
+        label: 'Brands',
+        href: '/catalog/brands',
+        permission: 'products.view',
+        icon: Tag,
+      },
+      {
+        id: 'inventory',
+        label: 'Inventory',
+        href: '/inventory',
+        permission: 'inventory.view',
+        icon: Boxes,
+      },
+    ],
   },
   {
-    id: 'banners',
-    label: 'Banners',
-    href: '/banners',
-    roles: ['owner', 'manager'],
-    icon: 'banners',
+    id: 'content',
+    label: 'Content',
+    // shortcut: these open the /content/[page] placeholder until each editor is built (5.6+).
+    items: [
+      cms('homepage', 'Homepage', LayoutTemplate),
+      cms('banners', 'Banners', SlidersVertical, 'banners.manage'),
+      cms('hero-badges', 'Hero Badges', Award),
+      cms('footer-contact', 'Footer & Contact', FileText),
+      cms('reviews', 'Reviews', Star, 'reviews.manage'),
+      cms('menu-manager', 'Menu Manager', Menu),
+      cms('product-reviews', 'Product Reviews', MessageSquareText, 'reviews.manage'),
+      cms('popup-ads', 'Popup Ads', Megaphone),
+    ],
   },
   {
-    id: 'settings',
-    label: 'Settings',
-    href: '/settings',
-    roles: ['owner'],
-    icon: 'settings',
+    id: 'media',
+    label: 'Media',
+    items: [
+      {
+        id: 'image-gallery',
+        label: 'Image Gallery',
+        href: '/media',
+        permission: 'media.view',
+        icon: Images,
+      },
+      {
+        id: 'image-converter',
+        label: 'Image Converter',
+        href: '/media/convert',
+        permission: 'media.edit',
+        icon: RefreshCw,
+      },
+    ],
+  },
+  {
+    id: 'system',
+    label: 'System',
+    items: [
+      {
+        id: 'settings',
+        label: 'Settings',
+        href: '/settings',
+        permission: 'settings.view',
+        icon: Settings,
+      },
+      {
+        id: 'admin-users',
+        label: 'Admin Users',
+        href: '/admin-users',
+        permission: 'adminUsers.manage',
+        icon: UserCog,
+      },
+      {
+        id: 'permissions',
+        label: 'Roles & Permissions',
+        href: '/permissions',
+        permission: 'permissions.manage',
+        icon: KeyRound,
+      },
+    ],
   },
 ];
 
-export function getVisibleSidebarItems(role: AdminRole): SidebarNavItem[] {
-  return SIDEBAR_NAV_ITEMS.filter((item) => item.roles.includes(role)).map((item) => {
-    if (!item.children) {
-      return item;
+/** Sections with only the items these permissions allow; empty sections are dropped. */
+export function getVisibleSidebarSections(
+  permissions: readonly PermissionKey[],
+): SidebarNavSection[] {
+  return SIDEBAR_NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => permissions.includes(item.permission)),
+  })).filter((section) => section.items.length > 0);
+}
+
+/** Key needed to open this page (from its nav item), or null for pages without one. */
+export function requiredPermission(pathname: string): PermissionKey | null {
+  // The order edit page has no nav item of its own.
+  if (/^\/orders\/[^/]+\/edit$/.test(pathname)) return 'orders.edit';
+  for (const section of SIDEBAR_NAV_SECTIONS) {
+    for (const item of section.items) {
+      if (isNavHrefActive(item.href, pathname, null)) return item.permission;
     }
-    return {
-      ...item,
-      children: item.children.filter((child) => child.roles.includes(role)),
-    };
-  });
+  }
+  return null;
 }
 
 /** Order routes that are their own nav items (not an order detail page). */
@@ -202,14 +320,4 @@ export function isNavHrefActive(
     default:
       return pathname === href || pathname.startsWith(`${href}/`);
   }
-}
-
-/** Route prefixes that belong to each nav group (keeps the group open and highlighted). */
-export const NAV_GROUP_PREFIXES: Readonly<Record<string, readonly string[]>> = {
-  'product-management': ['/products', '/media', '/catalog', '/inventory'],
-  sales: ['/orders', '/sales'],
-};
-
-export function isInNavGroup(groupId: string, pathname: string): boolean {
-  return (NAV_GROUP_PREFIXES[groupId] ?? []).some((prefix) => pathname.startsWith(prefix));
 }

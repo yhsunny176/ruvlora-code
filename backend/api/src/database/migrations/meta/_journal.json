@@ -120,6 +120,27 @@
       "when": 1796743119611,
       "tag": "0016_order_fraud_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796821404093,
+      "tag": "0017_reviews_source_customer",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796828155703,
+      "tag": "0018_orders_placed_by_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796892819295,
+      "tag": "0019_profile_addresses",
+      "breakpoints": true
     }
   ]
 }

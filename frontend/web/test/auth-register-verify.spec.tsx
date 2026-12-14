@@ -36,7 +36,7 @@ describe('Storefront /register & /verify-email UI', () => {
     expect(second).toEqual(first);
   });
 
-  it('renders required email, optional phone with SMS OTP note, and password strength meter', () => {
+  it('renders required name, phone, email and passwords with red marks, and password strength meter', () => {
     const html = renderToStaticMarkup(<RegisterForm />);
 
     expect(html).toContain('id="register-full-name"');
@@ -44,8 +44,9 @@ describe('Storefront /register & /verify-email UI', () => {
     expect(html).toContain('type="email"');
     expect(html).toContain('id="register-phone"');
     expect(html).toContain('inputMode="tel"');
-    expect(html).toContain('Optional');
-    expect(html).toContain('SMS OTP coming soon');
+    expect(html).not.toContain('Optional');
+    expect(html).toMatch(/id="register-phone"[^>]*required/);
+    expect(html.match(/text-badge-discount">\*</g)).toHaveLength(5);
     expect(html).toContain('Password strength');
     expect(html).toContain('id="register-terms"');
     expect(html).toContain('Create account');

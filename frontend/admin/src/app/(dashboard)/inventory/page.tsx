@@ -27,7 +27,7 @@ import {
 } from '@/components/inventory/inventory-table';
 import { Button } from '@/components/ui/button';
 import { listInventory, type InventoryListParams } from '@/lib/admin-inventory-client';
-import { useAdminSession } from '@/lib/use-admin-session';
+import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 20;
@@ -51,7 +51,7 @@ const errorMessage = (error: unknown, fallback: string): string =>
 function InventoryPageContent(): React.JSX.Element {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isReadOnly } = useAdminSession();
+  const isReadOnly = !useCan('inventory.adjust');
 
   const parsedStock = InventoryStockFilterEnum.safeParse(searchParams?.get('stock'));
   const stock: InventoryStockFilter = parsedStock.success ? parsedStock.data : 'attention';
@@ -144,7 +144,7 @@ function InventoryPageContent(): React.JSX.Element {
 
         {isReadOnly ? (
           <p className="text-muted text-xs xl:ml-auto">
-            View only. Owners and managers can adjust stock.
+            View only. Ask the owner for access to adjust stock.
           </p>
         ) : null}
       </div>

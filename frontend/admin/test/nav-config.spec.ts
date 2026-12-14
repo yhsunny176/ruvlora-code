@@ -1,32 +1,73 @@
 import { describe, expect, it } from 'vitest';
-import { getVisibleSidebarItems, isNavHrefActive } from '@/components/layout/nav-config';
+import { defaultPermissions, effectivePermissions, type PermissionKey } from '@ruvlora/shared';
+import {
+  getVisibleSidebarSections,
+  isNavHrefActive,
+  requiredPermission,
+} from '@/components/layout/nav-config';
+import { togglePermission } from '@/lib/permissions-client';
 
-const salesChildren = (role: 'owner' | 'manager' | 'staff') =>
-  getVisibleSidebarItems(role)
-    .find((item) => item.id === 'sales')
-    ?.children?.map((child) => child.id) ?? [];
+const hrefs = (role: 'owner' | 'manager' | 'staff') =>
+  getVisibleSidebarSections(defaultPermissions(role)).flatMap((s) => s.items.map((i) => i.href));
 
-describe('Sales menu', () => {
-  it('lists the Sales pages that exist, in order, without the old Call Queue', () => {
-    const ids = salesChildren('owner');
-    expect(ids.slice(0, 2)).toEqual(['all-orders', 'pending-confirmation']);
-    expect(ids).toContain('manual-order');
-    expect(ids).toContain('orders-trash');
-    expect(ids).not.toContain('call-queue');
-    expect(ids.slice(-2)).toEqual(['coupons', 'sales-report']);
+describe('Sidebar sections', () => {
+  it('shows the same Sales pages to every admin role (no new role limits yet)', () => {
+    const sales = (role: 'owner' | 'manager' | 'staff') =>
+      getVisibleSidebarSections(defaultPermissions(role))
+        .find((s) => s.id === 'sales')
+        ?.items.map((i) => i.id);
+    expect(sales('staff')).toEqual(sales('owner'));
+    expect(sales('manager')).toEqual(sales('owner'));
   });
 
-  it('shows the same Sales items to every admin role (no new role limits yet)', () => {
-    expect(salesChildren('staff')).toEqual(salesChildren('owner'));
-    expect(salesChildren('manager')).toEqual(salesChildren('owner'));
+  it('never links to a removed route and never repeats a link', () => {
+    const owner = hrefs('owner');
+    expect(owner).not.toContain('/orders/queue');
+    expect(new Set(owner).size).toBe(owner.length);
+  });
+});
+
+describe('Permission-driven sidebar', () => {
+  const ids = (keys: readonly PermissionKey[]) =>
+    getVisibleSidebarSections(keys).flatMap((s) => s.items.map((i) => i.id));
+
+  it('drops All Orders and Pending for staff without orders.view (and what needs it)', () => {
+    const staff = effectivePermissions('staff', {
+      manager: defaultPermissions('manager') as never,
+      staff: togglePermission(defaultPermissions('staff'), 'orders.view', false) as never,
+      people: {},
+    });
+    const visible = ids(staff);
+    expect(visible).not.toContain('all-orders');
+    expect(visible).not.toContain('pending-confirmation');
+    expect(visible).not.toContain('manual-order');
+    expect(visible).toContain('all-products');
   });
 
-  it('never links to a removed route', () => {
-    const hrefs = getVisibleSidebarItems('owner').flatMap((item) => [
-      item.href,
-      ...(item.children?.map((child) => child.href) ?? []),
-    ]);
-    expect(hrefs).not.toContain('/orders/queue');
+  it('shows Roles & Permissions to the owner only', () => {
+    expect(ids(defaultPermissions('owner'))).toContain('permissions');
+    expect(ids(defaultPermissions('manager'))).not.toContain('permissions');
+  });
+});
+
+describe('requiredPermission', () => {
+  it('maps a URL to the key of its nav item', () => {
+    expect(requiredPermission('/orders')).toBe('orders.view');
+    expect(requiredPermission('/orders/123e4567-e89b-12d3-a456-426614174000')).toBe('orders.view');
+    expect(requiredPermission('/orders/new')).toBe('orders.create');
+    expect(requiredPermission('/orders/123e4567-e89b-12d3-a456-426614174000/edit')).toBe(
+      'orders.edit',
+    );
+    expect(requiredPermission('/products/new')).toBe('products.edit');
+    expect(requiredPermission('/customers/blocklist')).toBe('blocklist.manage');
+    expect(requiredPermission('/content/banners')).toBe('banners.manage');
+    expect(requiredPermission('/permissions')).toBe('permissions.manage');
+    expect(requiredPermission('/settings')).toBe('settings.view');
+    expect(requiredPermission('/')).toBe('dashboard.view');
+  });
+
+  it('leaves pages without a nav item open', () => {
+    expect(requiredPermission('/account')).toBeNull();
   });
 });
 

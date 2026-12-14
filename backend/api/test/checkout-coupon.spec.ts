@@ -3,6 +3,7 @@ import { OrdersRepository } from '../src/modules/orders/orders.repository';
 import { db } from '../src/database';
 import { coupons, customers, deliveryZones, orders, productVariants } from '../src/database/schema';
 import type { CreateOrderDto } from '@ruvlora/shared';
+import { findCustomerIdByPhone } from '../src/modules/customers/customer-contacts';
 
 // Customer numbers/addresses are covered by customers-edit.spec; here they are stubs.
 jest.mock('../src/modules/customers/customer-contacts');
@@ -35,6 +36,7 @@ describe('checkout coupon rules (server-side)', () => {
   let coupon: CouponRow | undefined;
   let couponIncrementReturns: unknown[];
   let couponUpdates: number;
+  let earlierCouponOrders: unknown[];
 
   function chain(result: unknown, table?: unknown) {
     const c: Record<string, unknown> = {};
@@ -56,6 +58,7 @@ describe('checkout coupon rules (server-side)', () => {
     coupon = couponRow();
     couponIncrementReturns = [{ id: couponId }];
     couponUpdates = 0;
+    earlierCouponOrders = [];
 
     const selectResult = (table: unknown): unknown => {
       if (table === productVariants) {
@@ -79,6 +82,7 @@ describe('checkout coupon rules (server-side)', () => {
         return [{ id: zoneId, name: 'Inside Dhaka', charge: '70.00', isActive: true }];
       }
       if (table === coupons) return coupon ? [coupon] : [];
+      if (table === orders) return earlierCouponOrders;
       return [];
     };
 
@@ -178,6 +182,26 @@ describe('checkout coupon rules (server-side)', () => {
       new OrdersRepository().createAtomicOrder(dto('EID10'), '127.0.0.1'),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(placedOrder()).toBeUndefined();
+  });
+
+  it('refuses a coupon this phone number already used, and places no order', async () => {
+    jest.mocked(findCustomerIdByPhone).mockResolvedValue('c1');
+    earlierCouponOrders = [{ id: 'earlier-order' }];
+
+    await expect(
+      new OrdersRepository().createAtomicOrder(dto('EID10'), '127.0.0.1'),
+    ).rejects.toThrow('You have already used this coupon');
+    expect(placedOrder()).toBeUndefined();
+    expect(couponUpdates).toBe(0);
+  });
+
+  it('accepts the coupon for a known customer who has not used it yet', async () => {
+    jest.mocked(findCustomerIdByPhone).mockResolvedValue('c1');
+
+    await new OrdersRepository().createAtomicOrder(dto('EID10'), '127.0.0.1');
+
+    expect(couponUpdates).toBe(1);
+    expect(placedOrder()).toMatchObject({ couponId });
   });
 
   it('ignores coupons entirely when none is given', async () => {

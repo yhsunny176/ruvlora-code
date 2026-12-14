@@ -9,9 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { FraudCheckCard } from '@/components/orders/fraud-check-card';
 import { OrderTimeline } from '@/components/orders/order-timeline';
 import { adminOrderKeys, updateAdminOrderNotes } from '@/lib/admin-orders-client';
 import { ORDER_SOURCE_LABELS, formatOrderDateTime } from '@/lib/order-list-format';
+import { useCan } from '@/lib/use-admin-session';
 import { cn, formatBdt } from '@/lib/utils';
 
 /** 01XXXXXXXXX or +8801XXXXXXXXX -> 8801XXXXXXXXX for wa.me links. */
@@ -210,6 +212,7 @@ function DeliveryCard({ order }: { order: AdminOrderDetail }) {
 
 function NotesCard({ order }: { order: AdminOrderDetail }) {
   const queryClient = useQueryClient();
+  const canEdit = useCan('orders.edit');
   const [adminNotes, setAdminNotes] = React.useState(order.adminNotes ?? '');
   const [courierNotes, setCourierNotes] = React.useState(order.courierNotes ?? '');
 
@@ -248,6 +251,7 @@ function NotesCard({ order }: { order: AdminOrderDetail }) {
             rows={3}
             maxLength={500}
             value={adminNotes}
+            readOnly={!canEdit}
             onChange={(e) => setAdminNotes(e.target.value)}
             placeholder="Customer note from checkout; shown to the customer on the invoice"
           />
@@ -259,21 +263,24 @@ function NotesCard({ order }: { order: AdminOrderDetail }) {
             rows={2}
             maxLength={500}
             value={courierNotes}
+            readOnly={!canEdit}
             onChange={(e) => setCourierNotes(e.target.value)}
             placeholder="e.g. Call before delivery, fragile"
           />
         </div>
-        <Button
-          variant="save"
-          size="md"
-          disabled={!dirty || mutation.isPending}
-          onClick={() => mutation.mutate()}
-        >
-          {mutation.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : null}
-          Save notes
-        </Button>
+        {canEdit ? (
+          <Button
+            variant="save"
+            size="md"
+            disabled={!dirty || mutation.isPending}
+            onClick={() => mutation.mutate()}
+          >
+            {mutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : null}
+            Save notes
+          </Button>
+        ) : null}
       </CardBody>
     </Card>
   );
@@ -331,6 +338,7 @@ export function OrderDetail({ order }: { order: AdminOrderDetail }): React.JSX.E
       </div>
       <div className="min-w-0 space-y-5">
         <CustomerCard order={order} />
+        <FraudCheckCard order={order} />
         <DeliveryCard order={order} />
         <NotesCard order={order} />
         <OrderInfoCard order={order} />

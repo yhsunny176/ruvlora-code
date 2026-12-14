@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { requestMeta } from '../../common/client-ip';
 import {
   AdminResetPasswordSchema,
   ForgotPasswordSchema,
@@ -7,7 +8,6 @@ import {
 } from '@ruvlora/shared';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { applySetCookies } from './auth-cookies.util';
-import type { RequestMetadata } from './customer-auth.service';
 import {
   PasswordRecoveryService,
   type AdminResetPasswordInput,
@@ -15,19 +15,6 @@ import {
   type ForgotPasswordInput,
 } from './password-recovery.service';
 import { Public } from './roles.decorator';
-
-function extractRequestMeta(request: FastifyRequest): RequestMetadata {
-  const cfIp = request.headers['cf-connecting-ip'];
-  const xff = request.headers['x-forwarded-for'];
-  const forwardedFirst =
-    typeof xff === 'string' ? xff.split(',')[0]?.trim() : Array.isArray(xff) ? xff[0] : undefined;
-  const ipAddress =
-    (typeof cfIp === 'string' && cfIp.trim()) || forwardedFirst || request.ip || '127.0.0.1';
-  const userAgent =
-    typeof request.headers['user-agent'] === 'string' ? request.headers['user-agent'] : undefined;
-
-  return { ipAddress, userAgent };
-}
 
 @Controller('auth')
 export class CustomerPasswordRecoveryController {
@@ -42,7 +29,7 @@ export class CustomerPasswordRecoveryController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     reply.header('Cache-Control', 'no-store');
-    return this.recoveryService.requestPasswordReset(dto, 'web', extractRequestMeta(request));
+    return this.recoveryService.requestPasswordReset(dto, 'web', requestMeta(request));
   }
 
   @Public()
@@ -53,11 +40,7 @@ export class CustomerPasswordRecoveryController {
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const result = await this.recoveryService.resetPassword(
-      dto,
-      'web',
-      extractRequestMeta(request),
-    );
+    const result = await this.recoveryService.resetPassword(dto, 'web', requestMeta(request));
     applySetCookies(reply, result.cookies);
     return { reset: true, message: result.message };
   }
@@ -76,7 +59,7 @@ export class AdminPasswordRecoveryController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     reply.header('Cache-Control', 'no-store');
-    return this.recoveryService.requestPasswordReset(dto, 'admin', extractRequestMeta(request));
+    return this.recoveryService.requestPasswordReset(dto, 'admin', requestMeta(request));
   }
 
   @Public()
@@ -87,11 +70,7 @@ export class AdminPasswordRecoveryController {
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const result = await this.recoveryService.resetPassword(
-      dto,
-      'admin',
-      extractRequestMeta(request),
-    );
+    const result = await this.recoveryService.resetPassword(dto, 'admin', requestMeta(request));
     applySetCookies(reply, result.cookies);
     return { reset: true, message: result.message };
   }

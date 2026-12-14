@@ -8,6 +8,7 @@ import { AuthApiError, isAuthApiConfigured, loginCustomer } from '@/lib/auth-cli
 import { useStorefrontAuth } from '@/components/providers/auth-provider';
 import { PasswordInput } from './password-input';
 import { TurnstileField } from './turnstile-field';
+import { RateLimitNotice, retryAfterFrom } from './rate-limit-notice';
 
 export interface LoginFormProps {
   nextPath?: string | undefined;
@@ -35,6 +36,8 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
   const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
   const [errors, setErrors] = React.useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [retryUntil, setRetryUntil] = React.useState<number | null>(null);
+  const clearRetry = React.useCallback(() => setRetryUntil(null), []);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
@@ -92,7 +95,10 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
       }
     } catch (err) {
       setTurnstileResetKey((k) => k + 1);
-      if (err instanceof AuthApiError) {
+      const wait = retryAfterFrom(err);
+      if (wait) {
+        setRetryUntil(Date.now() + wait * 1000);
+      } else if (err instanceof AuthApiError) {
         if (err.code === 'EMAIL_NOT_VERIFIED') {
           const email = normalized?.type === 'email' ? normalized.value : parsed.data.identifier;
           toast.error(err.message, {
@@ -174,11 +180,13 @@ export function LoginForm({ nextPath }: LoginFormProps): React.JSX.Element {
         </Link>
       </div>
 
+      {retryUntil ? <RateLimitNotice until={retryUntil} onExpire={clearRetry} /> : null}
+
       <TurnstileField onTokenChange={setTurnstileToken} resetKey={turnstileResetKey} />
 
       <button
         type="submit"
-        disabled={isSubmitting}
+        disabled={isSubmitting || retryUntil !== null}
         className="bg-brand ease-editorial hover:bg-primary focus-visible:outline-focus inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
         {isSubmitting ? 'Signing in...' : 'Sign in'}

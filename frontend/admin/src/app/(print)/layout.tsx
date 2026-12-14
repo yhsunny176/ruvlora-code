@@ -1,6 +1,6 @@
 import type * as React from 'react';
 import { Instrument_Serif } from 'next/font/google';
-import '@/styles/print-invoice.css';
+import '@ruvlora/shared/invoice.css';
 
 /** Serif used only by printed documents (same display face as the storefront). */
 const invoiceSerif = Instrument_Serif({

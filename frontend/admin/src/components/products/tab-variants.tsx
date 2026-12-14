@@ -92,7 +92,7 @@ export function TabVariants(): React.JSX.Element {
 
     const effectiveSelling = Number(draft.sellingPrice || state.basePrice);
     if (!Number.isFinite(effectiveSelling) || effectiveSelling <= 0) {
-      setFormError('Enter a valid Selling Price (৳) or set Base Selling Price in Pricing & SEO.');
+      setFormError('Enter a valid Selling Price (৳) or set Base Selling Price in Pricing.');
       return;
     }
 

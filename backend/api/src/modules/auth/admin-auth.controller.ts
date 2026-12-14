@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { requestMeta } from '../../common/client-ip';
 import {
   AdminLoginSchema,
   AdminMfaDisableSchema,
@@ -30,9 +31,9 @@ import {
 } from './auth-cookies.util';
 import { AdminAuthService, type AdminLoginInput } from './admin-auth.service';
 import { AuthGuard } from './auth.guard';
-import type { RequestMetadata } from './customer-auth.service';
 import { AuthScope, CurrentUser, Public, Roles, type AuthenticatedUser } from './roles.decorator';
 import { RolesGuard } from './roles.guard';
+import { PermissionsService } from '../permissions/permissions.service';
 
 const AdminMfaEnrollBodySchema = z.object({
   challengeToken: z.string().trim().min(16).optional(),
@@ -41,19 +42,6 @@ const AdminMfaEnrollBodySchema = z.object({
 const AdminMfaVerifyBodySchema = AdminMfaVerifySchema.extend({
   challengeToken: z.string().trim().min(16).optional(),
 });
-
-function extractRequestMeta(request: FastifyRequest): RequestMetadata {
-  const cfIp = request.headers['cf-connecting-ip'];
-  const xff = request.headers['x-forwarded-for'];
-  const forwardedFirst =
-    typeof xff === 'string' ? xff.split(',')[0]?.trim() : Array.isArray(xff) ? xff[0] : undefined;
-  const ipAddress =
-    (typeof cfIp === 'string' && cfIp.trim()) || forwardedFirst || request.ip || '127.0.0.1';
-  const userAgent =
-    typeof request.headers['user-agent'] === 'string' ? request.headers['user-agent'] : undefined;
-
-  return { ipAddress, userAgent };
-}
 
 function assertRequestCsrf(request: FastifyRequest): void {
   const origin =
@@ -75,7 +63,10 @@ function assertRequestCsrf(request: FastifyRequest): void {
 
 @Controller('admin/auth')
 export class AdminAuthController {
-  constructor(private readonly adminAuthService: AdminAuthService) {}
+  constructor(
+    private readonly adminAuthService: AdminAuthService,
+    private readonly permissions: PermissionsService,
+  ) {}
 
   @Public()
   @Post('login')
@@ -89,7 +80,7 @@ export class AdminAuthController {
       typeof request.headers['cookie'] === 'string' ? request.headers['cookie'] : undefined;
     const result = await this.adminAuthService.login(
       dto,
-      extractRequestMeta(request),
+      requestMeta(request),
       readAdminTrustedDeviceCookie(cookieHeader),
     );
     if (!result.mfaRequired) {
@@ -137,7 +128,7 @@ export class AdminAuthController {
     try {
       const result = await this.adminAuthService.verifyMfa(
         { rawChallengeToken: rawChallenge, code: body.code, rememberDevice: body.rememberDevice },
-        extractRequestMeta(request),
+        requestMeta(request),
       );
       applySetCookies(reply, result.cookies);
       return { admin: result.admin };
@@ -173,7 +164,7 @@ export class AdminAuthController {
     try {
       const result = await this.adminAuthService.refreshSession(
         rawRefreshToken,
-        extractRequestMeta(request),
+        requestMeta(request),
       );
       applySetCookies(reply, result.cookies);
       return { authenticated: true };
@@ -192,7 +183,7 @@ export class AdminAuthController {
       typeof request.headers['cookie'] === 'string' ? request.headers['cookie'] : undefined;
     const rawRefreshToken = readScopedAuthCookie(cookieHeader, 'admin', 'refresh');
 
-    const result = await this.adminAuthService.logout(rawRefreshToken, extractRequestMeta(request));
+    const result = await this.adminAuthService.logout(rawRefreshToken, requestMeta(request));
     applySetCookies(reply, result.cookies);
     return { loggedOut: true };
   }
@@ -208,7 +199,7 @@ export class AdminAuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     assertRequestCsrf(request);
-    const result = await this.adminAuthService.logoutAll(user, extractRequestMeta(request));
+    const result = await this.adminAuthService.logoutAll(user, requestMeta(request));
     applySetCookies(reply, result.cookies);
     return { loggedOut: true, allDevices: true };
   }
@@ -229,7 +220,7 @@ export class AdminAuthController {
     const result = await this.adminAuthService.disableMfa(
       user,
       body.password,
-      extractRequestMeta(request),
+      requestMeta(request),
     );
     applySetCookies(reply, result.cookies);
     return { admin: result.admin };
@@ -264,11 +255,7 @@ export class AdminAuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     assertRequestCsrf(request);
-    const result = await this.adminAuthService.enableMfa(
-      user,
-      body.code,
-      extractRequestMeta(request),
-    );
+    const result = await this.adminAuthService.enableMfa(user, body.code, requestMeta(request));
     applySetCookies(reply, result.cookies);
     return { admin: result.admin };
   }
@@ -285,10 +272,7 @@ export class AdminAuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     assertRequestCsrf(request);
-    const result = await this.adminAuthService.revokeTrustedDevices(
-      user,
-      extractRequestMeta(request),
-    );
+    const result = await this.adminAuthService.revokeTrustedDevices(user, requestMeta(request));
     applySetCookies(reply, result.cookies);
     return { revokedCount: result.revokedCount };
   }
@@ -302,6 +286,9 @@ export class AdminAuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     reply.header('Cache-Control', 'no-store');
-    return this.adminAuthService.getCurrentAdmin(user);
+    const { admin } = await this.adminAuthService.getCurrentAdmin(user);
+    // Role from the DB row, not the token, so a role change applies without re-login.
+    const permissions = await this.permissions.forAdmin({ id: admin.id, role: admin.role });
+    return { admin: { ...admin, permissions } };
   }
 }

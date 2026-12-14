@@ -5,6 +5,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import type { ProductVariantType } from '@ruvlora/shared';
 import { Badge } from '@/components/ui/badge';
 import type { WorkspaceVariantItem } from '@/components/products/product-workspace-provider';
+import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
 import {
   VARIANT_TYPES_ORDER,
@@ -34,6 +35,7 @@ export function VariantsLedgerTable({
   onDelete,
 }: VariantsLedgerTableProps): React.JSX.Element {
   const [filter, setFilter] = React.useState<FilterOption>('all');
+  const seesCost = useCan('products.costPrice');
 
   const filtered = React.useMemo(() => {
     if (filter === 'all') return variants;
@@ -84,7 +86,7 @@ export function VariantsLedgerTable({
           <thead>
             <tr className="border-ledger bg-linen/70 text-espresso border-b text-xs font-semibold">
               <th className="px-3.5 py-2.5">Variant</th>
-              <th className="px-3 py-2.5">P. Price</th>
+              {seesCost ? <th className="px-3 py-2.5">P. Price</th> : null}
               <th className="px-3 py-2.5">S. Price</th>
               <th className="px-3 py-2.5">Stock</th>
               <th className="px-3.5 py-2.5 text-right">Actions</th>
@@ -93,7 +95,7 @@ export function VariantsLedgerTable({
           <tbody className="divide-ledger divide-y">
             {mainMissing ? (
               <tr className="bg-linen/40">
-                <td colSpan={4} className="text-walnut px-3.5 py-3 text-xs">
+                <td colSpan={seesCost ? 4 : 3} className="text-walnut px-3.5 py-3 text-xs">
                   <Badge variant="pending">Main</Badge>
                   <span className="ml-2">Set a bottle size to create the main variant</span>
                 </td>
@@ -110,7 +112,10 @@ export function VariantsLedgerTable({
             ) : null}
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={5} className="text-walnut px-4 py-10 text-center text-xs">
+                <td
+                  colSpan={seesCost ? 5 : 4}
+                  className="text-walnut px-4 py-10 text-center text-xs"
+                >
                   {variants.length === 0 ? 'No variants yet' : 'None in this format'}
                 </td>
               </tr>
@@ -140,9 +145,11 @@ export function VariantsLedgerTable({
                       <div className="text-walnut mt-0.5 text-xs">{item.variantName}</div>
                       <div className="text-muted font-mono text-xs">{item.sku}</div>
                     </td>
-                    <td className="text-walnut px-3 py-3 font-mono text-xs">
-                      {item.purchasePrice ? `৳${item.purchasePrice}` : '—'}
-                    </td>
+                    {seesCost ? (
+                      <td className="text-walnut px-3 py-3 font-mono text-xs">
+                        {item.purchasePrice ? `৳${item.purchasePrice}` : '—'}
+                      </td>
+                    ) : null}
                     <td className="px-3 py-3 font-mono text-xs">
                       <div className="text-espresso font-semibold">৳{net}</div>
                       {discount > 0 && net < selling ? (

@@ -22,6 +22,7 @@ import {
 } from '@/components/orders/order-trash-dialog';
 import { OrdersBulkBar } from '@/components/orders/orders-bulk-bar';
 import { OrdersTable } from '@/components/orders/orders-table';
+import { useCan } from '@/lib/use-admin-session';
 import {
   adminOrderKeys,
   listAdminOrders,
@@ -38,6 +39,7 @@ export default function OrdersTrashPage(): React.JSX.Element {
   const [q, setQ] = React.useState('');
   const [page, setPage] = React.useState(1);
   const [selected, setSelected] = React.useState<readonly OrderTrashTarget[]>([]);
+  const canDelete = useCan('orders.delete');
   const [dialog, setDialog] = React.useState<{
     action: OrderTrashAction;
     orders: readonly OrderTrashTarget[];
@@ -106,16 +108,18 @@ export default function OrdersTrashPage(): React.JSX.Element {
             Orders moved to trash. Restore them to All Orders, or delete them for good.
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="lg"
-          className="text-status-danger-ink"
-          disabled={trashTotal === 0}
-          onClick={() => setDialog({ action: 'empty', orders: [] })}
-        >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
-          Empty trash{trashTotal > 0 ? ` (${trashTotal})` : ''}
-        </Button>
+        {canDelete ? (
+          <Button
+            variant="outline"
+            size="lg"
+            className="text-status-danger-ink"
+            disabled={trashTotal === 0}
+            onClick={() => setDialog({ action: 'empty', orders: [] })}
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Empty trash{trashTotal > 0 ? ` (${trashTotal})` : ''}
+          </Button>
+        ) : null}
       </div>
 
       <div className="relative w-full sm:w-72 lg:w-80">

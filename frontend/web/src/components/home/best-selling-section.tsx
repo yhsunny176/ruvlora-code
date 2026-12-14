@@ -11,6 +11,7 @@ import { ProductCard, type StorefrontProduct } from '@/components/product/produc
 import { MOTION_CONFIG } from '@/components/providers/smooth-scroll-provider';
 import { cn } from '@/lib/utils';
 import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
+import { trackAddToCart } from '@/lib/meta/funnel-events';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -41,6 +42,11 @@ const DRAG_PIXELS_PER_CARD = 260;
 const DRAG_LOCK_THRESHOLD_PX = 8;
 const DRAG_CLICK_SUPPRESS_PX = 6;
 const MAX_CONCAVE_Z_PX = 380;
+/** Card images bend on the same radius as the wall, so the gallery reads as one curve. */
+const CARD_CURVE = {
+  radiusPx: CONCAVE_CAROUSEL_CONFIG.radiusPx,
+  widthPx: CONCAVE_CAROUSEL_CONFIG.cardWidthPx,
+};
 
 /**
  * Wraps any slide index into `[0, total - 1]`. Returns `0` when `total <= 0`.
@@ -124,6 +130,33 @@ export function concaveCardInitialStyle(
   };
 }
 
+/**
+ * The stage camera expressed in a card's own (untransformed) space, as CSS `perspective` and
+ * `perspective-origin` for that card's image. Projecting the bent image onto the card plane from
+ * the real eye, then the card through the same eye, equals projecting it directly, so cards stay
+ * flat (no shared 3D context, whose plane splitting leaves hairline seams).
+ */
+export function cardCurveView(
+  t: Pick<ConcaveCardTransform, 'x' | 'z' | 'rotationY' | 'scale'>,
+  cardWidthPx: number,
+  cardHeightPx: number,
+  stageHeightPx: number,
+  perspectivePx: number = CONCAVE_CAROUSEL_CONFIG.perspectivePx,
+): { perspectivePx: number; originXPx: number; originYPx: number } {
+  // Eye minus card centre, then undo rotateY and scale (card transform order: translate, rotate, scale).
+  const a = (t.rotationY * Math.PI) / 180;
+  const dx = -t.x;
+  const dz = perspectivePx - t.z;
+  const eyeX = (dx * Math.cos(a) - dz * Math.sin(a)) / t.scale;
+  const eyeZ = (dx * Math.sin(a) + dz * Math.cos(a)) / t.scale;
+  const eyeY = (stageHeightPx - cardHeightPx) / 2 / t.scale;
+  return {
+    perspectivePx: eyeZ,
+    originXPx: eyeX + cardWidthPx / 2,
+    originYPx: eyeY + cardHeightPx / 2,
+  };
+}
+
 interface PointerDragState {
   pointerId: number;
   startX: number;
@@ -138,6 +171,7 @@ interface PointerDragState {
 export interface BestSellingSectionProps {
   /** Live catalog products; the page hides the section when there are none. */
   products: readonly BestSellingProduct[];
+  title?: string;
   autoplayIntervalMs?: number;
   onAddToCart?: (product: BestSellingProduct) => void;
   onToggleFavorite?: (product: BestSellingProduct) => void;
@@ -150,6 +184,7 @@ export interface BestSellingSectionProps {
  */
 export function BestSellingSection({
   products,
+  title = 'Best Selling Fragrances',
   autoplayIntervalMs = CONCAVE_CAROUSEL_CONFIG.autoplayIntervalMs,
   onAddToCart,
   onToggleFavorite,
@@ -206,7 +241,9 @@ export function BestSellingSection({
 
   const handleAddToCart = React.useCallback(
     (product: BestSellingProduct) => {
-      addItem(buildCardCartItemInput(product));
+      const cartInput = buildCardCartItemInput(product);
+      addItem(cartInput);
+      trackAddToCart(cartInput);
       setAddedProductId(product.id);
       toast.success(`Added ${product.name} to cart`);
       if (typeof window !== 'undefined') {
@@ -245,6 +282,11 @@ export function BestSellingSection({
         return;
       }
 
+      // Layout reads only; nothing below changes layout.
+      const firstCard = cardRefs.current.find(Boolean);
+      const stageHeightPx = (firstCard?.offsetParent as HTMLElement | null)?.offsetHeight ?? 0;
+      const cardHeightPx = firstCard?.offsetHeight ?? 0;
+
       for (let index = 0; index < productCount; index += 1) {
         const cardEl = cardRefs.current[index];
         if (!cardEl) {
@@ -253,6 +295,18 @@ export function BestSellingSection({
 
         const signedOffset = wrapSignedOffset(index, virtualPosition, productCount);
         const transform = computeConcaveCardTransform(signedOffset);
+
+        const viewEl = cardEl.querySelector<HTMLElement>('[data-curve-view]');
+        if (viewEl && transform.isVisible) {
+          const view = cardCurveView(
+            transform,
+            CONCAVE_CAROUSEL_CONFIG.cardWidthPx,
+            cardHeightPx,
+            stageHeightPx,
+          );
+          viewEl.style.perspective = `${view.perspectivePx}px`;
+          viewEl.style.perspectiveOrigin = `${view.originXPx}px ${view.originYPx}px`;
+        }
 
         gsap.set(cardEl, {
           x: transform.x,
@@ -583,7 +637,7 @@ export function BestSellingSection({
             className="bg-accent-gold block h-px w-6 shrink-0 sm:w-8 md:w-[40px]"
           />
           <h2 className="text-brand font-serif text-[26px] leading-[1.15] font-normal tracking-[-0.01em] min-[375px]:text-[30px] sm:text-[34px] md:text-[40px] xl:text-[44px]">
-            Best Selling Fragrances
+            {title}
           </h2>
           <span
             aria-hidden="true"
@@ -636,6 +690,7 @@ export function BestSellingSection({
                     onAddToCart={handleAddToCart}
                     onCardClick={handleCardLinkClick}
                     tabIndex={index === activeIndex ? 0 : -1}
+                    curve={CARD_CURVE}
                   />
                 </div>
               ))}

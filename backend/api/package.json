@@ -18,6 +18,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:check": "drizzle-kit check",
     "db:seed:test-admin": "node scripts/create-test-admin.mts",
+    "db:seed:policy-drafts": "node scripts/seed-policy-drafts.mts",
     "build:vercel": "tsup --config tsup.vercel.config.ts && node --no-experimental-require-module -e \"require('./dist-vercel/vercel-entry.js')\""
   },
   "dependencies": {
@@ -32,6 +33,7 @@
     "@nestjs/terminus": "12.2.0",
     "@nestjs/throttler": "6.8.0",
     "@ruvlora/shared": "workspace:*",
+    "@vercel/functions": "3.12.2",
     "aws4fetch": "1.0.20",
     "dotenv": "^16.4.7",
     "drizzle-orm": "0.45.4",

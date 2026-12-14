@@ -95,6 +95,8 @@ export const AdminCustomerDetailSchema = AdminCustomerListItemSchema.extend({
       createdAt: z.string(),
     })
     .nullable(),
+  /** Orders this customer cancelled themselves from their account in the last 30 days. */
+  selfCancels30d: z.number().int(),
   /** Newest first, at most 100. */
   recentOrders: z.array(AdminCustomerOrderSchema),
   /** Primary first. */

@@ -8,6 +8,7 @@ import { ArrowRight, ChevronRight, ShoppingBag } from 'lucide-react';
 import { CartLedgerRow } from '@/components/cart/cart-ledger-row';
 import { CartSummaryFolio } from '@/components/cart/cart-summary-folio';
 import { ShopProductCard } from '@/components/shop/shop-product-card';
+import { trackAddToCart } from '@/lib/meta/funnel-events';
 import {
   FALLBACK_CHECKOUT_ZONES,
   fetchCheckoutDeliveryZones,
@@ -160,7 +161,9 @@ export function CartPageClient({ recommendationPool }: CartPageClientProps): Rea
 
   const handleAddRecommendationToCart = (product: CatalogListItem): void => {
     if (!product.inStock) return;
-    addItem(buildCardCartItemInput(product), { openSidebar: false });
+    const cartInput = buildCardCartItemInput(product);
+    addItem(cartInput, { openSidebar: false });
+    trackAddToCart(cartInput);
     setConfirmClearOpen(false);
     toast.success(`Added ${product.name} (${product.defaultSizeMl} ml) to your bag.`);
   };

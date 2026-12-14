@@ -5,9 +5,18 @@ import { NextResponse } from 'next/server';
 export const dynamic = 'force-dynamic';
 
 const PRODUCT_TAG = /^product:[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const PAGE_TAG = /^page:[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function isAllowedRevalidationTag(tag: string | null): tag is string {
-  return tag === 'products' || tag === 'brands' || (tag !== null && PRODUCT_TAG.test(tag));
+  return (
+    tag === 'products' ||
+    tag === 'brands' ||
+    tag === 'banners' ||
+    tag === 'site-settings' ||
+    tag === 'reviews' ||
+    (tag !== null && PAGE_TAG.test(tag)) ||
+    (tag !== null && PRODUCT_TAG.test(tag))
+  );
 }
 
 function secretMatches(provided: string | null): boolean {

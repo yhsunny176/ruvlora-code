@@ -12,6 +12,7 @@ import {
   type CatalogListQuery,
 } from '@/lib/catalog-api';
 import type { CatalogListItem } from '@/lib/catalog-mappers';
+import type { HomeSectionId } from '@/lib/home-layout';
 
 /** Cards per landing-page section (the 4-column grids show two rows). */
 export const HOME_SECTION_LIMIT = 8;
@@ -66,14 +67,20 @@ async function listOrEmpty(
 
 /**
  * Live products for the landing page. A failed or empty list yields `[]` so the page can hide
- * that section; dummy products are never shown in place of the catalog.
+ * that section; dummy products are never shown in place of the catalog. Lists for sections not
+ * in `include` (hidden by the admin) are not requested.
  */
-export async function fetchHomeCatalog(options: CatalogFetchOptions = {}): Promise<HomeCatalog> {
+export async function fetchHomeCatalog(
+  options: CatalogFetchOptions = {},
+  include?: readonly HomeSectionId[],
+): Promise<HomeCatalog> {
+  const list = (id: HomeSectionId, query: CatalogListQuery) =>
+    !include || include.includes(id) ? listOrEmpty(query, options) : Promise.resolve([]);
   const [bestSelling, winter, men, women] = await Promise.all([
-    listOrEmpty({ sort: 'best_selling' }, options),
-    listOrEmpty({ season: 'Winter', sort: 'popular' }, options),
-    listOrEmpty({ gender: 'male', sort: 'popular' }, options),
-    listOrEmpty({ gender: 'female', sort: 'popular' }, options),
+    list('best_selling', { sort: 'best_selling' }),
+    list('seasonal', { season: 'Winter', sort: 'popular' }),
+    list('men', { gender: 'male', sort: 'popular' }),
+    list('women', { gender: 'female', sort: 'popular' }),
   ]);
 
   return {

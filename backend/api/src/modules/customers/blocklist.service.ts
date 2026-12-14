@@ -9,15 +9,9 @@ import {
 } from '@ruvlora/shared';
 import { db } from '../../database';
 import { blockedEntities } from '../../database/schema';
+import { isUniqueViolation } from '../../common/pg-errors';
 
 type BlockedRow = typeof blockedEntities.$inferSelect;
-
-function isUniqueViolation(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false;
-  const direct = (error as { code?: unknown }).code;
-  const cause = (error as { cause?: { code?: unknown } }).cause?.code;
-  return direct === '23505' || cause === '23505';
-}
 
 const alreadyBlocked = (type: string) =>
   new ConflictException(`This ${type === 'ip' ? 'IP' : 'phone number'} is already blocked.`);

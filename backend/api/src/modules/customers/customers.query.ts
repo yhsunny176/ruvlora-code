@@ -1,5 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm';
 import {
+  CUSTOMER_CANCEL_NOTE,
   OrderStatusEnum,
   toLocalBdPhone,
   type AdminCustomerDetail,
@@ -35,6 +36,7 @@ export interface CustomerDetailRawRow extends CustomerRawRow {
   address: string | null;
   city: string | null;
   block: { id: string; reason: string | null; blockedBy: string | null; createdAt: When } | null;
+  selfCancels30d: Num | null;
   recentOrders: Array<{
     id: string;
     orderNumber: string;
@@ -112,6 +114,7 @@ export function toCustomerDetail(row: CustomerDetailRawRow): AdminCustomerDetail
           createdAt: iso(row.block.createdAt),
         }
       : null,
+    selfCancels30d: Number(row.selfCancels30d ?? 0),
     recentOrders: (row.recentOrders ?? []).map(toCustomerOrder),
     phones: (row.phones ?? []).map((p) => ({
       id: p.id,
@@ -289,6 +292,17 @@ export function customerDetailSql(id: string): SQL {
         order by b.created_at desc
         limit 1
       ) as "block",
+      (
+        -- Same rule as isCustomerCancelEntry: no admin, cancelled, the fixed customer note.
+        select count(*)::int
+        from order_status_history h
+        join orders o on o.id = h.order_id
+        where o.customer_id = c.id
+          and h.changed_by_admin_id is null
+          and h.to_status = 'cancelled'
+          and h.note like ${CUSTOMER_CANCEL_NOTE + '%'}
+          and h.created_at > now() - interval '30 days'
+      ) as "selfCancels30d",
       (
         select json_agg(r order by r."createdAt" desc)
         from (

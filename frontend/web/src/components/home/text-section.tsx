@@ -39,7 +39,8 @@ export function TextSection({
 
   useGSAP(
     () => {
-      if (!sectionRef.current || words.length === 0) {
+      const statementEl = sectionRef.current?.querySelector('[data-editorial-statement="true"]');
+      if (!statementEl || words.length === 0) {
         return;
       }
 
@@ -62,10 +63,12 @@ export function TextSection({
             ease: 'none',
             stagger: 0.12,
             scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top 82%',
-              end: 'bottom 48%',
-              scrub: 0.6,
+              // The paragraph, not the padded section, so the reveal tracks the text itself.
+              trigger: statementEl,
+              start: 'top 85%',
+              end: 'bottom 55%',
+              // Lenis already smooths the scroll; a scrub delay on top makes the words lag behind.
+              scrub: true,
               invalidateOnRefresh: true,
             },
           },
@@ -94,7 +97,10 @@ export function TextSection({
         >
           {words.map((word, index) => (
             <React.Fragment key={`${word}-${index}`}>
-              <span data-editorial-word="true" className="inline transition-none">
+              <span
+                data-editorial-word="true"
+                className="motion-safe:text-editorial-muted inline transition-none"
+              >
                 {word}
               </span>
               {index < words.length - 1 ? ' ' : null}

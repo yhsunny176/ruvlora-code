@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
 import CustomerProfilePage, { metadata as profileMetadata } from '@/app/profile/page';
@@ -10,6 +10,9 @@ import {
   type StorefrontAuthContextValue,
 } from '@/components/providers/auth-provider';
 import type { CustomerSessionUser } from '@/lib/auth-client';
+
+// The footer is an async server component (covered by footer.spec); static markup can't await it.
+vi.mock('@/components/layout/footer', () => ({ StorefrontFooter: () => null }));
 
 const signedInUser: CustomerSessionUser = {
   id: 'cust-1',

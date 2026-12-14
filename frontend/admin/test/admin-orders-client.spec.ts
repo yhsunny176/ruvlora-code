@@ -61,9 +61,10 @@ describe('buildOrderListSearch', () => {
         to: '2026-11-30',
         page: 2,
         sort: 'total_desc',
+        risk: 'unchecked',
       }),
     ).toBe(
-      '?q=017&status=cancelled%2Creturned&from=2026-11-01&to=2026-11-30&page=2&sort=total_desc',
+      '?q=017&status=cancelled%2Creturned&from=2026-11-01&to=2026-11-30&page=2&sort=total_desc&risk=unchecked',
     );
   });
 });

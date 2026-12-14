@@ -11,6 +11,7 @@ import {
   buildCatalogQueryString,
   fetchCatalogProduct,
   fetchCatalogProducts,
+  fetchProductReviews,
   fetchPublishedBrands,
 } from '@/lib/catalog-api';
 
@@ -387,6 +388,33 @@ describe('catalog fetchers', () => {
       fetchImpl: vi.fn().mockResolvedValue(jsonResponse({ message: 'nf' }, 404)),
     });
     expect(missing).toEqual({ ok: false, error: 'not_found' });
+  });
+
+  it('fetches approved reviews for a product with review tags', async () => {
+    const body = {
+      items: [
+        {
+          id: '88888888-8888-4888-8888-888888888888',
+          name: 'Rafi',
+          city: 'Dhaka',
+          rating: 5,
+          comment: 'Lasts all day.',
+          verifiedPurchase: true,
+          createdAt: '2026-11-20T10:00:00.000Z',
+        },
+      ],
+      total: 1,
+      page: 1,
+      limit: 20,
+      average: 5,
+    };
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse(body));
+    const result = await fetchProductReviews('khamrah', { apiBaseUrl: API, fetchImpl });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      `${API}/catalog/products/khamrah/reviews?limit=20`,
+      expect.objectContaining({ next: { revalidate: 60, tags: ['reviews', 'reviews:khamrah'] } }),
+    );
+    expect(result).toEqual({ ok: true, data: body });
   });
 
   it('fetches published brands and resolves logo URLs', async () => {

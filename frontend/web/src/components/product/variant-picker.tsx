@@ -10,6 +10,8 @@ import type { ProductDetail, ProductVariant } from '@/lib/product-details';
 import { CATALOG_IMAGE_PLACEHOLDER } from '@/lib/catalog-mappers';
 import { cn, getDiscountPercent } from '@/lib/utils';
 import { useCartStore } from '@/stores/cart-store';
+import { metaCartData, trackAddToCart } from '@/lib/meta/funnel-events';
+import { trackMetaEvent } from '@/lib/meta/pixel-client';
 
 export interface VariantPickerProps {
   product: ProductDetail;
@@ -37,6 +39,16 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
   );
   const [isAdded, setIsAdded] = React.useState<boolean>(false);
   const [liveStatus, setLiveStatus] = React.useState<string>('');
+  const viewedProductId = React.useRef<string | null>(null);
+  const initialVariant = getInitialVariant(product);
+  React.useEffect(() => {
+    if (viewedProductId.current === product.id) return;
+    viewedProductId.current = product.id;
+    trackMetaEvent(
+      'ViewContent',
+      metaCartData([{ variantId: initialVariant.id, priceBdt: initialVariant.priceBdt }]),
+    );
+  }, [product.id, initialVariant]);
   const addItem = useCartStore((state) => state.addItem);
 
   const selectedVariant =
@@ -85,6 +97,7 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
       imageAlt: primaryImage?.alt ?? product.name,
       maxStock: selectedVariant.stockQuantity,
     });
+    trackAddToCart({ variantId: selectedVariant.id, priceBdt: selectedVariant.priceBdt });
     setIsAdded(true);
     toast.success(`Added ${product.name} (${selectedVariant.sizeMl} ml) to cart.`);
   };
@@ -110,6 +123,7 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
       },
       { openSidebar: false },
     );
+    trackAddToCart({ variantId: selectedVariant.id, priceBdt: selectedVariant.priceBdt });
     router.push('/checkout');
   };
 

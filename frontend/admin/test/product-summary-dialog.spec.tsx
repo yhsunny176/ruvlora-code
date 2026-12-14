@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
@@ -6,6 +6,11 @@ import {
   tiptapToParagraphs,
 } from '@/components/products/list/product-summary-dialog';
 import type { AdminProductRecord } from '@/lib/admin-products-client';
+
+let seesCost = true;
+vi.mock('@/lib/use-admin-session', () => ({
+  useCan: (key: string) => key !== 'products.costPrice' || seesCost,
+}));
 
 const product: AdminProductRecord = {
   id: 'p1',
@@ -97,6 +102,16 @@ describe('ProductSummary', () => {
     expect(html).toContain('৳4,500');
     expect(html).toContain('Cinnamon');
     expect(html).toContain('Vanilla');
+  });
+
+  it('hides purchase prices without products.costPrice', () => {
+    expect(html).toContain('৳3,200');
+    seesCost = false;
+    const hidden = renderToStaticMarkup(<ProductSummary product={product} />);
+    seesCost = true;
+    expect(hidden).not.toContain('purchase price');
+    expect(hidden).not.toContain('P. Price');
+    expect(hidden).not.toContain('৳3,200');
   });
 
   it('lists variants with the price after discount', () => {

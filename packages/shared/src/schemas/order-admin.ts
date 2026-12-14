@@ -7,6 +7,7 @@ import {
   requireReasonForRestock,
   statusNoteField,
 } from './order';
+import { AdminFraudCheckSchema, FraudRiskEnum } from './fraud-check';
 
 type OrderStatus = z.infer<typeof OrderStatusEnum>;
 
@@ -94,6 +95,8 @@ export const AdminOrderListQuerySchema = z
     sort: AdminOrderSortEnum.default('newest'),
     /** `trash` lists orders moved to trash; everything else ignores them. */
     view: z.enum(['active', 'trash']).default('active'),
+    /** Courier-history risk; `unchecked` = no finished (`done`) check yet. */
+    risk: z.enum([...FraudRiskEnum.options, 'unchecked']).optional(),
   })
   .refine((query) => !query.from || !query.to || query.from <= query.to, {
     message: 'Start date must be on or before the end date',
@@ -139,6 +142,8 @@ export const AdminOrderListItemSchema = z.object({
   deletedAt: isoDateTime.nullable().optional(),
   /** Why a cancelled/returned order ended (cancel reason or return note); null otherwise. */
   reason: z.string().nullable().optional(),
+  /** Courier fraud check; null when the order has none (couriers only on the detail). */
+  fraudCheck: AdminFraudCheckSchema.nullable().optional(),
 });
 
 export const AdminOrderStatusCountsSchema = z.object({

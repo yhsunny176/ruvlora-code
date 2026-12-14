@@ -40,11 +40,14 @@ import {
   coupons,
   adminUsers,
   brands,
+  orderFraudChecks,
 } from '../../database/schema';
 import {
   buildOrderVariantLabel,
   computeNetVariantPrice,
   couponRejectionMessage,
+  CUSTOMER_CANCEL_NOTE,
+  customerCanCancelOrder,
   defaultOrderStatusNote,
   evaluateCoupon,
   orderStatusHoldsStock,
@@ -52,6 +55,9 @@ import {
   toLocalBdPhone,
   zoneKindForDistrict,
   zoneKindForZoneName,
+  DEFAULT_FRAUD_CHECK_SETTINGS,
+  invoiceDataFromOrder,
+  type InvoiceData,
 } from '@ruvlora/shared';
 import { loadPrimaryImageUrls } from '../catalog/products.service';
 import { couponNotFoundMessage, toCouponRules } from '../coupons/coupons.service';
@@ -70,6 +76,7 @@ import type {
   AdminReturnsSummary,
   AdminReturnsSummaryQuery,
   CreateOrderDto,
+  FraudCheckSettings,
   UpdateOrderStatusDto,
 } from '@ruvlora/shared';
 import {
@@ -82,7 +89,37 @@ import {
   type AdminOrderListRow,
   type ReturnsSummaryRow,
 } from './orders-admin.mappers';
-import { formatDhakaDateTime } from './dhaka-time';
+import { buildOrderNumber, formatDhakaDateTime } from './dhaka-time';
+import { isUniqueViolation } from '../../common/pg-errors';
+
+/**
+ * SQL twin of the shared `riskLevel` (same order of rules), plus `unchecked` when there is no
+ * `done` check, so `?risk=` filters and counts in the database. Keep the two in step.
+ */
+export function fraudRiskSql(settings: FraudCheckSettings): SQL<string> {
+  const f = orderFraudChecks;
+  return sql<string>`case
+    when ${f.status} is distinct from 'done' then 'unchecked'
+    when ${f.reports} > 0 then 'high'
+    when ${f.successRate} is null or ${f.totalParcels} < ${settings.minParcels} then 'new'
+    when ${f.successRate} < ${settings.highBelow} then 'high'
+    when ${f.successRate} < ${settings.safeFrom} then 'medium'
+    else 'safe'
+  end`;
+}
+
+/** The check columns the order list shows (no couriers). */
+const listFraudCheckColumns = {
+  status: orderFraudChecks.status,
+  provider: orderFraudChecks.provider,
+  totalParcels: orderFraudChecks.totalParcels,
+  delivered: orderFraudChecks.delivered,
+  returned: orderFraudChecks.returned,
+  reports: orderFraudChecks.reports,
+  successRate: orderFraudChecks.successRate,
+  checkedAt: orderFraudChecks.checkedAt,
+  lastError: orderFraudChecks.lastError,
+};
 
 /**
  * The zone must be the one the address belongs to (Dhaka city -> Inside Dhaka, outer Dhaka
@@ -112,6 +149,21 @@ const statusName = (status: OrderStatus) => status.charAt(0).toUpperCase() + sta
 
 /** Second admin_users join (who moved the order to trash). */
 const deletedBy = alias(adminUsers, 'deleted_by_admin');
+
+/**
+ * Re-runs an order-placement transaction (at most 3 tries) when a unique key clashes: a repeated
+ * random order number, or two first orders from the same new phone at once. Postgres aborts the
+ * transaction on the clash, so nothing from the failed try is kept.
+ */
+async function retryOnUniqueClash<T>(place: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await place();
+    } catch (error) {
+      if (attempt >= 3 || !isUniqueViolation(error)) throw error;
+    }
+  }
+}
 
 type BulkOutcome = { done: string } | { skipped: string };
 
@@ -148,6 +200,8 @@ interface PlaceOrderOptions {
   historyNote?: string;
   /** Backdated manual order: sets created_at and the order number's date. */
   orderDate?: Date | null;
+  /** Storefront account that placed the order while signed in. */
+  placedByProfileId?: string | null;
 }
 
 /**
@@ -182,41 +236,51 @@ export class OrdersRepository {
   private readonly logger = new Logger(OrdersRepository.name);
 
   /** Storefront COD checkout (Turnstile and blocklist already checked by CheckoutService). */
-  async createAtomicOrder(dto: CreateOrderDto, clientIp: string, userAgent?: string) {
-    return db.transaction((tx) =>
-      this.placeOrderInTx(
-        tx,
-        { ...dto, note: dto.orderNotes ?? null, customerEmail: dto.customerEmail ?? null },
-        {
-          source: 'web',
-          createdByAdminId: null,
-          initialStatus: 'pending',
-          ipAddress: clientIp,
-          userAgent: userAgent ?? null,
-          turnstileVerified: true,
-        },
+  async createAtomicOrder(
+    dto: CreateOrderDto,
+    clientIp: string,
+    userAgent?: string,
+    placedByProfileId: string | null = null,
+  ) {
+    return retryOnUniqueClash(() =>
+      db.transaction((tx) =>
+        this.placeOrderInTx(
+          tx,
+          { ...dto, note: dto.orderNotes ?? null, customerEmail: dto.customerEmail ?? null },
+          {
+            source: 'web',
+            createdByAdminId: null,
+            initialStatus: 'pending',
+            ipAddress: clientIp,
+            userAgent: userAgent ?? null,
+            turnstileVerified: true,
+            placedByProfileId,
+          },
+        ),
       ),
     );
   }
 
   /** Order taken by an admin (phone, WhatsApp…): no Turnstile, records the admin and history. */
   async createManualOrder(input: AdminManualOrder, ctx: { adminId: string; historyNote: string }) {
-    return db.transaction((tx) =>
-      this.placeOrderInTx(
-        tx,
-        { ...input, couponCode: null },
-        {
-          source: input.source,
-          createdByAdminId: ctx.adminId,
-          initialStatus: input.initialStatus,
-          ipAddress: null,
-          userAgent: null,
-          turnstileVerified: false,
-          manualDiscount: input.discount,
-          deliveryChargeOverride: input.deliveryChargeOverride,
-          historyNote: ctx.historyNote,
-          orderDate: input.orderDate ? new Date(input.orderDate) : null,
-        },
+    return retryOnUniqueClash(() =>
+      db.transaction((tx) =>
+        this.placeOrderInTx(
+          tx,
+          { ...input, couponCode: null },
+          {
+            source: input.source,
+            createdByAdminId: ctx.adminId,
+            initialStatus: input.initialStatus,
+            ipAddress: null,
+            userAgent: null,
+            turnstileVerified: false,
+            manualDiscount: input.discount,
+            deliveryChargeOverride: input.deliveryChargeOverride,
+            historyNote: ctx.historyNote,
+            orderDate: input.orderDate ? new Date(input.orderDate) : null,
+          },
+        ),
       ),
     );
   }
@@ -230,6 +294,7 @@ export class OrdersRepository {
     tx: Tx,
     code: string,
     subtotal: number,
+    customerPhone: string,
   ): Promise<{ couponId: string; discount: number }> {
     const [coupon] = await tx
       .select()
@@ -246,6 +311,29 @@ export class OrdersRepository {
     const result = evaluateCoupon(rules, subtotal, new Date());
     if (!result.ok) {
       throw new BadRequestException(couponRejectionMessage(result.reason, rules));
+    }
+
+    // One use per customer phone (any of their numbers). Cancelled orders still count because
+    // coupons are not given back; trashed orders do not. The coupon row lock above serialises
+    // two simultaneous orders from the same phone.
+    const customerId = await findCustomerIdByPhone(tx, customerPhone);
+    if (customerId) {
+      const [used] = await tx
+        .select({ id: orders.id })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.couponId, coupon.id),
+            eq(orders.customerId, customerId),
+            isNull(orders.deletedAt),
+          ),
+        )
+        .limit(1);
+      if (used) {
+        throw new BadRequestException(
+          `You have already used this coupon (${coupon.code}). Each coupon can be used once per phone number.`,
+        );
+      }
     }
 
     // Guarded increment: never let usage pass the limit, even if the lock were bypassed.
@@ -373,7 +461,12 @@ export class OrdersRepository {
       const raw = type === 'percentage' ? (subtotalAmount * value) / 100 : value;
       discountAmount = Math.round(Math.min(raw, subtotalAmount) * 100) / 100;
     } else if (dto.couponCode) {
-      const applied = await this.applyCouponInTx(tx, dto.couponCode, subtotalAmount);
+      const applied = await this.applyCouponInTx(
+        tx,
+        dto.couponCode,
+        subtotalAmount,
+        dto.customerPhone,
+      );
       appliedCouponId = applied.couponId;
       discountAmount = applied.discount;
     }
@@ -433,9 +526,7 @@ export class OrdersRepository {
     }
 
     // 6. Generate Human-Readable Order Number (RL-YYYYMMDD-XXXX)
-    const dateStr = (options.orderDate ?? new Date()).toISOString().slice(0, 10).replace(/-/g, '');
-    const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
-    const orderNumber = `RL-${dateStr}-${randomSuffix}`;
+    const orderNumber = buildOrderNumber(options.orderDate ?? new Date());
 
     // 7. Insert Order
     const [newOrder] = await tx
@@ -459,6 +550,7 @@ export class OrdersRepository {
         status: options.initialStatus,
         source: options.source,
         createdByAdminId: options.createdByAdminId,
+        placedByProfileId: options.placedByProfileId ?? null,
         adminNotes: dto.note,
         ipAddress: options.ipAddress,
         userAgent: options.userAgent,
@@ -655,7 +747,10 @@ export class OrdersRepository {
     };
   }
 
-  async listAdminOrders(query: AdminOrderListQuery): Promise<AdminOrderListResponse> {
+  async listAdminOrders(
+    query: AdminOrderListQuery,
+    fraudSettings: FraudCheckSettings,
+  ): Promise<AdminOrderListResponse> {
     const page = query.page;
     const limit = query.limit;
 
@@ -680,6 +775,7 @@ export class OrdersRepository {
     if (endExclusive) base.push(lt(orders.createdAt, endExclusive));
     if (query.zoneId) base.push(eq(orders.deliveryZoneId, query.zoneId));
     if (query.source) base.push(eq(orders.source, query.source));
+    if (query.risk) base.push(sql`${fraudRiskSql(fraudSettings)} = ${query.risk}`);
 
     const filtered = query.status?.length ? [...base, inArray(orders.status, query.status)] : base;
     const where = filtered.length ? and(...filtered) : undefined;
@@ -730,9 +826,11 @@ export class OrdersRepository {
           totalQuantity,
           itemDiscount,
           reason: orderReasonSql,
+          fraudCheck: listFraudCheckColumns,
         })
         .from(orders)
         .leftJoin(deliveryZones, eq(orders.deliveryZoneId, deliveryZones.id))
+        .leftJoin(orderFraudChecks, eq(orderFraudChecks.orderId, orders.id))
         .where(where)
         .orderBy(...sortOrder)
         .limit(limit)
@@ -740,17 +838,19 @@ export class OrdersRepository {
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(orders)
+        .leftJoin(orderFraudChecks, eq(orderFraudChecks.orderId, orders.id))
         .where(where),
       db
         .select({ status: orders.status, count: sql<number>`count(*)::int` })
         .from(orders)
+        .leftJoin(orderFraudChecks, eq(orderFraudChecks.orderId, orders.id))
         .where(baseWhere)
         .groupBy(orders.status),
     ]);
 
     const total = countRows[0]?.count ?? 0;
     return {
-      items: (rows as AdminOrderListRow[]).map(toAdminOrderListItem),
+      items: (rows as AdminOrderListRow[]).map((row) => toAdminOrderListItem(row, fraudSettings)),
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
       statusCounts: buildStatusCounts(statusRows),
     };
@@ -816,7 +916,27 @@ export class OrdersRepository {
     };
   }
 
-  async getAdminOrderDetail(orderId: string): Promise<AdminOrderDetail> {
+  /** Current status of an order for the storefront tracker (trashed orders included). */
+  async findOrderStatus(orderNumber: string): Promise<{ status: string; updatedAt: Date } | null> {
+    const [row] = await db
+      .select({ status: orders.status, updatedAt: orders.updatedAt })
+      .from(orders)
+      .where(eq(orders.orderNumber, orderNumber))
+      .limit(1);
+    return row ?? null;
+  }
+
+  /** Invoice data for one order, built exactly like the admin invoice (risk settings don't affect it). */
+  async getInvoiceData(orderId: string): Promise<InvoiceData> {
+    return invoiceDataFromOrder(
+      await this.getAdminOrderDetail(orderId, DEFAULT_FRAUD_CHECK_SETTINGS),
+    );
+  }
+
+  async getAdminOrderDetail(
+    orderId: string,
+    fraudSettings: FraudCheckSettings,
+  ): Promise<AdminOrderDetail> {
     const [head] = await db
       .select({
         order: orders,
@@ -825,9 +945,11 @@ export class OrdersRepository {
         zoneCharge: deliveryZones.charge,
         createdByName: adminUsers.fullName,
         deletedByName: deletedBy.fullName,
+        fraudCheck: orderFraudChecks,
       })
       .from(orders)
       .leftJoin(deliveryZones, eq(orders.deliveryZoneId, deliveryZones.id))
+      .leftJoin(orderFraudChecks, eq(orderFraudChecks.orderId, orders.id))
       .leftJoin(adminUsers, eq(orders.createdByAdminId, adminUsers.id))
       .leftJoin(deletedBy, eq(orders.deletedByAdminId, deletedBy.id))
       .where(eq(orders.id, orderId))
@@ -871,18 +993,22 @@ export class OrdersRepository {
       image: images[productId] ?? null,
     }));
 
-    return toAdminOrderDetail({
-      order: head.order,
-      zone:
-        head.zoneId && head.zoneName && head.zoneCharge
-          ? { id: head.zoneId, name: head.zoneName, charge: head.zoneCharge }
-          : null,
-      createdByName: head.createdByName,
-      deletedByName: head.deletedByName,
-      items,
-      history,
-      phoneStatusCounts,
-    });
+    return toAdminOrderDetail(
+      {
+        order: head.order,
+        zone:
+          head.zoneId && head.zoneName && head.zoneCharge
+            ? { id: head.zoneId, name: head.zoneName, charge: head.zoneCharge }
+            : null,
+        createdByName: head.createdByName,
+        deletedByName: head.deletedByName,
+        items,
+        history,
+        phoneStatusCounts,
+        fraudCheck: head.fraudCheck,
+      },
+      fraudSettings,
+    );
   }
 
   /** Admin/courier notes only; no status history row (notes are not a status change). */
@@ -1002,7 +1128,7 @@ export class OrdersRepository {
     order: { id: string; orderNumber: string; status: string },
     toStatus: string,
     note: string,
-    adminUserId: string,
+    adminUserId: string | null,
     courierNotes?: string | null,
   ): Promise<number> {
     let restockedItemsCount = 0;
@@ -1098,6 +1224,43 @@ export class OrdersRepository {
     });
 
     return restockedItemsCount;
+  }
+
+  /**
+   * A signed-in customer cancels an order they placed. The order row is locked first, so a staff
+   * confirmation and this cancel cannot both win: only a still-pending order is cancelled.
+   * Someone else's order, a trashed one or an unknown number all look the same (404).
+   */
+  async cancelOrderPlacedBy(profileId: string, orderNumber: string, reason?: string) {
+    return db.transaction(async (tx) => {
+      const [order] = await tx
+        .select()
+        .from(orders)
+        .where(
+          and(
+            eq(orders.orderNumber, orderNumber),
+            eq(orders.placedByProfileId, profileId),
+            isNull(orders.deletedAt),
+          ),
+        )
+        .for('update');
+
+      if (!order) {
+        throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found.' });
+      }
+      if (!customerCanCancelOrder(order.status)) {
+        throw new ConflictException({
+          code: 'ORDER_NOT_CANCELLABLE',
+          message:
+            'This order has already been confirmed, so it can no longer be cancelled online. Please call us for help.',
+        });
+      }
+
+      const note = reason ? `${CUSTOMER_CANCEL_NOTE}: ${reason}` : CUSTOMER_CANCEL_NOTE;
+      await this.applyStatusChangeInTx(tx, order, 'cancelled', note, null);
+      this.logger.log(`Order ${order.orderNumber} cancelled by customer ${profileId}`);
+      return { orderNumber: order.orderNumber, status: 'cancelled' as const };
+    });
   }
 
   /**

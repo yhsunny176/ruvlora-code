@@ -70,3 +70,13 @@ export type AdminBlocklistCreateInput = z.input<typeof AdminBlocklistCreateSchem
 export type AdminBlocklistQuery = z.infer<typeof AdminBlocklistQuerySchema>;
 export type AdminBlockedEntity = z.infer<typeof AdminBlockedEntitySchema>;
 export type AdminBlocklistResponse = z.infer<typeof AdminBlocklistResponseSchema>;
+
+/** POST /admin/fraud-check/lookup — courier history for any phone, not tied to an order. */
+export const FraudCheckLookupSchema = z.object({
+  phone: z
+    .string()
+    .transform(toLocalBdPhone)
+    .pipe(z.string().regex(BangladeshPhoneRegex, 'Enter a Bangladesh mobile number (01XXXXXXXXX)')),
+});
+
+export type FraudCheckLookup = z.infer<typeof FraudCheckLookupSchema>;

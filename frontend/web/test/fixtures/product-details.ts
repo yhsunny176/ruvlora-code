@@ -133,41 +133,6 @@ export const LIQUID_BRUN_DETAIL: ProductDetail = {
     'Liquid Brun opens with an unmistakable swirl of warm Ceylon cinnamon and bright orange blossom before settling into a deeply comforting heart of Madagascar bourbon vanilla.',
     'As the hours unfold in Dhaka evenings, smoky guaiac wood and caramelized praline anchor the composition on skin and fabric for over ten hours without turning cloying.',
   ],
-  reviews: [
-    {
-      id: 'rev-lb-1',
-      author: 'Tanvir Ahmed',
-      city: 'Dhaka',
-      rating: 5,
-      verifiedSizeMl: 100,
-      dateLabel: '2 weeks ago',
-      comment:
-        'Batch code verified right at delivery. Two sprays lasted through an entire wedding reception in Gulshan with constant compliments on the vanilla-cinnamon trail.',
-      longevityNote: '10+ hrs on skin',
-    },
-    {
-      id: 'rev-lb-2',
-      author: 'Nafis Chowdhury',
-      city: 'Chattogram',
-      rating: 5,
-      verifiedSizeMl: 10,
-      dateLabel: '1 month ago',
-      comment:
-        'Started with the 10 ml travel decant to test in humid weather and immediately ordered the 100 ml bottle. Atomizer mist is crisp and packaging was double-boxed.',
-      longevityNote: '9 hrs in coastal humidity',
-    },
-    {
-      id: 'rev-lb-3',
-      author: 'Farhana Rahman',
-      city: 'Sylhet',
-      rating: 5,
-      verifiedSizeMl: 100,
-      dateLabel: '1 month ago',
-      comment:
-        'Gifted this to my husband and ended up wearing it myself. Smooth, expensive-smelling bourbon vanilla without harsh synthetic alcohol opening.',
-      longevityNote: '12+ hrs on fabric',
-    },
-  ],
 };
 
 export const AFNAN_SUPREMACY_DETAIL: ProductDetail = {
@@ -301,30 +266,6 @@ export const AFNAN_SUPREMACY_DETAIL: ProductDetail = {
     "Supremacy Collector's Edition refines the beloved smoky-fruity signature with a luminous white-floral bridge and an ultra-dense oakmoss-ambergris dry down.",
     'Engineered to hold its structure in warm South Asian afternoons while projecting effortlessly into cooler air-conditioned spaces.',
   ],
-  reviews: [
-    {
-      id: 'rev-afnan-1',
-      author: 'Rashedul Islam',
-      city: 'Dhaka',
-      rating: 5,
-      verifiedSizeMl: 100,
-      dateLabel: '1 week ago',
-      comment:
-        'Best signature all-rounder in my rotation right now. Crisp pineapple opening and a serious smoky oakmoss base that stays noticeable past 6 PM.',
-      longevityNote: '10 hrs on shirt',
-    },
-    {
-      id: 'rev-afnan-2',
-      author: 'Mahmudul Hasan',
-      city: 'Rajshahi',
-      rating: 5,
-      verifiedSizeMl: 150,
-      dateLabel: '3 weeks ago',
-      comment:
-        'Cash on delivery reached Rajshahi in 48 hours. Sealed box with pristine presentation—100% genuine batch.',
-      longevityNote: '9–10 hrs overall',
-    },
-  ],
 };
 
 export const RAYHAAN_LION_DETAIL: ProductDetail = {
@@ -452,30 +393,6 @@ export const RAYHAAN_LION_DETAIL: ProductDetail = {
   storyParagraphs: [
     'Rayhaan Lion commands attention from the very first spray, pairing juicy pear and aromatic mint with warm cardamom and toasted cinnamon.',
     'Its magnetic black vanilla and cedarwood dry down makes it a standout choice for evening gatherings, dinners, and festive occasions.',
-  ],
-  reviews: [
-    {
-      id: 'rev-lion-1',
-      author: 'Imran Hossain',
-      city: 'Rajshahi',
-      rating: 5,
-      verifiedSizeMl: 100,
-      dateLabel: '2 weeks ago',
-      comment:
-        'Projection in the first three hours is phenomenal. The bottle weight and gold medallion feel ultra-luxury, and Ruvlora packed it securely.',
-      longevityNote: '9 hrs strong trail',
-    },
-    {
-      id: 'rev-lion-2',
-      author: 'Sajid Karim',
-      city: 'Dhaka',
-      rating: 5,
-      verifiedSizeMl: 100,
-      dateLabel: '1 month ago',
-      comment:
-        'Sweet yet masculine thanks to the lavender and mint lift. Easily my most complimented bottle for winter evenings.',
-      longevityNote: '8.5 hrs on skin',
-    },
   ],
 };
 

@@ -612,6 +612,7 @@ describe('CustomerAuthController & Cookie AuthGuard (Task A4c Supertest Flow)', 
     await request(server).post('/auth/register').send({
       fullName: 'Farhana Karim',
       email: 'farhana@ruvlora.com',
+      phone: '01812345679',
       password: 'Perfume2026',
       confirmPassword: 'Perfume2026',
       acceptTerms: true,
@@ -655,10 +656,56 @@ describe('CustomerAuthController & Cookie AuthGuard (Task A4c Supertest Flow)', 
     expect(lockedAttempt.body.code).toBe('AUTH_RATE_LIMITED');
   });
 
+  describe('register with an email or phone that already has an account (owner decision 2026-12-10)', () => {
+    const register = (email: string, phone: string) =>
+      request(app.getHttpServer()).post('/auth/register').send({
+        fullName: 'Sadia Islam',
+        email,
+        phone,
+        password: 'Perfume2026',
+        confirmPassword: 'Perfume2026',
+        acceptTerms: true,
+        turnstileToken: 'valid-turnstile-token-12345',
+      });
+    const verifyLatest = (index: number) =>
+      request(app.getHttpServer())
+        .post('/auth/verify-email')
+        .send({ token: new URL(sentVerificationUrls[index]!).searchParams.get('token') });
+
+    it('re-sends the link while unverified, then refuses a verified email with EMAIL_IN_USE', async () => {
+      expect((await register('sadia@ruvlora.com', '01912345678')).status).toBe(201);
+
+      // Still unverified: registering again re-sends the link instead of refusing
+      const again = await register('sadia@ruvlora.com', '01912345678');
+      expect(again.status).toBe(201);
+      expect(sentVerificationUrls).toHaveLength(2);
+
+      await verifyLatest(1);
+
+      const emailTaken = await register('Sadia@Ruvlora.com', '01512345678');
+      expect(emailTaken.status).toBe(409);
+      expect(emailTaken.body.code).toBe('EMAIL_IN_USE');
+      expect(emailTaken.body.message).toMatch(/already has an account/i);
+      expect(sentVerificationUrls).toHaveLength(2);
+      expect(store.profiles).toHaveLength(1);
+    });
+
+    it('refuses a phone already linked to another account with PHONE_IN_USE', async () => {
+      expect((await register('sadia@ruvlora.com', '01912345678')).status).toBe(201);
+      const phoneTaken = await register('other@ruvlora.com', '+8801912345678');
+      expect(phoneTaken.status).toBe(409);
+      expect(phoneTaken.body.code).toBe('PHONE_IN_USE');
+      expect(phoneTaken.body.message).toMatch(/already linked to another/i);
+
+      expect(sentVerificationUrls).toHaveLength(1);
+      expect(store.profiles).toHaveLength(1);
+    });
+  });
+
   describe('PATCH /auth/profile (Task A5d)', () => {
     async function registerVerifyAndLogin(
       server: ReturnType<NestFastifyApplication['getHttpServer']>,
-      input: { fullName: string; email: string; phone?: string },
+      input: { fullName: string; email: string; phone: string },
     ): Promise<string> {
       await request(server)
         .post('/auth/register')
@@ -692,6 +739,7 @@ describe('CustomerAuthController & Cookie AuthGuard (Task A4c Supertest Flow)', 
       const access = await registerVerifyAndLogin(server, {
         fullName: 'Tanvir Ahmed',
         email: 'tanvir@ruvlora.com',
+        phone: '01812345678',
       });
 
       const res = await request(server)
@@ -738,6 +786,7 @@ describe('CustomerAuthController & Cookie AuthGuard (Task A4c Supertest Flow)', 
       const access = await registerVerifyAndLogin(server, {
         fullName: 'Second Customer',
         email: 'second@ruvlora.com',
+        phone: '01612345678',
       });
 
       const res = await request(server)
@@ -748,7 +797,9 @@ describe('CustomerAuthController & Cookie AuthGuard (Task A4c Supertest Flow)', 
 
       expect(res.status).toBe(409);
       expect(res.body.code).toBe('PHONE_IN_USE');
-      expect(store.profiles.find((p) => p.email === 'second@ruvlora.com')?.phone).toBeNull();
+      expect(store.profiles.find((p) => p.email === 'second@ruvlora.com')?.phone).toBe(
+        '+8801612345678',
+      );
     });
 
     it('rejects unauthenticated, cross-origin (CSRF), and invalid payload requests', async () => {
@@ -763,6 +814,7 @@ describe('CustomerAuthController & Cookie AuthGuard (Task A4c Supertest Flow)', 
       const access = await registerVerifyAndLogin(server, {
         fullName: 'Rafi Islam',
         email: 'rafi@ruvlora.com',
+        phone: '01312345678',
       });
 
       const csrf = await request(server)

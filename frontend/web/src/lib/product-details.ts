@@ -56,17 +56,6 @@ export interface ProductGalleryImage {
   readonly caption: string;
 }
 
-export interface ProductReview {
-  readonly id: string;
-  readonly author: string;
-  readonly city: string;
-  readonly rating: 4 | 5;
-  readonly verifiedSizeMl: number;
-  readonly dateLabel: string;
-  readonly comment: string;
-  readonly longevityNote: string;
-}
-
 export interface ProductDetail {
   readonly id: string;
   readonly name: string;
@@ -88,5 +77,4 @@ export interface ProductDetail {
   readonly images: readonly ProductGalleryImage[];
   readonly summaryTagline: string;
   readonly storyParagraphs: readonly string[];
-  readonly reviews: readonly ProductReview[];
 }

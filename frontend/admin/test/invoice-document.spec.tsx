@@ -119,3 +119,20 @@ describe('ThermalReceipt', () => {
     expect(t).not.toMatch(/order status|signature/i);
   });
 });
+
+describe('invoice store details from settings', () => {
+  const store = { name: 'Ruvlora BD', email: 'help@example.com', address: 'Dhanmondi, Dhaka' };
+
+  it('prints the saved store name, email and invoice address on both layouts', () => {
+    for (const html of [
+      renderToStaticMarkup(<InvoiceDocument view={view} store={store} />),
+      renderToStaticMarkup(<ThermalReceipt view={view} store={store} />),
+    ]) {
+      const t = text(html);
+      expect(t).toContain('Dhanmondi, Dhaka');
+      expect(t).toContain('help@example.com');
+      expect(t).toContain('Thank you for choosing Ruvlora BD.');
+      expect(t).not.toContain('ruvlora.official@gmail.com');
+    }
+  });
+});

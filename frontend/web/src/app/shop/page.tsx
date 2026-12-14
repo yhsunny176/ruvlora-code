@@ -4,6 +4,7 @@ import { createLoader, type SearchParams } from 'nuqs/server';
 import { StorefrontHeader } from '@/components/layout/header';
 import { MenuNavBar } from '@/components/layout/menu-nav-bar';
 import { fetchBrandsMenu } from '@/lib/brands-menu';
+import { fetchMenuNavItems } from '@/lib/site-content';
 import { StorefrontFooter } from '@/components/layout/footer';
 import { ShopCatalogClient } from '@/components/shop/shop-catalog-client';
 import { fetchCatalogProducts, fetchPublishedBrands } from '@/lib/catalog-api';
@@ -37,7 +38,11 @@ export default async function ShopPage({
   return (
     <div className="bg-surface flex min-h-screen flex-col overflow-x-clip">
       <StorefrontHeader hideMobileSearch />
-      <MenuNavBar activeId="all-perfumes" brandsMenu={brandsMenu} />
+      <MenuNavBar
+        items={await fetchMenuNavItems()}
+        activeId="all-perfumes"
+        brandsMenu={brandsMenu}
+      />
       <main className="w-full flex-1">
         <ShopCatalogClient catalog={catalog} brands={brands} />
       </main>

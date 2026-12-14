@@ -74,6 +74,15 @@ describe('fetchHomeCatalog', () => {
     expect(home.men[0]?.family).toBe('warm-spiced');
   });
 
+  it('skips the lists of sections the page will not render', async () => {
+    const fetchImpl = vi.fn(async () => listResponse([summary()]));
+    const home = await fetchHomeCatalog({ apiBaseUrl: 'http://api.test', fetchImpl }, ['men']);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(String((fetchImpl.mock.calls[0] as unknown[])[0])).toContain('gender=male');
+    expect(home.bestSelling).toEqual([]);
+    expect(home.men).toHaveLength(1);
+  });
+
   it('returns empty sections instead of dummy products when the API fails', async () => {
     const fetchImpl = vi.fn(async () => new Response('nope', { status: 500 }));
     const home = await fetchHomeCatalog({ apiBaseUrl: 'http://api.test', fetchImpl });

@@ -13,6 +13,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { productVariants } from './catalog';
+import { customerProfiles } from './auth';
 
 // Customers Table
 export const customers = pgTable(
@@ -88,6 +89,31 @@ export const customerAddresses = pgTable(
   ],
 );
 
+// Storefront account address book (checkout autofill). Owned by the signed-in account, never
+// matched by phone. Separate from the admin CRM's `customer_addresses`.
+export const customerProfileAddresses = pgTable(
+  'customer_profile_addresses',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => customerProfiles.id, { onDelete: 'cascade' }),
+    label: varchar('label', { length: 40 }),
+    district: varchar('district', { length: 100 }).notNull(),
+    city: varchar('city', { length: 100 }).notNull(),
+    address: text('address').notNull(),
+    isDefault: boolean('is_default').default(false).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_customer_profile_addresses_profile').on(table.profileId),
+    uniqueIndex('uq_customer_profile_addresses_one_default')
+      .on(table.profileId)
+      .where(sql`${table.isDefault}`),
+  ],
+);
+
 // Delivery Zones (Inside Dhaka = Dhaka district, Outside Dhaka = all other districts)
 export const deliveryZones = pgTable('delivery_zones', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -149,6 +175,11 @@ export const orders = pgTable(
     status: varchar('status', { length: 30 }).default('pending').notNull(),
     // 'web' = storefront checkout; manual orders: phone | whatsapp | facebook | instagram | walk_in | other
     source: varchar('source', { length: 20 }).default('web').notNull(),
+    // Storefront account that placed the order while signed in (null for guests and manual
+    // orders). Only this link lets a customer see or cancel an order: phones are unverified.
+    placedByProfileId: uuid('placed_by_profile_id').references(() => customerProfiles.id, {
+      onDelete: 'set null',
+    }),
     // Admin who created a manual order (null for storefront orders)
     createdByAdminId: uuid('created_by_admin_id'),
     // Soft delete (Trash): set when an admin moves the order to trash; null = active
@@ -168,6 +199,7 @@ export const orders = pgTable(
     index('idx_orders_customer_phone').on(table.customerPhone),
     index('idx_orders_status_created').on(table.status, table.createdAt),
     index('idx_orders_deleted_at').on(table.deletedAt),
+    index('idx_orders_placed_by_profile').on(table.placedByProfileId, table.createdAt),
   ],
 );
 

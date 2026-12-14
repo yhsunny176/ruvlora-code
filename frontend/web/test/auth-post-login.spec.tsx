@@ -66,6 +66,8 @@ describe('Post-login Storefront redirect & header account menu (Task A5d)', () =
     expect(html).toContain('aria-expanded="true"');
     expect(html).toContain('href="/profile"');
     expect(html).toContain('My Profile');
+    expect(html).toContain('href="/account/orders"');
+    expect(html).toContain('My Orders');
     expect(html).toContain('Sign out');
     expect(html).toContain('nusrat@ruvlora.com');
     expect(html).toContain('min-h-11');

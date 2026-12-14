@@ -104,7 +104,8 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain(`aria-controls="${MOBILE_NAV_DRAWER_ID}"`);
     expect(html).toContain('md:hidden');
-    expect(html).toContain('hidden w-full md:grid md:h-[76px] md:grid-cols-7');
+    expect(html).toContain('hidden w-full md:grid md:h-[76px]');
+    expect(html).toContain('grid-template-columns:repeat(7, minmax(0, 1fr))');
     expect(html).toContain('lg:px-12 xl:px-20');
     expect(html).toContain('text-[12px] leading-none');
     expect(html).toContain('lg:px-2 lg:text-[14px] xl:text-[16px]');
@@ -242,5 +243,21 @@ describe('MenuNavBar (navbar.jpg reference)', () => {
       expect(html).not.toContain('Armaf');
       expect(html).not.toContain('/products/product-luquid-brun-french-avenue.webp');
     }
+  });
+
+  it('renders edited items in order, one column each, keeping the Brands mega-menu on its id', () => {
+    const items = [
+      { id: 'sale', label: 'Offers', href: '/shop?sale=true' },
+      { id: 'brands', label: 'Our Brands', href: '/brands' },
+    ];
+    const html = renderToStaticMarkup(<MenuNavBar items={items} defaultMobileMenuOpen />);
+
+    expect(html.indexOf('<span>Offers</span>')).toBeLessThan(
+      html.indexOf('<span>Our Brands</span>'),
+    );
+    expect(html).toContain('grid-template-columns:repeat(2, minmax(0, 1fr))');
+    expect(html).toContain(`aria-controls="${BRANDS_MEGA_MENU_ID}"`);
+    expect(html).not.toContain('ALL PERFUMES');
+    expect(resolveActiveNavId('/brands', items)).toBe('brands');
   });
 });

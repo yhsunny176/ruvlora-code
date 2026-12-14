@@ -11,6 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { requestMeta } from '../../common/client-ip';
 import {
   CustomerLoginSchema,
   CustomerProfileUpdateSchema,
@@ -32,7 +33,6 @@ import {
   type CustomerLoginInput,
   type CustomerProfileUpdateInput,
   type CustomerRegisterInput,
-  type RequestMetadata,
   type ResendVerificationInput,
 } from './customer-auth.service';
 import { AuthScope, CurrentUser, Public, type AuthenticatedUser } from './roles.decorator';
@@ -40,19 +40,6 @@ import { AuthScope, CurrentUser, Public, type AuthenticatedUser } from './roles.
 const VerifyEmailBodySchema = z.object({
   token: z.string().trim().min(16, 'Verification token is invalid or expired').max(256),
 });
-
-function extractRequestMeta(request: FastifyRequest): RequestMetadata {
-  const cfIp = request.headers['cf-connecting-ip'];
-  const xff = request.headers['x-forwarded-for'];
-  const forwardedFirst =
-    typeof xff === 'string' ? xff.split(',')[0]?.trim() : Array.isArray(xff) ? xff[0] : undefined;
-  const ipAddress =
-    (typeof cfIp === 'string' && cfIp.trim()) || forwardedFirst || request.ip || '127.0.0.1';
-  const userAgent =
-    typeof request.headers['user-agent'] === 'string' ? request.headers['user-agent'] : undefined;
-
-  return { ipAddress, userAgent };
-}
 
 function assertRequestCsrf(request: FastifyRequest): void {
   const origin =
@@ -85,7 +72,7 @@ export class CustomerAuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     reply.header('Cache-Control', 'no-store');
-    return this.customerAuthService.register(dto, extractRequestMeta(request));
+    return this.customerAuthService.register(dto, requestMeta(request));
   }
 
   @Public()
@@ -97,7 +84,7 @@ export class CustomerAuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     reply.header('Cache-Control', 'no-store');
-    return this.customerAuthService.verifyEmail(body.token, extractRequestMeta(request));
+    return this.customerAuthService.verifyEmail(body.token, requestMeta(request));
   }
 
   @Public()
@@ -109,7 +96,7 @@ export class CustomerAuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     reply.header('Cache-Control', 'no-store');
-    return this.customerAuthService.resendVerification(dto, extractRequestMeta(request));
+    return this.customerAuthService.resendVerification(dto, requestMeta(request));
   }
 
   @Public()
@@ -120,7 +107,7 @@ export class CustomerAuthController {
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const result = await this.customerAuthService.login(dto, extractRequestMeta(request));
+    const result = await this.customerAuthService.login(dto, requestMeta(request));
     applySetCookies(reply, result.cookies);
     return { user: result.user };
   }
@@ -137,7 +124,7 @@ export class CustomerAuthController {
     try {
       const result = await this.customerAuthService.refreshSession(
         rawRefreshToken,
-        extractRequestMeta(request),
+        requestMeta(request),
       );
       applySetCookies(reply, result.cookies);
       return { authenticated: true };
@@ -156,10 +143,7 @@ export class CustomerAuthController {
       typeof request.headers['cookie'] === 'string' ? request.headers['cookie'] : undefined;
     const rawRefreshToken = readScopedAuthCookie(cookieHeader, 'web', 'refresh');
 
-    const result = await this.customerAuthService.logout(
-      rawRefreshToken,
-      extractRequestMeta(request),
-    );
+    const result = await this.customerAuthService.logout(rawRefreshToken, requestMeta(request));
     applySetCookies(reply, result.cookies);
     return { loggedOut: true };
   }
@@ -174,7 +158,7 @@ export class CustomerAuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     assertRequestCsrf(request);
-    const result = await this.customerAuthService.logoutAll(user, extractRequestMeta(request));
+    const result = await this.customerAuthService.logoutAll(user, requestMeta(request));
     applySetCookies(reply, result.cookies);
     return { loggedOut: true, allDevices: true };
   }
@@ -202,6 +186,6 @@ export class CustomerAuthController {
   ) {
     assertRequestCsrf(request);
     reply.header('Cache-Control', 'no-store');
-    return this.customerAuthService.updateProfile(user, dto, extractRequestMeta(request));
+    return this.customerAuthService.updateProfile(user, dto, requestMeta(request));
   }
 }

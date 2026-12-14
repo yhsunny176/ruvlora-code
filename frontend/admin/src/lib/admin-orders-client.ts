@@ -64,7 +64,12 @@ export interface AdminOrderListParams {
   sort?: AdminOrderSort | undefined;
   /** `trash` lists orders in the trash. */
   view?: 'active' | 'trash' | undefined;
+  risk?: OrderRiskFilter | undefined;
 }
+
+/** Courier-history risk filter; `unchecked` = no finished check yet. */
+export const ORDER_RISK_FILTERS = ['high', 'medium', 'safe', 'new', 'unchecked'] as const;
+export type OrderRiskFilter = (typeof ORDER_RISK_FILTERS)[number];
 
 export function buildOrderListSearch(params: AdminOrderListParams): string {
   const qs = new URLSearchParams();
@@ -78,6 +83,7 @@ export function buildOrderListSearch(params: AdminOrderListParams): string {
   if (params.limit) qs.set('limit', String(params.limit));
   if (params.sort && params.sort !== 'newest') qs.set('sort', params.sort);
   if (params.view === 'trash') qs.set('view', 'trash');
+  if (params.risk) qs.set('risk', params.risk);
   const search = qs.toString();
   return search ? `?${search}` : '';
 }

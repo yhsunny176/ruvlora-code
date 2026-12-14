@@ -1,5 +1,17 @@
 import type { ConfigService } from '@nestjs/config';
+import { ForbiddenException } from '@nestjs/common';
 import { AntiFraudService } from '../src/modules/orders/anti-fraud.service';
+import { db } from '../src/database';
+
+jest.mock('../src/database', () => ({ db: { select: jest.fn() } }));
+
+// Each db.select() chain resolves .limit() with the next queued rows.
+const queueSelects = (...results: unknown[][]) => {
+  const limit = jest.fn();
+  results.forEach((rows) => limit.mockResolvedValueOnce(rows));
+  const chain = { from: () => chain, where: () => chain, limit };
+  (db.select as jest.Mock).mockReturnValue(chain);
+};
 
 describe('AntiFraudService', () => {
   const originalNodeEnv = process.env.NODE_ENV;
@@ -73,5 +85,43 @@ describe('AntiFraudService', () => {
 
     expect(result).toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  describe('checkBlocklist', () => {
+    const service = () => new AntiFraudService(createConfigService(undefined));
+    const blockedMessage = async () => {
+      const err = await service()
+        .checkBlocklist('01711111111', '203.0.113.10')
+        .catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(ForbiddenException);
+      return (err as ForbiddenException).message;
+    };
+
+    it('passes when nothing is blocked', async () => {
+      queueSelects([]);
+      await expect(service().checkBlocklist('01711111111', '')).resolves.toBeUndefined();
+    });
+
+    it("shows the admin's reason when one is stored", async () => {
+      queueSelects([{ type: 'phone', value: '01711111111', reason: 'Repeated returns' }]);
+      expect(await blockedMessage()).toBe('Order cannot be placed: Repeated returns');
+    });
+
+    it('shows a polite message with the support phone from general settings', async () => {
+      queueSelects(
+        [{ type: 'ip', value: '203.0.113.10', reason: '' }],
+        [{ value: { storeName: 'Ruvlora', logoUrl: null, supportPhone: '01999999999' } }],
+      );
+      expect(await blockedMessage()).toBe(
+        "We couldn't place this order online. Please call us at 01999999999 and we'll help you complete it.",
+      );
+    });
+
+    it('falls back to the footer phone when no support phone is set', async () => {
+      queueSelects([{ type: 'ip', value: '203.0.113.10', reason: null }], []);
+      expect(await blockedMessage()).toBe(
+        "We couldn't place this order online. Please call us at +8801751832763 and we'll help you complete it.",
+      );
+    });
   });
 });

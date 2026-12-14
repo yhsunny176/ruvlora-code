@@ -1,38 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as React from 'react';
-import {
-  OUR_SERVICES_PILLARS,
-  OurServicesSection,
-  type ServicePillarItem,
-} from '@/components/home/our-services-section';
+import { DEFAULT_HERO_BADGES_SETTINGS, type HeroBadgesSettings } from '@ruvlora/shared';
+import { OurServicesSection } from '@/components/home/our-services-section';
+
+const OUR_SERVICES_PILLARS = DEFAULT_HERO_BADGES_SETTINGS.items;
 
 describe('OurServicesSection (Section 10 — ruvlora-design/our-services.jpg)', () => {
-  it('defines exact 4 trust pillars and copy', () => {
-    expect(OUR_SERVICES_PILLARS).toEqual([
-      {
-        id: 'source',
-        title: 'Straight From The Source',
-        description: '100% Genuine Fragrances, From Trusted Suppliers.',
-      },
-      {
-        id: 'delivery',
-        title: 'Delivered To Your Doorstep',
-        description: 'Anywhere Across Bangladesh, All 64 Districts.',
-      },
-      {
-        id: 'brands',
-        title: 'Top Brands, One Place',
-        description: 'Designer, Niche & Arabian Perfumes In One Store.',
-      },
-      {
-        id: 'cod',
-        title: 'Cash On Delivery',
-        description: 'Pay When It Reaches You.',
-      },
-    ]);
-  });
-
   it('renders semantic section landmark, warm services surface, and 1440px desktop grid', () => {
     const html = renderToStaticMarkup(<OurServicesSection />);
 
@@ -63,7 +37,7 @@ describe('OurServicesSection (Section 10 — ruvlora-design/our-services.jpg)', 
     const decodedHtml = html.replaceAll('&amp;', '&');
     for (const pillar of OUR_SERVICES_PILLARS) {
       expect(decodedHtml).toContain(pillar.title);
-      expect(decodedHtml).toContain(pillar.description);
+      expect(decodedHtml).toContain(pillar.text);
     }
   });
 
@@ -86,17 +60,9 @@ describe('OurServicesSection (Section 10 — ruvlora-design/our-services.jpg)', 
   });
 
   it('supports custom pillars and ariaLabel overrides cleanly', () => {
-    const customPillars: ServicePillarItem[] = [
-      {
-        id: 'source',
-        title: 'Direct Sourcing',
-        description: 'Verified fragrance distributors.',
-      },
-      {
-        id: 'cod',
-        title: 'Pay At Doorstep',
-        description: 'Cash on delivery across Dhaka.',
-      },
+    const customPillars: HeroBadgesSettings['items'] = [
+      { icon: 'source', title: 'Direct Sourcing', text: 'Verified fragrance distributors.' },
+      { icon: 'source', title: 'Pay At Doorstep', text: 'Cash on delivery across Dhaka.' },
     ];
 
     const html = renderToStaticMarkup(

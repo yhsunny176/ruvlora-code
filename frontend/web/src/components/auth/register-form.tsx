@@ -9,6 +9,7 @@ import { AuthApiError, isAuthApiConfigured, registerCustomer } from '@/lib/auth-
 import { PasswordInput } from './password-input';
 import { PasswordStrengthMeter } from './password-strength-meter';
 import { TurnstileField } from './turnstile-field';
+import { RateLimitNotice, retryAfterFrom } from './rate-limit-notice';
 
 interface RegisterErrors {
   fullName?: string;
@@ -30,6 +31,8 @@ export function RegisterForm(): React.JSX.Element {
   const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
   const [errors, setErrors] = React.useState<RegisterErrors>({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [retryUntil, setRetryUntil] = React.useState<number | null>(null);
+  const clearRetry = React.useCallback(() => setRetryUntil(null), []);
   const [submittedEmail, setSubmittedEmail] = React.useState<string | null>(null);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
@@ -68,7 +71,7 @@ export function RegisterForm(): React.JSX.Element {
       await registerCustomer({
         fullName: parsed.data.fullName,
         email: parsed.data.email,
-        phone: parsed.data.phone || undefined,
+        phone: parsed.data.phone,
         password: parsed.data.password,
         confirmPassword: parsed.data.confirmPassword,
         acceptTerms: parsed.data.acceptTerms,
@@ -77,11 +80,16 @@ export function RegisterForm(): React.JSX.Element {
       setSubmittedEmail(parsed.data.email);
     } catch (err) {
       setTurnstileResetKey((k) => k + 1);
-      toast.error(
-        err instanceof AuthApiError
-          ? err.message
-          : 'Unable to create your account right now. Please try again.',
-      );
+      const wait = retryAfterFrom(err);
+      if (wait) {
+        setRetryUntil(Date.now() + wait * 1000);
+      } else {
+        toast.error(
+          err instanceof AuthApiError
+            ? err.message
+            : 'Unable to create your account right now. Please try again.',
+        );
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -120,14 +128,15 @@ export function RegisterForm(): React.JSX.Element {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
-      {/* Row 1: Full Name + Optional BD Phone (2 columns on sm+) */}
+      {/* Row 1: Full Name + BD Phone (2 columns on sm+) */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <div className="space-y-1">
           <label htmlFor="register-full-name" className="text-brand block text-sm font-medium">
-            Full Name
+            Full Name<span className="text-badge-discount">*</span>
           </label>
           <input
             id="register-full-name"
+            required
             name="fullName"
             type="text"
             autoComplete="name"
@@ -146,16 +155,12 @@ export function RegisterForm(): React.JSX.Element {
         </div>
 
         <div className="space-y-1">
-          <div className="flex items-center justify-between gap-1.5">
-            <label htmlFor="register-phone" className="text-brand block text-sm font-medium">
-              Phone Number
-            </label>
-            <span title="SMS OTP coming soon" className="text-secondary text-[11px]">
-              Optional
-            </span>
-          </div>
+          <label htmlFor="register-phone" className="text-brand block text-sm font-medium">
+            Phone Number<span className="text-badge-discount">*</span>
+          </label>
           <input
             id="register-phone"
+            required
             name="phone"
             type="tel"
             inputMode="tel"
@@ -178,10 +183,11 @@ export function RegisterForm(): React.JSX.Element {
       {/* Row 2: Full-width Email Address */}
       <div className="space-y-1">
         <label htmlFor="register-email" className="text-brand block text-sm font-medium">
-          Email Address
+          Email Address<span className="text-badge-discount">*</span>
         </label>
         <input
           id="register-email"
+          required
           name="email"
           type="email"
           autoComplete="email"
@@ -206,6 +212,7 @@ export function RegisterForm(): React.JSX.Element {
             id="register-password"
             name="password"
             label="Password"
+            required
             autoComplete="new-password"
             placeholder="Min. 8 characters"
             value={password}
@@ -216,6 +223,7 @@ export function RegisterForm(): React.JSX.Element {
             id="register-confirm-password"
             name="confirmPassword"
             label="Confirm Password"
+            required
             autoComplete="new-password"
             placeholder="Re-enter password"
             value={confirmPassword}
@@ -243,11 +251,11 @@ export function RegisterForm(): React.JSX.Element {
           />
           <span className="text-secondary text-xs leading-snug">
             I agree to Ruvlora&apos;s{' '}
-            <Link href="/terms" className="text-brand underline underline-offset-4">
+            <Link href="/terms-and-conditions" className="text-brand underline underline-offset-4">
               Terms of Service
             </Link>{' '}
             and{' '}
-            <Link href="/privacy" className="text-brand underline underline-offset-4">
+            <Link href="/privacy-policy" className="text-brand underline underline-offset-4">
               Privacy Policy
             </Link>
             .
@@ -260,11 +268,13 @@ export function RegisterForm(): React.JSX.Element {
         ) : null}
       </div>
 
+      {retryUntil ? <RateLimitNotice until={retryUntil} onExpire={clearRetry} /> : null}
+
       <TurnstileField onTokenChange={setTurnstileToken} resetKey={turnstileResetKey} />
 
       <button
         type="submit"
-        disabled={isSubmitting}
+        disabled={isSubmitting || retryUntil !== null}
         className="bg-brand ease-editorial hover:bg-primary focus-visible:outline-focus inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[4px] px-5 text-sm font-medium text-white transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
       >
         {isSubmitting ? 'Creating account...' : 'Create account'}

@@ -162,7 +162,7 @@ the orders table. "By day" and the chart appear only when the period spans 2+ da
 **Verification:**
 
 - [x] Tests pass: `test/sales-report-table.spec.tsx` updated.
-- [ ] Build succeeds (done); manual check Daily vs Monthly (owner, with Checkpoint C).
+- [x] Build succeeds; Daily vs Monthly checked in Edge 2026-12-09 (Daily: no "Day" tab, no chart; Monthly: 4 tabs + chart; 1440/768/375, no overflow).
 
 **Dependencies:** SR-4
 **Files likely touched:** `frontend/admin/src/app/(dashboard)/sales/reports/page.tsx`,
@@ -174,5 +174,5 @@ the orders table. "By day" and the chart appear only when the period spans 2+ da
 
 ## Checkpoint C: Owner review
 
-- [ ] Owner checks a real day, week and month against known orders.
+- [x] Owner checks a real day, week and month against known orders.
 - [ ] Decide on follow-ups: profit column (question 3), delivered-date view (question 4).

@@ -48,13 +48,7 @@ import {
   type CustomerDetailRawRow,
   type CustomerRawRow,
 } from './customers.query';
-
-function isUniqueViolation(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false;
-  const direct = (error as { code?: unknown }).code;
-  const cause = (error as { cause?: { code?: unknown } }).cause?.code;
-  return direct === '23505' || cause === '23505';
-}
+import { isUniqueViolation } from '../../common/pg-errors';
 
 const phoneTaken = () => new ConflictException('A customer with this phone number already exists.');
 

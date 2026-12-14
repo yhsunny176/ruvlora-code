@@ -5,6 +5,11 @@ import { ProductStatsCards } from '@/components/products/list/product-stats-card
 import { ProductsTable } from '@/components/products/list/products-table';
 import type { AdminProductListItem } from '@/lib/admin-products-client';
 
+let seesCost = true;
+vi.mock('@/lib/use-admin-session', () => ({
+  useCan: (key: string) => key !== 'products.costPrice' || seesCost,
+}));
+
 const base: AdminProductListItem = {
   id: 'p1',
   name: 'Oud Royale',
@@ -65,6 +70,23 @@ describe('ProductsTable', () => {
     expect(html).toContain('None');
     expect(html).toContain('Draft');
     expect(html).toContain('aria-label="Select Amber Draft"');
+  });
+
+  it('hides the purchase price column without products.costPrice', () => {
+    seesCost = false;
+    const html = renderToStaticMarkup(
+      <ProductsTable
+        items={[base]}
+        selectedIds={new Set()}
+        onToggle={vi.fn()}
+        onTogglePage={vi.fn()}
+        selectable={false}
+      />,
+    );
+    seesCost = true;
+    expect(html).not.toContain('P. Price');
+    expect(html).not.toContain('৳1,200');
+    expect(html).toContain('৳2,500');
   });
 });
 

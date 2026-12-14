@@ -50,7 +50,7 @@ describe('ProductsService.bulkImportAdminProducts', () => {
     expect(result.failed).toEqual([]);
     expect(save).toHaveBeenCalledTimes(2);
     expect(save.mock.calls[0]?.[0]).toMatchObject({ saveMode: 'draft', name: 'Oud A' });
-    expect(save.mock.calls[0]?.[2]).toEqual({ revalidate: false });
+    expect(save.mock.calls[0]?.[2]).toEqual({ revalidate: false, keepCost: false });
     expect(revalidate).not.toHaveBeenCalled();
   });
 

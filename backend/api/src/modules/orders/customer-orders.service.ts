@@ -1,0 +1,166 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import {
+  buildOrderVariantLabel,
+  customerCanCancelOrder,
+  type CustomerOrderDetail,
+  type CustomerOrderPreviewItem,
+  type CustomerOrderSummary,
+} from '@ruvlora/shared';
+import { db } from '../../database';
+import { orderItems, orders, productVariants } from '../../database/schema';
+import { loadPrimaryImageUrls } from '../catalog/products.service';
+import { qualifiedOrderId } from '../../common/qualified-order-id';
+import { OrdersRepository } from './orders.repository';
+
+/** Most recent orders shown in the account; older ones stay reachable through support. */
+export const CUSTOMER_ORDERS_LIMIT = 50;
+/** Thumbnails shown per order in the list; the rest is summed up as "+N more". */
+export const CUSTOMER_ORDER_PREVIEW_ITEMS = 3;
+
+type ItemRow = {
+  item: typeof orderItems.$inferSelect;
+  productId: string;
+};
+
+function variantLabelOf(item: ItemRow['item']): string {
+  return (
+    item.variantLabel ??
+    buildOrderVariantLabel({ volumeMl: item.variantVolumeMl, variantType: null })
+  );
+}
+
+/** Order lines with the product id, needed to look up the product's current primary image. */
+function selectItemsWithProduct() {
+  return db
+    .select({ item: orderItems, productId: productVariants.productId })
+    .from(orderItems)
+    .innerJoin(productVariants, eq(orderItems.variantId, productVariants.id));
+}
+
+async function withImages(rows: ItemRow[]) {
+  const images = await loadPrimaryImageUrls([...new Set(rows.map((r) => r.productId))]);
+  return rows.map((row) => ({ ...row, image: images[row.productId] ?? null }));
+}
+
+type OrderRow = {
+  orderNumber: string;
+  status: string;
+  createdAt: Date;
+  totalAmount: string;
+};
+
+function toSummary(row: OrderRow, itemCount: number): CustomerOrderSummary {
+  return {
+    orderNumber: row.orderNumber,
+    status: row.status as CustomerOrderSummary['status'],
+    createdAt: row.createdAt.toISOString(),
+    totalAmount: Number(row.totalAmount),
+    itemCount,
+    canCancel: customerCanCancelOrder(row.status),
+  };
+}
+
+/**
+ * Orders a signed-in customer placed from their own account. Ownership is the order's
+ * `placed_by_profile_id`, never the phone number, which is not verified. Admin-only fields
+ * (notes, cancel reason, IP, fraud data) are never returned.
+ */
+@Injectable()
+export class CustomerOrdersService {
+  constructor(private readonly ordersRepository: OrdersRepository) {}
+
+  async list(profileId: string): Promise<CustomerOrderSummary[]> {
+    const rows = await db
+      .select({
+        id: orders.id,
+        orderNumber: orders.orderNumber,
+        status: orders.status,
+        createdAt: orders.createdAt,
+        totalAmount: orders.totalAmount,
+        itemCount: sql<number>`(select coalesce(sum(${orderItems.quantity}), 0)::int from ${orderItems} where ${orderItems.orderId} = ${qualifiedOrderId})`,
+      })
+      .from(orders)
+      // Trashed orders stay visible: admin trash is staff-only housekeeping.
+      .where(eq(orders.placedByProfileId, profileId))
+      .orderBy(desc(orders.createdAt))
+      .limit(CUSTOMER_ORDERS_LIMIT);
+    const previews = await this.previewItems(rows.map((row) => row.id));
+    return rows.map((row) => ({
+      ...toSummary(row, Number(row.itemCount)),
+      previewItems: previews.get(row.id) ?? [],
+    }));
+  }
+
+  private async previewItems(orderIds: string[]): Promise<Map<string, CustomerOrderPreviewItem[]>> {
+    const byOrder = new Map<string, CustomerOrderPreviewItem[]>();
+    if (orderIds.length === 0) return byOrder;
+    // shortcut: loads every line of up to 50 orders (a few hundred rows); window per order if it grows.
+    const rows = await selectItemsWithProduct()
+      .where(inArray(orderItems.orderId, orderIds))
+      .orderBy(desc(orderItems.totalPrice), asc(orderItems.id));
+    const perOrder = new Map<string, number>();
+    const kept = rows.filter(({ item }) => {
+      const count = perOrder.get(item.orderId) ?? 0;
+      perOrder.set(item.orderId, count + 1);
+      return count < CUSTOMER_ORDER_PREVIEW_ITEMS;
+    });
+    for (const { item, image } of await withImages(kept)) {
+      byOrder.set(item.orderId, [
+        ...(byOrder.get(item.orderId) ?? []),
+        {
+          productName: item.productName,
+          variantLabel: variantLabelOf(item),
+          quantity: item.quantity,
+          image,
+        },
+      ]);
+    }
+    return byOrder;
+  }
+
+  async detail(profileId: string, orderNumber: string): Promise<CustomerOrderDetail> {
+    const [order] = await db
+      .select()
+      .from(orders)
+      .where(and(eq(orders.orderNumber, orderNumber), eq(orders.placedByProfileId, profileId)))
+      .limit(1);
+    if (!order) {
+      throw new NotFoundException({ code: 'ORDER_NOT_FOUND', message: 'Order not found.' });
+    }
+
+    const items = await withImages(
+      await selectItemsWithProduct()
+        .where(eq(orderItems.orderId, order.id))
+        .orderBy(desc(orderItems.totalPrice), asc(orderItems.id)),
+    );
+    return {
+      ...toSummary(
+        order,
+        items.reduce((sum, { item }) => sum + item.quantity, 0),
+      ),
+      customerName: order.customerName,
+      customerPhone: order.customerPhone,
+      deliveryAddress: order.deliveryAddress,
+      deliveryCity: order.deliveryCity,
+      deliveryDistrict: order.deliveryDistrict,
+      subtotalAmount: Number(order.subtotalAmount),
+      discountAmount: Number(order.discountAmount),
+      deliveryCharge: Number(order.deliveryCharge),
+      items: items.map(({ item, image }) => ({
+        productName: item.productName,
+        variantLabel: variantLabelOf(item),
+        quantity: item.quantity,
+        unitPrice: Number(item.unitPrice),
+        totalPrice: Number(item.totalPrice),
+        image,
+      })),
+      // Same data as the admin invoice; the order note stays out because staff can edit it.
+      invoice: { ...(await this.ordersRepository.getInvoiceData(order.id)), note: null },
+    };
+  }
+
+  cancel(profileId: string, orderNumber: string, reason?: string) {
+    return this.ordersRepository.cancelOrderPlacedBy(profileId, orderNumber, reason || undefined);
+  }
+}

@@ -23,15 +23,18 @@ import {
 } from '@ruvlora/shared';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { Can } from '../auth/can.decorator';
+import { PermissionsGuard } from '../permissions/permissions.guard';
 import { Throttle } from '@nestjs/throttler';
 import { Public, Roles } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { CouponsService } from './coupons.service';
 
-/** Coupon management; any admin role (owner decision 2026-11-30: no new role limits). */
+/** Coupon management: reads need `coupons.view`, changes `coupons.edit`. */
 @Controller('admin/coupons')
-@UseGuards(AuthGuard, RolesGuard)
+@UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
 @Roles('owner', 'manager', 'staff')
+@Can('coupons.view')
 export class CouponsController {
   constructor(private readonly couponsService: CouponsService) {}
 
@@ -40,11 +43,13 @@ export class CouponsController {
     return this.couponsService.list();
   }
 
+  @Can('coupons.edit')
   @Post()
   async create(@Body(new ZodValidationPipe(AdminCouponCreateSchema)) body: AdminCouponCreate) {
     return this.couponsService.create(body);
   }
 
+  @Can('coupons.edit')
   @Put(':id')
   async update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -53,6 +58,7 @@ export class CouponsController {
     return this.couponsService.update(id, body);
   }
 
+  @Can('coupons.edit')
   @Patch(':id/active')
   async setActive(
     @Param('id', ParseUUIDPipe) id: string,
@@ -61,6 +67,7 @@ export class CouponsController {
     return this.couponsService.setActive(id, body.isActive);
   }
 
+  @Can('coupons.edit')
   @Delete(':id')
   async remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.couponsService.remove(id);

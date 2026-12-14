@@ -87,8 +87,34 @@ export function evaluateStorefrontProxy(
   return withAuthSecurityHeaders(NextResponse.next(), pathname);
 }
 
+const FBC_MAX_AGE_SECONDS = 90 * 24 * 60 * 60;
+const FBCLID_PATTERN = /^[\w-]{1,500}$/;
+
+/**
+ * Stores Meta's click id from `?fbclid=` as a first-party `_fbc` cookie (fb.1.<ms>.<fbclid>).
+ * Set by the server so Safari keeps it the full 90 days. Pixel and CAPI both read it.
+ */
+export function withMetaClickCookie(
+  request: NextRequest,
+  response: NextResponse,
+  options?: { enabled?: boolean; nodeEnv?: string },
+): NextResponse {
+  const enabled = options?.enabled ?? process.env.NEXT_PUBLIC_META_TRACKING_ENABLED === 'true';
+  const fbclid = request.nextUrl.searchParams.get('fbclid');
+  if (!enabled || !fbclid || !FBCLID_PATTERN.test(fbclid)) return response;
+  // Same click id again (reload, back button): keep the original click time.
+  if (request.cookies.get('_fbc')?.value.endsWith(`.${fbclid}`)) return response;
+  response.cookies.set('_fbc', `fb.1.${Date.now()}.${fbclid}`, {
+    maxAge: FBC_MAX_AGE_SECONDS,
+    path: '/',
+    sameSite: 'lax',
+    secure: (options?.nodeEnv ?? process.env.NODE_ENV) === 'production',
+  });
+  return response;
+}
+
 export function proxy(request: NextRequest): NextResponse {
-  return evaluateStorefrontProxy(request);
+  return withMetaClickCookie(request, evaluateStorefrontProxy(request));
 }
 
 export default proxy;
@@ -104,5 +130,10 @@ export const config = {
     '/verify-email',
     '/forgot-password',
     '/reset-password',
+    // Ad landings on any page: only requests that carry ?fbclid= run the proxy.
+    {
+      source: '/((?!api|_next/static|_next/image|.*\\..*).*)',
+      has: [{ type: 'query', key: 'fbclid' }],
+    },
   ],
 };

@@ -2,14 +2,16 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Eye, Pencil, ReceiptText, RotateCcw, Trash2 } from 'lucide-react';
+import { Eye, Loader2, Pencil, ReceiptText, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react';
 import type { AdminOrderListItem, OrderStatus } from '@ruvlora/shared';
 import { OrderRowMenu } from '@/components/orders/order-row-menu';
 import { OrderStatusMenu } from '@/components/orders/order-status-actions';
 import { OrderStatusBadge } from '@/components/orders/order-status-badge';
+import { FraudCheckBadge } from '@/components/orders/fraud-check-badge';
 import type { StatusTarget } from '@/components/orders/order-status-dialog';
 import type { OrderTrashAction } from '@/components/orders/order-trash-dialog';
 import { ORDER_SOURCE_LABELS, formatOrderDateTime } from '@/lib/order-list-format';
+import { useCan } from '@/lib/use-admin-session';
 import { cn, formatBdt } from '@/lib/utils';
 
 /** The invoice page (`/orders/[id]/invoice`) is live; set false to hide invoice links. */
@@ -22,22 +24,80 @@ const iconButtonClass =
 export function orderMenuItems(
   order: AdminOrderListItem,
   onAction: (action: OrderTrashAction, order: AdminOrderListItem) => void,
+  can: { edit: boolean; trash: boolean },
 ) {
   return [
-    { label: 'Edit order', icon: Pencil, to: `/orders/${order.id}/edit` },
-    {
-      label: 'Move to trash',
-      icon: Trash2,
-      danger: true,
-      onSelect: () => onAction('trash', order),
-    },
+    ...(can.edit ? [{ label: 'Edit order', icon: Pencil, to: `/orders/${order.id}/edit` }] : []),
+    ...(can.trash
+      ? [
+          {
+            label: 'Move to trash',
+            icon: Trash2,
+            danger: true,
+            onSelect: () => onAction('trash', order),
+          },
+        ]
+      : []),
   ];
+}
+
+/** Which order row actions the signed-in admin may use. */
+export function useOrderRowPermissions() {
+  return {
+    edit: useCan('orders.edit'),
+    trash: useCan('orders.trash'),
+    delete: useCan('orders.delete'),
+    status: useCan('orders.status'),
+    fraudCheck: useCan('fraudCheck.order'),
+  };
 }
 
 const th = 'px-1.5 py-3.5 font-semibold whitespace-nowrap';
 const td = 'px-1.5 py-3 align-top';
 /** Expanded rows: every item gets two lines so product, variant and qty stay aligned. */
 const itemLine = 'min-h-10';
+
+/** Fraud Status cell: the risk chip, or a "Check" button when there is no (usable) result. */
+function FraudStatusCell({
+  order,
+  onCheck,
+}: {
+  order: AdminOrderListItem;
+  onCheck?: ((order: AdminOrderListItem) => Promise<unknown>) | undefined;
+}): React.JSX.Element {
+  const [busy, setBusy] = React.useState(false);
+  const check = order.fraudCheck;
+  if (check?.status === 'disabled') return <span className="text-muted">—</span>;
+  const canCheck = Boolean(onCheck) && (!check || check.status === 'failed');
+  return (
+    <div className="flex flex-col items-start gap-1">
+      {check ? (
+        <FraudCheckBadge check={check} />
+      ) : canCheck ? null : (
+        <span className="text-muted text-xs whitespace-nowrap">Not checked</span>
+      )}
+      {canCheck ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            void onCheck!(order).finally(() => setBusy(false));
+          }}
+          aria-label={`Run fraud check for ${order.orderNumber}`}
+          className="border-strong text-espresso hover:bg-btn-gray focus-visible:ring-focus-ring inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 text-xs font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60"
+        >
+          {busy ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          {busy ? 'Checking…' : check ? 'Check again' : 'Check'}
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
 const checkboxClass =
   'accent-btn-blue border-strong h-4 w-4 cursor-pointer rounded-sm align-middle';
@@ -56,6 +116,8 @@ export interface OrdersTableProps {
   showReason?: boolean | undefined;
   /** Makes the status chip a menu to move the order to any status. */
   onStatusPick?: ((orders: readonly StatusTarget[], status: OrderStatus) => void) | undefined;
+  /** Shows a "Check" button in Fraud Status for orders without a courier check. */
+  onFraudCheck?: ((order: AdminOrderListItem) => Promise<unknown>) | undefined;
 }
 
 export function OrdersTable({
@@ -67,7 +129,9 @@ export function OrdersTable({
   onAction,
   showReason = false,
   onStatusPick,
+  onFraudCheck,
 }: OrdersTableProps): React.JSX.Element {
+  const can = useOrderRowPermissions();
   const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
   const selectable = Boolean(selectedIds && onToggle && onTogglePage);
   const headerRef = React.useRef<HTMLInputElement>(null);
@@ -91,7 +155,7 @@ export function OrdersTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[960px] border-collapse text-left text-sm">
+      <table className="w-full min-w-[1040px] border-collapse text-left text-sm">
         <thead>
           <tr className="border-ledger text-espresso border-b text-sm">
             {selectable ? (
@@ -112,11 +176,14 @@ export function OrdersTable({
             <th scope="col" className={th}>
               Customer
             </th>
-            <th scope="col" className={cn(th, 'hidden min-[1400px]:table-cell')}>
-              Email
-            </th>
             <th scope="col" className={th}>
               Phone
+            </th>
+            <th scope="col" className={th}>
+              Source
+            </th>
+            <th scope="col" className={th}>
+              Fraud Status
             </th>
             <th scope="col" className={th}>
               Product
@@ -193,38 +260,30 @@ export function OrdersTable({
                   >
                     {order.customerName}
                   </span>
-                  {order.customerEmail ? (
-                    <span
-                      title={order.customerEmail}
-                      className="text-walnut block max-w-28 truncate text-xs min-[1400px]:hidden"
-                    >
-                      {order.customerEmail}
-                    </span>
-                  ) : null}
-                  {order.source !== 'web' ? (
-                    <span className="bg-amber-wash text-amber-deep mt-0.5 inline-block rounded-sm px-1.5 text-xs">
-                      {ORDER_SOURCE_LABELS[order.source]}
-                    </span>
-                  ) : null}
-                </td>
-                <td className={cn(td, 'hidden min-[1400px]:table-cell')}>
-                  {order.customerEmail ? (
-                    <a
-                      href={`mailto:${order.customerEmail}`}
-                      title={order.customerEmail}
-                      className="text-espresso hover:text-amber block max-w-24 truncate"
-                    >
-                      {order.customerEmail}
-                    </a>
-                  ) : (
-                    <span className="text-muted">—</span>
-                  )}
                 </td>
                 <td className={td}>
                   {/* Plain text on purpose (owner request): no tel: link. */}
                   <span className="text-espresso whitespace-nowrap tabular-nums">
                     {order.customerPhone}
                   </span>
+                </td>
+                <td className={td}>
+                  <span
+                    className={cn(
+                      'inline-block rounded-sm px-1.5 py-0.5 text-sm whitespace-nowrap',
+                      order.source === 'web'
+                        ? 'bg-linen text-walnut'
+                        : 'bg-amber-wash text-amber-deep',
+                    )}
+                  >
+                    {ORDER_SOURCE_LABELS[order.source]}
+                  </span>
+                </td>
+                <td className={td}>
+                  <FraudStatusCell
+                    order={order}
+                    onCheck={mode === 'trash' || !can.fraudCheck ? undefined : onFraudCheck}
+                  />
                 </td>
                 <td className={td}>
                   <ul className="space-y-1">
@@ -300,7 +359,7 @@ export function OrdersTable({
                   {order.shippingMethod ?? <span className="text-muted">—</span>}
                 </td>
                 <td className={td}>
-                  {onStatusPick && mode !== 'trash' ? (
+                  {onStatusPick && can.status && mode !== 'trash' ? (
                     <OrderStatusMenu order={order} onPick={onStatusPick} />
                   ) : (
                     <OrderStatusBadge status={order.status} />
@@ -329,27 +388,31 @@ export function OrdersTable({
                     </Link>
                     {mode === 'trash' ? (
                       <>
-                        <button
-                          type="button"
-                          className={iconButtonClass}
-                          onClick={() => onAction?.('restore', order)}
-                          aria-label={`Restore order ${order.orderNumber}`}
-                          title="Restore"
-                        >
-                          <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          className={cn(
-                            iconButtonClass,
-                            'hover:bg-status-danger-bg hover:text-status-danger-ink',
-                          )}
-                          onClick={() => onAction?.('delete', order)}
-                          aria-label={`Delete order ${order.orderNumber} permanently`}
-                          title="Delete permanently"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
+                        {can.trash ? (
+                          <button
+                            type="button"
+                            className={iconButtonClass}
+                            onClick={() => onAction?.('restore', order)}
+                            aria-label={`Restore order ${order.orderNumber}`}
+                            title="Restore"
+                          >
+                            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        ) : null}
+                        {can.delete ? (
+                          <button
+                            type="button"
+                            className={cn(
+                              iconButtonClass,
+                              'hover:bg-status-danger-bg hover:text-status-danger-ink',
+                            )}
+                            onClick={() => onAction?.('delete', order)}
+                            aria-label={`Delete order ${order.orderNumber} permanently`}
+                            title="Delete permanently"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        ) : null}
                       </>
                     ) : (
                       <>
@@ -365,10 +428,10 @@ export function OrdersTable({
                             <ReceiptText className="h-4 w-4" aria-hidden="true" />
                           </a>
                         ) : null}
-                        {onAction ? (
+                        {onAction && (can.edit || can.trash) ? (
                           <OrderRowMenu
                             label={`More actions for ${order.orderNumber}`}
-                            items={orderMenuItems(order, onAction)}
+                            items={orderMenuItems(order, onAction, can)}
                           />
                         ) : null}
                       </>

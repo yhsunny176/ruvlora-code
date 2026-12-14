@@ -564,7 +564,7 @@ export function TabProductInformation(): React.JSX.Element {
               variant="primary"
               size="lg"
               disabled={isSaving}
-              onClick={() => goToTab('pricing-seo')}
+              onClick={() => goToTab('pricing')}
             >
               Next
             </Button>

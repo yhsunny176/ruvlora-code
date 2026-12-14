@@ -7,7 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
-import { listAdminDeliveryZones } from '@/lib/admin-orders-client';
+import {
+  listAdminDeliveryZones,
+  ORDER_RISK_FILTERS,
+  type OrderRiskFilter,
+} from '@/lib/admin-orders-client';
 import { ORDER_SOURCE_LABELS } from '@/lib/order-list-format';
 
 /** Filters in the panel (status and search live in the toolbar). */
@@ -16,8 +20,17 @@ export interface OrderPanelFilters {
   to?: string | undefined;
   zoneId?: string | undefined;
   source?: OrderSource | undefined;
+  risk?: OrderRiskFilter | undefined;
   sort?: AdminOrderSort | undefined;
 }
+
+const RISK_LABELS: Record<OrderRiskFilter, string> = {
+  high: 'High',
+  medium: 'Medium',
+  safe: 'Safe',
+  new: 'New',
+  unchecked: 'Not checked',
+};
 
 const SORT_LABELS: Record<AdminOrderSort, string> = {
   newest: 'Newest first',
@@ -27,7 +40,9 @@ const SORT_LABELS: Record<AdminOrderSort, string> = {
 };
 
 export function countPanelFilters(filters: OrderPanelFilters): number {
-  const set = [filters.from, filters.to, filters.zoneId, filters.source].filter(Boolean).length;
+  const set = [filters.from, filters.to, filters.zoneId, filters.source, filters.risk].filter(
+    Boolean,
+  ).length;
   return set + (filters.sort && filters.sort !== 'newest' ? 1 : 0);
 }
 
@@ -53,7 +68,7 @@ export function OrderFilterPanel({
   return (
     <div
       id={id}
-      className="border-strong bg-paper grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,11rem))_auto] lg:items-end"
+      className="border-strong bg-paper grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-[repeat(6,minmax(0,10rem))_auto] lg:items-end"
     >
       <div className="space-y-1.5">
         <Label htmlFor={`${id}-from`}>From</Label>
@@ -101,6 +116,21 @@ export function OrderFilterPanel({
           {OrderSourceEnum.options.map((source) => (
             <option key={source} value={source}>
               {ORDER_SOURCE_LABELS[source]}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor={`${id}-risk`}>Risk</Label>
+        <Select
+          id={`${id}-risk`}
+          value={filters.risk ?? ''}
+          onChange={(e) => set('risk', e.target.value)}
+        >
+          <option value="">All</option>
+          {ORDER_RISK_FILTERS.map((risk) => (
+            <option key={risk} value={risk}>
+              {RISK_LABELS[risk]}
             </option>
           ))}
         </Select>

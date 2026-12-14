@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { DeliveryZoneSchema } from '@ruvlora/shared';
@@ -63,16 +63,32 @@ export class DeliveryZonesService {
     }
     if (dto.isActive !== undefined) updatePayload.isActive = dto.isActive;
 
-    const [updated] = await db
-      .update(deliveryZones)
-      .set(updatePayload)
-      .where(eq(deliveryZones.id, id))
-      .returning();
+    return db.transaction(async (tx) => {
+      if (dto.isActive === false) {
+        // Lock the active rows so two concurrent deactivations can't both pass the check.
+        const active = await tx
+          .select({ id: deliveryZones.id })
+          .from(deliveryZones)
+          .where(eq(deliveryZones.isActive, true))
+          .for('update');
+        if (active.length === 1 && active[0]?.id === id) {
+          throw new BadRequestException(
+            'At least one delivery zone must stay active, or checkout has no delivery option.',
+          );
+        }
+      }
 
-    if (!updated) {
-      throw new NotFoundException(`Delivery zone not found: ${id}`);
-    }
+      const [updated] = await tx
+        .update(deliveryZones)
+        .set(updatePayload)
+        .where(eq(deliveryZones.id, id))
+        .returning();
 
-    return updated;
+      if (!updated) {
+        throw new NotFoundException(`Delivery zone not found: ${id}`);
+      }
+
+      return updated;
+    });
   }
 }

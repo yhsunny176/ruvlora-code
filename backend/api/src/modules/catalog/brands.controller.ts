@@ -18,6 +18,8 @@ import { brands, products } from '../../database/schema';
 import { AuthGuard } from '../auth/auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthScope, Roles, Public } from '../auth/roles.decorator';
+import { Can } from '../auth/can.decorator';
+import { PermissionsGuard } from '../permissions/permissions.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { BrandSchema, type Brand, type BrandCategory, type PublicBrand } from '@ruvlora/shared';
 
@@ -61,9 +63,10 @@ export class BrandsController {
   }
 
   @Get('admin')
-  @UseGuards(AuthGuard, RolesGuard)
+  @UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
   @AuthScope('admin')
   @Roles('owner', 'manager', 'staff')
+  @Can('products.view')
   async listAdminBrands() {
     const [allBrands, productCounts] = await Promise.all([
       db.select().from(brands).orderBy(asc(brands.name)),
@@ -102,9 +105,10 @@ export class BrandsController {
   }
 
   @Post()
-  @UseGuards(AuthGuard, RolesGuard)
+  @UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
   @AuthScope('admin')
-  @Roles('owner', 'manager')
+  @Roles('owner', 'manager', 'staff')
+  @Can('brands.edit')
   async createBrand(@Body(new ZodValidationPipe(BrandSchema)) dto: Brand) {
     const existing = await db
       .select({ id: brands.id })
@@ -136,9 +140,10 @@ export class BrandsController {
   }
 
   @Patch(':id')
-  @UseGuards(AuthGuard, RolesGuard)
+  @UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
   @AuthScope('admin')
-  @Roles('owner', 'manager')
+  @Roles('owner', 'manager', 'staff')
+  @Can('brands.edit')
   async updateBrand(
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(BrandUpdateSchema)) dto: BrandUpdateDto,
@@ -184,9 +189,10 @@ export class BrandsController {
   }
 
   @Delete(':id')
-  @UseGuards(AuthGuard, RolesGuard)
+  @UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
   @AuthScope('admin')
-  @Roles('owner', 'manager')
+  @Roles('owner', 'manager', 'staff')
+  @Can('brands.edit')
   async deleteBrand(@Param('id', ParseUUIDPipe) id: string) {
     const [existing] = await db.select().from(brands).where(eq(brands.id, id)).limit(1);
     if (!existing) {

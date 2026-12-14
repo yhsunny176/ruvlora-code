@@ -1,6 +1,7 @@
-import { Injectable, ConflictException, ForbiddenException } from '@nestjs/common';
+import { Injectable, ConflictException, ForbiddenException, Logger } from '@nestjs/common';
 import { OrdersRepository } from './orders.repository';
 import { AntiFraudService } from './anti-fraud.service';
+import { FraudCheckService } from '../fraud-check/fraud-check.service';
 import { searchOrderCustomers } from './customer-search.query';
 import { isValidOrderTransition } from '@ruvlora/shared';
 import type {
@@ -27,9 +28,12 @@ const SOURCE_LABELS: Record<ManualOrderSource, string> = {
 
 @Injectable()
 export class OrdersService {
+  private readonly logger = new Logger(OrdersService.name);
+
   constructor(
     private readonly ordersRepository: OrdersRepository,
     private readonly antiFraudService: AntiFraudService,
+    private readonly fraudCheckService: FraudCheckService,
   ) {}
 
   /** Any status can move to any other (shared rule, owner decision 2026-12-08). */
@@ -50,7 +54,17 @@ export class OrdersService {
   }
 
   async listAdminOrders(query: AdminOrderListQuery) {
-    return this.ordersRepository.listAdminOrders(query);
+    const settings = await this.fraudCheckService.getSettings();
+    const list = await this.ordersRepository.listAdminOrders(query, settings);
+    if (query.view !== 'trash') {
+      // Catch-up for stuck checks; not awaited so it never slows or fails the list.
+      this.fraudCheckService
+        .requeueStale(list.items.map((item) => item.id))
+        .catch((error: unknown) =>
+          this.logger.error(`Fraud check re-queue failed: ${String(error)}`),
+        );
+    }
+    return list;
   }
 
   async getReturnsSummary(query: AdminReturnsSummaryQuery) {
@@ -63,7 +77,10 @@ export class OrdersService {
   }
 
   async getOrderById(orderId: string) {
-    return this.ordersRepository.getAdminOrderDetail(orderId);
+    return this.ordersRepository.getAdminOrderDetail(
+      orderId,
+      await this.fraudCheckService.getSettings(),
+    );
   }
 
   async updateOrderNotes(orderId: string, notes: AdminOrderNotes) {
@@ -109,7 +126,13 @@ export class OrdersService {
       historyNote += `. Order date set to ${formatDhakaDateTime(new Date(input.orderDate))}`;
     }
 
-    return this.ordersRepository.createManualOrder(input, { adminId: admin.id, historyNote });
+    const order = await this.ordersRepository.createManualOrder(input, {
+      adminId: admin.id,
+      historyNote,
+    });
+    // Runs after the response; scheduleForOrder never throws.
+    this.fraudCheckService.scheduleForOrder(order.orderId);
+    return order;
   }
 
   /** Customer, delivery and notes (any status, not in trash). */

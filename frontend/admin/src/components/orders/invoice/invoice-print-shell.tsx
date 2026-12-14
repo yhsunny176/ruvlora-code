@@ -2,10 +2,11 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ArrowLeft, ImageDown, Loader2, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { InvoiceDocument } from '@/components/orders/invoice/invoice-document';
+import { INVOICE_STORE, InvoiceDocument } from '@/components/orders/invoice/invoice-document';
 import { ThermalReceipt } from '@/components/orders/invoice/thermal-receipt';
 import {
   INVOICE_LAYOUT_LABELS,
@@ -13,6 +14,11 @@ import {
   writeInvoiceLayout,
   type InvoiceLayout,
 } from '@/lib/invoice-batch';
+import {
+  adminSettingsKeys,
+  fetchGeneralSettings,
+  invoiceStoreFrom,
+} from '@/lib/admin-settings-client';
 import type { InvoiceView } from '@/lib/invoice-format';
 import { saveInvoicesAsJpeg } from '@/lib/invoice-image';
 import { cn } from '@/lib/utils';
@@ -138,13 +144,20 @@ export function InvoiceStack({
   views: readonly InvoiceView[];
   layout: InvoiceLayout;
 }): React.JSX.Element {
+  // Settings down or unsaved -> the built-in store details, so printing never blocks on it.
+  const general = useQuery({
+    queryKey: adminSettingsKeys.general,
+    queryFn: fetchGeneralSettings,
+    staleTime: 5 * 60_000,
+  });
+  const store = invoiceStoreFrom(general.data, INVOICE_STORE);
   return (
     <div className="invoice-stack">
       {views.map((view) =>
         layout === 'thermal' ? (
-          <ThermalReceipt key={view.orderNumber} view={view} />
+          <ThermalReceipt key={view.orderNumber} view={view} store={store} />
         ) : (
-          <InvoiceDocument key={view.orderNumber} view={view} />
+          <InvoiceDocument key={view.orderNumber} view={view} store={store} />
         ),
       )}
     </div>

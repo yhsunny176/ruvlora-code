@@ -59,7 +59,13 @@ export function AccountSessionCard(): React.JSX.Element {
           </div>
           <p className="text-secondary text-xs">{user.email}</p>
           {user.phone ? <p className="text-secondary text-xs">COD Phone: {user.phone}</p> : null}
-          <div className="pt-2">
+          <div className="flex flex-wrap gap-x-5 pt-2">
+            <Link
+              href="/account/orders"
+              className="text-brand inline-flex min-h-11 items-center text-xs font-semibold underline underline-offset-4 transition-opacity hover:opacity-75"
+            >
+              My orders →
+            </Link>
             <Link
               href="/profile"
               className="text-brand inline-flex min-h-11 items-center text-xs font-semibold underline underline-offset-4 transition-opacity hover:opacity-75"

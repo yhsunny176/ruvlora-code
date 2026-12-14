@@ -87,14 +87,13 @@ describe('toProductDetailView', () => {
     expect(product.defaultSizeMl).toBe(100);
   });
 
-  it('leaves missing editorial data empty and reviews blank', () => {
+  it('leaves missing editorial data empty', () => {
     const product = view();
     expect(product.category).toBeNull();
     expect(product.categoryLabel).toBe('');
     expect(product.summaryTagline).toBe('');
     expect(product.performance.longevityLabel).toBe('');
     expect(product.performance.bestSeason).toBe('');
-    expect(product.reviews).toEqual([]);
   });
 
   it('uses brand category, performance and images from the API', () => {

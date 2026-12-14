@@ -100,3 +100,20 @@ export const CouponSchema = z.object({
   validUntil: z.string().datetime().optional().nullable(),
   isActive: z.boolean().default(true),
 });
+
+/** Live status lookup for one order; the key comes from the checkout response. */
+export const OrderTrackingRequestSchema = z
+  .object({
+    orderNumber: z.string().trim().min(1).max(40),
+    token: z.string().trim().min(20).max(100),
+  })
+  .strict();
+
+export const OrderTrackingSchema = z.object({
+  orderNumber: z.string(),
+  status: OrderStatusEnum,
+  updatedAt: z.string(),
+});
+
+export type OrderTrackingRequest = z.infer<typeof OrderTrackingRequestSchema>;
+export type OrderTracking = z.infer<typeof OrderTrackingSchema>;

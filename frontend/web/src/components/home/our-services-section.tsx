@@ -4,40 +4,13 @@ import * as React from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
+import { DEFAULT_HERO_BADGES_SETTINGS, type HeroBadgesSettings } from '@ruvlora/shared';
 import { cn } from '@/lib/utils';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-export type ServiceIconId = 'source' | 'delivery' | 'brands' | 'cod';
-
-export interface ServicePillarItem {
-  id: ServiceIconId;
-  title: string;
-  description: string;
-}
-
-export const OUR_SERVICES_PILLARS: readonly ServicePillarItem[] = [
-  {
-    id: 'source',
-    title: 'Straight From The Source',
-    description: '100% Genuine Fragrances, From Trusted Suppliers.',
-  },
-  {
-    id: 'delivery',
-    title: 'Delivered To Your Doorstep',
-    description: 'Anywhere Across Bangladesh, All 64 Districts.',
-  },
-  {
-    id: 'brands',
-    title: 'Top Brands, One Place',
-    description: 'Designer, Niche & Arabian Perfumes In One Store.',
-  },
-  {
-    id: 'cod',
-    title: 'Cash On Delivery',
-    description: 'Pay When It Reaches You.',
-  },
-];
+type ServicePillarItem = HeroBadgesSettings['items'][number];
+type ServiceIconId = ServicePillarItem['icon'];
 
 export interface OurServicesSectionProps {
   pillars?: readonly ServicePillarItem[];
@@ -121,12 +94,12 @@ function ServicePillarIcon({ icon }: { icon: ServiceIconId }): React.JSX.Element
 
 /**
  * Storefront Our Services Section (Section 10 — ruvlora-design/our-services.jpg).
- * Displays four trust pillars across responsive breakpoints (1 col mobile, 2 cols tablet,
+ * Displays 1-4 admin-editable trust pillars (`hero_badges`) across responsive breakpoints (1 col mobile, 2 cols tablet,
  * 4 cols desktop) with double-ring gold icon badges, adaptive dividers, and a restrained
  * one-time GSAP ScrollTrigger staggered entrance.
  */
 export function OurServicesSection({
-  pillars = OUR_SERVICES_PILLARS,
+  pillars = DEFAULT_HERO_BADGES_SETTINGS.items,
   ariaLabel = 'Our services',
   className,
 }: OurServicesSectionProps): React.JSX.Element {
@@ -213,7 +186,7 @@ export function OurServicesSection({
 
             return (
               <li
-                key={pillar.id}
+                key={`${index}-${pillar.icon}`}
                 data-service-pillar="true"
                 className={cn(
                   'relative flex items-center gap-4 sm:gap-5 lg:gap-3.5 xl:gap-[24px]',
@@ -230,7 +203,7 @@ export function OurServicesSection({
                   className="border-accent-gold flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border-[1.5px] sm:h-[60px] sm:w-[60px] lg:h-[54px] lg:w-[54px] xl:h-[68px] xl:w-[68px]"
                 >
                   <div className="bg-accent-gold flex h-[36px] w-[36px] items-center justify-center rounded-full text-white sm:h-[38px] sm:w-[38px] lg:h-[34px] lg:w-[34px] xl:h-[42px] xl:w-[42px]">
-                    <ServicePillarIcon icon={pillar.id} />
+                    <ServicePillarIcon icon={pillar.icon} />
                   </div>
                 </div>
                 <div className="min-w-0">
@@ -238,7 +211,7 @@ export function OurServicesSection({
                     {pillar.title}
                   </h3>
                   <p className="text-secondary mt-1.5 font-sans text-[13.5px] leading-[1.55] font-normal sm:text-[14px] lg:mt-1.5 lg:text-[12.5px] lg:leading-[1.5] xl:mt-2 xl:text-[14px] xl:leading-[1.6]">
-                    {pillar.description}
+                    {pillar.text}
                   </p>
                 </div>
                 {hasNextPillar ? (

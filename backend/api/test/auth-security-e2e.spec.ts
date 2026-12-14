@@ -31,6 +31,7 @@ import {
   type PasswordRecoveryRepositoryPort,
 } from '../src/modules/auth/password-recovery.service';
 import { AdminAuthController } from '../src/modules/auth/admin-auth.controller';
+import { PermissionsService } from '../src/modules/permissions/permissions.service';
 import {
   ADMIN_AUTH_REPO_PORT,
   AdminAuthService,
@@ -606,6 +607,10 @@ describe('OWASP ASVS Level 2 Auth Security E2E Matrix (Task A5c)', () => {
         {
           provide: AntiFraudService,
           useValue: { verifyTurnstileToken: verifyTurnstileMock },
+        },
+        {
+          provide: PermissionsService,
+          useValue: { forAdmin: jest.fn().mockResolvedValue(['orders.view']) },
         },
         { provide: APP_FILTER, useClass: GlobalHttpExceptionFilter },
       ],

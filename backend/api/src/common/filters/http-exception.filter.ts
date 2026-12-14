@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { clientIp } from '../client-ip';
 
 @Catch()
 export class GlobalHttpExceptionFilter implements ExceptionFilter {
@@ -57,7 +58,7 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
       timestamp: new Date().toISOString(),
       path: request.url,
       method: request.method,
-      ip: request.headers['cf-connecting-ip'] || request.headers['x-forwarded-for'] || request.ip,
+      ip: clientIp(request),
       message,
       ...(isProduction ? {} : { stack: exception instanceof Error ? exception.stack : undefined }),
     };

@@ -26,7 +26,7 @@ Where things live: DB schema `backend/api/src/database/schema`, migrations `back
 2. **Build.** Thin vertical slices. Zod at every API boundary. Logic changes are test-first.
 3. **Test.** Typecheck, tests and prettier/eslint for every touched package must pass. Report failures honestly; do not weaken or skip tests.
 4. **Ship — do it without being asked** (rules in `.claude/skills/ruvlora-workflow/SKILL.md`):
-   - Overwrite `tasks/HANDOFF.md` (under 40 lines) before committing.
+   - Overwrite `tasks/HANDOFF.md` (under 40 lines) before committing. Always include a "Skills to Use" line instructing the next session to invoke the relevant `/agent-skills:*` skills for the next task.
    - Conventional Commits `type(scope): subject`; scopes `web admin api db shared infra deps seo`.
    - Stage only the files for the task, commit, push to `dev`. Husky runs lint-staged and commitlint; never use `--no-verify`.
    - Finish with `git status -sb` clean and in sync with `origin/dev` before starting the next task.

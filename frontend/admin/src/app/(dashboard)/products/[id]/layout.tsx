@@ -17,7 +17,8 @@ import { ProductWorkspaceFeedback } from '@/components/products/publish-validati
 import { getAdminProduct } from '@/lib/admin-products-client';
 
 function resolveActiveTab(pathname: string): ProductEditorTabId {
-  if (pathname.endsWith('/pricing-seo')) return 'pricing-seo';
+  if (pathname.endsWith('/pricing')) return 'pricing';
+  if (pathname.endsWith('/seo')) return 'seo';
   if (pathname.endsWith('/variants')) return 'variants';
   if (pathname.endsWith('/media')) return 'media';
   if (pathname.endsWith('/faq')) return 'faq';

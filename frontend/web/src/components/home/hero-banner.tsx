@@ -13,6 +13,13 @@ gsap.registerPlugin(useGSAP);
 export const HERO_SWIPE_THRESHOLD_PX = 48;
 export const HERO_AUTOPLAY_INTERVAL_MS = 6000;
 
+/** Admin uploads sit on R2 as `-thumb/-card/-full.webp` (banner widths 640/1280/2560); other URLs stay single. */
+export function bannerSrcSet(url: string): string {
+  if (!url.endsWith('-full.webp')) return url;
+  const base = url.slice(0, -'-full.webp'.length);
+  return `${base}-thumb.webp 640w, ${base}-card.webp 1280w, ${url} 2560w`;
+}
+
 export interface HeroBannerSlide {
   readonly id: string;
   readonly title: string;
@@ -442,12 +449,15 @@ export function HeroBanner({
               <picture className="pointer-events-none absolute inset-0 block h-full w-full">
                 <source
                   media="(max-width: 639px)"
-                  srcSet={slide.mobileImageSrc}
+                  srcSet={bannerSrcSet(slide.mobileImageSrc)}
+                  sizes="100vw"
                   width={1792}
                   height={2400}
                 />
                 <img
                   src={slide.imageSrc}
+                  srcSet={bannerSrcSet(slide.imageSrc)}
+                  sizes="100vw"
                   alt={slide.imageAlt}
                   width={1920}
                   height={720}
@@ -466,7 +476,7 @@ export function HeroBanner({
                   <Link
                     href={slide.ctaHref}
                     tabIndex={isActive ? 0 : -1}
-                    className="bg-accent-gold ease-editorial inline-flex h-[44px] max-w-full min-w-[124px] items-center justify-center rounded-[4px] px-5 font-sans text-[13.5px] font-normal tracking-[0.01em] whitespace-nowrap text-white transition-[color,background-color,transform] duration-300 hover:bg-[#B88527] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1D1510] focus-visible:outline-none active:scale-[0.98] active:bg-[#A67620] motion-reduce:transition-none sm:h-[clamp(34px,3.1vw,59px)] sm:min-w-[clamp(112px,9vw,173px)] sm:px-[clamp(18px,2.1vw,40px)] sm:text-[clamp(12px,0.94vw,18px)]"
+                    className="bg-accent-gold ease-editorial text-brand inline-flex h-[44px] max-w-full min-w-[124px] items-center justify-center rounded-[4px] px-5 font-sans text-[13.5px] font-normal tracking-[0.01em] whitespace-nowrap transition-[color,background-color,transform] duration-300 hover:bg-[#B88527] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1D1510] focus-visible:outline-none active:scale-[0.98] active:bg-[#A67620] motion-reduce:transition-none sm:h-[clamp(34px,3.1vw,59px)] sm:min-w-[clamp(112px,9vw,173px)] sm:px-[clamp(18px,2.1vw,40px)] sm:text-[clamp(12px,0.94vw,18px)]"
                   >
                     {slide.ctaLabel}
                   </Link>

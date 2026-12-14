@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 export type ProductEditorTabId =
-  'information' | 'pricing-seo' | 'variants' | 'media' | 'faq' | 'related';
+  'information' | 'pricing' | 'seo' | 'variants' | 'media' | 'faq' | 'related';
 
 export interface ProductEditorTab {
   id: ProductEditorTabId;
@@ -16,7 +16,8 @@ export interface ProductEditorTab {
 
 export const PRODUCT_EDITOR_TABS: readonly ProductEditorTab[] = [
   { id: 'information', label: 'Product Information', segment: 'information' },
-  { id: 'pricing-seo', label: 'Pricing & SEO', segment: 'pricing-seo' },
+  { id: 'pricing', label: 'Pricing', segment: 'pricing' },
+  { id: 'seo', label: 'SEO', segment: 'seo' },
   { id: 'variants', label: 'Add Variants', segment: 'variants' },
   { id: 'media', label: 'Media', segment: 'media' },
   { id: 'faq', label: 'FAQ', segment: 'faq' },
