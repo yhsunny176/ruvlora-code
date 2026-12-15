@@ -58,8 +58,8 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 **Skills:** `/agent-skills:security-and-hardening`, `/agent-skills:deprecation-and-migration` (if a major bump is required)
 
-- [ ] `pnpm audit` shows 0 Critical/High/Moderate in prod deps (dev-only items justified in the ledger)
-- [ ] Fix via version bump or `pnpm.overrides`; no new packages without asking
+- [x] `pnpm audit` shows 0 Critical/High/Moderate in prod deps (dev-only items justified in the ledger)
+- [x] Fix via version bump or `pnpm.overrides`; no new packages without asking (uuid ^11.1.1, `archiver-utils>glob` ^14.0.6; exceljs 4.4.0 is latest)
       **Verify:** full `pnpm ci:check` green after the bump. **Deps:** PR-01. **Scope:** XS–S
 
 ### PR-06: Admin page gates
