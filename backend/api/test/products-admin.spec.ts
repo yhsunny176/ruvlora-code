@@ -234,6 +234,48 @@ describe('ProductsService (Admin Product Information)', () => {
     expect(saved.isActive).toBe(false);
   });
 
+  it('stores a variant note on insert and leaves it untouched when a writer omits it', async () => {
+    const chain = (result: unknown): any => {
+      const c: any = {};
+      for (const m of ['from', 'where', 'values', 'set', 'returning', 'limit', 'orderBy']) {
+        c[m] = jest.fn(() => c);
+      }
+      c.then = (ok: any, fail: any) => Promise.resolve(result).then(ok, fail);
+      return c;
+    };
+    (db.select as jest.Mock).mockReturnValueOnce(chain([]));
+    const mockTx = {
+      insert: jest.fn(() => chain([{ id: 'p-1', sku: 'NEW-10' }])),
+      select: jest.fn(() => chain([{ id: 'v-old' }])),
+      update: jest.fn(() => chain(undefined)),
+      delete: jest.fn(() => chain(undefined)),
+    };
+    (db.transaction as jest.Mock).mockImplementation(async (cb) => cb(mockTx));
+    jest.spyOn(service, 'getAdminProductById').mockResolvedValue({ id: 'p-1' } as never);
+
+    const base = { volumeMl: 50, price: 1000, stockQuantity: 1, lowStockThreshold: 5 };
+    await service.saveAdminProductWorkspace({
+      saveMode: 'draft',
+      name: 'Note Fragrance',
+      notes: [],
+      variants: [
+        { ...base, id: 'v-old', sku: 'OLD-50' },
+        { ...base, sku: 'NEW-10', volumeMl: 10, note: 'Fresh 2026 batch' },
+      ],
+    } as never);
+
+    const { productVariants } = await import('../src/database/schema');
+    const variantInserts = mockTx.insert.mock.results
+      .filter((_, i) => (mockTx.insert.mock.calls[i] as unknown[])[0] === productVariants)
+      .map((r) => r.value.values.mock.calls[0][0]);
+    expect(variantInserts).toEqual([expect.objectContaining({ note: 'Fresh 2026 batch' })]);
+
+    const variantUpdate = mockTx.update.mock.results.find(
+      (_, i) => (mockTx.update.mock.calls[i] as unknown[])[0] === productVariants,
+    );
+    expect(variantUpdate?.value.set.mock.calls[0][0].note).toBeUndefined();
+  });
+
   describe('resolveProductNotes (comma-entered note names)', () => {
     const resolve = (executor: unknown, notes: unknown) =>
       (

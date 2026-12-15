@@ -36,14 +36,14 @@ Gate per touched package: `pnpm --filter <pkg> typecheck`, `pnpm --filter <pkg> 
 
 **Skills:** `/agent-skills:test-driven-development`, `/agent-skills:api-and-interface-design`, `/agent-skills:security-and-hardening`
 
-- [ ] Admin variant create/update stores `note` (Zod-validated; 400 over 280); admin product read returns it
-- [ ] `GET /catalog/products/:slug` returns `variants[].note` and `images[].variantId`; inactive variants' images are not exposed with a dangling id (falls back to `null`)
-- [ ] CSV import and other variant writers still work with `note` absent (null)
+- [x] Admin variant create/update stores `note` (Zod-validated; 400 over 280); admin product read returns it
+- [x] `GET /catalog/products/:slug` returns `variants[].note` and `images[].variantId`; inactive variants' images are not exposed with a dangling id (falls back to `null`)
+- [x] CSV import and other variant writers still work with `note` absent (null)
       **Files:** `products.service.ts`, `public-catalog.ts`, 2 specs. **Deps:** T2, T3. **Scope:** M
 
 ### Checkpoint A
 
-- [ ] shared + api suites green; dev DB migrated; `curl` of a public product shows `note` and `variantId`
+- [x] shared + api suites green; dev DB migrated; `curl` of a public product shows `note` and `variantId`
 
 ---
 

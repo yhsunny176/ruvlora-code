@@ -236,6 +236,7 @@ export interface PublicVariantRow {
   stockQuantity: number;
   lowStockThreshold: number;
   isMain: boolean;
+  note: string | null;
 }
 
 export interface PublicSummaryRow {
@@ -293,9 +294,18 @@ export function toPublicVariant(variant: PublicVariantRow): PublicVariant {
     ...variantPricing(variant),
     isMain: variant.isMain,
     stockState: variantStockState(variant),
-    // shortcut: always null until T3 adds product_variants.note; T4 maps the column.
-    note: null,
+    note: variant.note,
   };
+}
+
+/** Storefront only gets active variants, so a link to an archived one would dangle: show it as unlinked. */
+export function withActiveVariantId<T extends { variantId: string | null }>(
+  image: T,
+  activeVariantIds: ReadonlySet<string>,
+): T {
+  return image.variantId && !activeVariantIds.has(image.variantId)
+    ? { ...image, variantId: null }
+    : image;
 }
 
 export function toPublicSummary(

@@ -41,6 +41,7 @@ import {
   soldQuantitySql,
   toPublicSummary,
   toPublicVariant,
+  withActiveVariantId,
   type PublicSummaryRow,
   type PublicVariantRow,
 } from './public-catalog';
@@ -138,6 +139,7 @@ export class ProductsService {
         stockQuantity: productVariants.stockQuantity,
         lowStockThreshold: productVariants.lowStockThreshold,
         isMain: productVariants.isMain,
+        note: productVariants.note,
       })
       .from(productVariants)
       .where(
@@ -171,14 +173,17 @@ export class ProductsService {
       list.push(v);
       variantsByProduct.set(v.productId, list);
     }
+    const activeVariantIds = new Set(variants.map((v) => v.id));
     const imageByProduct = new Map<string, PublicImage>();
     for (const img of images) {
       if (!imageByProduct.has(img.productId)) {
-        imageByProduct.set(img.productId, {
-          url: img.imageUrl,
-          alt: img.altText,
-          variantId: img.variantId,
-        });
+        imageByProduct.set(
+          img.productId,
+          withActiveVariantId(
+            { url: img.imageUrl, alt: img.altText, variantId: img.variantId },
+            activeVariantIds,
+          ),
+        );
       }
     }
 
@@ -284,13 +289,16 @@ export class ProductsService {
         .limit(PUBLIC_RELATED_LIMIT),
     ]);
 
+    const activeVariantIds = new Set(variants.map((v) => v.id));
+    const publicImages = images.map((img) => withActiveVariantId(img, activeVariantIds));
+
     const notesFor = (tier: string) =>
       notes
         .filter((n) => n.noteType === tier)
         .map((n) => ({ name: n.name, slug: n.slug, category: n.category, iconUrl: n.iconUrl }));
 
     return {
-      ...toPublicSummary(product, variants, images[0] ?? null),
+      ...toPublicSummary(product, variants, publicImages[0] ?? null),
       shortDescription: product.shortDescription,
       descriptionJson: product.descriptionJson,
       features: product.features,
@@ -309,7 +317,7 @@ export class ProductsService {
         noindex: product.noindex,
       },
       variants: variants.map(toPublicVariant),
-      images,
+      images: publicImages,
       notePyramid: { top: notesFor('top'), heart: notesFor('heart'), base: notesFor('base') },
       faqs,
       related: await this.hydratePublicSummaries(relatedRows),
@@ -817,6 +825,8 @@ export class ProductsService {
             lowStockThreshold: variant.lowStockThreshold ?? 5,
             isActive: variant.isActive ?? true,
             isMain: variant.isMain ?? false,
+            // undefined = writer did not send it (CSV import, old clients): Drizzle leaves the column as is.
+            note: variant.note,
           };
 
           if (variant.id && existingIds.has(variant.id)) {

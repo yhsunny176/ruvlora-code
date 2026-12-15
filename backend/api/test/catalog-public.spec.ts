@@ -8,6 +8,7 @@ import {
   derivePublicStockState,
   toPublicSummary,
   toPublicVariant,
+  withActiveVariantId,
   type PublicVariantRow,
 } from '../src/modules/catalog/public-catalog';
 import { ProductsService } from '../src/modules/catalog/products.service';
@@ -36,6 +37,7 @@ const variant = (overrides: Partial<PublicVariantRow> = {}): PublicVariantRow =>
   stockQuantity: 20,
   lowStockThreshold: 5,
   isMain: true,
+  note: null,
   ...overrides,
 });
 
@@ -298,6 +300,25 @@ describe('stock state', () => {
       stockState: 'low_stock',
       note: null,
     });
+  });
+
+  it('passes the stored shopper note through', () => {
+    expect(toPublicVariant(variant({ note: 'Fresh 2026 batch' })).note).toBe('Fresh 2026 batch');
+  });
+});
+
+describe('withActiveVariantId', () => {
+  const active = new Set(['v-active']);
+  it('keeps links to active variants and unlinked images', () => {
+    const linked = { url: 'a.webp', alt: 'a', variantId: 'v-active' };
+    const unlinked = { url: 'b.webp', alt: 'b', variantId: null };
+    expect(withActiveVariantId(linked, active)).toEqual(linked);
+    expect(withActiveVariantId(unlinked, active)).toEqual(unlinked);
+  });
+  it('drops a link to an inactive or deleted variant instead of exposing a dangling id', () => {
+    expect(
+      withActiveVariantId({ url: 'c.webp', alt: 'c', variantId: 'v-archived' }, active),
+    ).toEqual({ url: 'c.webp', alt: 'c', variantId: null });
   });
 });
 
