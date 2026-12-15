@@ -6,12 +6,14 @@ import {
   FragranceConcentrationEnum,
   GenderEnum,
   LongevityEnum,
+  SillageEnum,
   ScentFamilyEnum,
   SeasonEnum,
   StockStatusEnum,
   type FragranceConcentration,
   type Gender,
   type Longevity,
+  type Sillage,
   type ScentFamily,
   type Season,
   type StockStatus,
@@ -46,8 +48,15 @@ const STOCK_STATUS_LABELS: Record<StockStatus, string> = {
 
 const LONGEVITY_LABELS: Record<Longevity, string> = {
   moderate: 'Moderate (4–6 hrs)',
-  long_lasting: 'Long-Lasting (7–10 hrs)',
+  long_lasting: 'Long-Lasting (6–10 hrs)',
   eternal: 'Eternal (12+ hrs)',
+};
+
+const SILLAGE_LABELS: Record<Sillage, string> = {
+  intimate: 'Intimate (close to skin)',
+  moderate: "Moderate (arm's length)",
+  strong: 'Strong (fills a room)',
+  enormous: 'Enormous (whole room)',
 };
 
 export function TabProductInformation(): React.JSX.Element {
@@ -112,6 +121,7 @@ export function TabProductInformation(): React.JSX.Element {
       gender: 'unisex',
       scentFamily: '',
       longevity: '',
+      sillage: '',
       seasons: [],
       skuPrefix: '',
       mainVolumeMl: '',
@@ -309,6 +319,28 @@ export function TabProductInformation(): React.JSX.Element {
                   {LongevityEnum.options.map((item) => (
                     <option key={item} value={item}>
                       {LONGEVITY_LABELS[item]}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="product-sillage">Projection</Label>
+                <Select
+                  id="product-sillage"
+                  value={state.sillage}
+                  disabled={isReadOnly}
+                  onChange={(e) =>
+                    updateState((prev) => ({
+                      ...prev,
+                      sillage: e.target.value as Sillage | '',
+                    }))
+                  }
+                >
+                  <option value="">Not set (hidden on product page)</option>
+                  {SillageEnum.options.map((item) => (
+                    <option key={item} value={item}>
+                      {SILLAGE_LABELS[item]}
                     </option>
                   ))}
                 </Select>

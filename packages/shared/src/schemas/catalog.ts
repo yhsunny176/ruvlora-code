@@ -255,6 +255,7 @@ const WorkspaceBaseFields = {
   gender: GenderEnum.optional().default('unisex'),
   scentFamily: ScentFamilyEnum.optional().nullable(),
   longevity: LongevityEnum.optional().nullable(),
+  sillage: SillageEnum.optional().nullable(),
   seasons: z.array(SeasonEnum).optional().default([]),
   occasions: z.array(OccasionEnum).optional().nullable(),
   skuPrefix: z.string().trim().max(60).optional().nullable(),

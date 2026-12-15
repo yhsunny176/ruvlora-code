@@ -8,6 +8,7 @@ import {
   FragranceConcentrationEnum,
   GenderEnum,
   LongevityEnum,
+  SillageEnum,
   ProductDiscountTypeEnum,
   ProductVariantTypeEnum,
   ProductWorkspacePublishSchema,
@@ -17,6 +18,7 @@ import {
   type FragranceConcentration,
   type Gender,
   type Longevity,
+  type Sillage,
   type ProductDiscountType,
   type ProductVariantType,
   type ProductWorkspaceSave,
@@ -95,6 +97,7 @@ export interface ProductWorkspaceState {
   gender: Gender;
   scentFamily: ScentFamily | '';
   longevity: Longevity | '';
+  sillage: Sillage | '';
   seasons: Season[];
   skuPrefix: string;
   tags: string[];
@@ -149,6 +152,7 @@ export function createInitialWorkspaceState(product?: AdminProductRecord): Produ
       gender: 'unisex',
       scentFamily: '',
       longevity: '',
+      sillage: '',
       seasons: [],
       skuPrefix: '',
       tags: [],
@@ -188,6 +192,7 @@ export function createInitialWorkspaceState(product?: AdminProductRecord): Produ
     gender: (GenderEnum.safeParse(product.gender).data ?? 'unisex') as Gender,
     scentFamily: (ScentFamilyEnum.safeParse(product.scentFamily).data ?? '') as ScentFamily | '',
     longevity: (LongevityEnum.safeParse(product.longevity).data ?? '') as Longevity | '',
+    sillage: (SillageEnum.safeParse(product.sillage).data ?? '') as Sillage | '',
     seasons: (Array.isArray(product.seasons)
       ? product.seasons.filter((s) => SeasonEnum.safeParse(s).success)
       : []) as Season[],
@@ -358,6 +363,7 @@ export function buildWorkspacePayload(
     gender: state.gender,
     scentFamily: state.scentFamily || null,
     longevity: state.longevity || null,
+    sillage: state.sillage || null,
     seasons: state.seasons,
     skuPrefix: state.skuPrefix.trim() || null,
     shortDescription: state.shortDescription.trim() || null,

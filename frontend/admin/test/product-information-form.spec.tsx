@@ -118,6 +118,26 @@ describe('Full 6-Tab Product Workspace (Draft Anywhere & Strict Publish)', () =>
     expect(html).not.toContain('Occasions');
   });
 
+  it('round-trips projection (sillage): loads a stored value and sends empty as null', () => {
+    const loaded = createInitialWorkspaceState({
+      id: 'p1',
+      name: 'Test',
+      slug: 'test',
+      sillage: 'strong',
+    } as never);
+    expect(loaded.sillage).toBe('strong');
+    expect(buildWorkspacePayload(loaded, 'draft').sillage).toBe('strong');
+
+    const unset = createInitialWorkspaceState({
+      id: 'p1',
+      name: 'Test',
+      slug: 'test',
+      sillage: 'bogus',
+    } as never);
+    expect(unset.sillage).toBe('');
+    expect(buildWorkspacePayload(unset, 'draft').sillage).toBeNull();
+  });
+
   it('blocks final publish and groups missing required fields by tab', () => {
     const emptyState = createInitialWorkspaceState();
     const errors = validateWorkspaceForPublish(emptyState);

@@ -234,6 +234,46 @@ describe('ProductsService (Admin Product Information)', () => {
     expect(saved.isActive).toBe(false);
   });
 
+  it('stores sillage from the workspace and leaves it untouched when omitted', async () => {
+    const run = async (extra: { sillage?: 'strong' | null }) => {
+      (db.select as jest.Mock).mockReturnValueOnce({
+        from: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        limit: jest.fn().mockResolvedValue([]),
+      });
+      const insertChain: any = {
+        values: jest.fn().mockReturnThis(),
+        returning: jest.fn().mockResolvedValue([{ id: 'p1' }]),
+      };
+      const mockTx = {
+        insert: jest.fn().mockReturnValue(insertChain),
+        delete: jest.fn().mockReturnValue({ where: jest.fn().mockResolvedValue(undefined) }),
+      };
+      (db.transaction as jest.Mock).mockImplementation(async (cb) => cb(mockTx));
+      jest.spyOn(service, 'getAdminProductById').mockResolvedValue({ id: 'p1' } as never);
+      await service.saveAdminProductWorkspace({
+        saveMode: 'draft',
+        name: 'Draft Fragrance',
+        concentration: 'EDP',
+        gender: 'unisex',
+        seasons: [],
+        features: [],
+        tags: [],
+        stockStatus: 'in_stock',
+        isFeatured: false,
+        isNewArrival: false,
+        basePrice: 0,
+        notes: [],
+        ...extra,
+      });
+      return insertChain.values.mock.calls[0][0];
+    };
+
+    expect((await run({ sillage: 'strong' })).sillage).toBe('strong');
+    expect((await run({ sillage: null })).sillage).toBeNull();
+    expect(await run({})).not.toHaveProperty('sillage');
+  });
+
   it('stores a variant note on insert and leaves it untouched when a writer omits it', async () => {
     const chain = (result: unknown): any => {
       const c: any = {};

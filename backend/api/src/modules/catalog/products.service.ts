@@ -735,6 +735,8 @@ export class ProductsService {
       seasons: dto.seasons ?? [],
       occasions: dto.occasions ?? [],
       longevity: dto.longevity ?? null,
+      // Only written when sent, so writers without a projection field never wipe it.
+      ...(dto.sillage !== undefined ? { sillage: dto.sillage } : {}),
       stockStatus: dto.stockStatus ?? 'in_stock',
       isActive,
       isFeatured: dto.isFeatured ?? false,
