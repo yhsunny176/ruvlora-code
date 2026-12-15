@@ -24,6 +24,16 @@ describe('AdminCustomerListQuerySchema', () => {
   it('rejects an unknown sort', () => {
     expect(AdminCustomerListQuerySchema.safeParse({ sort: 'name' }).success).toBe(false);
   });
+
+  it('accepts a joined-date range and rejects a reversed or bad one', () => {
+    expect(
+      AdminCustomerListQuerySchema.parse({ from: '2026-12-01', to: '2026-12-31' }),
+    ).toMatchObject({ from: '2026-12-01', to: '2026-12-31' });
+    expect(
+      AdminCustomerListQuerySchema.safeParse({ from: '2026-12-31', to: '2026-12-01' }).success,
+    ).toBe(false);
+    expect(AdminCustomerListQuerySchema.safeParse({ from: '2026-13-01' }).success).toBe(false);
+  });
 });
 
 describe('AdminCustomerBlockSchema', () => {
