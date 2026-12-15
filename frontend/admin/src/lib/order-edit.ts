@@ -9,6 +9,7 @@ import {
 } from '@ruvlora/shared';
 import {
   emptyManualOrderDraft,
+  lineMaxQuantity,
   type ManualOrderDraft,
   type ManualOrderFieldErrors,
   type ManualOrderZone,
@@ -38,9 +39,14 @@ export function draftFromOrder(
   currentVariants: readonly AdminVariantSearchItem[],
 ): OrderEditDraft {
   const byId = new Map(currentVariants.map((v) => [v.variantId, v]));
+  // Paid and gift lines of one variant share stock: each may use what both hold.
+  const heldByVariant = new Map<string, number>();
+  for (const item of order.items) {
+    heldByVariant.set(item.variantId, (heldByVariant.get(item.variantId) ?? 0) + item.quantity);
+  }
   const productDiscount = order.items.reduce(
     (sum, item) =>
-      item.originalUnitPrice === null
+      item.originalUnitPrice === null || item.isGift
         ? sum
         : sum + Math.max(0, item.originalUnitPrice - item.unitPrice) * item.quantity,
     0,
@@ -69,7 +75,7 @@ export function draftFromOrder(
           sku: item.sku,
           unitPrice: item.unitPrice,
           originalUnitPrice: item.originalUnitPrice ?? item.unitPrice,
-          stock: (now?.stock ?? 0) + item.quantity,
+          stock: (now?.stock ?? 0) + (heldByVariant.get(item.variantId) ?? item.quantity),
           productPublished: now?.productPublished ?? false,
           image: now?.image ?? null,
         },
@@ -100,7 +106,9 @@ const sameItems = (a: OrderEditDraft['items'], b: OrderEditDraft['items']): bool
   a.length === b.length &&
   a.every(
     (line, i) =>
-      line.variant.variantId === b[i]?.variant.variantId && line.quantity === b[i]?.quantity,
+      line.variant.variantId === b[i]?.variant.variantId &&
+      line.quantity === b[i]?.quantity &&
+      Boolean(line.isGift) === Boolean(b[i]?.isGift),
   );
 
 const parseAmount = (value: string): number | null => {
@@ -181,9 +189,10 @@ export function buildOrderEditRequests(
         errors.deliveryChargeOverride = 'Enter 0 or more';
       }
       const candidate: AdminOrderEditItemsInput = {
-        items: draft.items.map(({ variant, quantity }) => ({
+        items: draft.items.map(({ variant, quantity, isGift }) => ({
           variantId: variant.variantId,
           quantity,
+          isGift: isGift ?? false,
         })),
         discount:
           draft.discountType === 'none' || discountValue === null
@@ -198,9 +207,15 @@ export function buildOrderEditRequests(
           if (key && !errors[key]) errors[key] = issue.message;
         }
       }
-      const overStock = draft.items.find(({ variant, quantity }) => quantity > variant.stock);
+      const overStock = draft.items.find(
+        (line) => line.quantity > lineMaxQuantity(draft.items, line),
+      );
       if (overStock && !errors.items) {
-        errors.items = `${overStock.variant.productName} (${overStock.variant.variantLabel}): only ${overStock.variant.stock} in stock`;
+        const { variant } = overStock;
+        const shared = draft.items.some(
+          (l) => l !== overStock && l.variant.variantId === variant.variantId,
+        );
+        errors.items = `${variant.productName} (${variant.variantLabel}): only ${variant.stock} in stock${shared ? ' (paid and gift together)' : ''}`;
       }
       itemsPayload = candidate;
     }

@@ -52,8 +52,8 @@ UI tasks also `/agent-skills:frontend-ui-engineering` + `/agent-skills:browser-t
 
 **Acceptance criteria:**
 
-- [ ] Edit page loads gifts into the gift section; saving keeps them at ৳0
-- [ ] Repo edit keys old lines by `(variantId, isGift)`; stock diff correct when a gift is added/removed
+- [x] Edit page loads gifts into the gift section; saving keeps them at ৳0
+- [x] Repo edit keys old lines by `(variantId, isGift)`; stock diff correct when a gift is added/removed
       **Verification:** Jest for edit path; vitest for `lib/order-edit.ts`; browser edit
       **Dependencies:** T3
       **Files:** `orders/orders.repository.ts`, spec, `frontend/admin/src/lib/order-edit.ts`

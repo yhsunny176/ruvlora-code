@@ -182,11 +182,10 @@ export function buildManualOrderPayload(
   }
 
   let orderDate: string | null = null;
-  if (draft.orderDate.trim()) {
-    const parsedDate = new Date(draft.orderDate);
-    if (Number.isNaN(parsedDate.getTime())) errors.orderDate = 'Enter a valid date and time';
-    else orderDate = parsedDate.toISOString();
-  }
+  const parsedDate = new Date(draft.orderDate);
+  if (!draft.orderDate.trim()) errors.orderDate = 'Pick the order date and time';
+  else if (Number.isNaN(parsedDate.getTime())) errors.orderDate = 'Enter a valid date and time';
+  else orderDate = parsedDate.toISOString();
 
   const raw = {
     customerName: draft.customerName,

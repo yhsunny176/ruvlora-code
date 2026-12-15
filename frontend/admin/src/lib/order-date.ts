@@ -29,12 +29,6 @@ export function joinDateTime(date: string, time: string): string {
   return `${date}T${time || DEFAULT_TIME}`;
 }
 
-/** Moves a `YYYY-MM-DD` date by whole days. */
-export function shiftDate(date: string, days: number): string {
-  const [y, m, d] = date.split('-').map(Number);
-  return toDateOnly(new Date(y ?? 0, (m ?? 1) - 1, (d ?? 1) + days));
-}
-
 const TIME_FORMAT = new Intl.DateTimeFormat('en-GB', {
   hour: 'numeric',
   minute: '2-digit',

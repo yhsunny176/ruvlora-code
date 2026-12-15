@@ -105,6 +105,84 @@ describe('draftFromOrder', () => {
   it('separates the extra discount from product discounts', () => {
     expect(draft).toMatchObject({ discountType: 'fixed_amount', discountValue: '200' });
   });
+
+  it('gives paid and gift lines of one variant the stock both hold, and ignores gift worth in the discount', () => {
+    const gift = {
+      ...order.items[0]!,
+      id: id(3),
+      quantity: 1,
+      unitPrice: 0,
+      totalPrice: 0,
+      isGift: true,
+    };
+    const withGift = draftFromOrder({ ...order, items: [...order.items, gift] }, [current]);
+    expect(withGift.items.map((line) => line.variant.stock)).toEqual([8, 8]); // 5 + 2 + 1
+    expect(withGift.items[1]?.variant).toMatchObject({ unitPrice: 0, originalUnitPrice: 4500 });
+    expect(withGift).toMatchObject({ discountType: 'fixed_amount', discountValue: '200' });
+  });
+});
+
+describe('buildOrderEditRequests with gifts', () => {
+  const gift = {
+    ...order.items[0]!,
+    id: id(3),
+    quantity: 1,
+    unitPrice: 0,
+    totalPrice: 0,
+    isGift: true,
+  };
+  const withGift = { ...order, items: [...order.items, gift] };
+  const initial = draftFromOrder(withGift, [current]);
+
+  it('sends nothing for an untouched order with a gift', () => {
+    expect(buildOrderEditRequests(initial, initial, withGift, zones)).toEqual({ ok: true });
+  });
+
+  it('sends gift lines marked as gifts when products change', () => {
+    const result = buildOrderEditRequests(
+      { ...initial, items: [initial.items[0]!, { ...initial.items[1]!, quantity: 2 }] },
+      initial,
+      withGift,
+      zones,
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      items: {
+        items: [
+          { variantId: id(10), quantity: 2, isGift: false },
+          { variantId: id(10), quantity: 2, isGift: true },
+        ],
+      },
+    });
+  });
+
+  it('notices a paid line turned into a gift', () => {
+    const result = buildOrderEditRequests(
+      { ...initial, items: [{ ...initial.items[0]!, isGift: true }] },
+      { ...initial, items: [initial.items[0]!] },
+      order,
+      zones,
+    );
+    expect(result).toMatchObject({ ok: true, items: { items: [{ isGift: true }] } });
+  });
+
+  it('checks paid and gift quantities of one variant against stock together', () => {
+    const result = buildOrderEditRequests(
+      {
+        ...initial,
+        items: [
+          { ...initial.items[0]!, quantity: 5 },
+          { ...initial.items[1]!, quantity: 4 },
+        ],
+      },
+      initial,
+      withGift,
+      zones,
+    );
+    expect(result.ok === false && result.errors.items).toMatch(
+      /only 8 in stock \(paid and gift together\)/,
+    );
+  });
 });
 
 describe('buildOrderEditRequests', () => {
@@ -170,7 +248,7 @@ describe('buildOrderEditRequests', () => {
     expect(result).toEqual({
       ok: true,
       items: {
-        items: [{ variantId: id(10), quantity: 3 }],
+        items: [{ variantId: id(10), quantity: 3, isGift: false }],
         discount: { type: 'fixed_amount', value: 200 },
       },
     });

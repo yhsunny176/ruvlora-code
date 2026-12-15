@@ -44,6 +44,7 @@ const draft = (overrides: Partial<ManualOrderDraft> = {}): ManualOrderDraft => (
   deliveryDistrict: 'Chattogram',
   deliveryCity: 'Agrabad',
   items: [{ variant: variant(), quantity: 2 }],
+  orderDate: '2026-12-01T10:30',
   ...overrides,
 });
 
@@ -190,7 +191,7 @@ describe('buildManualOrderPayload', () => {
         deliveryChargeOverride: null,
         note: 'Call first',
         blocklistOverrideReason: null,
-        orderDate: null,
+        orderDate: new Date('2026-12-01T10:30').toISOString(),
       },
     });
   });
@@ -230,9 +231,9 @@ describe('buildManualOrderPayload', () => {
 });
 
 describe('buildManualOrderPayload orderDate', () => {
-  it('sends null when the order date is left empty', () => {
-    const result = buildManualOrderPayload(draft(), zones);
-    expect(result.ok && result.payload.orderDate).toBeNull();
+  it('asks for a date when the field was cleared', () => {
+    const result = buildManualOrderPayload(draft({ orderDate: '' }), zones);
+    expect(result.ok === false && result.errors.orderDate).toMatch(/Pick the order date/);
   });
 
   it('sends a custom local date and time as an ISO timestamp', () => {

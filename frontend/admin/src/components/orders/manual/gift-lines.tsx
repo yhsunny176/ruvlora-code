@@ -18,6 +18,8 @@ export interface GiftLinesProps {
   onAdd: (variant: AdminVariantSearchItem) => void;
   onQuantity: (line: ManualOrderLine, quantity: number) => void;
   onRemove: (line: ManualOrderLine) => void;
+  /** Units the saved order already holds (edit), added back to what the picker shows. */
+  held?: ReadonlyMap<string, number> | undefined;
 }
 
 /** "Free gifts" block of the Products card: gift rows plus a collapsed gift picker. */
@@ -28,6 +30,7 @@ export function GiftLines({
   onAdd,
   onQuantity,
   onRemove,
+  held,
 }: GiftLinesProps): React.JSX.Element | null {
   const headingId = React.useId();
   const pickerId = React.useId();
@@ -47,6 +50,14 @@ export function GiftLines({
     }
     return map;
   }, [items]);
+  const pickerReserved = React.useMemo(() => {
+    if (!held?.size) return reserved;
+    const map = new Map(reserved);
+    for (const [variantId, units] of held) {
+      map.set(variantId, (map.get(variantId) ?? 0) - units);
+    }
+    return map;
+  }, [reserved, held]);
 
   if (!canAdd && gifts.length === 0) return null;
 
@@ -99,7 +110,7 @@ export function GiftLines({
             <div id={pickerId}>
               <VariantPicker
                 addedIds={giftIds}
-                reserved={reserved}
+                reserved={pickerReserved}
                 onAdd={onAdd}
                 autoFocus
                 onEscape={close}

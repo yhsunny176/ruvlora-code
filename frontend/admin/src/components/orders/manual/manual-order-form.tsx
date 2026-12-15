@@ -59,6 +59,7 @@ import {
   type OrderEditDraft,
   type OrderEditFieldErrors,
 } from '@/lib/order-edit';
+import { toDateTimeLocal } from '@/lib/order-date';
 import { ApiError } from '@/lib/query-client';
 import { useAdminSession } from '@/lib/use-admin-session';
 import { cn, formatBdt } from '@/lib/utils';
@@ -117,11 +118,14 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
   const isEdit = Boolean(editing);
   /** Shipped or later: products, discount and delivery charge are read-only. */
   const shippedLocked = Boolean(editing && !ITEM_EDITABLE_STATUSES.has(editing.order.status));
-  // shortcut: editing products of an order with gifts would charge them; unlock in gift task T4.
-  const giftLocked = Boolean(editing?.order.items.some((item) => item.isGift));
-  const itemsLocked = shippedLocked || giftLocked;
+  const itemsLocked = shippedLocked;
   const [draft, setDraft] = React.useState<OrderEditDraft>(
-    () => editing?.initial ?? { ...emptyManualOrderDraft(), courierNote: '' },
+    () =>
+      editing?.initial ?? {
+        ...emptyManualOrderDraft(),
+        orderDate: toDateTimeLocal(new Date()),
+        courierNote: '',
+      },
   );
   const [errors, setErrors] = React.useState<OrderEditFieldErrors>({});
   const [dirty, setDirty] = React.useState(false);
@@ -185,15 +189,37 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
     () => new Set(draft.items.filter((l) => !l.isGift).map((l) => l.variant.variantId)),
     [draft.items],
   );
+  /** Units the saved order already holds (edit): catalog stock no longer counts them. */
+  const held = React.useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of editing?.order.items ?? []) {
+      map.set(item.variantId, (map.get(item.variantId) ?? 0) + item.quantity);
+    }
+    return map;
+  }, [editing]);
   /** Units each variant's gift line takes, so the product picker shows what is left. */
-  const giftReserved = React.useMemo(
-    () =>
-      new Map(draft.items.filter((l) => l.isGift).map((l) => [l.variant.variantId, l.quantity])),
-    [draft.items],
-  );
+  const giftReserved = React.useMemo(() => {
+    const map = new Map<string, number>();
+    for (const l of draft.items) {
+      if (l.isGift) map.set(l.variant.variantId, l.quantity);
+    }
+    for (const [variantId, units] of held) {
+      map.set(variantId, (map.get(variantId) ?? 0) - units);
+    }
+    return map;
+  }, [draft.items, held]);
 
   const addVariant = (variant: AdminVariantSearchItem, isGift = false): void =>
-    update({ items: [...draft.items, { variant, quantity: 1, isGift }] });
+    update({
+      items: [
+        ...draft.items,
+        {
+          variant: { ...variant, stock: variant.stock + (held.get(variant.variantId) ?? 0) },
+          quantity: 1,
+          isGift,
+        },
+      ],
+    });
   const setQuantity = (target: ManualOrderLine, quantity: number): void =>
     update({
       items: draft.items.map((line) =>
@@ -345,9 +371,7 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
           {editing
             ? shippedLocked
               ? 'This order has left the warehouse, so only customer, delivery and notes can change.'
-              : giftLocked
-                ? 'This order has free gifts, so for now only customer, delivery and notes can change.'
-                : 'Change any detail. Stock moves by the difference when you save; existing products keep the price they were sold at.'
+              : 'Change any detail. Stock moves by the difference when you save; existing products keep the price they were sold at.'
             : 'Take an order by phone, WhatsApp, Facebook or in person. Stock is reserved when you place it.'}
         </p>
       </div>
@@ -635,7 +659,7 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
                 <p className="bg-linen text-walnut rounded-md p-3 text-sm">
                   {shippedLocked
                     ? 'Products and prices can only change while the order is Pending, Confirmed or Processing.'
-                    : 'This order has free gifts. Changing its products is not available yet.'}
+                    : null}
                 </p>
               ) : (
                 <VariantPicker
@@ -670,7 +694,8 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
               <GiftLines
                 items={draft.items}
                 locked={itemsLocked}
-                canAdd={!itemsLocked && !isEdit}
+                canAdd={!itemsLocked}
+                held={held}
                 onAdd={(variant) => addVariant(variant, true)}
                 onQuantity={setQuantity}
                 onRemove={removeLine}
@@ -751,7 +776,6 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
                 value={draft.orderDate}
                 onChange={(orderDate) => update({ orderDate })}
                 error={errors.orderDate}
-                allowNow={!isEdit}
                 initialValue={editing?.initial.orderDate}
               />
               <div className="space-y-1.5">

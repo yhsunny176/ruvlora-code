@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  describeOrderDate,
-  joinDateTime,
-  shiftDate,
-  splitDateTime,
-  toDateTimeLocal,
-} from '@/lib/order-date';
+import { describeOrderDate, joinDateTime, splitDateTime, toDateTimeLocal } from '@/lib/order-date';
 
 describe('order date helpers', () => {
   it('formats a moment for datetime inputs in local time', () => {
@@ -18,11 +12,6 @@ describe('order date helpers', () => {
     expect(joinDateTime('2026-11-05', '09:07')).toBe('2026-11-05T09:07');
     expect(joinDateTime('2026-11-05', '')).toBe('2026-11-05T12:00');
     expect(joinDateTime('', '09:07')).toBe('');
-  });
-
-  it('moves a date by whole days across month ends', () => {
-    expect(shiftDate('2026-12-01', -1)).toBe('2026-11-30');
-    expect(shiftDate('2026-02-28', 1)).toBe('2026-03-01');
   });
 
   it('describes the date relative to now', () => {
