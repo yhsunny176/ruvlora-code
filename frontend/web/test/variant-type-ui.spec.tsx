@@ -99,11 +99,13 @@ describe('VariantInfoPanel', () => {
     expect(renderToStaticMarkup(<VariantInfoPanel standardText={null} note={null} />)).toBe('');
   });
 
-  it('renders the note as plain text, not HTML', () => {
+  it('renders the note and standard text as plain text, not HTML', () => {
     const html = renderToStaticMarkup(
-      <VariantInfoPanel standardText={null} note={'<b>bold</b>'} />,
+      <VariantInfoPanel standardText={'<script>alert(1)</script>'} note={'<b>bold</b>'} />,
     );
     expect(html).toContain('What you get');
     expect(html).toContain('&lt;b&gt;bold&lt;/b&gt;');
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(html).not.toContain('<script');
   });
 });
