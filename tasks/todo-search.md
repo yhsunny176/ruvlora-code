@@ -7,7 +7,7 @@ Plan: `tasks/plan-search.md`. Do in order; each task ends with typecheck, tests,
 Skills: `/agent-skills:test-driven-development`, `/agent-skills:api-and-interface-design`, `/agent-skills:security-and-hardening`
 
 - [x] With a search term the default `popular` sort ranks by relevance first (no new sort value); explicit sorts unchanged
-- [x] Order: name starts with term > a word starts with it > contains it > brand/typo match > `word_similarity` desc > popular
+- [x] Every typed word must match (name, typo of a name word, or brand), so "hawas ice" lists only Hawas Ice; order: name starts with term > a word starts with it > contains it > rest, then `word_similarity` desc > popular
 - [x] `%` / `_` / `\` escaped for `ILIKE`; per-word typo match (`word_similarity >= 0.5`, terms of 4+ chars)
 
 Verify: tests in `public-catalog` spec (red first); `pnpm test` in `backend/api`; `pnpm --filter @ruvlora/shared build`; curl `/catalog/products?search=dior&limit=6` on the dev API.

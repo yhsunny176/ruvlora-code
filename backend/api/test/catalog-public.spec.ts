@@ -200,7 +200,15 @@ describe('buildPublicListWhere', () => {
     const { sql, params } = render(buildPublicListWhere(parse({ search: 'oud wood' })));
     expect(sql).toContain('"products"."name" ILIKE');
     expect(sql).toContain('"brands"."name" ILIKE');
-    expect(params).toContain('%oud wood%');
+    expect(params).toEqual(expect.arrayContaining(['%oud%', '%wood%']));
+  });
+
+  it('requires every word to match, so "hawas ice" does not list every Hawas', () => {
+    const { sql, params } = render(buildPublicListWhere(parse({ search: 'Hawas  ice' })));
+    expect(sql).toMatch(/\)\s+and\s+\(/);
+    expect(params).toEqual(expect.arrayContaining(['%Hawas%', '%ice%', 'Hawas']));
+    // Typo matching only for words of 4+ characters.
+    expect(params).not.toContain('ice');
   });
 
   it('tolerates typos per word for terms of 4+ characters only', () => {

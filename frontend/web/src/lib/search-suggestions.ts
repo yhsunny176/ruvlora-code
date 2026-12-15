@@ -64,19 +64,19 @@ export interface HighlightPart {
   readonly match: boolean;
 }
 
-/** Splits `text` around case-insensitive matches of `term`, for `<mark>` rendering without raw HTML. */
+/** Splits `text` around case-insensitive matches of each word in `term`, for `<mark>` rendering without raw HTML. */
 export function splitHighlight(text: string, term: string): HighlightPart[] {
-  const needle = term.trim().toLowerCase();
-  if (!needle) return [{ text, match: false }];
+  const words = term.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [{ text, match: false }];
 
-  const parts: HighlightPart[] = [];
-  const haystack = text.toLowerCase();
-  let from = 0;
-  for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, from)) {
-    if (at > from) parts.push({ text: text.slice(from, at), match: false });
-    parts.push({ text: text.slice(at, at + needle.length), match: true });
-    from = at + needle.length;
-  }
-  if (from < text.length) parts.push({ text: text.slice(from), match: false });
-  return parts;
+  // Longest word first, so "ice" inside "iced" never cuts a longer match short.
+  const pattern = words
+    .sort((a, b) => b.length - a.length)
+    .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|');
+  const lower = new Set(words.map((word) => word.toLowerCase()));
+  return text
+    .split(new RegExp(`(${pattern})`, 'gi'))
+    .filter(Boolean)
+    .map((part) => ({ text: part, match: lower.has(part.toLowerCase()) }));
 }

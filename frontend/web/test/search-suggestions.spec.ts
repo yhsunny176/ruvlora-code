@@ -112,6 +112,15 @@ describe('splitHighlight', () => {
     ]);
   });
 
+  it('marks each typed word, wherever it appears', () => {
+    expect(splitHighlight('Rasasi Hawas Ice EDP', 'rasasi ice')).toEqual([
+      { text: 'Rasasi', match: true },
+      { text: ' Hawas ', match: false },
+      { text: 'Ice', match: true },
+      { text: ' EDP', match: false },
+    ]);
+  });
+
   it('treats regex characters literally and returns plain text when nothing matches', () => {
     expect(splitHighlight('Hawas (Ice)', '(ice)')).toEqual([
       { text: 'Hawas ', match: false },

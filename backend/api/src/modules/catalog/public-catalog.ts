@@ -147,21 +147,27 @@ export function buildPublicListWhere(query: PublicProductListQuery): SQL | undef
   }
 
   if (query.search) {
-    const like = `%${escapeLike(query.search)}%`;
-    // Per-word typo match ("haramian" -> "Haramain"); skipped for short terms, which match too loosely.
-    // shortcut: word_similarity() >= 0.5 is not index-backed, fine for a few hundred products; switch to `<%` with a tuned threshold if the catalog grows large.
-    const typo =
-      query.search.length >= 4
-        ? sql`OR word_similarity(${query.search}, ${products.name}) >= 0.5`
-        : sql``;
-    conditions.push(sql`(
-      ${products.name} ILIKE ${like}
-      ${typo}
-      OR ${products.brandId} in (select ${brands.id} from ${brands} where ${brands.name} ILIKE ${like})
-    )`);
+    // Every word must match ("hawas ice" lists only Hawas Ice), in the name or the brand name.
+    const words = query.search.split(/\s+/).filter(Boolean).slice(0, MAX_SEARCH_WORDS);
+    for (const word of words) conditions.push(searchWordClause(word));
   }
 
   return and(...conditions);
+}
+
+const MAX_SEARCH_WORDS = 8;
+
+/** One search word: in the product name, a typo of a name word (4+ chars), or in the brand name. */
+function searchWordClause(word: string): SQL {
+  const like = `%${escapeLike(word)}%`;
+  // Short words skip typo matching: they match too loosely.
+  // shortcut: word_similarity() >= 0.5 is not index-backed, fine for a few hundred products; switch to `<%` with a tuned threshold if the catalog grows large.
+  const typo = word.length >= 4 ? sql`OR word_similarity(${word}, ${products.name}) >= 0.5` : sql``;
+  return sql`(
+    ${products.name} ILIKE ${like}
+    ${typo}
+    OR ${products.brandId} in (select ${brands.id} from ${brands} where ${brands.name} ILIKE ${like})
+  )`;
 }
 
 /** Escapes `\`, `%` and `_` so a search term is matched literally by (I)LIKE. */
