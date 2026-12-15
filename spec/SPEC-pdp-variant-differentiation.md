@@ -13,7 +13,7 @@ Users: shoppers in Bangladesh on mobile first (decants are the entry-price purch
 - **Data:** `product_variants.variant_type` already stores `full_presentation | tester_unit | decant` (`backend/api/src/database/schema/catalog.ts`). `product_images.variant_id` already links an image to one variant.
 - **Admin:** the Variants tab (`frontend/admin/src/components/products/tab-variants.tsx`, `variants/*`) picks a type with preset sizes (decant 2/3/5/10/15/30 ml) and an optional `variantName`. The Media tab can already link an uploaded image to a variant. There is no per-variant text field and no per-type standard text.
 - **API:** the public product detail returns `variantType` and `variantName` per variant, but `PublicImageSchema` (`packages/shared/src/schemas/catalog.ts`) is only `{ url, alt }`. **The image's variant link is dropped**, so the storefront cannot show variant images.
-- **Storefront PDP** (`frontend/web/src/components/product/variant-picker.tsx`, `image-gallery.tsx`, `lib/product-detail-view.ts`): one row of "{ml} ml" chips mixing all types, one gallery for every variant, one description. Cart lines already show `formatLabel` ("Tester", "Travel Decant"); the cart image is always the product's first image.
+- **Storefront PDP** (`frontend/web/src/components/product/variant-picker.tsx`, `image-gallery.tsx`, `lib/product-detail-view.ts`): one row of "{ml} ml" chips mixing all types, one gallery for every variant, one description. Cart lines already show `formatLabel` ("Full Bottle", "Tester", "Travel Decant" from `FORMAT_LABELS` in `frontend/web/src/lib/catalog-mappers.ts`); order items snapshot "100 ml · Tester" / "10 ml · Travel Decant" via `buildOrderVariantLabel` (`packages/shared/src/schemas/order-admin.ts`, full bottle = volume only); the cart image is always the product's first image.
 
 ## New behavior
 
@@ -34,6 +34,12 @@ Users: shoppers in Bangladesh on mobile first (decants are the entry-price purch
 1. **Variant note:** the Variants tab builder form and the edit flow get an optional "Note shown to shoppers" textarea, plain text, max 280 characters, with a character counter. The variants table shows a small "Note" marker when a variant has one.
 2. **Standard type texts:** Settings gets a "Variant types" section with three textareas (Full Presentation, Tester Unit, Decant), max 400 characters each, stored in `site_settings` under a new public key `variant_type_copy`. Saving revalidates the storefront settings cache (existing `site-settings` tag). Edit permission: same as other storefront settings.
 3. **Images per variant:** the Media tab's existing variant link stays. Each image card shows which variant it belongs to ("Decant · 10 ml" / "All variants"), so the owner can see the setup at a glance.
+
+### One set of type names everywhere (owner: option A)
+
+- One shared map in `packages/shared` (e.g. `VARIANT_TYPE_LABELS`): `full_presentation` → "Full Presentation", `tester_unit` → "Tester Unit", `decant` → "Decant". The storefront tabs/badges, cart `formatLabel`, `buildOrderVariantLabel` and the admin `VARIANT_TYPE_CONFIG.label` all read from it, so the names cannot drift apart again.
+- New cart lines and **new** orders/invoices use the new names ("10 ml · Decant", "100 ml · Tester Unit"). A full presentation order item stays volume-only ("100 ml"), as today.
+- **Old orders keep their stored labels** (snapshots are never rewritten). Carts already saved in a shopper's browser keep the old label text until the item is re-added; accepted, cosmetic only.
 
 ### API and shared contract
 
@@ -58,7 +64,8 @@ Extends `ruvlora-design/product-details.jpg`. **No new colors or fonts**; uses e
 - [ ] A product with Full Presentation 100 ml, Tester Unit 100 ml and Decant 5/10 ml shows three tabs; each tab shows only its sizes; the badge, size heading, "What you get" text and gallery change on every switch.
 - [ ] A Decant variant with 2 linked images shows exactly those 2; a variant with none shows the general images; a product with no images shows today's placeholder.
 - [ ] A single-type product shows no tabs and no visual regression versus today (screenshot compare at 1440 and 375).
-- [ ] Cart line from a Decant shows "Travel Decant", its size and the decant image; checkout and order snapshot label unchanged ("10 ml · Travel Decant").
+- [ ] Cart line from a Decant shows "Decant", its size and the decant image; a new order stores "10 ml · Decant"; an order placed before the change still shows "10 ml · Travel Decant" in admin and invoices.
+- [ ] Storefront, cart, checkout, admin variant editor and new order labels all use the shared names (one source; a test fails if a type has no label).
 - [ ] Admin: owner saves a variant note and the three standard texts; they appear on the storefront after save (cache revalidated); over-limit input is rejected with a visible message in both UI and API (400).
 - [ ] Notes and standard texts containing `<script>` render as literal text.
 - [ ] Keyboard-only: tabs and sizes reachable and selectable; screen reader announces the selection; axe has no serious/critical violations on the PDP.
@@ -84,7 +91,7 @@ Extends `ruvlora-design/product-details.jpg`. **No new colors or fonts**; uses e
 
 - **Always:** test-first for the helper and the API changes; plain-text rendering; owner visual review of the proposed design before the `-r` responsive task is closed.
 - **Ask first:** any change beyond the one nullable `note` column; changing preset sizes; per-type prices or price-per-ml display.
-- **Never:** HTML/rich text in notes; touching order totals, stock or Meta payloads; redesigning sections of the page that the selection does not affect.
+- **Never:** HTML/rich text in notes; touching order totals, stock or Meta payloads; rewriting labels stored on existing orders; redesigning sections of the page that the selection does not affect.
 
 ## Out of scope (deferred)
 
@@ -99,4 +106,4 @@ Extends `ruvlora-design/product-details.jpg`. **No new colors or fonts**; uses e
    - Full Presentation: "Original sealed retail bottle in its box."
    - Tester Unit: "The same original fragrance as the retail bottle, in a plain tester box. May come without a cap."
    - Decant: "Original fragrance hand-decanted from an authentic bottle into a travel atomizer."
-2. ~~Tab labels~~ Decided: "Full Presentation · Tester Unit · Decant". Cart, checkout and order labels stay "Full Bottle / Tester / Travel Decant" (stored order snapshots and invoices must not change). Should **new** cart lines use the new names too? Old orders keep their stored labels either way.
+2. ~~Tab labels~~ Decided: "Full Presentation · Tester Unit · Decant", used in cart, checkout and new orders too (option A). Old orders keep their stored labels.
