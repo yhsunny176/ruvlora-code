@@ -10,7 +10,7 @@ import {
   type PublicSiteContent,
 } from '@ruvlora/shared';
 import { cache } from 'react';
-import { resolveServerApiBaseUrl } from '@/lib/catalog-api';
+import { internalApiHeaders, resolveServerApiBaseUrl } from '@/lib/catalog-api';
 
 /**
  * Admin-edited site content (footer, menu, popups, ...) from `GET /settings/public`, once per
@@ -24,6 +24,7 @@ export const fetchSiteContent = cache(async (): Promise<PublicSiteContent | null
   try {
     const response = await fetch(`${apiUrl}/settings/public`, {
       next: { revalidate: 300, tags: ['site-settings'] },
+      headers: internalApiHeaders(),
       signal: AbortSignal.timeout(3500),
     });
     if (!response.ok) return null;
@@ -61,6 +62,7 @@ export async function fetchFeaturedReviews(): Promise<PublicReview[]> {
     const response = await fetch(`${apiUrl}/reviews/featured`, {
       // Picks change via site-settings; approve/reject/delete revalidate `reviews`.
       next: { revalidate: 300, tags: ['reviews', 'site-settings'] },
+      headers: internalApiHeaders(),
       signal: AbortSignal.timeout(3500),
     });
     if (!response.ok) return [];

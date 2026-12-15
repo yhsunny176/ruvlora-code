@@ -45,6 +45,12 @@ export interface CatalogFetchOptions {
   readonly signal?: AbortSignal;
 }
 
+/** Server-side fetches send the internal key so the API's per-IP limit does not count them. */
+export function internalApiHeaders(): Record<string, string> {
+  const key = process.env.INTERNAL_API_KEY;
+  return key ? { 'x-internal-key': key } : {};
+}
+
 export function resolveServerApiBaseUrl(): string | null {
   const raw = (process.env.API_PROXY_TARGET || process.env.NEXT_PUBLIC_API_URL || '').trim();
   if (!/^https?:\/\//i.test(raw)) return null;
@@ -92,6 +98,7 @@ export async function getJson<T>(
   try {
     response = await fetchImpl(`${apiBaseUrl.replace(/\/+$/, '')}${path}`, {
       next: { revalidate: CATALOG_REVALIDATE_SECONDS, tags },
+      headers: internalApiHeaders(),
       signal: options.signal
         ? AbortSignal.any([AbortSignal.timeout(CATALOG_TIMEOUT_MS), options.signal])
         : AbortSignal.timeout(CATALOG_TIMEOUT_MS),

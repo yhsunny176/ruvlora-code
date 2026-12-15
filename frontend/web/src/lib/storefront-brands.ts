@@ -1,4 +1,5 @@
 import type { BrandMarqueeItem } from '@/components/home/brand-logo-marquee';
+import { internalApiHeaders, resolveServerApiBaseUrl } from '@/lib/catalog-api';
 
 interface ApiBrandRecord {
   id: string;
@@ -6,14 +7,6 @@ interface ApiBrandRecord {
   slug: string;
   logoUrl?: string | null;
   isActive?: boolean;
-}
-
-function resolveServerApiBaseUrl(): string | null {
-  const raw = (process.env.API_PROXY_TARGET || process.env.NEXT_PUBLIC_API_URL || '').trim();
-  if (!raw || (!raw.startsWith('http://') && !raw.startsWith('https://'))) {
-    return null;
-  }
-  return raw.replace(/\/+$/, '');
 }
 
 /** Live brands with a logo for the home marquee; any failure gives [] so the page hides it. */
@@ -26,6 +19,7 @@ export async function fetchMarqueeBrands(): Promise<readonly BrandMarqueeItem[]>
   try {
     const response = await fetch(`${apiUrl}/catalog/brands`, {
       next: { revalidate: 60, tags: ['brands'] },
+      headers: internalApiHeaders(),
       signal: AbortSignal.timeout(3500),
     });
 

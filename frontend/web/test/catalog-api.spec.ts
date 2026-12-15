@@ -343,6 +343,23 @@ describe('catalog fetchers', () => {
     });
   });
 
+  it('sends INTERNAL_API_KEY so server fetches skip the per-IP limit, and nothing when unset', async () => {
+    const list = jsonResponse({ data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 0 } });
+    const fetchImpl = vi.fn().mockImplementation(async () => list.clone());
+    const opts = { apiBaseUrl: API, mediaBaseUrl: MEDIA, fetchImpl };
+
+    vi.stubEnv('INTERNAL_API_KEY', 'k'.repeat(32));
+    await fetchCatalogProducts({}, opts);
+    expect(fetchImpl.mock.calls[0]?.[1]).toMatchObject({
+      headers: { 'x-internal-key': 'k'.repeat(32) },
+    });
+
+    vi.stubEnv('INTERNAL_API_KEY', '');
+    await fetchCatalogProducts({}, opts);
+    expect(fetchImpl.mock.calls[1]?.[1]).toMatchObject({ headers: {} });
+    vi.unstubAllEnvs();
+  });
+
   it('returns typed errors instead of dummy data', async () => {
     const opts = { apiBaseUrl: API, mediaBaseUrl: MEDIA };
     expect(await fetchCatalogProducts({}, { ...opts, apiBaseUrl: null })).toEqual({

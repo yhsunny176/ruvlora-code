@@ -1,7 +1,7 @@
 import { PublicBannerSchema, type PublicBanner } from '@ruvlora/shared';
 import type { HeroBannerSlide } from '@/components/home/hero-banner';
 import type { PromotionBannerSectionProps } from '@/components/home/promotion-banner-section';
-import { resolveServerApiBaseUrl } from '@/lib/catalog-api';
+import { internalApiHeaders, resolveServerApiBaseUrl } from '@/lib/catalog-api';
 
 /**
  * Live banners of one location from the admin's Banners page (images on R2). `null` means the API
@@ -14,6 +14,7 @@ async function fetchLiveBanners(location: 'hero' | 'promotion'): Promise<PublicB
   try {
     const response = await fetch(`${apiUrl}/banners?location=${location}`, {
       next: { revalidate: 300, tags: ['banners'] },
+      headers: internalApiHeaders(),
       signal: AbortSignal.timeout(3500),
     });
     if (!response.ok) return null;
