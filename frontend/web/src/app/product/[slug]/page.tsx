@@ -9,6 +9,7 @@ import { MenuNavBar } from '@/components/layout/menu-nav-bar';
 import { fetchBrandsMenu } from '@/lib/brands-menu';
 import { fetchMenuNavItems, fetchVariantTypeCopy } from '@/lib/site-content';
 import { NotePyramid } from '@/components/product/note-pyramid';
+import { PerformanceSection } from '@/components/product/performance-section';
 import { ProductDetailAnimator } from '@/components/product/product-detail-animator';
 import { ProductDetailsAccordion } from '@/components/product/product-details-accordion';
 import { ProductReviews } from '@/components/product/product-reviews';
@@ -138,6 +139,8 @@ export default async function ProductDetailPage({
               </ProductPurchaseArea>
             </div>
           </section>
+
+          <PerformanceSection performance={product.performance} />
 
           {/* Lower Details Split: Features / Description / FAQ (Left) + Reviews (Right) */}
           <section
