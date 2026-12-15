@@ -129,6 +129,7 @@ export const productVariants = pgTable(
       .references(() => products.id, { onDelete: 'cascade' }),
     variantType: varchar('variant_type', { length: 40 }).default('full_presentation').notNull(),
     variantName: varchar('variant_name', { length: 120 }),
+    note: text('note'),
     sku: varchar('sku', { length: 100 }).notNull().unique(),
     volumeMl: integer('volume_ml').notNull(),
     purchasePrice: numeric('purchase_price', { precision: 10, scale: 2 }),

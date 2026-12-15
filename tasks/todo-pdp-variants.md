@@ -29,7 +29,7 @@ Gate per touched package: `pnpm --filter <pkg> typecheck`, `pnpm --filter <pkg> 
 
 **Skills:** `/agent-skills:deprecation-and-migration` (additive, nullable, zero-downtime), `/agent-skills:doubt-driven-development`
 
-- [ ] `note: text('note')` nullable in `backend/api/src/database/schema/catalog.ts`; `pnpm db:generate` produces only `ALTER TABLE ... ADD COLUMN "note" text`; `pnpm db:migrate` on the dev DB
+- [x] `note: text('note')` nullable in `backend/api/src/database/schema/catalog.ts`; `pnpm db:generate` produces only `ALTER TABLE ... ADD COLUMN "note" text`; `pnpm db:migrate` on the dev DB
       **Verify:** generated SQL reviewed; api build green. **Deps:** none. **Scope:** XS
 
 ### T4: API: persist note, expose note + image variantId
