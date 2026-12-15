@@ -258,6 +258,8 @@ export interface AdminOrderDetailRows {
     originalUnitPrice: string | null;
     quantity: number;
     totalPrice: string;
+    /** Missing on fixtures written before gift lines; read as false. */
+    isGift?: boolean;
     /** Primary product image; looked up separately, null when the product has none. */
     image: string | null;
   }>;
@@ -281,7 +283,11 @@ export function toAdminOrderDetail(
   fraudSettings: FraudCheckSettings = DEFAULT_FRAUD_CHECK_SETTINGS,
 ): AdminOrderDetail {
   const { order } = rows;
-  const items = rows.items.map((item) => ({
+  // Gifts after paid lines (stable sort keeps the query's order within each group).
+  const sorted = [...rows.items].sort(
+    (a, b) => Number(a.isGift ?? false) - Number(b.isGift ?? false),
+  );
+  const items = sorted.map((item) => ({
     id: item.id,
     variantId: item.variantId,
     productName: item.productName,
@@ -292,11 +298,13 @@ export function toAdminOrderDetail(
     originalUnitPrice: item.originalUnitPrice === null ? null : toMoney(item.originalUnitPrice),
     quantity: item.quantity,
     totalPrice: toMoney(item.totalPrice),
+    isGift: item.isGift ?? false,
     image: item.image,
   }));
+  // A gift's worth is not a discount.
   const itemDiscount = items.reduce(
     (sum, item) =>
-      item.originalUnitPrice === null
+      item.originalUnitPrice === null || item.isGift
         ? sum
         : sum + Math.max(0, item.originalUnitPrice - item.unitPrice) * item.quantity,
     0,

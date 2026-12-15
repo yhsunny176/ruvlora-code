@@ -44,6 +44,7 @@ const order: AdminOrderDetail = {
       originalUnitPrice: 4500,
       quantity: 2,
       totalPrice: 8400,
+      isGift: false,
       image: 'https://media.example.com/khamrah-qahwa.webp',
     },
     {
@@ -57,6 +58,7 @@ const order: AdminOrderDetail = {
       originalUnitPrice: 4500,
       quantity: 1,
       totalPrice: 4500,
+      isGift: false,
       image: null,
     },
   ],

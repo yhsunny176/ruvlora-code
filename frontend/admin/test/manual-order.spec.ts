@@ -104,7 +104,7 @@ describe('buildManualOrderPayload', () => {
         deliveryDistrict: 'Chattogram',
         deliveryCity: 'Agrabad',
         deliveryZoneId: id(2),
-        items: [{ variantId: id(10), quantity: 2 }],
+        items: [{ variantId: id(10), quantity: 2, isGift: false }],
         source: 'phone',
         initialStatus: 'confirmed',
         discount: { type: 'fixed_amount', value: 100 },

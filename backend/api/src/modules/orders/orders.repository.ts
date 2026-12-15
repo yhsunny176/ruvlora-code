@@ -179,7 +179,8 @@ interface PlaceOrderInput {
   deliveryDistrict: string;
   deliveryCity: string;
   deliveryZoneId: string;
-  items: ReadonlyArray<{ variantId: string; quantity: number }>;
+  /** `isGift` (admin orders only): priced at 0, still takes stock. */
+  items: ReadonlyArray<{ variantId: string; quantity: number; isGift?: boolean }>;
   couponCode?: string | null | undefined;
   /** Order note (printed on the invoice). */
   note: string | null;
@@ -360,7 +361,8 @@ export class OrdersRepository {
    */
   private async placeOrderInTx(tx: Tx, dto: PlaceOrderInput, options: PlaceOrderOptions) {
     // 1. Lock Variant Rows (SELECT ... FOR UPDATE) to prevent concurrency oversell
-    const variantIds = dto.items.map((i) => i.variantId);
+    // A variant can appear twice (paid + gift line): lock it once, check stock on the sum.
+    const variantIds = [...new Set(dto.items.map((i) => i.variantId))];
 
     const lockedVariants = await tx
       .select({
@@ -401,7 +403,9 @@ export class OrdersRepository {
       originalUnitPrice: string;
       quantity: number;
       totalPrice: string;
+      isGift: boolean;
     }> = [];
+    const neededByVariant = new Map<string, number>();
 
     for (const item of dto.items) {
       const variant = variantMap.get(item.variantId);
@@ -409,18 +413,23 @@ export class OrdersRepository {
         throw new NotFoundException(`Variant not found: ${item.variantId}`);
       }
 
-      if (variant.stockQuantity < item.quantity) {
+      const needed = (neededByVariant.get(variant.id) ?? 0) + item.quantity;
+      neededByVariant.set(variant.id, needed);
+      if (variant.stockQuantity < needed) {
         throw new ConflictException(
           `Insufficient stock for "${variant.productName}" (${variant.volumeMl}ml). Only ${variant.stockQuantity} remaining.`,
         );
       }
 
-      // Same discounted price the storefront shows (shared rule with the public catalog).
-      const unitPriceNum = computeNetVariantPrice(
-        Number(variant.price),
-        variant.discountType,
-        variant.discountValue === null ? null : Number(variant.discountValue),
-      );
+      const isGift = item.isGift === true;
+      // Same discounted price the storefront shows (shared rule with the public catalog); gifts are free.
+      const unitPriceNum = isGift
+        ? 0
+        : computeNetVariantPrice(
+            Number(variant.price),
+            variant.discountType,
+            variant.discountValue === null ? null : Number(variant.discountValue),
+          );
       const itemTotal = unitPriceNum * item.quantity;
       subtotalAmount += itemTotal;
 
@@ -434,6 +443,7 @@ export class OrdersRepository {
         originalUnitPrice: Number(variant.price).toFixed(2),
         quantity: item.quantity,
         totalPrice: itemTotal.toFixed(2),
+        isGift,
       });
     }
 
@@ -576,11 +586,13 @@ export class OrdersRepository {
         originalUnitPrice: item.originalUnitPrice,
         quantity: item.quantity,
         totalPrice: item.totalPrice,
+        isGift: item.isGift,
       });
 
       const variant = variantMap.get(item.variantId)!;
       const previousStock = variant.stockQuantity;
       const newStock = previousStock - item.quantity;
+      variant.stockQuantity = newStock; // the same variant's gift line starts from here
 
       // Decrement stock
       await tx
@@ -605,12 +617,17 @@ export class OrdersRepository {
 
     // Manual orders get a history row (who created it, and the starting status).
     if (options.historyNote) {
+      const gifts = orderItemsToInsert
+        .filter((item) => item.isGift)
+        .map((item) => `${item.quantity} × ${item.productName} (${item.variantLabel})`);
       await tx.insert(orderStatusHistory).values({
         orderId: newOrder.id,
         fromStatus: 'pending',
         toStatus: options.initialStatus,
         changedByAdminId: options.createdByAdminId,
-        note: options.historyNote,
+        note: gifts.length
+          ? `${options.historyNote}. Includes gift: ${gifts.join(', ')}`
+          : options.historyNote,
       });
     }
 
@@ -802,7 +819,7 @@ export class OrdersRepository {
     )`;
     const itemDiscount = sql<string>`(
       select coalesce(sum(greatest(oi.original_unit_price - oi.unit_price, 0) * oi.quantity), 0)
-      from ${orderItems} oi where oi.order_id = ${orders.id}
+      from ${orderItems} oi where oi.order_id = ${orders.id} and not oi.is_gift
     )`;
 
     const [rows, countRows, statusRows] = await Promise.all([

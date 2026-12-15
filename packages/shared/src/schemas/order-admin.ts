@@ -182,6 +182,8 @@ export const AdminOrderDetailItemSchema = z.object({
   originalUnitPrice: money.nullable(),
   quantity: z.number().int(),
   totalPrice: money,
+  /** Free gift line (unitPrice 0, originalUnitPrice = its worth). */
+  isGift: z.boolean(),
   /** The product's primary image URL (current, not a snapshot); null when it has none. */
   image: z.string().nullable(),
 });

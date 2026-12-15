@@ -200,6 +200,79 @@ describe('OrdersRepository.createManualOrder', () => {
     ).rejects.toThrow(ConflictException);
     expect(valuesFor(orders)).toBeUndefined();
   });
+
+  const itemsFor = (table: unknown) =>
+    inserted.filter((i) => i.table === table).map((i) => i.values);
+
+  it('stores a gift line at 0 with its worth, keeps it out of the totals and takes its stock', async () => {
+    await new OrdersRepository().createManualOrder(
+      input({
+        items: [
+          { variantId: id(1), quantity: 2 },
+          { variantId: id(1), quantity: 1, isGift: true },
+        ],
+        discount: { type: 'percentage', value: 10 },
+      }),
+      { adminId, historyNote: 'Created manually (Phone order)' },
+    );
+
+    expect(valuesFor(orders)).toMatchObject({
+      subtotalAmount: '4500.00',
+      discountAmount: '450.00',
+      totalAmount: '4180.00',
+    });
+    const [paid, gift] = itemsFor(orderItems);
+    expect(paid).toMatchObject({ isGift: false, unitPrice: '2250.00', totalPrice: '4500.00' });
+    expect(gift).toMatchObject({
+      isGift: true,
+      unitPrice: '0.00',
+      originalUnitPrice: '2500.00',
+      quantity: 1,
+      totalPrice: '0.00',
+    });
+    expect(itemsFor(inventoryLogs)).toEqual([
+      expect.objectContaining({ quantityChange: -2, previousStock: 5, newStock: 3 }),
+      expect.objectContaining({ quantityChange: -1, previousStock: 3, newStock: 2 }),
+    ]);
+    expect(
+      updated.filter((u) => u.table === productVariants).map((u) => u.values.stockQuantity),
+    ).toEqual([3, 2]);
+    expect(valuesFor(orderStatusHistory)?.note).toBe(
+      'Created manually (Phone order). Includes gift: 1 × Rayhaan Lion (100 ml)',
+    );
+  });
+
+  it('checks stock on the paid and gift lines together (409, nothing written)', async () => {
+    stock = 2;
+    await expect(
+      new OrdersRepository().createManualOrder(
+        input({
+          items: [
+            { variantId: id(1), quantity: 2 },
+            { variantId: id(1), quantity: 1, isGift: true },
+          ],
+        }),
+        { adminId, historyNote: 'x' },
+      ),
+    ).rejects.toThrow(ConflictException);
+    expect(inserted).toEqual([]);
+    expect(updated).toEqual([]);
+  });
+
+  it('places a gift-only order: delivery charge only, a discount has nothing to take', async () => {
+    await new OrdersRepository().createManualOrder(
+      input({
+        items: [{ variantId: id(1), quantity: 1, isGift: true }],
+        discount: { type: 'fixed_amount', value: 500 },
+      }),
+      { adminId, historyNote: 'x' },
+    );
+    expect(valuesFor(orders)).toMatchObject({
+      subtotalAmount: '0.00',
+      discountAmount: '0.00',
+      totalAmount: '130.00',
+    });
+  });
 });
 
 describe('OrdersService.createManualOrder blocklist', () => {

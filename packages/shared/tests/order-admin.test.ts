@@ -234,6 +234,7 @@ describe('AdminOrderDetailSchema', () => {
           originalUnitPrice: 2500,
           quantity: 2,
           totalPrice: 4750,
+          isGift: false,
           image: null,
         },
       ],

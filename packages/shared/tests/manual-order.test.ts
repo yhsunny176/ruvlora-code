@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { AdminManualOrderSchema, toLocalBdPhone } from '../src';
+import { AdminManualOrderSchema, CreateOrderDtoSchema, toLocalBdPhone } from '../src';
 
 const uuid = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStart(2, '0')}`;
 
@@ -83,6 +83,16 @@ describe('AdminManualOrderSchema', () => {
       items: [{ variantId: uuid(3), quantity: 1, isGift: true }],
     });
     expect(result.success).toBe(true);
+  });
+
+  it('storefront checkout drops isGift, so a customer cannot order a free item', () => {
+    const parsed = CreateOrderDtoSchema.parse({
+      ...base,
+      customerPhone: '01712345678',
+      turnstileToken: 'x'.repeat(24),
+      items: [{ variantId: uuid(3), quantity: 1, isGift: true }],
+    });
+    expect(parsed.items[0]).not.toHaveProperty('isGift');
   });
 
   it('accepts a discount and a delivery override but caps percentages at 100', () => {

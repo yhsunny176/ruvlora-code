@@ -73,7 +73,7 @@ so staff never confuse a ৳0 line with a pricing mistake, and the summary stays
 ### Phase 1: Create an order with a gift
 
 - [x] T1: DB column + shared schema (`isGift`, uniqueness key, gift-only allowed)
-- [ ] T2: API creates gift lines (price 0, combined stock lock, history note, detail mapper)
+- [x] T2: API creates gift lines (price 0, combined stock lock, history note, detail mapper)
 - [ ] T3: Admin form: gift section, picker mode, summary row
 
 ### Checkpoint A: owner creates a real gift order in the browser

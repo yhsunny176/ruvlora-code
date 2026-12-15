@@ -22,9 +22,9 @@ UI tasks also `/agent-skills:frontend-ui-engineering` + `/agent-skills:browser-t
 **Description:** `createManualOrder` prices gift lines at 0 with `original_unit_price` = catalog price, checks stock on summed qty per variant under one lock, adds gifts to the history note; detail mapper returns `isGift`.
 **Acceptance criteria:**
 
-- [ ] Gift line stored at ৳0, totals exclude it, stock goes down
-- [ ] Paid 1 + gift 1 of a variant with stock 1 → 409, nothing written
-- [ ] `AdminOrderDetail.items[].isGift` present
+- [x] Gift line stored at ৳0, totals exclude it, stock goes down
+- [x] Paid 1 + gift 1 of a variant with stock 1 → 409, nothing written
+- [x] `AdminOrderDetail.items[].isGift` present
       **Verification:** Jest repository/service tests (red first); live POST on test API :4100, order purged after
       **Dependencies:** T1
       **Files:** `orders/orders.repository.ts`, `orders/orders.service.ts`, `orders/orders-admin.mappers.ts`, shared detail schema, spec
