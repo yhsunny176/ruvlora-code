@@ -205,8 +205,9 @@ describe('customer order list and detail (service)', () => {
                     variantLabel: '10 ml · Travel Decant',
                     variantVolumeMl: 10,
                     quantity: 1,
-                    unitPrice: '500.00',
-                    totalPrice: '500.00',
+                    unitPrice: '0.00',
+                    totalPrice: '0.00',
+                    isGift: true,
                   },
                   productId: id(30),
                 },
@@ -241,8 +242,14 @@ describe('customer order list and detail (service)', () => {
       canCancel: true,
       totalAmount: 2570,
       items: [
-        { variantLabel: '100 ml', quantity: 1, image: 'products/oud.webp' },
-        { variantLabel: '10 ml · Travel Decant', quantity: 1, image: 'products/oud.webp' },
+        { variantLabel: '100 ml', quantity: 1, image: 'products/oud.webp', isGift: false },
+        {
+          variantLabel: '10 ml · Travel Decant',
+          quantity: 1,
+          image: 'products/oud.webp',
+          unitPrice: 0,
+          isGift: true,
+        },
       ],
     });
     // Same data as the admin invoice, minus the staff-editable order note
