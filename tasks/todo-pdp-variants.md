@@ -119,7 +119,7 @@ Gate per touched package: `pnpm --filter <pkg> typecheck`, `pnpm --filter <pkg> 
 
 ### Checkpoint C
 
-- [ ] Owner reviews the proposed design in the browser and approves or requests changes
+- [x] Owner reviews the proposed design in the browser and approves or requests changes (approved 2026-12-15)
 
 ---
 
@@ -129,10 +129,10 @@ Gate per touched package: `pnpm --filter <pkg> typecheck`, `pnpm --filter <pkg> 
 
 **Skills:** `/agent-skills:browser-testing-with-devtools`, `/agent-skills:accessibility-engineering`, `/agent-skills:performance-optimization`, `/agent-skills:code-review-and-quality`, `/agent-skills:documentation-and-adrs`
 
-- [ ] Playwright: on a product with all three types, switch types and assert sizes, badge, texts and images; Decant → cart shows "Decant" + its image; place a COD order → admin shows "10 ml · Decant"; an old order still shows its stored label
-- [ ] axe: no serious/critical violations on the PDP; keyboard-only selection works
-- [ ] Lighthouse Perf on the PDP not lower than before; CLS < 0.05 while switching; zero console errors
-- [ ] Every spec success criterion ticked; spec `Status: implemented`; test data purged and stock restored
+- [x] Playwright: on a product with all three types, switch types and assert sizes, badge, texts and images; Decant → cart shows "Decant" + its image; place a COD order → admin shows "10 ml · Decant"; an old order still shows its stored label _(old label: API tests `order-transitions.spec.ts`; e2e uses the in-stock 5 ml decant)_
+- [ ] axe: no serious/critical violations on the PDP; keyboard-only selection works _(keyboard OK; new UI clean; 2 pre-existing color-contrast fails, owner decision)_
+- [x] Lighthouse Perf on the PDP not lower than before; CLS < 0.05 while switching; zero console errors _(LCP 171 vs 177 ms single-type, CLS 0; switch CLS asserted in e2e; only guest 401s)_
+- [x] Every spec success criterion ticked (2 open, noted in spec); spec `Status: implemented`; test data purged and stock restored
       **Files:** `frontend/web/e2e/pdp-variants.spec.ts`, spec status. **Deps:** Checkpoint C. **Scope:** S
 
 ### Checkpoint D

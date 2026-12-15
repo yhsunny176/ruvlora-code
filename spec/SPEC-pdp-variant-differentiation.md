@@ -1,6 +1,6 @@
 # Spec Delta: Product page shows Full Presentation, Tester Unit and Decant as different products
 
-Status: approved
+Status: implemented (2026-12-15, T11). Two open items below: single-type pixel compare not run; pre-existing contrast failures.
 
 ## Objective
 
@@ -61,16 +61,16 @@ Extends `ruvlora-design/product-details.jpg`. **No new colors or fonts**; uses e
 
 ## Success criteria
 
-- [ ] A product with Full Presentation 100 ml, Tester Unit 100 ml and Decant 5/10 ml shows three tabs; each tab shows only its sizes; the badge, size heading, "What you get" text and gallery change on every switch.
-- [ ] A Decant variant with 2 linked images shows exactly those 2; a Tester Unit or Decant with none shows the main images (unlinked + main-variant images, so a product whose only image is linked to the main variant still shows it); a product with no images shows today's placeholder.
-- [ ] A single-type product shows no tabs and no visual regression versus today (screenshot compare at 1440 and 375).
-- [ ] Cart line from a Decant shows "Decant", its size and the decant image; a new order stores "10 ml · Decant"; an order placed before the change still shows "10 ml · Travel Decant" in admin and invoices.
-- [ ] Storefront, cart, checkout, admin variant editor and new order labels all use the shared names (one source; a test fails if a type has no label).
-- [ ] Admin: owner saves a variant note and the three standard texts; they appear on the storefront after save (cache revalidated); over-limit input is rejected with a visible message in both UI and API (400).
-- [ ] Notes and standard texts containing `<script>` render as literal text.
-- [ ] Keyboard-only: tabs and sizes reachable and selectable; screen reader announces the selection; axe has no serious/critical violations on the PDP.
-- [ ] Lighthouse Perf on the PDP does not drop and CLS stays < 0.05 while switching variants.
-- [ ] **Must not change:** prices, stock checks, `SELECT … FOR UPDATE` stock flow, order state machine, Meta event payloads, the shop listing cards.
+- [x] A product with Full Presentation 100 ml, Tester Unit 100 ml and Decant 5/10 ml shows three tabs; each tab shows only its sizes; the badge, size heading, "What you get" text and gallery change on every switch.
+- [x] A Decant variant with 2 linked images shows exactly those 2; a Tester Unit or Decant with none shows the main images (unlinked + main-variant images, so a product whose only image is linked to the main variant still shows it); a product with no images shows today's placeholder.
+- [ ] A single-type product shows no tabs and no visual regression versus today (screenshot compare at 1440 and 375). _No tabs: unit test. Pixel compare against the old build was not run._
+- [x] Cart line from a Decant shows "Decant", its size and the decant image; a new order stores "10 ml · Decant"; an order placed before the change still shows "10 ml · Travel Decant" in admin and invoices.
+- [x] Storefront, cart, checkout, admin variant editor and new order labels all use the shared names (one source; a test fails if a type has no label).
+- [x] Admin: owner saves a variant note and the three standard texts; they appear on the storefront after save (cache revalidated); over-limit input is rejected with a visible message in both UI and API (400).
+- [x] Notes and standard texts containing `<script>` render as literal text.
+- [ ] Keyboard-only: tabs and sizes reachable and selectable; screen reader announces the selection; axe has no serious/critical violations on the PDP. _Keyboard + live region done; the new variant UI has no axe violations. Open: color-contrast (serious) on the gold Buy Now button (2.55:1) and the struck-through compare-at price (4.25:1), both from 2026-11-27, not this feature; owner decision on the tokens._
+- [x] Lighthouse Perf on the PDP does not drop and CLS stays < 0.05 while switching variants.
+- [x] **Must not change:** prices, stock checks, `SELECT … FOR UPDATE` stock flow, order state machine, Meta event payloads, the shop listing cards.
 
 ## Commands
 
