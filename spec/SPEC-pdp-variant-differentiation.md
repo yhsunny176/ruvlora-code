@@ -1,6 +1,6 @@
 # Spec Delta: Product page shows Full Presentation, Tester Unit and Decant as different products
 
-Status: proposed
+Status: approved
 
 ## Objective
 
@@ -32,7 +32,7 @@ Users: shoppers in Bangladesh on mobile first (decants are the entry-price purch
 ### Admin (operation desk)
 
 1. **Variant note:** the Variants tab builder form and the edit flow get an optional "Note shown to shoppers" textarea, plain text, max 280 characters, with a character counter. The variants table shows a small "Note" marker when a variant has one.
-2. **Standard type texts:** Settings gets a "Variant types" section with three textareas (Full Presentation, Tester Unit, Decant), max 400 characters each, stored in `site_settings` under a new public key `variant_type_copy`. Saving revalidates the storefront settings cache (existing `site-settings` tag). Edit permission: same as other storefront settings.
+2. **Standard type texts:** a new admin **Content → Variant Types** page (same pattern as Hero Badges) with three textareas (Full Presentation, Tester Unit, Decant), max 400 characters each, stored as the site-content key `variant_types` (public via `GET /settings/public`). Defaults are the owner-confirmed texts. Saving revalidates the storefront settings cache (existing `site-settings` tag). Edit permission: owner + manager, like other content keys. _(Changed from "Settings section" during planning: this is where the codebase edits storefront texts.)_
 3. **Images per variant:** the Media tab's existing variant link stays. Each image card shows which variant it belongs to ("Decant · 10 ml" / "All variants"), so the owner can see the setup at a glance.
 
 ### One set of type names everywhere (owner: option A)
@@ -81,7 +81,7 @@ Extends `ruvlora-design/product-details.jpg`. **No new colors or fonts**; uses e
 
 ## Testing strategy
 
-- **Shared (Vitest):** Zod for `note`, `variant_type_copy`, `PublicImage.variantId` (limits, trimming, empty → null).
+- **Shared (Vitest):** Zod for `note`, `variant_types`, `PublicImage.variantId` (limits, trimming, empty → null).
 - **API (Jest):** public detail returns image `variantId` and variant `note`; admin create/update persists and validates `note`; settings key round-trip and public exposure.
 - **Web (Vitest):** a pure helper (e.g. `lib/variant-view.ts`) that, given product + selected variant, returns the types, sizes for the type, gallery images with fallback, badge, heading and texts. Every branch (single type, no linked images, empty copy, sold-out sizes) has a test.
 - **Admin (Vitest):** note field validation and counter; settings section save.
