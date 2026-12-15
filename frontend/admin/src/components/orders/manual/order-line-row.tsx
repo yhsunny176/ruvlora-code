@@ -78,58 +78,61 @@ export function OrderLineRow({
           )}
         </span>
       </span>
-      {locked ? (
-        <span className="text-espresso tabular-nums">× {quantity}</span>
-      ) : (
-        <span className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-11 w-11 px-0 sm:h-9 sm:w-9"
-            disabled={quantity <= 1}
-            onClick={() => onQuantity(quantity - 1)}
-            aria-label={`Decrease quantity of ${name}`}
-          >
-            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-          </Button>
-          <Input
-            type="number"
-            min={1}
-            max={max}
-            value={quantity}
-            onChange={(e) => onQuantity(Number(e.target.value) || 1)}
-            aria-label={`Quantity of ${name}`}
-            className="h-11 w-14 text-center tabular-nums sm:h-9"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-11 w-11 px-0 sm:h-9 sm:w-9"
-            disabled={quantity >= max}
-            onClick={() => onQuantity(quantity + 1)}
-            aria-label={`Increase quantity of ${name}`}
-          >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          </Button>
+      {/* Phones: quantity, total and remove share one row under the name; sm+: same row as it. */}
+      <span className="flex w-full items-center gap-2 sm:contents">
+        {locked ? (
+          <span className="text-espresso tabular-nums">× {quantity}</span>
+        ) : (
+          <span className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-11 w-11 px-0 sm:h-9 sm:w-9"
+              disabled={quantity <= 1}
+              onClick={() => onQuantity(quantity - 1)}
+              aria-label={`Decrease quantity of ${name}`}
+            >
+              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+            <Input
+              type="number"
+              min={1}
+              max={max}
+              value={quantity}
+              onChange={(e) => onQuantity(Number(e.target.value) || 1)}
+              aria-label={`Quantity of ${name}`}
+              className="h-11 w-12 text-center tabular-nums sm:h-9 sm:w-14"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-11 w-11 px-0 sm:h-9 sm:w-9"
+              disabled={quantity >= max}
+              onClick={() => onQuantity(quantity + 1)}
+              aria-label={`Increase quantity of ${name}`}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+          </span>
+        )}
+        <span className="text-espresso ml-auto text-right font-medium tabular-nums sm:ml-0 sm:w-24">
+          {gift ? 'Free' : formatBdt(variant.unitPrice * quantity)}
         </span>
-      )}
-      <span className="text-espresso w-24 text-right font-medium tabular-nums">
-        {gift ? 'Free' : formatBdt(variant.unitPrice * quantity)}
+        {locked ? null : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-11 w-11 px-0 sm:h-9 sm:w-9"
+            onClick={onRemove}
+            aria-label={`Remove ${name}`}
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        )}
       </span>
-      {locked ? null : (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-11 w-11 px-0 sm:h-9 sm:w-9"
-          onClick={onRemove}
-          aria-label={`Remove ${name}`}
-        >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
-        </Button>
-      )}
     </li>
   );
 }

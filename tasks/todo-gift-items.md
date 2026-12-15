@@ -63,7 +63,7 @@ UI tasks also `/agent-skills:frontend-ui-engineering` + `/agent-skills:browser-t
 
 **Acceptance criteria:**
 
-- [ ] Order detail, A4 invoice, thermal receipt show gifts after paid lines with "Gift" and "Free"
+- [x] Order detail, A4 invoice, thermal receipt show gifts after paid lines with "Gift" and "Free"
       **Verification:** admin vitest (render text); print preview in browser
       **Dependencies:** T2
       **Files:** `components/orders/order-detail.tsx`, `invoice/*`, `invoice/thermal-receipt.tsx`
@@ -73,7 +73,7 @@ UI tasks also `/agent-skills:frontend-ui-engineering` + `/agent-skills:browser-t
 
 **Acceptance criteria:**
 
-- [ ] `/account/orders/:id` shows "Gift" pill + "Free"; list item count unaffected otherwise
+- [x] `/account/orders/:id` shows "Gift" pill + "Free"; list item count unaffected otherwise
       **Verification:** api test for `customer-orders.service` field; web vitest; browser check
       **Dependencies:** T2
       **Files:** `orders/customer-orders.service.ts`, shared customer order schema, `web/src/components/account/my-order-detail.tsx`
@@ -83,9 +83,9 @@ UI tasks also `/agent-skills:frontend-ui-engineering` + `/agent-skills:browser-t
 
 **Acceptance criteria:**
 
-- [ ] Sales report + sales-orders discount sums exclude gift lines
-- [ ] `soldQuantitySql` and dashboard top sellers exclude gift lines
-- [ ] Meta Purchase `contents` exclude gift lines (value unchanged)
+- [x] Sales report + sales-orders discount sums exclude gift lines
+- [x] `soldQuantitySql` and dashboard top sellers exclude gift lines
+- [x] Meta Purchase `contents` exclude gift lines (value unchanged)
       **Verification:** Jest with a fixture order (paid + gift); report totals checked live on test API
       **Dependencies:** T2
       **Files:** `reports/reports.service.ts`, `reports/sales-orders.query.ts`, `catalog/public-catalog.ts`, `dashboard/dashboard.service.ts`, `orders/meta-purchase.service.ts`
@@ -99,12 +99,12 @@ UI tasks also `/agent-skills:frontend-ui-engineering` + `/agent-skills:browser-t
 
 **Acceptance criteria:**
 
-- [ ] Gift rows and summary fit 320/640/768/1024/1280/1440 without overflow; 44px targets on mobile
-- [ ] Playwright: create gift order → detail shows gift → cancel → stock restored
+- [x] Gift rows and summary fit 320/640/768/1024/1280/1440 without overflow; 44px targets on mobile
+- [x] Playwright: create gift order → detail shows gift → cancel → stock restored
       **Verification:** Chrome DevTools at each width; `pnpm --filter web exec playwright test` (or admin e2e spec)
       **Dependencies:** T3–T6
       **Scope:** S
 
 ## Checkpoint C
 
-- [ ] `pnpm ci:check` green; HANDOFF updated; pushed to `dev`
+- [x] `pnpm ci:check` green; HANDOFF updated; pushed to `dev`
