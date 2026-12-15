@@ -2,12 +2,15 @@
 
 import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   AlertCircle,
   Ban,
   ChevronLeft,
   ChevronRight,
+  Download,
+  Loader2,
   Plus,
   RefreshCw,
   Repeat,
@@ -16,25 +19,58 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import type { AdminCustomerSort, AdminCustomerStats } from '@ruvlora/shared';
+import {
+  todayInDhaka,
+  type AdminCustomerListItem,
+  type AdminCustomerSort,
+  type AdminCustomerStats,
+} from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { CustomerFormDialog } from '@/components/customers/customer-form-dialog';
 import { CustomersTable } from '@/components/customers/customers-table';
+import { BulkActionBar } from '@/components/products/list/bulk-action-bar';
 import {
   CUSTOMER_SORTS,
   CUSTOMER_TABS,
+  JOINED_PERIODS,
   adminCustomerKeys,
   customerListHref,
+  deleteAdminCustomer,
   getAdminCustomerStats,
   listAdminCustomers,
+  listAllAdminCustomers,
   parseCustomerListUrl,
+  toCustomerExportRows,
   type AdminCustomerListParams,
+  type JoinedPeriod,
 } from '@/lib/admin-customers-client';
+import { EXPORT_FORMAT_LABELS, exportRows, type ProductExportFormat } from '@/lib/product-export';
 import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 20;
+const YEARS_BACK = 10;
+
+const fieldClass =
+  'border-strong bg-paper text-espresso focus-visible:ring-focus-ring h-10 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none';
+
+/** Today's day, month or year in Bangladesh: the starting value when a period is picked. */
+function currentJoinedValue(period: JoinedPeriod): string {
+  const today = todayInDhaka();
+  return period === 'day' ? today : period === 'month' ? today.slice(0, 7) : today.slice(0, 4);
+}
+
+async function exportCustomers(
+  items: AdminCustomerListItem[],
+  format: ProductExportFormat,
+): Promise<void> {
+  await exportRows(toCustomerExportRows(items), format, {
+    filename: `ruvlora-customers-${todayInDhaka()}`,
+    title: 'Ruvlora customers',
+    sheet: 'Customers',
+  });
+}
 
 const errorMessage = (error: unknown, fallback: string): string =>
   error instanceof Error && error.message ? error.message : fallback;
@@ -105,7 +141,16 @@ function CustomersListing(): React.JSX.Element {
   const segment = filters.segment ?? 'all';
   const [search, setSearch] = React.useState(filters.q ?? '');
   const canEdit = useCan('customers.edit');
+  const queryClient = useQueryClient();
   const [adding, setAdding] = React.useState(false);
+  const [selected, setSelected] = React.useState<Map<string, AdminCustomerListItem>>(new Map());
+  const [busy, setBusy] = React.useState(false);
+  const [exporting, setExporting] = React.useState<ProductExportFormat | null>(null);
+  const currentYear = Number(todayInDhaka().slice(0, 4));
+
+  // A new search, tab or date range starts with nothing selected.
+  const filterKey = JSON.stringify({ ...filters, page: undefined });
+  React.useEffect(() => setSelected(new Map()), [filterKey]);
 
   /** Any change except paging goes back to page 1 (callers pass `page: undefined`). */
   const navigate = React.useCallback(
@@ -142,7 +187,92 @@ function CustomersListing(): React.JSX.Element {
   const data = customersQuery.data;
   const items = data?.items ?? [];
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
-  const hasNarrowing = Boolean(filters.q) || segment !== 'all';
+  const hasNarrowing = Boolean(filters.q) || segment !== 'all' || Boolean(filters.period);
+
+  const togglePage = (selectAll: boolean): void => {
+    setSelected((prev) => {
+      const next = new Map(prev);
+      for (const c of items) {
+        if (selectAll) next.set(c.id, c);
+        else next.delete(c.id);
+      }
+      return next;
+    });
+  };
+
+  const toggleOne = (id: string): void => {
+    setSelected((prev) => {
+      const next = new Map(prev);
+      const c = items.find((item) => item.id === id);
+      if (next.has(id)) next.delete(id);
+      else if (c) next.set(id, c);
+      return next;
+    });
+  };
+
+  const runExport = async (
+    format: ProductExportFormat,
+    load: () => Promise<AdminCustomerListItem[]>,
+  ): Promise<void> => {
+    setExporting(format);
+    try {
+      const rows = await load();
+      if (rows.length === 0) {
+        toast.info('Nothing to export for the current filters.');
+        return;
+      }
+      await exportCustomers(rows, format);
+      toast.success(
+        `Exported ${rows.length} ${rows.length === 1 ? 'customer' : 'customers'} as ${EXPORT_FORMAT_LABELS[format]}.`,
+      );
+    } catch (error) {
+      toast.error(errorMessage(error, 'Export failed. Please try again.'));
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const handleBulkDelete = async (): Promise<void> => {
+    const count = selected.size;
+    const confirmed = window.confirm(
+      `Delete ${count} ${count === 1 ? 'customer' : 'customers'}? This cannot be undone. Customers with orders can't be deleted; block them instead.`,
+    );
+    if (!confirmed) return;
+
+    setBusy(true);
+    const ids = [...selected.keys()];
+    const results = await Promise.allSettled(ids.map((id) => deleteAdminCustomer(id)));
+    const failed = ids.filter((_, i) => results[i]?.status === 'rejected');
+    const deleted = ids.length - failed.length;
+    if (deleted > 0) {
+      toast.success(`Deleted ${deleted} ${deleted === 1 ? 'customer' : 'customers'}.`);
+    }
+    if (failed.length > 0) {
+      const firstError = results.find((r) => r.status === 'rejected');
+      toast.error(`${failed.length} could not be deleted.`, {
+        description:
+          firstError?.status === 'rejected' ? errorMessage(firstError.reason, '') : undefined,
+        duration: 10_000,
+      });
+    }
+    setSelected((prev) => new Map([...prev].filter(([id]) => failed.includes(id))));
+    await queryClient.invalidateQueries({ queryKey: adminCustomerKeys.all });
+    setBusy(false);
+  };
+
+  const setPeriod = (value: string): void => {
+    const period = JOINED_PERIODS.find((p) => p.id === value)?.id;
+    navigate({
+      ...filters,
+      period,
+      on: period ? currentJoinedValue(period) : undefined,
+      page: undefined,
+    });
+  };
+
+  const setJoinedOn = (on: string): void => {
+    if (on) navigate({ ...filters, on, page: undefined });
+  };
 
   return (
     <div className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 space-y-5 px-4 py-6 pb-28 sm:px-8 sm:py-7">
@@ -199,6 +329,56 @@ function CustomersListing(): React.JSX.Element {
             </button>
           ))}
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-walnut flex items-center gap-2 text-sm">
+            Joined
+            <Select
+              aria-label="Filter by joined date"
+              value={filters.period ?? ''}
+              onChange={(e) => setPeriod(e.target.value)}
+              className="h-10 w-32"
+            >
+              <option value="">Any time</option>
+              {JOINED_PERIODS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </Select>
+          </label>
+          {filters.period === 'day' ? (
+            <input
+              type="date"
+              aria-label="Joined on day"
+              value={filters.on ?? ''}
+              max={todayInDhaka()}
+              onChange={(e) => setJoinedOn(e.target.value)}
+              className={fieldClass}
+            />
+          ) : filters.period === 'month' ? (
+            <input
+              type="month"
+              aria-label="Joined in month"
+              value={filters.on ?? ''}
+              max={todayInDhaka().slice(0, 7)}
+              onChange={(e) => setJoinedOn(e.target.value)}
+              className={fieldClass}
+            />
+          ) : filters.period === 'year' ? (
+            <Select
+              aria-label="Joined in year"
+              value={filters.on ?? ''}
+              onChange={(e) => setJoinedOn(e.target.value)}
+              className="h-10 w-28"
+            >
+              {Array.from({ length: YEARS_BACK }, (_, i) => String(currentYear - i)).map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </Select>
+          ) : null}
+        </div>
         <label className="text-walnut flex items-center gap-2 text-sm sm:ml-auto">
           Sort
           <Select
@@ -216,6 +396,25 @@ function CustomersListing(): React.JSX.Element {
             ))}
           </Select>
         </label>
+        <div className="flex gap-2">
+          {(['csv', 'pdf', 'xlsx'] as const).map((format) => (
+            <Button
+              key={format}
+              variant="outline"
+              size="lg"
+              disabled={exporting !== null}
+              onClick={() => void runExport(format, () => listAllAdminCustomers(filters))}
+              aria-label={`Export ${hasNarrowing ? 'filtered' : 'all'} customers as ${EXPORT_FORMAT_LABELS[format]}`}
+            >
+              {exporting === format ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="h-4 w-4" aria-hidden="true" />
+              )}
+              {EXPORT_FORMAT_LABELS[format]}
+            </Button>
+          ))}
+        </div>
       </div>
 
       <div className="border-strong bg-paper overflow-hidden rounded-lg border">
@@ -253,13 +452,13 @@ function CustomersListing(): React.JSX.Element {
               </h2>
               <p className="text-walnut text-sm">
                 {hasNarrowing
-                  ? 'Try another phone number, name or tab.'
+                  ? 'Try another phone number, name, tab or joined date.'
                   : 'Everyone who places an order appears here, or add one yourself.'}
               </p>
             </div>
             {hasNarrowing ? (
               <Button variant="outline" size="sm" onClick={() => navigate({})}>
-                Clear search
+                Clear filters
               </Button>
             ) : canEdit ? (
               <Button variant="save" size="md" onClick={() => setAdding(true)}>
@@ -270,7 +469,14 @@ function CustomersListing(): React.JSX.Element {
           </div>
         ) : (
           <>
-            <CustomersTable items={items} />
+            <CustomersTable
+              items={items}
+              selection={{
+                selectedIds: new Set(selected.keys()),
+                onToggle: toggleOne,
+                onTogglePage: togglePage,
+              }}
+            />
             {data && totalPages > 1 ? (
               <div className="border-ledger flex items-center justify-between gap-3 border-t px-4 py-3 text-sm">
                 <span className="text-walnut tabular-nums">
@@ -306,6 +512,17 @@ function CustomersListing(): React.JSX.Element {
         )}
       </div>
       {adding ? <CustomerFormDialog onClose={() => setAdding(false)} /> : null}
+      {selected.size > 0 ? (
+        <BulkActionBar
+          noun="customers"
+          count={selected.size}
+          busy={busy || exporting !== null}
+          canManage={canEdit}
+          onExport={(format) => void runExport(format, async () => [...selected.values()])}
+          onDelete={() => void handleBulkDelete()}
+          onClear={() => setSelected(new Map())}
+        />
+      ) : null}
     </div>
   );
 }

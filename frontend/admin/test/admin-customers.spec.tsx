@@ -6,6 +6,9 @@ import {
   addressFormToInput,
   addressToForm,
   buildCustomerListSearch,
+  customerApiSearch,
+  joinedRange,
+  toCustomerExportRows,
   emptyAddressForm,
   formatCustomerAddress,
   customerListHref,
@@ -53,6 +56,76 @@ describe('customer list URL', () => {
 
   it('builds the API query with the page size', () => {
     expect(buildCustomerListSearch({ q: '017', limit: 20 })).toBe('?q=017&limit=20');
+  });
+});
+
+describe('joined date filter', () => {
+  it('turns a day, month or year into an inclusive range', () => {
+    expect(joinedRange('day', '2026-12-15')).toEqual({ from: '2026-12-15', to: '2026-12-15' });
+    expect(joinedRange('month', '2026-02')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+    expect(joinedRange('month', '2028-02')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
+    expect(joinedRange('year', '2026')).toEqual({ from: '2026-01-01', to: '2026-12-31' });
+  });
+
+  it('ignores a value that does not fit the period', () => {
+    expect(joinedRange('day', '2026-02-30')).toBeNull();
+    expect(joinedRange('month', '2026-13')).toBeNull();
+    expect(joinedRange('year', '26')).toBeNull();
+    expect(joinedRange('month', '2026-12-01')).toBeNull();
+  });
+
+  it('keeps period and value in the URL only when they are valid', () => {
+    expect(parseCustomerListUrl(new URLSearchParams('period=month&on=2026-12'))).toEqual({
+      period: 'month',
+      on: '2026-12',
+    });
+    expect(parseCustomerListUrl(new URLSearchParams('period=month&on=2026-12-01'))).toEqual({});
+    expect(customerListHref({ period: 'year', on: '2026' })).toBe('/customers?period=year&on=2026');
+  });
+
+  it('sends the API a from/to range instead of the period', () => {
+    expect(customerApiSearch({ q: 'Rahim', period: 'month', on: '2026-12', limit: 20 })).toBe(
+      '?q=Rahim&limit=20&from=2026-12-01&to=2026-12-31',
+    );
+    expect(customerApiSearch({ limit: 20 })).toBe('?limit=20');
+  });
+});
+
+describe('CustomersTable selection', () => {
+  it('shows row and page checkboxes only when selection is on', () => {
+    const items = [customer(), customer({ id: 'b', name: 'Karim' })];
+    expect(renderToStaticMarkup(<CustomersTable items={items} />)).not.toContain('checkbox');
+    const html = renderToStaticMarkup(
+      <CustomersTable
+        items={items}
+        selection={{ selectedIds: new Set(['b']), onToggle: () => {}, onTogglePage: () => {} }}
+      />,
+    );
+    expect(html).toContain('aria-label="Select all on this page"');
+    expect(html).toContain('aria-label="Select Karim"');
+    expect(html.match(/checked=""/g)).toHaveLength(2); // Karim in the table and the card list
+  });
+});
+
+describe('toCustomerExportRows', () => {
+  it('writes one row per customer with readable columns', () => {
+    const [row] = toCustomerExportRows([customer({ email: 'r@example.com' })]);
+    expect(row).toMatchObject({
+      Name: 'Rahim Uddin',
+      Phone: '01712345678',
+      Email: 'r@example.com',
+      District: 'Dhaka',
+      Orders: 4,
+      Delivered: 2,
+      Cancelled: 1,
+      Returned: 1,
+      'Total Spent (BDT)': 3450,
+      Status: 'Active',
+    });
+    expect(row?.Joined).toBeTruthy();
+    expect(
+      toCustomerExportRows([customer({ email: null, district: null, lastOrderAt: null })])[0],
+    ).toMatchObject({ Email: '', District: '', 'Last Order': '' });
   });
 });
 

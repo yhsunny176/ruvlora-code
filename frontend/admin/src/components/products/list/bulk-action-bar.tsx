@@ -13,7 +13,10 @@ export interface BulkActionBarProps {
   busy: boolean;
   canManage: boolean;
   onExport: (format: ProductExportFormat) => void;
-  onSetStatus: (isActive: boolean) => void;
+  /** Publish/unpublish buttons; omit to hide them. */
+  onSetStatus?: ((isActive: boolean) => void) | undefined;
+  /** What is selected, for the toolbar label. Default "products". */
+  noun?: string | undefined;
   onDelete: () => void;
   onClear: () => void;
 }
@@ -27,6 +30,7 @@ export function BulkActionBar({
   onSetStatus,
   onDelete,
   onClear,
+  noun = 'products',
 }: BulkActionBarProps): React.JSX.Element {
   const [exportOpen, setExportOpen] = React.useState(false);
   const exportRef = React.useRef<HTMLDivElement>(null);
@@ -50,8 +54,8 @@ export function BulkActionBar({
   return (
     <div
       role="toolbar"
-      aria-label="Bulk actions for selected products"
-      className="bg-sidebar fixed bottom-4 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg p-2.5 shadow-lg sm:bottom-6 lg:left-[calc(50%+7.5rem)]"
+      aria-label={`Bulk actions for selected ${noun}`}
+      className="bg-sidebar fixed bottom-4 left-1/2 z-40 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg p-2.5 shadow-lg sm:bottom-6 lg:left-[calc(50%+7.5rem)]"
     >
       <span className="text-sidebar-ink px-2 text-sm font-semibold tabular-nums" aria-live="polite">
         {count} selected
@@ -94,24 +98,28 @@ export function BulkActionBar({
 
       {canManage ? (
         <>
-          <button
-            type="button"
-            className={barButton}
-            disabled={busy}
-            onClick={() => onSetStatus(true)}
-          >
-            <Eye className="h-4 w-4" aria-hidden="true" />
-            Publish
-          </button>
-          <button
-            type="button"
-            className={barButton}
-            disabled={busy}
-            onClick={() => onSetStatus(false)}
-          >
-            <EyeOff className="h-4 w-4" aria-hidden="true" />
-            Unpublish
-          </button>
+          {onSetStatus ? (
+            <>
+              <button
+                type="button"
+                className={barButton}
+                disabled={busy}
+                onClick={() => onSetStatus(true)}
+              >
+                <Eye className="h-4 w-4" aria-hidden="true" />
+                Publish
+              </button>
+              <button
+                type="button"
+                className={barButton}
+                disabled={busy}
+                onClick={() => onSetStatus(false)}
+              >
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+                Unpublish
+              </button>
+            </>
+          ) : null}
           <button
             type="button"
             className={cn(barButton, 'hover:bg-btn-red')}
