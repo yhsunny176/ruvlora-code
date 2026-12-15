@@ -94,6 +94,8 @@ function buildContentSecurityPolicy(): string {
 const mediaRemotePattern = parseRemotePattern(process.env.NEXT_PUBLIC_MEDIA_URL);
 
 const nextConfig: NextConfig = {
+  // Docker image ships only .next/standalone (PR-25).
+  output: 'standalone',
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ['@ruvlora/shared'],
