@@ -20,9 +20,9 @@ Gate per touched package: `pnpm --filter <pkg> typecheck`, `pnpm --filter <pkg> 
 
 **Skills:** `/agent-skills:test-driven-development`, `/agent-skills:api-and-interface-design`, `/agent-skills:security-and-hardening` (plain-text limits)
 
-- [ ] `AdminVariantInputSchema.note`: optional, trimmed, ≤ 280, `''` → `null`; `PublicVariantSchema.note: string | null`; `PublicImageSchema.variantId: string | null`
-- [ ] `SITE_CONTENT_SCHEMAS.variant_types` = `{ full_presentation, tester_unit, decant }` strings ≤ 400 (empty allowed); `DEFAULT_VARIANT_TYPE_COPY` holds the 3 owner-confirmed texts; not owner-only (owner + manager edit)
-- [ ] Vitest covers limits, trimming, defaults; `pnpm --filter @ruvlora/shared build`
+- [x] `AdminVariantInputSchema.note`: optional, trimmed, ≤ 280, `''` → `null`; `PublicVariantSchema.note: string | null`; `PublicImageSchema.variantId: string | null`
+- [x] `SITE_CONTENT_SCHEMAS.variant_types` = `{ full_presentation, tester_unit, decant }` strings ≤ 400 (empty allowed); `DEFAULT_VARIANT_TYPE_COPY` holds the 3 owner-confirmed texts; not owner-only (owner + manager edit)
+- [x] Vitest covers limits, trimming, defaults; `pnpm --filter @ruvlora/shared build`
       **Files:** `catalog.ts`, `site-content.ts`, 2 specs. **Deps:** none. **Scope:** S
 
 ### T3: DB `product_variants.note` (approved in the spec)

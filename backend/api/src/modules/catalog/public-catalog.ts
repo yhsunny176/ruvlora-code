@@ -293,6 +293,8 @@ export function toPublicVariant(variant: PublicVariantRow): PublicVariant {
     ...variantPricing(variant),
     isMain: variant.isMain,
     stockState: variantStockState(variant),
+    // shortcut: always null until T3 adds product_variants.note; T4 maps the column.
+    note: null,
   };
 }
 

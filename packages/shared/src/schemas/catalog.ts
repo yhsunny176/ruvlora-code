@@ -213,6 +213,14 @@ export const AdminVariantInputSchema = z.object({
   lowStockThreshold: z.number().int().min(1).default(5),
   isActive: z.boolean().default(true),
   isMain: z.boolean().default(false),
+  /** Plain text shown to shoppers under the type text; '' clears it. */
+  note: z
+    .string()
+    .trim()
+    .max(280, 'Note must be at most 280 characters')
+    .transform((v) => (v === '' ? null : v))
+    .nullable()
+    .optional(),
 });
 
 export const AdminImageInputSchema = z.object({
@@ -507,11 +515,15 @@ export const PublicVariantSchema = z.object({
   compareAtPrice: z.number().nullable(),
   isMain: z.boolean(),
   stockState: PublicStockStateEnum,
+  // Defaults keep older API responses parseable.
+  note: z.string().nullable().default(null),
 });
 
 export const PublicImageSchema = z.object({
   url: z.string(),
   alt: z.string().nullable(),
+  /** Linked variant; null = shown for every variant. */
+  variantId: z.string().uuid().nullable().default(null),
 });
 
 export const PublicBrandRefSchema = z.object({

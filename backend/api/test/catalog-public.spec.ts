@@ -296,6 +296,7 @@ describe('stock state', () => {
       compareAtPrice: 1800,
       isMain: true,
       stockState: 'low_stock',
+      note: null,
     });
   });
 });

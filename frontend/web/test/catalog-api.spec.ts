@@ -30,7 +30,7 @@ const summary = (overrides: Partial<PublicProductSummary> = {}): PublicProductSu
   compareAtPrice: 2400,
   sizesMl: [30, 100],
   defaultVariant: null,
-  primaryImage: { url: 'products/khamrah.webp', alt: 'Khamrah bottle' },
+  primaryImage: { url: 'products/khamrah.webp', alt: 'Khamrah bottle', variantId: null },
   stockState: 'in_stock',
   isFeatured: false,
   isNewArrival: true,
@@ -91,6 +91,7 @@ const detail = (overrides: Partial<PublicProductDetail> = {}): PublicProductDeta
       compareAtPrice: 2400,
       isMain: false,
       stockState: 'out_of_stock',
+      note: null,
     },
     {
       id: '44444444-4444-4444-8444-444444444444',
@@ -101,11 +102,12 @@ const detail = (overrides: Partial<PublicProductDetail> = {}): PublicProductDeta
       compareAtPrice: null,
       isMain: true,
       stockState: 'low_stock',
+      note: null,
     },
   ],
   images: [
-    { url: 'products/khamrah.webp', alt: 'Khamrah bottle' },
-    { url: 'https://cdn.other.com/k2.webp', alt: null },
+    { url: 'products/khamrah.webp', alt: 'Khamrah bottle', variantId: null },
+    { url: 'https://cdn.other.com/k2.webp', alt: null, variantId: null },
   ],
   notePyramid: {
     top: [{ name: 'Cinnamon', slug: 'cinnamon', category: 'Spicy', iconUrl: null }],
@@ -188,6 +190,7 @@ describe('toCatalogListItem default variant', () => {
     compareAtPrice: 4500,
     isMain: true,
     stockState: 'in_stock' as const,
+    note: null,
   };
 
   it('sells and prices the API default variant, with its real variant ID', () => {

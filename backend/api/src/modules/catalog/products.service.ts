@@ -158,6 +158,7 @@ export class ProductsService {
           productId: productImages.productId,
           imageUrl: productImages.imageUrl,
           altText: productImages.altText,
+          variantId: productImages.variantId,
         })
         .from(productImages)
         .where(inArray(productImages.productId, ids))
@@ -173,7 +174,11 @@ export class ProductsService {
     const imageByProduct = new Map<string, PublicImage>();
     for (const img of images) {
       if (!imageByProduct.has(img.productId)) {
-        imageByProduct.set(img.productId, { url: img.imageUrl, alt: img.altText });
+        imageByProduct.set(img.productId, {
+          url: img.imageUrl,
+          alt: img.altText,
+          variantId: img.variantId,
+        });
       }
     }
 
@@ -256,7 +261,11 @@ export class ProductsService {
         .innerJoin(fragranceNotes, eq(productNotes.noteId, fragranceNotes.id))
         .where(eq(productNotes.productId, product.id)),
       db
-        .select({ url: productImages.imageUrl, alt: productImages.altText })
+        .select({
+          url: productImages.imageUrl,
+          alt: productImages.altText,
+          variantId: productImages.variantId,
+        })
         .from(productImages)
         .where(eq(productImages.productId, product.id))
         .orderBy(desc(productImages.isPrimary), asc(productImages.sortOrder)),
