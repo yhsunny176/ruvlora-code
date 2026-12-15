@@ -118,6 +118,16 @@ The Vercel deployment is a **test environment only**; production goes fresh onto
 
 ### Checkpoint 7: owner sign-off, live
 
+## VPS go-live reminders (read before the first deploy to the VPS)
+
+Each is also a checkbox in PR-29 / PR-33 of `tasks/todo-production-readiness.md`.
+
+1. **Firewall before `TRUST_CF_CONNECTING_IP=true`.** Turn the flag on (api + web) only after ufw admits 80/443 from Cloudflare IP ranges alone. Before that, anyone can reach the server directly and fake `cf-connecting-ip`. With it off on the VPS, the API falls back to the first `X-Forwarded-For` hop, which is also spoofable. So firewall + flag go live together, before real traffic.
+2. **Set `INTERNAL_API_KEY`.** One random value of 32+ chars (e.g. `openssl rand -hex 32`), the same in api and web. Unset = storefront server calls share one 100/min rate-limit bucket and pages can fail under load.
+3. **Migrations are not in the image.** Run `pnpm db:migrate` (in `backend/api`, against the production `DATABASE_URL`) before rolling out an image that needs a new migration.
+4. **`output: 'standalone'` also applies to the Vercel test builds.** Vercel supports it, but confirm the first Vercel deploy after the PR-25 commit still works.
+5. **Build-time values.** `NEXT_PUBLIC_*` and `API_PROXY_TARGET` are baked into the web/admin images. Changing a domain or the Pixel ID means rebuilding the images, not just restarting.
+
 ## Parallelization
 
 Safe in parallel: PR-03 / PR-16 / PR-19 (read-only audits, separate agents: `agent-skills:security-auditor`, `agent-skills:code-reviewer`, `agent-skills:web-performance-auditor`), PR-15, PR-25.

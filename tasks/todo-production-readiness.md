@@ -301,6 +301,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 - [ ] Runbook `docs/production-readiness/vps-runbook.md`: SSH keys only + root login off, ufw: 22 (own IP if possible) and 80/443 **only from Cloudflare IP ranges**, fail2ban, unattended upgrades, Dokploy dashboard protected, Docker log rotation, disk alerts
 - [ ] Backups: Supabase PITR/daily dump verified by a restore test; R2 versioning
 - [ ] Uptime monitor on `/`, `admin.`, `api./health` with alerts to the owner
+- [ ] Go-live env (plan "VPS go-live reminders"): ufw locked to Cloudflare **first**, then `TRUST_CF_CONNECTING_IP=true` in api + web; `INTERNAL_API_KEY` (32+ random chars) identical in api + web; verify with a forged `cf-connecting-ip` sent straight to the server IP (must be refused by the firewall)
       **Scope:** S (docs + server steps the owner runs if credentials are needed)
 
 ### PR-34: Fresh production Supabase project + R2 bucket
@@ -349,6 +350,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 **Skills:** `/agent-skills:shipping-and-launch`, `/agent-skills:observability-and-instrumentation`, `/agent-skills:debugging-and-error-recovery`
 
+- [ ] Before cutover: `pnpm db:migrate` run against the production DB; images built with the final domains (`NEXT_PUBLIC_*`, Pixel ID are baked in); PR-29 go-live env checkbox done
 - [ ] Owner approves the cutover time; DNS switched; smoke script green (home, PDP, COD order, admin login, order status change, Meta Purchase in Events Manager)
 - [ ] 72 h: error logs, memory, p95, uptime reviewed daily; test orders purged and stock restored
       **Scope:** S
