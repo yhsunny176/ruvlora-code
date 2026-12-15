@@ -32,6 +32,7 @@ describe('Admin Sidebar RBAC & Layout Shell', () => {
           'homepage',
           'banners',
           'hero-badges',
+          'variant-types',
           'footer-contact',
           'reviews',
           'menu-manager',

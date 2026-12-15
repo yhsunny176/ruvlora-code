@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Award,
+  Layers,
   Boxes,
   FileText,
   FilePen,
@@ -204,6 +205,7 @@ export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
       cms('homepage', 'Homepage', LayoutTemplate),
       cms('banners', 'Banners', SlidersVertical, 'banners.manage'),
       cms('hero-badges', 'Hero Badges', Award),
+      cms('variant-types', 'Variant Types', Layers),
       cms('footer-contact', 'Footer & Contact', FileText),
       cms('reviews', 'Reviews', Star, 'reviews.manage'),
       cms('menu-manager', 'Menu Manager', Menu),

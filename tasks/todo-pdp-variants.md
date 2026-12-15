@@ -73,8 +73,8 @@ Gate per touched package: `pnpm --filter <pkg> typecheck`, `pnpm --filter <pkg> 
 
 **Skills:** `/agent-skills:frontend-ui-engineering`, `/agent-skills:test-driven-development`, `/agent-skills:browser-testing-with-devtools`; copy the `hero-badges` page/form pattern
 
-- [ ] New page `content/variant-types` with 3 textareas (counters, ≤ 400), prefilled with saved values or the defaults; save shows success/error toasts; nav item under Content
-- [ ] Saving revalidates the storefront (`site-settings` tag) through the existing flow; staff without permission get the existing 403 behaviour
+- [x] New page `content/variant-types` with 3 textareas (counters, ≤ 400), prefilled with saved values or the defaults; save shows success/error toasts; nav item under Content
+- [x] Saving revalidates the storefront (`site-settings` tag) through the existing flow; staff without permission get the existing 403 behaviour
       **Files:** `app/(dashboard)/content/variant-types/page.tsx`, `components/content/variant-types-form.tsx`, `components/layout/nav-config.ts`, test. **Deps:** T2. **Scope:** M
 
 ### Checkpoint B
