@@ -153,7 +153,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 - [ ] Structured JSON logs (Fastify/pino already in Nest-Fastify) with no PII or tokens
 - [ ] `/health` checks DB reachability (liveness vs readiness) for Docker healthchecks
 - [ ] Sentry (approved) in api, web and admin: PII scrubbing on, source maps uploaded in CI and not served publicly, DSN in `.env.example`
-- [ ] F-13: production 500 bodies say "Internal server error" for non-HTTP errors; detail only in logs; test both branches
+- [x] F-13: production 500 bodies say "Internal server error" for non-HTTP errors; detail only in logs; test both branches
       **Scope:** M
 
 ### PR-15: Accessibility pass
@@ -317,7 +317,8 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 - [ ] New Supabase project in Singapore: all migrations applied via `pnpm db:migrate`, RLS/grants checked, PITR/backups on, bootstrap owner admin created, real catalog imported (CSV import + media to the prod bucket)
 - [ ] New R2 bucket + custom media domain, CORS limited to the prod origins; prod-only keys
 - [ ] Prod secrets generated fresh (JWT, revalidate, Meta token stays in Meta), stored only in Dokploy
-- [ ] F-14: migration enables RLS on every `public` table; go-live check `select tablename from pg_tables where schemaname='public' and not rowsecurity` returns 0 rows
+- [x] F-14 migration `0021_enable_rls_public_tables` (RLS on + anon/authenticated grants revoked, default privileges too; applied to dev 2026-12-15)
+- [ ] F-14 go-live check on the new prod project `select tablename from pg_tables where schemaname='public' and not rowsecurity` returns 0 rows
       **Deps:** PR-10. **Scope:** S (owner supplies account credentials)
 
 ### Checkpoint 6
