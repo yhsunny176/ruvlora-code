@@ -224,6 +224,8 @@ export const orderItems = pgTable(
     originalUnitPrice: numeric('original_unit_price', { precision: 10, scale: 2 }),
     quantity: integer('quantity').notNull(),
     totalPrice: numeric('total_price', { precision: 10, scale: 2 }).notNull(),
+    // Free gift added by staff: unit/total price 0, original_unit_price = its worth
+    isGift: boolean('is_gift').notNull().default(false),
   },
   (table) => [
     index('idx_order_items_order_id').on(table.orderId),

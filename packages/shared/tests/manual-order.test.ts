@@ -55,6 +55,36 @@ describe('AdminManualOrderSchema', () => {
     expect(result.success).toBe(false);
   });
 
+  it('defaults isGift to false and allows the same variant once paid and once as a gift', () => {
+    const parsed = AdminManualOrderSchema.parse({
+      ...base,
+      items: [
+        { variantId: uuid(2), quantity: 2 },
+        { variantId: uuid(2), quantity: 1, isGift: true },
+      ],
+    });
+    expect(parsed.items.map((item) => item.isGift)).toEqual([false, true]);
+  });
+
+  it('rejects the same variant as two gift lines', () => {
+    const result = AdminManualOrderSchema.safeParse({
+      ...base,
+      items: [
+        { variantId: uuid(2), quantity: 1, isGift: true },
+        { variantId: uuid(2), quantity: 1, isGift: true },
+      ],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('accepts a gift-only order (giveaway)', () => {
+    const result = AdminManualOrderSchema.safeParse({
+      ...base,
+      items: [{ variantId: uuid(3), quantity: 1, isGift: true }],
+    });
+    expect(result.success).toBe(true);
+  });
+
   it('accepts a discount and a delivery override but caps percentages at 100', () => {
     expect(
       AdminManualOrderSchema.parse({

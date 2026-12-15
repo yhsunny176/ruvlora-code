@@ -310,11 +310,18 @@ export const AdminManualOrderSchema = z.object({
   deliveryCity: z.string().trim().min(2, 'Area / thana is required').max(100),
   deliveryZoneId: z.string().uuid('Choose a delivery zone'),
   items: z
-    .array(OrderItemDtoSchema.extend({ quantity: z.number().int().min(1).max(50) }))
-    .min(1, 'Add at least one product')
+    .array(
+      OrderItemDtoSchema.extend({
+        quantity: z.number().int().min(1).max(50),
+        /** Free gift line: the API prices it at 0 (admin orders only, never checkout). */
+        isGift: z.boolean().default(false),
+      }),
+    )
+    .min(1, 'Add at least one product or gift')
     .max(30, 'At most 30 different products per order')
     .refine(
-      (items) => new Set(items.map((item) => item.variantId)).size === items.length,
+      (items) =>
+        new Set(items.map((item) => `${item.variantId}:${item.isGift}`)).size === items.length,
       'Each product variant can be added only once; change its quantity instead',
     ),
   source: ManualOrderSourceEnum,

@@ -47,7 +47,7 @@ describe('AdminOrderEditItemsSchema', () => {
         discount: { type: 'fixed_amount', value: 50 },
       }),
     ).toEqual({
-      items: [{ variantId: id(1), quantity: 2 }],
+      items: [{ variantId: id(1), quantity: 2, isGift: false }],
       discount: { type: 'fixed_amount', value: 50 },
     });
   });
