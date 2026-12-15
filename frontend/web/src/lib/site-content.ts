@@ -1,6 +1,7 @@
 import {
   DEFAULT_HERO_BADGES_SETTINGS,
   DEFAULT_MENU_SETTINGS,
+  DEFAULT_VARIANT_TYPE_COPY,
   type HeroBadgesSettings,
   PUBLIC_SITE_CONTENT_KEYS,
   PublicReviewSchema,
@@ -8,6 +9,7 @@ import {
   SITE_CONTENT_SCHEMAS,
   type MenuSettings,
   type PublicSiteContent,
+  type VariantTypesSettings,
 } from '@ruvlora/shared';
 import { cache } from 'react';
 import { internalApiHeaders, resolveServerApiBaseUrl } from '@/lib/catalog-api';
@@ -52,6 +54,11 @@ export async function fetchMenuNavItems(): Promise<MenuSettings['items']> {
 /** Our Services badges: the saved list wins whole; none saved or API down -> built-in four. */
 export async function fetchHeroBadges(): Promise<HeroBadgesSettings['items']> {
   return ((await fetchSiteContent())?.hero_badges ?? DEFAULT_HERO_BADGES_SETTINGS).items;
+}
+
+/** PDP "What you get" texts per type: saved copy wins whole; none saved or API down -> defaults. */
+export async function fetchVariantTypeCopy(): Promise<VariantTypesSettings> {
+  return (await fetchSiteContent())?.variant_types ?? DEFAULT_VARIANT_TYPE_COPY;
 }
 
 /** Homepage testimonials: approved picks in the admin's order. API down or bad data -> none. */

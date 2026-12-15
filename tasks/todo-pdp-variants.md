@@ -98,8 +98,8 @@ Gate per touched package: `pnpm --filter <pkg> typecheck`, `pnpm --filter <pkg> 
 
 **Skills:** `/agent-skills:frontend-ui-engineering`, `/agent-skills:browser-testing-with-devtools`, `/agent-skills:accessibility-engineering`, `impeccable` (polish against `product-details.jpg`)
 
-- [ ] Segmented type control (`role="radiogroup"`, arrow keys, 46 px targets), hidden for single-type products; size chips filtered by type; badge next to the price; "Bottle size"/"Decant size"; plain-text panel; `aria-live` announces "Selected Decant 10 ml at ৳…"
-- [ ] PDP page loads `variant_types` copy (fallback: defaults); Meta `ViewContent`/`AddToCart` payloads unchanged (existing tests stay green)
+- [x] Segmented type control (`role="radiogroup"`, arrow keys, 46 px targets), hidden for single-type products; size chips filtered by type; badge next to the price; "Bottle size"/"Decant size"; plain-text panel; `aria-live` announces "Selected Decant 10 ml at ৳…"
+- [x] PDP page loads `variant_types` copy (fallback: defaults); Meta `ViewContent`/`AddToCart` payloads unchanged (existing tests stay green)
       **Files:** `components/product/variant-picker.tsx`, new `components/product/variant-type-tabs.tsx`, new `components/product/variant-info-panel.tsx`, `app/product/[slug]/page.tsx`, `lib/site-content.ts`. **Deps:** T8. **Scope:** M
 
 ### T10: Gallery + cart image follow the variant

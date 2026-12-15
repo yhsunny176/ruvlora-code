@@ -7,7 +7,7 @@ import { StorefrontFooter } from '@/components/layout/footer';
 import { StorefrontHeader } from '@/components/layout/header';
 import { MenuNavBar } from '@/components/layout/menu-nav-bar';
 import { fetchBrandsMenu } from '@/lib/brands-menu';
-import { fetchMenuNavItems } from '@/lib/site-content';
+import { fetchMenuNavItems, fetchVariantTypeCopy } from '@/lib/site-content';
 import { ImageGallery } from '@/components/product/image-gallery';
 import { NotePyramid } from '@/components/product/note-pyramid';
 import { ProductDetailAnimator } from '@/components/product/product-detail-animator';
@@ -65,10 +65,11 @@ export default async function ProductDetailPage({
   params,
 }: ProductDetailPageProps): Promise<React.JSX.Element> {
   const { slug } = await params;
-  const [live, brandsMenu, reviewsResult] = await Promise.all([
+  const [live, brandsMenu, reviewsResult, typeCopy] = await Promise.all([
     loadProduct(slug),
     fetchBrandsMenu(),
     fetchProductReviews(slug),
+    fetchVariantTypeCopy(),
   ]);
 
   if (!live) {
@@ -136,7 +137,7 @@ export default async function ProductDetailPage({
               />
 
               <div className="flex flex-col lg:col-span-6">
-                <VariantPicker product={product} />
+                <VariantPicker product={product} typeCopy={typeCopy} />
 
                 <NotePyramid
                   pyramid={product.notePyramid}

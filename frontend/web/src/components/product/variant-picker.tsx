@@ -4,11 +4,14 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, Truck, Zap } from 'lucide-react';
+import { Box, Droplet, ShieldCheck, Truck, Zap } from 'lucide-react';
+import type { ProductVariantType, VariantTypesSettings } from '@ruvlora/shared';
+import { VariantInfoPanel } from '@/components/product/variant-info-panel';
 import { VariantPurchaseActions } from '@/components/product/variant-purchase-actions';
+import { VariantTypeTabs } from '@/components/product/variant-type-tabs';
 import type { ProductDetail, ProductVariant } from '@/lib/product-details';
 import { CATALOG_IMAGE_PLACEHOLDER } from '@/lib/catalog-mappers';
-import { getInitialVariant } from '@/lib/variant-view';
+import { buildVariantView, getInitialVariant, variantForType } from '@/lib/variant-view';
 import { cn, getDiscountPercent } from '@/lib/utils';
 import { useCartStore } from '@/stores/cart-store';
 import { metaCartData, trackAddToCart } from '@/lib/meta/funnel-events';
@@ -16,6 +19,8 @@ import { trackMetaEvent } from '@/lib/meta/pixel-client';
 
 export interface VariantPickerProps {
   product: ProductDetail;
+  /** Admin "Variant Types" texts (defaults when none are saved). */
+  typeCopy: VariantTypesSettings;
   className?: string;
 }
 
@@ -24,7 +29,11 @@ export interface VariantPickerProps {
  * High-contrast offer badge + savings → Title → Prominent BDT price & strikethrough →
  * 1-line meta + 2 trust pills → Generous bottle size chips → Action buttons.
  */
-export function VariantPicker({ product, className }: VariantPickerProps): React.JSX.Element {
+export function VariantPicker({
+  product,
+  typeCopy,
+  className,
+}: VariantPickerProps): React.JSX.Element {
   const router = useRouter();
   const [selectedVariantId, setSelectedVariantId] = React.useState<string>(
     () => getInitialVariant(product).id,
@@ -43,8 +52,8 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
   }, [product.id, initialVariant]);
   const addItem = useCartStore((state) => state.addItem);
 
-  const selectedVariant =
-    product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0]!;
+  const view = buildVariantView(product, selectedVariantId, typeCopy);
+  const { selectedVariant } = view;
   const isOutOfStock = selectedVariant.stockQuantity <= 0;
   const isLowStock = selectedVariant.stockQuantity > 0 && selectedVariant.stockQuantity <= 5;
   const discountPercent = getDiscountPercent(
@@ -66,9 +75,11 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
   const handleSelectVariant = (variant: ProductVariant): void => {
     setSelectedVariantId(variant.id);
     setIsAdded(false);
-    setLiveStatus(
-      `Selected ${variant.sizeMl} ml ${variant.formatLabel} at ৳${variant.priceBdt.toLocaleString('en-US')}`,
-    );
+    setLiveStatus(buildVariantView(product, variant.id, typeCopy).liveStatus);
+  };
+
+  const handleSelectType = (type: ProductVariantType): void => {
+    if (type !== view.selectedType) handleSelectVariant(variantForType(product, type));
   };
 
   const handleAddToCart = (): void => {
@@ -167,6 +178,19 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
             ৳ {selectedVariant.compareAtPriceBdt.toLocaleString('en-US')}
           </span>
         ) : null}
+        {view.badge ? (
+          <span
+            data-variant-badge="true"
+            className="bg-surface-subtle text-primary inline-flex items-center gap-1.5 self-center rounded-[4px] px-3 py-1.5 font-sans text-[12px] font-medium"
+          >
+            {view.selectedType === 'decant' ? (
+              <Droplet aria-hidden="true" className="text-accent-gold h-3.5 w-3.5" />
+            ) : (
+              <Box aria-hidden="true" className="text-accent-gold h-3.5 w-3.5" />
+            )}
+            {view.badge}
+          </span>
+        ) : null}
       </div>
 
       {/* 4. Quiet 1-Line Meta & 2 Minimal Trust Chips */}
@@ -191,10 +215,15 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
         </span>
       </div>
 
-      {/* 5. Clean Horizontal Bottle Size Selector */}
-      <div className="mt-8">
+      {/* 5. Type tabs (multi-type products only), then that type's sizes */}
+      <VariantTypeTabs
+        types={view.types}
+        selectedType={view.selectedType}
+        onSelect={handleSelectType}
+      />
+      <div className={view.types.length > 1 ? 'mt-6' : 'mt-8'}>
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-brand font-sans text-[13px] font-semibold">Size</span>
+          <span className="text-brand font-sans text-[13px] font-semibold">{view.sizeHeading}</span>
           <span
             data-variant-stock="true"
             className={cn(
@@ -223,10 +252,10 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
 
         <div
           role="radiogroup"
-          aria-label="Select bottle size"
+          aria-label={`Select ${view.sizeHeading.toLowerCase()}`}
           className="mt-3 flex flex-wrap items-center gap-3"
         >
-          {product.variants.map((variant) => {
+          {view.sizesForType.map((variant) => {
             const isSelected = variant.id === selectedVariant.id;
             const soldOut = variant.stockQuantity <= 0;
             return (
@@ -251,6 +280,8 @@ export function VariantPicker({ product, className }: VariantPickerProps): React
           })}
         </div>
       </div>
+
+      <VariantInfoPanel standardText={view.standardText} note={view.note} />
 
       {/* 6. Sales CTAs */}
       <VariantPurchaseActions
