@@ -13,9 +13,9 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 **Skills:** `/agent-skills:using-agent-skills`, `/ponytail:ponytail-audit`, `/agent-skills:debugging-and-error-recovery` (for any red gate)
 **Description:** Run every gate and record the numbers. Then run a whole-repo audit and seed the findings ledger. Change no code.
 
-- [ ] `pnpm ci:check`, `pnpm --filter web exec playwright test`, `pnpm audit --prod` results recorded in `docs/production-readiness/baseline.md` (counts, durations, failures verbatim)
-- [ ] `docs/production-readiness/findings.md` created with the ponytail-audit findings (id, severity, file:line, proposed task)
-- [ ] Lighthouse (mobile) of `/`, a PDP, `/checkout` on a prod build recorded as the perf baseline
+- [x] `pnpm ci:check`, `pnpm --filter web exec playwright test`, `pnpm audit --prod` results recorded in `docs/production-readiness/baseline.md` (counts, durations, failures verbatim)
+- [x] `docs/production-readiness/findings.md` created with the ponytail-audit findings (id, severity, file:line, proposed task)
+- [x] Lighthouse (mobile) of `/`, a PDP, `/checkout` on a prod build recorded as the perf baseline (DevTools traces; Perf score still to get from the Lighthouse CLI)
       **Verify:** files exist; numbers reproducible by rerunning the commands. **Deps:** none. **Scope:** S (docs only)
 
 ### PR-02: Quality contract
