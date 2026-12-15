@@ -31,4 +31,15 @@ describe('MyOrderItemRow', () => {
     expect(t).toContain('Free');
     expect(t).not.toMatch(/৳\s?0/);
   });
+
+  it('shows a gift at a special price with the Gift pill and its price', () => {
+    const t = text(
+      renderToStaticMarkup(
+        <MyOrderItemRow item={{ ...item, unitPrice: 200, totalPrice: 200, isGift: true }} />,
+      ),
+    );
+    expect(t).toContain('Gift');
+    expect(t).toMatch(/Qty 1 × ৳\s?200/);
+    expect(t).not.toContain('Free');
+  });
 });

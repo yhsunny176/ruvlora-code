@@ -123,12 +123,15 @@ export function OrderSummaryPanel({
           {summary.giftUnits > 0 ? (
             <div className="flex justify-between gap-4 py-1 text-sm">
               <dt className="text-walnut">
-                Free gifts · {summary.giftUnits} {summary.giftUnits === 1 ? 'item' : 'items'}
+                Gifts · {summary.giftUnits} {summary.giftUnits === 1 ? 'item' : 'items'}
+                {summary.giftTotal > 0 ? ' (included)' : ''}
                 <span className="text-muted block text-xs">
                   worth {formatBdt(summary.giftWorth)}
                 </span>
               </dt>
-              <dd className="text-espresso text-right tabular-nums">{formatBdt(0)}</dd>
+              <dd className="text-espresso text-right tabular-nums">
+                {summary.giftTotal > 0 ? formatBdt(summary.giftTotal) : 'Free'}
+              </dd>
             </div>
           ) : null}
           {summary.productDiscount > 0 ? (

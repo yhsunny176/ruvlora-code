@@ -10,6 +10,7 @@ import {
   type AdminVariantSearchItem,
   type ManualOrderSource,
 } from '@ruvlora/shared';
+import { formatBdt } from './utils';
 
 export interface ManualOrderZone {
   id: string;
@@ -21,8 +22,21 @@ export interface ManualOrderZone {
 export interface ManualOrderLine {
   variant: AdminVariantSearchItem;
   quantity: number;
-  /** Free gift: the API charges 0; a variant may have one paid and one gift line. */
+  /** Gift line; a variant may have one paid and one gift line. */
   isGift?: boolean | undefined;
+  /** Gift at a special price (as typed); undefined = free. Ignored on paid lines. */
+  giftPrice?: string | undefined;
+}
+
+/** A gift's price per unit: 0 when free, the typed price, or null when that is not valid. */
+export function giftUnitPrice(line: ManualOrderLine): number | null {
+  if (line.giftPrice === undefined) return 0;
+  const text = line.giftPrice.trim();
+  const price = Number(text);
+  if (!text || !Number.isFinite(price) || price < 0 || price > line.variant.originalUnitPrice) {
+    return null;
+  }
+  return price;
 }
 
 /** Most this line can take: the variant's stock less its other line in the order, max 50. */
@@ -107,9 +121,11 @@ export interface ManualOrderSummary {
   /** Null until a district (zone) is chosen and no override is set. */
   delivery: number | null;
   total: number;
-  /** Gift units (inside `units`) and their catalog worth; never part of the totals. */
+  /** Gift units (inside `units`) and their catalog worth (never a discount). */
   giftUnits: number;
   giftWorth: number;
+  /** What the gifts are charged (special prices); already inside `subtotal`. */
+  giftTotal: number;
 }
 
 /** Live totals using the same rules as the API's order placement. */
@@ -122,17 +138,20 @@ export function computeManualOrderSummary(
   let units = 0;
   let giftUnits = 0;
   let giftWorth = 0;
-  for (const { variant, quantity, isGift } of draft.items) {
+  let giftTotal = 0;
+  for (const line of draft.items) {
+    const { variant, quantity, isGift } = line;
     units += quantity;
     if (isGift) {
       giftUnits += quantity;
       giftWorth += variant.originalUnitPrice * quantity;
+      giftTotal += (giftUnitPrice(line) ?? 0) * quantity;
       continue;
     }
     subtotal += variant.unitPrice * quantity;
     productDiscount += Math.max(0, variant.originalUnitPrice - variant.unitPrice) * quantity;
   }
-  subtotal = round2(subtotal);
+  subtotal = round2(subtotal + giftTotal);
 
   const discountValue = parseAmount(draft.discountValue) ?? 0;
   let extraDiscount = 0;
@@ -156,6 +175,7 @@ export function computeManualOrderSummary(
     total: round2(Math.max(0, subtotal - extraDiscount + (delivery ?? 0))),
     giftUnits,
     giftWorth: round2(giftWorth),
+    giftTotal: round2(giftTotal),
   };
 }
 
@@ -195,11 +215,7 @@ export function buildManualOrderPayload(
     deliveryDistrict: draft.deliveryDistrict,
     deliveryCity: draft.deliveryCity,
     deliveryZoneId: zone?.id ?? '',
-    items: draft.items.map(({ variant, quantity, isGift }) => ({
-      variantId: variant.variantId,
-      quantity,
-      isGift: isGift ?? false,
-    })),
+    items: draft.items.map(giftAwareItem),
     source: draft.source,
     initialStatus: draft.initialStatus,
     discount:
@@ -225,6 +241,8 @@ export function buildManualOrderPayload(
     delete errors.deliveryZoneId; // the district error already says it
   }
 
+  const badGift = draft.items.find((line) => line.isGift && giftUnitPrice(line) === null);
+  if (badGift && !errors.items) errors.items = giftPriceError(badGift);
   const overStock = draft.items.find((line) => line.quantity > lineMaxQuantity(draft.items, line));
   if (overStock && !errors.items) {
     const { variant } = overStock;
@@ -306,4 +324,25 @@ export function savedAddressPatch(
     patch.deliveryCity = saved.city ?? '';
   }
   return patch;
+}
+
+/** Request line: gifts carry their special price when one is set. */
+export function giftAwareItem(line: ManualOrderLine): {
+  variantId: string;
+  quantity: number;
+  isGift: boolean;
+  giftPrice?: number;
+} {
+  const item = {
+    variantId: line.variant.variantId,
+    quantity: line.quantity,
+    isGift: line.isGift ?? false,
+  };
+  const price = line.isGift && line.giftPrice !== undefined ? giftUnitPrice(line) : null;
+  return price === null ? item : { ...item, giftPrice: price };
+}
+
+export function giftPriceError(line: ManualOrderLine): string {
+  const { variant } = line;
+  return `Gift price for ${variant.productName} (${variant.variantLabel}): enter 0 to ${formatBdt(variant.originalUnitPrice)}, or choose Free`;
 }

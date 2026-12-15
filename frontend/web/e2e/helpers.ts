@@ -102,6 +102,9 @@ export interface AdminVariant {
   variantId: string;
   sku: string;
   stock: number;
+  /** Selling price (after the product's own discount) and the normal price. */
+  unitPrice: number;
+  originalUnitPrice: number;
 }
 
 export async function adminGet<T>(request: APIRequestContext, path: string): Promise<T> {

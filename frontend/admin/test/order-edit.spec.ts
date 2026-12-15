@@ -166,6 +166,43 @@ describe('buildOrderEditRequests with gifts', () => {
     expect(result).toMatchObject({ ok: true, items: { items: [{ isGift: true }] } });
   });
 
+  it('loads a gift at a special price and sends that price back on save', () => {
+    const priced = { ...gift, unitPrice: 300, totalPrice: 300 };
+    const pricedOrder = { ...order, items: [...order.items, priced] };
+    const start = draftFromOrder(pricedOrder, [current]);
+    expect(start.items[1]).toMatchObject({ isGift: true, giftPrice: '300' });
+    expect(buildOrderEditRequests(start, start, pricedOrder, zones)).toEqual({ ok: true });
+
+    const cheaper = buildOrderEditRequests(
+      { ...start, items: [start.items[0]!, { ...start.items[1]!, giftPrice: '150' }] },
+      start,
+      pricedOrder,
+      zones,
+    );
+    expect(cheaper).toMatchObject({
+      ok: true,
+      items: { items: [{ isGift: false }, { isGift: true, giftPrice: 150 }] },
+    });
+    const free = buildOrderEditRequests(
+      { ...start, items: [start.items[0]!, { ...start.items[1]!, giftPrice: undefined }] },
+      start,
+      pricedOrder,
+      zones,
+    );
+    expect(free.ok && free.items?.items[1]).toEqual({
+      variantId: id(10),
+      quantity: 1,
+      isGift: true,
+    });
+    const tooHigh = buildOrderEditRequests(
+      { ...start, items: [start.items[0]!, { ...start.items[1]!, giftPrice: '9999' }] },
+      start,
+      pricedOrder,
+      zones,
+    );
+    expect(tooHigh.ok === false && tooHigh.errors.items).toMatch(/Gift price/);
+  });
+
   it('checks paid and gift quantities of one variant against stock together', () => {
     const result = buildOrderEditRequests(
       {

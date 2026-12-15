@@ -26,7 +26,7 @@ function Stat({ label, value }: { label: string; value: number }) {
 function DoneBody({ check }: { check: AdminFraudCheck }) {
   return (
     <>
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
         <p className="text-espresso text-3xl font-semibold tabular-nums">
           {check.successRate === null ? '—' : `${Math.round(check.successRate)}%`}
           <span className="text-walnut ml-1.5 text-sm font-normal">delivered</span>
@@ -44,35 +44,38 @@ function DoneBody({ check }: { check: AdminFraudCheck }) {
         </p>
       ) : null}
       {check.couriers && check.couriers.length > 0 ? (
-        <table className="w-full text-left text-sm">
-          <caption className="sr-only">Parcels by courier</caption>
-          <thead>
-            <tr className="border-ledger text-espresso border-b">
-              <th scope="col" className="py-2 font-semibold">
-                Courier
-              </th>
-              <th scope="col" className="px-2 py-2 text-right font-semibold">
-                Total
-              </th>
-              <th scope="col" className="px-2 py-2 text-right font-semibold">
-                Delivered
-              </th>
-              <th scope="col" className="py-2 text-right font-semibold">
-                Returned
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-ledger divide-y">
-            {check.couriers.map((c) => (
-              <tr key={c.name}>
-                <td className="text-espresso py-2 break-words">{c.name}</td>
-                <td className="px-2 py-2 text-right tabular-nums">{c.total}</td>
-                <td className="px-2 py-2 text-right tabular-nums">{c.delivered}</td>
-                <td className="py-2 text-right tabular-nums">{c.returned}</td>
+        // The card is narrow beside the order at 1024px: the table scrolls inside it.
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Parcels by courier</caption>
+            <thead>
+              <tr className="border-ledger text-espresso border-b">
+                <th scope="col" className="py-2 font-semibold">
+                  Courier
+                </th>
+                <th scope="col" className="px-2 py-2 text-right font-semibold">
+                  Total
+                </th>
+                <th scope="col" className="px-2 py-2 text-right font-semibold">
+                  Delivered
+                </th>
+                <th scope="col" className="py-2 text-right font-semibold">
+                  Returned
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-ledger divide-y">
+              {check.couriers.map((c) => (
+                <tr key={c.name}>
+                  <td className="text-espresso py-2 break-words">{c.name}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{c.total}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{c.delivered}</td>
+                  <td className="py-2 text-right tabular-nums">{c.returned}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : check.totalParcels === 0 ? (
         <p className="text-walnut text-sm">No parcels found for this phone number.</p>
       ) : null}

@@ -13,11 +13,12 @@ export interface GiftLinesProps {
   items: readonly ManualOrderLine[];
   /** Rows are read-only. */
   locked: boolean;
-  /** Show the "Add a free gift" button and picker. */
+  /** Show the "Add a gift" button and picker. */
   canAdd: boolean;
   onAdd: (variant: AdminVariantSearchItem) => void;
   onQuantity: (line: ManualOrderLine, quantity: number) => void;
   onRemove: (line: ManualOrderLine) => void;
+  onGiftPrice: (line: ManualOrderLine, price: string | undefined) => void;
   /** Units the saved order already holds (edit), added back to what the picker shows. */
   held?: ReadonlyMap<string, number> | undefined;
 }
@@ -30,6 +31,7 @@ export function GiftLines({
   onAdd,
   onQuantity,
   onRemove,
+  onGiftPrice,
   held,
 }: GiftLinesProps): React.JSX.Element | null {
   const headingId = React.useId();
@@ -69,7 +71,7 @@ export function GiftLines({
   return (
     <section aria-labelledby={headingId} className="border-ledger space-y-2 border-t pt-3">
       <h3 id={headingId} className="text-espresso text-sm font-medium">
-        Free gifts
+        Gifts
       </h3>
       {gifts.length > 0 ? (
         <ul className="divide-ledger divide-y">
@@ -82,6 +84,7 @@ export function GiftLines({
               locked={locked}
               onQuantity={(quantity) => onQuantity(line, quantity)}
               onRemove={() => onRemove(line)}
+              onGiftPrice={(price) => onGiftPrice(line, price)}
             />
           ))}
         </ul>
@@ -100,11 +103,9 @@ export function GiftLines({
               className="min-h-11 sm:min-h-9"
             >
               <Gift className="h-4 w-4" aria-hidden="true" />
-              {open ? 'Done adding gifts' : 'Add a free gift'}
+              {open ? 'Done adding gifts' : 'Add a gift'}
             </Button>
-            <p className="text-muted text-xs">
-              Decant, tester or full bottle at ৳0. Stock still goes down.
-            </p>
+            <p className="text-muted text-xs">Free or at a special price. Stock still goes down.</p>
           </div>
           {open ? (
             <div id={pickerId}>

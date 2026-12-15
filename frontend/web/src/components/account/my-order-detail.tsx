@@ -36,8 +36,9 @@ function BackLink(): React.JSX.Element {
   );
 }
 
-/** One product of the order; a free gift shows a "Gift" pill and "Free" instead of ৳0. */
+/** One product of the order; a gift shows a "Gift" pill, and "Free" instead of ৳0. */
 export function MyOrderItemRow({ item }: { item: CustomerOrderItem }): React.JSX.Element {
+  const free = item.isGift === true && item.unitPrice === 0;
   return (
     <li className="flex items-center gap-4 py-4">
       <OrderItemThumb image={item.image} alt={item.productName} className="h-[86px] w-[72px]" />
@@ -52,13 +53,13 @@ export function MyOrderItemRow({ item }: { item: CustomerOrderItem }): React.JSX
           ) : null}
         </p>
         <p className="text-secondary mt-1 text-xs tabular-nums">
-          {item.isGift
+          {free
             ? `Qty ${item.quantity} · Free gift`
             : `Qty ${item.quantity} × ${formatBdt(item.unitPrice)}`}
         </p>
       </div>
       <span className="text-brand text-sm font-medium whitespace-nowrap tabular-nums">
-        {item.isGift ? 'Free' : formatBdt(item.totalPrice)}
+        {free ? 'Free' : formatBdt(item.totalPrice)}
       </span>
     </li>
   );

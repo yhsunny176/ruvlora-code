@@ -72,6 +72,7 @@ describe('computeManualOrderSummary', () => {
       total: 8550,
       giftUnits: 0,
       giftWorth: 0,
+      giftTotal: 0,
     });
   });
 
@@ -100,6 +101,29 @@ describe('computeManualOrderSummary', () => {
       total: 7710,
       giftUnits: 2,
       giftWorth: 800,
+      giftTotal: 0,
+    });
+  });
+
+  it('charges a gift at a special price inside the subtotal (the extra discount applies to it too)', () => {
+    const summary = computeManualOrderSummary(
+      draft({
+        items: [
+          { variant: variant(), quantity: 2 },
+          { variant: variant({ variantId: id(12) }), quantity: 2, isGift: true, giftPrice: '200' },
+        ],
+        discountType: 'fixed_amount',
+        discountValue: '100',
+      }),
+      zones,
+    );
+    expect(summary).toMatchObject({
+      subtotal: 8800,
+      giftUnits: 2,
+      giftWorth: 9000,
+      giftTotal: 400,
+      extraDiscount: 100,
+      total: 8850,
     });
   });
 
@@ -151,6 +175,25 @@ describe('buildManualOrderPayload', () => {
       zones,
     );
     expect(giftOnly.ok).toBe(true);
+  });
+
+  it('sends a special gift price, and asks for a valid one (0 up to the product price)', () => {
+    const priced = buildManualOrderPayload(
+      draft({ items: [{ variant: variant(), quantity: 1, isGift: true, giftPrice: '250' }] }),
+      zones,
+    );
+    expect(priced.ok && priced.payload.items).toEqual([
+      { variantId: id(10), quantity: 1, isGift: true, giftPrice: 250 },
+    ]);
+    for (const giftPrice of ['', 'abc', '-5', '4501']) {
+      const bad = buildManualOrderPayload(
+        draft({ items: [{ variant: variant(), quantity: 1, isGift: true, giftPrice }] }),
+        zones,
+      );
+      expect(bad.ok === false && bad.errors.items).toMatch(
+        /Gift price for Lattafa Khamrah Qahwa \(100 ml\): enter 0 to ৳4,500/,
+      );
+    }
   });
 
   it('refuses a paid + gift quantity above the stock of the variant', () => {

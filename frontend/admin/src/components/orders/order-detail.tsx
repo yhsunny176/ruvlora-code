@@ -63,7 +63,8 @@ function ItemsCard({ order }: { order: AdminOrderDetail }) {
             {order.items.map((item) => {
               const discounted =
                 item.originalUnitPrice !== null && item.originalUnitPrice > item.unitPrice;
-              const price = item.isGift ? 'Free' : formatBdt(item.unitPrice);
+              const free = item.isGift && item.unitPrice === 0;
+              const price = free ? 'Free' : formatBdt(item.unitPrice);
               return (
                 <tr key={item.id}>
                   <td className="px-4 py-3 sm:px-5">
@@ -85,7 +86,7 @@ function ItemsCard({ order }: { order: AdminOrderDetail }) {
                           {formatBdt(item.originalUnitPrice ?? 0)}
                         </span>
                       ) : null}
-                      {item.isGift ? price : `${price} each`}
+                      {free ? price : `${price} each`}
                     </p>
                   </td>
                   <td className="text-espresso px-3 py-3 text-right tabular-nums">
@@ -100,7 +101,7 @@ function ItemsCard({ order }: { order: AdminOrderDetail }) {
                     <span className="text-espresso">{price}</span>
                   </td>
                   <td className="text-espresso px-4 py-3 text-right font-medium tabular-nums sm:px-5">
-                    {item.isGift ? 'Free' : formatBdt(item.totalPrice)}
+                    {free ? 'Free' : formatBdt(item.totalPrice)}
                   </td>
                 </tr>
               );

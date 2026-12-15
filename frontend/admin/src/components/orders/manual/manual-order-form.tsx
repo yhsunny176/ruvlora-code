@@ -231,6 +231,10 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
           : line,
       ),
     });
+  const setGiftPrice = (target: ManualOrderLine, giftPrice: string | undefined): void =>
+    update({
+      items: draft.items.map((line) => (line === target ? { ...line, giftPrice } : line)),
+    });
   const removeLine = (target: ManualOrderLine): void =>
     update({ items: draft.items.filter((line) => line !== target) });
   const sharesVariant = (line: ManualOrderLine): boolean =>
@@ -699,6 +703,7 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
                 onAdd={(variant) => addVariant(variant, true)}
                 onQuantity={setQuantity}
                 onRemove={removeLine}
+                onGiftPrice={setGiftPrice}
               />
             </CardBody>
           </Card>

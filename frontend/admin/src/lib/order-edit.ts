@@ -9,6 +9,9 @@ import {
 } from '@ruvlora/shared';
 import {
   emptyManualOrderDraft,
+  giftAwareItem,
+  giftPriceError,
+  giftUnitPrice,
   lineMaxQuantity,
   type ManualOrderDraft,
   type ManualOrderFieldErrors,
@@ -66,6 +69,8 @@ export function draftFromOrder(
       return {
         quantity: item.quantity,
         isGift: item.isGift,
+        // A gift sold at a special price keeps it; ৳0 = free.
+        giftPrice: item.isGift && item.unitPrice > 0 ? String(item.unitPrice) : undefined,
         variant: {
           variantId: item.variantId,
           productId: now?.productId ?? item.variantId,
@@ -108,7 +113,8 @@ const sameItems = (a: OrderEditDraft['items'], b: OrderEditDraft['items']): bool
     (line, i) =>
       line.variant.variantId === b[i]?.variant.variantId &&
       line.quantity === b[i]?.quantity &&
-      Boolean(line.isGift) === Boolean(b[i]?.isGift),
+      Boolean(line.isGift) === Boolean(b[i]?.isGift) &&
+      (line.giftPrice?.trim() ?? null) === (b[i]?.giftPrice?.trim() ?? null),
   );
 
 const parseAmount = (value: string): number | null => {
@@ -189,11 +195,7 @@ export function buildOrderEditRequests(
         errors.deliveryChargeOverride = 'Enter 0 or more';
       }
       const candidate: AdminOrderEditItemsInput = {
-        items: draft.items.map(({ variant, quantity, isGift }) => ({
-          variantId: variant.variantId,
-          quantity,
-          isGift: isGift ?? false,
-        })),
+        items: draft.items.map(giftAwareItem),
         discount:
           draft.discountType === 'none' || discountValue === null
             ? null
@@ -207,6 +209,8 @@ export function buildOrderEditRequests(
           if (key && !errors[key]) errors[key] = issue.message;
         }
       }
+      const badGift = draft.items.find((line) => line.isGift && giftUnitPrice(line) === null);
+      if (badGift && !errors.items) errors.items = giftPriceError(badGift);
       const overStock = draft.items.find(
         (line) => line.quantity > lineMaxQuantity(draft.items, line),
       );

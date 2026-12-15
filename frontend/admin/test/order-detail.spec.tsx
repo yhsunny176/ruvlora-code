@@ -101,6 +101,13 @@ describe('OrderDetail', () => {
     expect(g).toContain('৳350 Free Free');
     expect(g).not.toContain('৳0 each');
     expect(t).not.toContain('Gift');
+
+    const priced = text(
+      render({ ...order, items: [{ ...gift, unitPrice: 200, totalPrice: 200 }] }),
+    );
+    expect(priced).toContain('Hawas Decant Gift');
+    expect(priced).toContain('৳350 ৳200 ৳200');
+    expect(priced).not.toContain('Free');
   });
 
   it('gives call and WhatsApp links and the phone history with a caution', () => {

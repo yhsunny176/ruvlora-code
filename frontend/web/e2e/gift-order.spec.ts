@@ -1,6 +1,6 @@
 /**
- * Gift items: a manual order with a paid line and a free gift of the same variant ->
- * the detail and invoice show "Gift" / "Free" -> cancelling puts both units back.
+ * Gift items: a manual order with a paid line and a gift of the same variant at a special price
+ * (then made free on edit) -> the detail and invoice show "Gift" -> cancelling puts both units back.
  * Also checks the gift form and the detail have no sideways scroll from 320 to 1440 px.
  *
  * Same setup as order-admin-journey.spec.ts (admin credentials from backend/api/.env, optional
@@ -35,7 +35,7 @@ async function expectNoSidewaysScroll(page: Page, where: string): Promise<void> 
   await page.setViewportSize({ width: 1440, height: 1000 });
 }
 
-test('admin: a manual order with a free gift, shown as Gift/Free, cancelled restocks both', async ({
+test('admin: a gift at a special price, then free, shown as Gift; cancelled restocks both', async ({
   page,
 }, testInfo) => {
   test.skip(!HAS_ADMIN, 'needs E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD');
@@ -65,16 +65,22 @@ test('admin: a manual order with a free gift, shown as Gift/Free, cancelled rest
     .getByRole('option', { name: new RegExp(variant!.sku) })
     .click();
 
-  await page.getByRole('button', { name: 'Add a free gift' }).click();
+  await page.getByRole('button', { name: 'Add a gift' }).click();
   await page.getByLabel('Search the gift by product, brand or SKU').fill(variant!.sku);
   await page
     .getByRole('listbox', { name: 'Matching gifts' })
     .getByRole('option', { name: new RegExp(variant!.sku) })
     .click();
   await page.keyboard.press('Escape');
-  const gifts = page.getByRole('region', { name: 'Free gifts' });
+  const gifts = page.getByRole('region', { name: 'Gifts' });
   await expect(gifts.getByText('Gift', { exact: true })).toBeVisible();
-  await expect(page.getByText(/Free gifts · 1 item/)).toBeVisible();
+  await expect(page.getByText(/^Gifts · 1 item/)).toBeVisible();
+  // Special price: 100 off the gift's normal price.
+  await gifts.getByRole('radio', { name: 'Special price' }).click();
+  const giftWorth = variant!.originalUnitPrice;
+  await gifts.getByLabel(/Special price per unit/).fill(String(giftWorth - 100));
+  await expect(gifts.getByText(/^৳100 off/)).toBeVisible();
+  await expect(page.getByText(/^Gifts · 1 item \(included\)/)).toBeVisible();
 
   await expectNoSidewaysScroll(page, 'manual order form');
   for (const width of [320, 375]) {
@@ -91,18 +97,29 @@ test('admin: a manual order with a free gift, shown as Gift/Free, cancelled rest
   await page.waitForURL(/\/orders\/[0-9a-f-]{36}$/);
   const orderId = page.url().split('/orders/')[1]!;
 
-  const detail = await adminGet<{
-    items: Array<{ isGift: boolean; unitPrice: number }>;
-    subtotalAmount: number;
-  }>(page.request, `/admin/orders/${orderId}`);
-  expect(detail.items.map((i) => [i.isGift, i.unitPrice > 0])).toEqual([
-    [false, true],
-    [true, false],
+  type Detail = { items: Array<{ isGift: boolean; unitPrice: number }>; subtotalAmount: number };
+  const detail = await adminGet<Detail>(page.request, `/admin/orders/${orderId}`);
+  expect(detail.items.map((i) => [i.isGift, i.unitPrice])).toEqual([
+    [false, variant!.unitPrice],
+    [true, giftWorth - 100],
   ]);
-  expect(detail.subtotalAmount).toBe(detail.items[0]!.unitPrice);
+  expect(detail.subtotalAmount).toBe(variant!.unitPrice + giftWorth - 100);
   expect(await variantStock(page.request, variant!.variantId)).toBe(stockBefore - 2);
-
   await expect(page.getByRole('cell', { name: /Gift/ })).toBeVisible();
+
+  // Edit: make the gift free.
+  await page.goto(`${ADMIN_URL}/orders/${orderId}/edit`);
+  await page.getByRole('region', { name: 'Gifts' }).getByRole('radio', { name: 'Free' }).click();
+  await page
+    .getByRole('button', { name: 'Save changes' })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page.waitForURL(new RegExp(`/orders/${orderId}$`));
+  const freed = await adminGet<Detail>(page.request, `/admin/orders/${orderId}`);
+  expect(freed.items[1]).toMatchObject({ isGift: true, unitPrice: 0 });
+  expect(freed.subtotalAmount).toBe(variant!.unitPrice);
+  expect(await variantStock(page.request, variant!.variantId)).toBe(stockBefore - 2);
   await expect(page.getByRole('cell', { name: 'Free', exact: true })).toBeVisible();
   await expectNoSidewaysScroll(page, 'order detail');
   await page.setViewportSize({ width: 320, height: 900 });
