@@ -47,11 +47,13 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
           : typeof nestedError?.['retryAfterSeconds'] === 'number'
             ? nestedError['retryAfterSeconds']
             : undefined;
-    } else if (!isHttpException && exception instanceof Error) {
-      message = exception.message;
     }
 
     const isProduction = process.env.NODE_ENV === 'production';
+    // F-13: unexpected errors (DB, crashes) can carry SQL and customer values; production logs them only.
+    const internalDetail =
+      !isHttpException && exception instanceof Error ? exception.message : null;
+    if (internalDetail && !isProduction) message = internalDetail;
 
     const logPayload = {
       statusCode: status,
@@ -65,7 +67,7 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
 
     if (status >= 500) {
       this.logger.error(
-        `[${request.method}] ${request.url} - ${message}`,
+        `[${request.method}] ${request.url} - ${internalDetail ?? message}`,
         exception instanceof Error ? exception.stack : '',
       );
     } else {
