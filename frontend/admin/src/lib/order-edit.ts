@@ -59,6 +59,7 @@ export function draftFromOrder(
       const now = byId.get(item.variantId);
       return {
         quantity: item.quantity,
+        isGift: item.isGift,
         variant: {
           variantId: item.variantId,
           productId: now?.productId ?? item.variantId,

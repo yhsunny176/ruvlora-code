@@ -21,6 +21,16 @@ export interface ManualOrderZone {
 export interface ManualOrderLine {
   variant: AdminVariantSearchItem;
   quantity: number;
+  /** Free gift: the API charges 0; a variant may have one paid and one gift line. */
+  isGift?: boolean | undefined;
+}
+
+/** Most this line can take: the variant's stock less its other line in the order, max 50. */
+export function lineMaxQuantity(items: readonly ManualOrderLine[], line: ManualOrderLine): number {
+  const other = items
+    .filter((l) => l !== line && l.variant.variantId === line.variant.variantId)
+    .reduce((sum, l) => sum + l.quantity, 0);
+  return Math.max(0, Math.min(line.variant.stock - other, 50));
 }
 
 /** Form state for /orders/new (strings where the admin types numbers). */
@@ -97,6 +107,9 @@ export interface ManualOrderSummary {
   /** Null until a district (zone) is chosen and no override is set. */
   delivery: number | null;
   total: number;
+  /** Gift units (inside `units`) and their catalog worth; never part of the totals. */
+  giftUnits: number;
+  giftWorth: number;
 }
 
 /** Live totals using the same rules as the API's order placement. */
@@ -107,10 +120,17 @@ export function computeManualOrderSummary(
   let subtotal = 0;
   let productDiscount = 0;
   let units = 0;
-  for (const { variant, quantity } of draft.items) {
+  let giftUnits = 0;
+  let giftWorth = 0;
+  for (const { variant, quantity, isGift } of draft.items) {
+    units += quantity;
+    if (isGift) {
+      giftUnits += quantity;
+      giftWorth += variant.originalUnitPrice * quantity;
+      continue;
+    }
     subtotal += variant.unitPrice * quantity;
     productDiscount += Math.max(0, variant.originalUnitPrice - variant.unitPrice) * quantity;
-    units += quantity;
   }
   subtotal = round2(subtotal);
 
@@ -134,6 +154,8 @@ export function computeManualOrderSummary(
     extraDiscount,
     delivery,
     total: round2(Math.max(0, subtotal - extraDiscount + (delivery ?? 0))),
+    giftUnits,
+    giftWorth: round2(giftWorth),
   };
 }
 
@@ -174,7 +196,11 @@ export function buildManualOrderPayload(
     deliveryDistrict: draft.deliveryDistrict,
     deliveryCity: draft.deliveryCity,
     deliveryZoneId: zone?.id ?? '',
-    items: draft.items.map(({ variant, quantity }) => ({ variantId: variant.variantId, quantity })),
+    items: draft.items.map(({ variant, quantity, isGift }) => ({
+      variantId: variant.variantId,
+      quantity,
+      isGift: isGift ?? false,
+    })),
     source: draft.source,
     initialStatus: draft.initialStatus,
     discount:
@@ -200,9 +226,13 @@ export function buildManualOrderPayload(
     delete errors.deliveryZoneId; // the district error already says it
   }
 
-  const overStock = draft.items.find(({ variant, quantity }) => quantity > variant.stock);
+  const overStock = draft.items.find((line) => line.quantity > lineMaxQuantity(draft.items, line));
   if (overStock && !errors.items) {
-    errors.items = `${overStock.variant.productName} (${overStock.variant.variantLabel}): only ${overStock.variant.stock} in stock`;
+    const { variant } = overStock;
+    const shared = draft.items.some(
+      (l) => l !== overStock && l.variant.variantId === variant.variantId,
+    );
+    errors.items = `${variant.productName} (${variant.variantLabel}): only ${variant.stock} in stock${shared ? ' (paid and gift together)' : ''}`;
   }
 
   if (Object.keys(errors).length > 0 || !parsed.success) {

@@ -5,17 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  Loader2,
-  Minus,
-  Package,
-  Plus,
-  ShieldAlert,
-  Trash2,
-  UserCheck,
-} from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Loader2, ShieldAlert, UserCheck } from 'lucide-react';
 import {
   BANGLADESH_DISTRICTS,
   BangladeshPhoneRegex,
@@ -38,6 +28,8 @@ import { CustomerSearchField } from '@/components/orders/manual/customer-search-
 import { ExistingCustomerPicker } from '@/components/orders/manual/existing-customer-picker';
 import { SavedAddressChooser } from '@/components/orders/manual/saved-address-chooser';
 import { OrderDateField } from '@/components/orders/manual/order-date-field';
+import { GiftLines } from '@/components/orders/manual/gift-lines';
+import { OrderLineRow } from '@/components/orders/manual/order-line-row';
 import { OrderSummaryPanel } from '@/components/orders/manual/order-summary-panel';
 import { VariantPicker } from '@/components/orders/manual/variant-picker';
 import {
@@ -55,8 +47,10 @@ import {
   customerSuggestionPatch,
   savedAddressPatch,
   emptyManualOrderDraft,
+  lineMaxQuantity,
   zoneForDistrict,
   type ManualOrderFieldErrors,
+  type ManualOrderLine,
 } from '@/lib/manual-order';
 import { ORDER_SOURCE_LABELS } from '@/lib/order-list-format';
 import {
@@ -122,7 +116,10 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
   const { role } = useAdminSession();
   const isEdit = Boolean(editing);
   /** Shipped or later: products, discount and delivery charge are read-only. */
-  const itemsLocked = Boolean(editing && !ITEM_EDITABLE_STATUSES.has(editing.order.status));
+  const shippedLocked = Boolean(editing && !ITEM_EDITABLE_STATUSES.has(editing.order.status));
+  // shortcut: editing products of an order with gifts would charge them; unlock in gift task T4.
+  const giftLocked = Boolean(editing?.order.items.some((item) => item.isGift));
+  const itemsLocked = shippedLocked || giftLocked;
   const [draft, setDraft] = React.useState<OrderEditDraft>(
     () => editing?.initial ?? { ...emptyManualOrderDraft(), courierNote: '' },
   );
@@ -183,23 +180,35 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
   const blockedReason = lookup?.blockedReason ?? null;
 
   const upazilas = getUpazilasForDistrict(draft.deliveryDistrict);
+  const paidLines = draft.items.filter((line) => !line.isGift);
   const addedIds = React.useMemo(
-    () => new Set(draft.items.map((line) => line.variant.variantId)),
+    () => new Set(draft.items.filter((l) => !l.isGift).map((l) => l.variant.variantId)),
+    [draft.items],
+  );
+  /** Units each variant's gift line takes, so the product picker shows what is left. */
+  const giftReserved = React.useMemo(
+    () =>
+      new Map(draft.items.filter((l) => l.isGift).map((l) => [l.variant.variantId, l.quantity])),
     [draft.items],
   );
 
-  const addVariant = (variant: AdminVariantSearchItem): void =>
-    update({ items: [...draft.items, { variant, quantity: 1 }] });
-  const setQuantity = (variantId: string, quantity: number): void =>
+  const addVariant = (variant: AdminVariantSearchItem, isGift = false): void =>
+    update({ items: [...draft.items, { variant, quantity: 1, isGift }] });
+  const setQuantity = (target: ManualOrderLine, quantity: number): void =>
     update({
       items: draft.items.map((line) =>
-        line.variant.variantId === variantId
-          ? { ...line, quantity: Math.max(1, Math.min(quantity, line.variant.stock, 50)) }
+        line === target
+          ? {
+              ...line,
+              quantity: Math.max(1, Math.min(quantity, lineMaxQuantity(draft.items, line))),
+            }
           : line,
       ),
     });
-  const removeLine = (variantId: string): void =>
-    update({ items: draft.items.filter((line) => line.variant.variantId !== variantId) });
+  const removeLine = (target: ManualOrderLine): void =>
+    update({ items: draft.items.filter((line) => line !== target) });
+  const sharesVariant = (line: ManualOrderLine): boolean =>
+    draft.items.some((l) => l !== line && l.variant.variantId === line.variant.variantId);
 
   const applySavedDetails = (): void => {
     const saved = lookup?.customer;
@@ -334,9 +343,11 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
         </h1>
         <p className="text-walnut mt-1 text-sm">
           {editing
-            ? itemsLocked
+            ? shippedLocked
               ? 'This order has left the warehouse, so only customer, delivery and notes can change.'
-              : 'Change any detail. Stock moves by the difference when you save; existing products keep the price they were sold at.'
+              : giftLocked
+                ? 'This order has free gifts, so for now only customer, delivery and notes can change.'
+                : 'Change any detail. Stock moves by the difference when you save; existing products keep the price they were sold at.'
             : 'Take an order by phone, WhatsApp, Facebook or in person. Stock is reserved when you place it.'}
         </p>
       </div>
@@ -622,13 +633,15 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
             <CardBody className="space-y-3">
               {itemsLocked ? (
                 <p className="bg-linen text-walnut rounded-md p-3 text-sm">
-                  Products and prices can only change while the order is Pending, Confirmed or
-                  Processing.
+                  {shippedLocked
+                    ? 'Products and prices can only change while the order is Pending, Confirmed or Processing.'
+                    : 'This order has free gifts. Changing its products is not available yet.'}
                 </p>
               ) : (
                 <VariantPicker
                   addedIds={addedIds}
-                  onAdd={addVariant}
+                  reserved={giftReserved}
+                  onAdd={(variant) => addVariant(variant)}
                   invalid={Boolean(errors.items)}
                   describedBy="manual-items-error"
                 />
@@ -636,96 +649,32 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
               <FieldError id="manual-items-error" message={errors.items} />
               {draft.items.length === 0 ? (
                 <p className="text-walnut border-ledger rounded-md border border-dashed p-6 text-center text-sm">
-                  Search above to add products. Prices and stock come from the catalog.
+                  Search above to add a product, or add a free gift below. Prices and stock come
+                  from the catalog.
                 </p>
-              ) : (
+              ) : paidLines.length > 0 ? (
                 <ul className="divide-ledger divide-y">
-                  {draft.items.map(({ variant, quantity }) => (
-                    <li
-                      key={variant.variantId}
-                      className="flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap"
-                    >
-                      <span className="bg-linen border-ledger flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md border">
-                        {variant.image ? (
-                          <img src={variant.image} alt="" className="h-full w-full object-cover" />
-                        ) : (
-                          <Package className="text-muted h-4 w-4" aria-hidden="true" />
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1 basis-40">
-                        <span className="text-espresso block font-medium">
-                          {variant.productName}
-                        </span>
-                        <span className="text-walnut block text-xs">
-                          {variant.variantLabel} · {variant.sku} · {variant.stock} in stock
-                        </span>
-                        <span className="text-xs tabular-nums">
-                          {variant.originalUnitPrice > variant.unitPrice ? (
-                            <span className="text-muted mr-1 line-through">
-                              {formatBdt(variant.originalUnitPrice)}
-                            </span>
-                          ) : null}
-                          <span className="text-espresso">{formatBdt(variant.unitPrice)} each</span>
-                        </span>
-                      </span>
-                      {itemsLocked ? (
-                        <span className="text-espresso tabular-nums">× {quantity}</span>
-                      ) : (
-                        <span className="flex items-center gap-1">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-9 w-9 px-0"
-                            disabled={quantity <= 1}
-                            onClick={() => setQuantity(variant.variantId, quantity - 1)}
-                            aria-label={`Decrease quantity of ${variant.productName}`}
-                          >
-                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                          </Button>
-                          <Input
-                            type="number"
-                            min={1}
-                            max={Math.min(variant.stock, 50)}
-                            value={quantity}
-                            onChange={(e) =>
-                              setQuantity(variant.variantId, Number(e.target.value) || 1)
-                            }
-                            aria-label={`Quantity of ${variant.productName}`}
-                            className="h-9 w-14 text-center tabular-nums"
-                          />
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-9 w-9 px-0"
-                            disabled={quantity >= Math.min(variant.stock, 50)}
-                            onClick={() => setQuantity(variant.variantId, quantity + 1)}
-                            aria-label={`Increase quantity of ${variant.productName}`}
-                          >
-                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          </Button>
-                        </span>
-                      )}
-                      <span className="text-espresso w-24 text-right font-medium tabular-nums">
-                        {formatBdt(variant.unitPrice * quantity)}
-                      </span>
-                      {itemsLocked ? null : (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-9 w-9 px-0"
-                          onClick={() => removeLine(variant.variantId)}
-                          aria-label={`Remove ${variant.productName}`}
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                      )}
-                    </li>
+                  {paidLines.map((line) => (
+                    <OrderLineRow
+                      key={line.variant.variantId}
+                      line={line}
+                      max={lineMaxQuantity(draft.items, line)}
+                      shared={sharesVariant(line)}
+                      locked={itemsLocked}
+                      onQuantity={(quantity) => setQuantity(line, quantity)}
+                      onRemove={() => removeLine(line)}
+                    />
                   ))}
                 </ul>
-              )}
+              ) : null}
+              <GiftLines
+                items={draft.items}
+                locked={itemsLocked}
+                canAdd={!itemsLocked && !isEdit}
+                onAdd={(variant) => addVariant(variant, true)}
+                onQuantity={setQuantity}
+                onRemove={removeLine}
+              />
             </CardBody>
           </Card>
 

@@ -96,6 +96,12 @@ describe('draftFromOrder', () => {
     expect(draft.items[0]?.quantity).toBe(2);
   });
 
+  it('keeps gift lines marked as gifts', () => {
+    const gift = { ...order.items[0]!, id: id(3), unitPrice: 0, totalPrice: 0, isGift: true };
+    const withGift = draftFromOrder({ ...order, items: [...order.items, gift] }, [current]);
+    expect(withGift.items.map((line) => line.isGift)).toEqual([false, true]);
+  });
+
   it('separates the extra discount from product discounts', () => {
     expect(draft).toMatchObject({ discountType: 'fixed_amount', discountValue: '200' });
   });

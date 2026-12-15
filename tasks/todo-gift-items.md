@@ -35,9 +35,9 @@ UI tasks also `/agent-skills:frontend-ui-engineering` + `/agent-skills:browser-t
 **Description:** Draft lines carry `isGift`; new `manual/gift-lines.tsx` (collapsed "Add a free gift" button → `VariantPicker` gift mode → gift rows with badge); summary panel "Free gifts" row; payload sends `isGift`.
 **Acceptance criteria:**
 
-- [ ] Gift added, priced Free, worth shown, total unchanged; shared-stock cap works
-- [ ] Gift-only order submits
-- [ ] Keyboard: open picker, add, close with Esc, remove — all by keyboard
+- [x] Gift added, priced Free, worth shown, total unchanged; shared-stock cap works
+- [x] Gift-only order submits
+- [x] Keyboard: open picker, add, close with Esc, remove — all by keyboard
       **Verification:** vitest for `lib/manual-order.ts` (summary + payload); admin tsc/lint; browser create on :3001 → order detail shows gift
       **Dependencies:** T2
       **Files:** `lib/manual-order.ts`, `components/orders/manual/gift-lines.tsx`, `manual-order-form.tsx`, `order-summary-panel.tsx`, `variant-picker.tsx` (placeholder/addedIds prop only)
@@ -45,7 +45,7 @@ UI tasks also `/agent-skills:frontend-ui-engineering` + `/agent-skills:browser-t
 
 ## Checkpoint A
 
-- [ ] api/admin/shared tests + typecheck green
+- [x] api/admin/shared tests + typecheck green
 - [ ] Owner creates one gift order in the browser and approves the look
 
 ## T4: Edit order keeps gifts

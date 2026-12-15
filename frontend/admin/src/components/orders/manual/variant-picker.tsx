@@ -13,6 +13,14 @@ export interface VariantPickerProps {
   onAdd: (variant: AdminVariantSearchItem) => void;
   invalid?: boolean | undefined;
   describedBy?: string | undefined;
+  /** Units per variant already taken by other lines; "in stock" shows what is left. */
+  reserved?: ReadonlyMap<string, number> | undefined;
+  autoFocus?: boolean | undefined;
+  /** Esc with the list closed (e.g. close the gift picker). */
+  onEscape?: (() => void) | undefined;
+  label?: string | undefined;
+  placeholder?: string | undefined;
+  listLabel?: string | undefined;
 }
 
 /** Type-to-search product picker for manual orders (combobox + listbox). */
@@ -21,6 +29,12 @@ export function VariantPicker({
   onAdd,
   invalid,
   describedBy,
+  reserved,
+  autoFocus,
+  onEscape,
+  label = 'Search products by name, brand or SKU',
+  placeholder = 'Search product, brand or SKU (2+ letters)',
+  listLabel = 'Matching products',
 }: VariantPickerProps): React.JSX.Element {
   const listId = React.useId();
   const [text, setText] = React.useState('');
@@ -40,10 +54,13 @@ export function VariantPicker({
     staleTime: 15_000,
   });
   const items = query.length >= 2 ? (results.data ?? []) : [];
+  const stockLeft = (item: AdminVariantSearchItem): number =>
+    item.stock - (reserved?.get(item.variantId) ?? 0);
   const selectable = (item: AdminVariantSearchItem): boolean =>
-    item.stock > 0 && !addedIds.has(item.variantId);
+    stockLeft(item) > 0 && !addedIds.has(item.variantId);
 
   React.useEffect(() => setActive(0), [query]);
+  const showList = open && query.length >= 2;
 
   const add = (item: AdminVariantSearchItem): void => {
     if (!selectable(item)) return;
@@ -68,11 +85,10 @@ export function VariantPicker({
         add(item);
       }
     } else if (event.key === 'Escape') {
-      setOpen(false);
+      if (showList) setOpen(false);
+      else onEscape?.();
     }
   };
-
-  const showList = open && query.length >= 2;
 
   return (
     <div className="relative">
@@ -87,10 +103,11 @@ export function VariantPicker({
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={showList && items[active] ? `${listId}-${active}` : undefined}
-        aria-label="Search products by name, brand or SKU"
+        aria-label={label}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
-        placeholder="Search product, brand or SKU (2+ letters)"
+        placeholder={placeholder}
+        autoFocus={autoFocus}
         value={text}
         onChange={(e) => {
           setText(e.target.value);
@@ -115,7 +132,7 @@ export function VariantPicker({
         <ul
           id={listId}
           role="listbox"
-          aria-label="Matching products"
+          aria-label={listLabel}
           className="border-strong bg-paper absolute z-30 mt-1 max-h-80 w-full overflow-y-auto rounded-md border p-1 shadow-lg"
         >
           {results.isError ? (
@@ -127,7 +144,8 @@ export function VariantPicker({
           ) : (
             items.map((item, i) => {
               const added = addedIds.has(item.variantId);
-              const soldOut = item.stock <= 0;
+              const left = stockLeft(item);
+              const soldOut = left <= 0;
               return (
                 <li
                   key={item.variantId}
@@ -171,7 +189,7 @@ export function VariantPicker({
                         added && 'text-status-info-ink',
                       )}
                     >
-                      {added ? 'Added' : soldOut ? 'Out of stock' : `${item.stock} in stock`}
+                      {added ? 'Added' : soldOut ? 'Out of stock' : `${left} in stock`}
                     </span>
                   </span>
                 </li>

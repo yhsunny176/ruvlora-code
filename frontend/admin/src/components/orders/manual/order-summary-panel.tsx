@@ -120,6 +120,17 @@ export function OrderSummaryPanel({
 
         <dl className="border-ledger border-t pt-3">
           <Row label="Subtotal">{formatBdt(summary.subtotal)}</Row>
+          {summary.giftUnits > 0 ? (
+            <div className="flex justify-between gap-4 py-1 text-sm">
+              <dt className="text-walnut">
+                Free gifts · {summary.giftUnits} {summary.giftUnits === 1 ? 'item' : 'items'}
+                <span className="text-muted block text-xs">
+                  worth {formatBdt(summary.giftWorth)}
+                </span>
+              </dt>
+              <dd className="text-espresso text-right tabular-nums">{formatBdt(0)}</dd>
+            </div>
+          ) : null}
           {summary.productDiscount > 0 ? (
             <Row label="Product discounts (included)">− {formatBdt(summary.productDiscount)}</Row>
           ) : null}
