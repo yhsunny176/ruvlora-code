@@ -2,15 +2,13 @@
 
 Plan: `tasks/plan-search.md`. Do in order; each task ends with typecheck, tests, lint for touched packages.
 
-## S1 (api, shared): relevance sort for search — Small
+## S1 (api): relevance order for search — Small (done)
 
 Skills: `/agent-skills:test-driven-development`, `/agent-skills:api-and-interface-design`, `/agent-skills:security-and-hardening`
 
-- [ ] `PublicProductSortEnum` gains `relevance`; when `search` is set and no sort is sent, the
-      API uses `relevance` (explicit sorts still win, `/shop` keeps working)
-- [ ] Order: name starts with term > a word in name starts with term > brand name match >
-      `similarity(name, term)` desc > popular; deterministic tie-break on `id`
-- [ ] `%` and `_` in the term are escaped for `ILIKE` (searching "50%" does not match everything)
+- [x] With a search term the default `popular` sort ranks by relevance first (no new sort value); explicit sorts unchanged
+- [x] Order: name starts with term > a word starts with it > contains it > brand/typo match > `word_similarity` desc > popular
+- [x] `%` / `_` / `\` escaped for `ILIKE`; per-word typo match (`word_similarity >= 0.5`, terms of 4+ chars)
 
 Verify: tests in `public-catalog` spec (red first); `pnpm test` in `backend/api`; `pnpm --filter @ruvlora/shared build`; curl `/catalog/products?search=dior&limit=6` on the dev API.
 Files: `packages/shared/src/schemas/catalog.ts`, `backend/api/src/modules/catalog/public-catalog.ts`, its spec, `products.service.ts` (if sort default lives there).
@@ -33,7 +31,7 @@ Files: `frontend/web/src/lib/use-product-suggestions.ts`, its test.
 
 ## S3 (web): desktop suggestions dropdown — Medium
 
-Skills: `/agent-skills:frontend-ui-engineering`, `/agent-skills:browser-testing-with-devtools`. **Needs owner design answer first.**
+Skills: `/agent-skills:frontend-ui-engineering`, `/agent-skills:browser-testing-with-devtools`. Owner: Claude designs it with `DESIGN.md` tokens; products only.
 
 - [ ] Combobox ARIA; Up/Down/Enter/Esc; click outside closes; Enter with no active row submits to `/shop?q=`
 - [ ] Rows: image, brand, highlighted name (`<mark>` spans, no raw HTML), from-price in BDT; footer "See all N results"

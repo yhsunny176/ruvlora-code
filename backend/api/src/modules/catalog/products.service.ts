@@ -192,7 +192,7 @@ export class ProductsService {
         .from(products)
         .leftJoin(brands, eq(products.brandId, brands.id))
         .where(where)
-        .orderBy(...buildPublicListOrderBy(query.sort))
+        .orderBy(...buildPublicListOrderBy(query.sort, query.search))
         .limit(query.limit)
         .offset(offset),
       db

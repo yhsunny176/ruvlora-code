@@ -147,10 +147,16 @@ export function buildPublicListWhere(query: PublicProductListQuery): SQL | undef
   }
 
   if (query.search) {
-    const like = `%${query.search}%`;
+    const like = `%${escapeLike(query.search)}%`;
+    // Per-word typo match ("haramian" -> "Haramain"); skipped for short terms, which match too loosely.
+    // shortcut: word_similarity() >= 0.5 is not index-backed, fine for a few hundred products; switch to `<%` with a tuned threshold if the catalog grows large.
+    const typo =
+      query.search.length >= 4
+        ? sql`OR word_similarity(${query.search}, ${products.name}) >= 0.5`
+        : sql``;
     conditions.push(sql`(
       ${products.name} ILIKE ${like}
-      OR ${products.name} % ${query.search}
+      ${typo}
       OR ${products.brandId} in (select ${brands.id} from ${brands} where ${brands.name} ILIKE ${like})
     )`);
   }
@@ -158,7 +164,30 @@ export function buildPublicListWhere(query: PublicProductListQuery): SQL | undef
   return and(...conditions);
 }
 
-export function buildPublicListOrderBy(sort: PublicProductSort): SQL[] {
+/** Escapes `\`, `%` and `_` so a search term is matched literally by (I)LIKE. */
+export function escapeLike(term: string): string {
+  return term.replace(/[\\%_]/g, '\\$&');
+}
+
+/** Name starts with the term > a word starts with it > contains it > brand/typo match. */
+function searchRelevanceOrder(search: string): SQL[] {
+  const term = escapeLike(search);
+  return [
+    sql`case
+      when ${products.name} ILIKE ${`${term}%`} then 0
+      when ' ' || ${products.name} ILIKE ${`% ${term}%`} then 1
+      when ${products.name} ILIKE ${`%${term}%`} then 2
+      else 3
+    end asc`,
+    sql`word_similarity(${search}, ${products.name}) desc`,
+  ];
+}
+
+/** With a search term, the default `popular` sort ranks by relevance first. */
+export function buildPublicListOrderBy(sort: PublicProductSort, search?: string): SQL[] {
+  if (sort === 'popular' && search) {
+    return [...searchRelevanceOrder(search), ...buildPublicListOrderBy(sort)];
+  }
   switch (sort) {
     case 'newest':
       return [desc(products.createdAt), asc(products.id)];

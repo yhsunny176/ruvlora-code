@@ -1,6 +1,6 @@
 # Implementation Plan: Header search-as-you-type (live suggestions)
 
-Tasks: `tasks/todo-search.md` (S1..S5). Status: **draft, waiting for owner review** (design question below).
+Tasks: `tasks/todo-search.md` (S1..S5). Status: approved, S1 done.
 
 ## Overview
 
@@ -23,10 +23,11 @@ as the user types: image, brand, name, "from" price. Enter or "See all N results
 1. **No new endpoint, no new dependency, no DB change.** The suggestion box calls the existing
    list endpoint with `limit=6`. A dedicated `/search/suggest` would duplicate filtering,
    visibility and pricing rules.
-2. **Relevance ordering (the one backend gap).** Today search results sort by `popular`, so
-   "dior" can list a weak trigram match above "Dior Sauvage". Add sort `relevance`, used as the
-   default when `search` is set: exact/prefix name match > word-start match > brand match >
-   trigram `similarity()`, then popular. Also escape `%` / `_` in the `ILIKE` term.
+2. **Relevance ordering (the one backend gap, done in S1).** Today search results sort by `popular`, so
+   "dior" can list a weak trigram match above "Dior Sauvage". With a search term the default `popular` sort now ranks
+   by relevance first (no new sort value, so `/shop?q=` gets it too): exact/prefix name match > word-start match > brand match >
+   per-word `word_similarity()`, then popular. Typo match uses `word_similarity >= 0.5` for terms of
+   4+ chars (the old whole-name `%` missed "haramian"). Also escape `%` / `_` in the `ILIKE` term.
 3. **Client fetching in one hook** `useProductSuggestions(term)`: min 2 chars, 250 ms debounce,
    `AbortController` cancels stale requests (no out-of-order results), small in-memory cache per
    term (back-spacing costs no requests), response parsed with the shared Zod schema.
@@ -41,7 +42,7 @@ as the user types: image, brand, name, "from" price. Enter or "See all N results
 
 ## Task list
 
-- [ ] S1 api+shared: `relevance` sort, default when searching; escape LIKE wildcards
+- [x] S1 api: relevance order when searching, per-word typo match, escape LIKE wildcards
 - [ ] S2 web: `useProductSuggestions` hook (debounce, abort, cache, Zod parse)
 - [ ] Checkpoint A: API + hook tests green, `pnpm --filter @ruvlora/shared build`
 - [ ] S3 web: desktop dropdown (combobox, states, highlighting) in `header.tsx`
@@ -58,9 +59,7 @@ as the user types: image, brand, name, "from" price. Enter or "See all N results
 | Stale response overwrites newer one                               | Med    | Abort the previous request + check term on resolve                       |
 | Dropdown hidden behind the menu nav bar / cart drawer             | Low    | z-index check in S3/S4 browser test                                      |
 
-## Open questions (owner)
+## Owner decisions (2026-12-15)
 
-1. **Design:** there is no screenshot for the dropdown (`ruvlora-design/menu.jpg` shows only the
-   bar). Supply one, or approve a proposal built with `DESIGN.md` tokens, reviewed in the browser?
-2. **Scope v1:** products only (recommended), or also brand rows ("Brands: Dior") and note
-   matches ("oud")? Recent/trending searches are left out unless requested.
+1. Design: no screenshot; Claude designs the dropdown with `DESIGN.md` tokens, owner reviews in the browser.
+2. Scope v1: products only (no brand rows, notes, recent or trending searches).

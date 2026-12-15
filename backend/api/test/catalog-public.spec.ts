@@ -202,13 +202,41 @@ describe('buildPublicListWhere', () => {
     expect(sql).toContain('"brands"."name" ILIKE');
     expect(params).toContain('%oud wood%');
   });
+
+  it('tolerates typos per word for terms of 4+ characters only', () => {
+    expect(render(buildPublicListWhere(parse({ search: 'haramian' }))).sql).toContain(
+      'word_similarity(',
+    );
+    expect(render(buildPublicListWhere(parse({ search: 'abc' }))).sql).not.toContain(
+      'word_similarity(',
+    );
+  });
+
+  it('escapes LIKE wildcards so "50%" does not match every name', () => {
+    const { params } = render(buildPublicListWhere(parse({ search: '50%_x\\' })));
+    expect(params).toContain('%50\\%\\_x\\\\%');
+  });
 });
 
 describe('buildPublicListOrderBy', () => {
-  const orderSql = (sort: string) =>
-    buildPublicListOrderBy(parse({ sort }).sort)
+  const orderSql = (sort: string, search?: string) =>
+    buildPublicListOrderBy(parse({ sort }).sort, search)
       .map((part) => render(part).sql)
       .join(', ');
+
+  it('ranks search matches by relevance before popularity on the default sort', () => {
+    const parts = buildPublicListOrderBy('popular', 'dior');
+    const { sql, params } = render(parts[0]);
+    expect(sql).toMatch(/^case/);
+    expect(params).toEqual(expect.arrayContaining(['dior%', '% dior%', '%dior%']));
+    expect(render(parts[1]).sql).toContain('word_similarity(');
+    expect(orderSql('popular', 'dior')).toContain('"products"."sort_order" desc');
+  });
+
+  it('keeps explicit sorts and empty searches unchanged', () => {
+    expect(orderSql('price_asc', 'dior')).toBe(orderSql('price_asc'));
+    expect(orderSql('popular', '')).toBe(orderSql('popular'));
+  });
 
   it('sorts popular by units sold, then featured, then manual order', () => {
     const sql = orderSql('popular');
