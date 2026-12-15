@@ -114,7 +114,7 @@ Gate per touched package: `pnpm --filter <pkg> typecheck`, `pnpm --filter <pkg> 
 
 **Skills:** `/agent-skills:frontend-ui-engineering`, `/agent-skills:browser-testing-with-devtools`
 
-- [ ] 320/640/768/1024/1280/1440: tabs on one line (short labels under 360 px), chips wrap cleanly, panel ≤ 3 lines on mobile, 1440 fidelity intact; screenshots saved for owner review
+- [x] 320/640/768/1024/1280/1440: tabs on one line (short labels under 360 px), chips wrap cleanly, panel ≤ 3 lines on mobile, 1440 fidelity intact; screenshots saved for owner review
       **Deps:** T10. **Scope:** S
 
 ### Checkpoint C
