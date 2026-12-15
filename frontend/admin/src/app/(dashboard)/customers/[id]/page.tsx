@@ -42,6 +42,7 @@ import {
 import { formatOrderDateTime } from '@/lib/order-list-format';
 import { formatListDate } from '@/lib/product-list-format';
 import { ApiError } from '@/lib/query-client';
+import { useCan } from '@/lib/use-admin-session';
 import { cn, formatBdt } from '@/lib/utils';
 
 const CARDS: ReadonlyArray<{
@@ -90,6 +91,7 @@ export default function CustomerDetailPage(): React.JSX.Element {
   const id = params?.id ?? '';
   const router = useRouter();
   const queryClient = useQueryClient();
+  const canEdit = useCan('customers.edit');
   const [dialog, setDialog] = React.useState<
     'block' | 'unblock' | 'delete' | 'edit' | 'merge' | null
   >(null);
@@ -164,34 +166,36 @@ export default function CustomerDetailPage(): React.JSX.Element {
                 Customer since {formatListDate(customer.createdAt)}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="lg" onClick={() => setDialog('merge')}>
-                <Combine className="h-4 w-4" aria-hidden="true" />
-                Merge duplicate
-              </Button>
-              {customer.orders.total === 0 ? (
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="text-status-danger-ink"
-                  onClick={() => setDialog('delete')}
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  Delete
+            {canEdit ? (
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="lg" onClick={() => setDialog('merge')}>
+                  <Combine className="h-4 w-4" aria-hidden="true" />
+                  Merge duplicate
                 </Button>
-              ) : null}
-              {customer.isBlocked ? (
-                <Button variant="outline" size="lg" onClick={() => setDialog('unblock')}>
-                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  Unblock
-                </Button>
-              ) : (
-                <Button variant="danger" size="lg" onClick={() => setDialog('block')}>
-                  <Ban className="h-4 w-4" aria-hidden="true" />
-                  Block customer
-                </Button>
-              )}
-            </div>
+                {customer.orders.total === 0 ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="text-status-danger-ink"
+                    onClick={() => setDialog('delete')}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    Delete
+                  </Button>
+                ) : null}
+                {customer.isBlocked ? (
+                  <Button variant="outline" size="lg" onClick={() => setDialog('unblock')}>
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                    Unblock
+                  </Button>
+                ) : (
+                  <Button variant="danger" size="lg" onClick={() => setDialog('block')}>
+                    <Ban className="h-4 w-4" aria-hidden="true" />
+                    Block customer
+                  </Button>
+                )}
+              </div>
+            ) : null}
           </div>
 
           {customer.block ? (
@@ -291,10 +295,12 @@ export default function CustomerDetailPage(): React.JSX.Element {
               <section className="border-strong bg-paper rounded-lg border p-5">
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <h2 className="text-espresso text-base font-semibold">Profile</h2>
-                  <Button variant="outline" size="sm" onClick={() => setDialog('edit')}>
-                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    Edit
-                  </Button>
+                  {canEdit ? (
+                    <Button variant="outline" size="sm" onClick={() => setDialog('edit')}>
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                      Edit
+                    </Button>
+                  ) : null}
                 </div>
                 <dl className="space-y-3">
                   <Field label="Name" value={customer.name} />

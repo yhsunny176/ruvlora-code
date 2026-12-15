@@ -67,17 +67,19 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 **Skills:** `/agent-skills:security-and-hardening`, `/agent-skills:test-driven-development`, `/agent-skills:frontend-ui-engineering`, `/agent-skills:browser-testing-with-devtools`
 **Description:** HANDOFF leftovers: `/products/:id/*`, `/sales/reports` and the dashboard (`dashboard.view`) have no page gate; the "/orders/new" link shows without `orders.create`.
 
-- [ ] Forbidden route renders the existing 403 page for a key without the permission
-- [ ] Link hidden without `orders.create`
-- [ ] Vitest for each gate (mock `useCan` per HANDOFF notes); live check with a staff key
+- [x] Forbidden route renders the existing 403 page for a key without the permission (`/products/:id/*` -> `products.view`; `/` and `/sales/reports` were already gated by their nav items, now under test)
+- [x] Link hidden without `orders.create` (dashboard "No orders yet" strip)
+- [x] Vitest for each gate (mock `useCan` per HANDOFF notes)
+- [ ] Live check with a staff key (blocked: needs a temp admin in the shared DB; owner to approve)
       **Deps:** PR-03. **Scope:** M
 
 ### PR-07: View-only keys: hide edit actions
 
 **Skills:** same as PR-06, and `/agent-skills:code-simplification` (reuse one gating pattern)
 
-- [ ] Media, customers, coupons edit/delete buttons hidden for view-only permission keys (API already 403s)
-- [ ] Tests + live check with a view-only role
+- [x] Media, customers, coupons edit/delete buttons hidden for view-only permission keys (API already 403s). Media + converter now use `media.edit` (were role-based); the role-based `isReadOnly` is gone from `useAdminSession`
+- [x] Tests
+- [ ] Live check with a view-only role (same blocker as PR-06)
       **Deps:** PR-06. **Scope:** S–M
 
 ### PR-08: `products.publish` permission (owner + manager only)

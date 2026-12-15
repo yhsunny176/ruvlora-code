@@ -56,8 +56,8 @@ The Vercel deployment is a **test environment only**; production goes fresh onto
 - [ ] PR-03 Security audit + threat model (read-only)
 - [ ] PR-04 Trusted client IP behind a reverse proxy
 - [ ] PR-05 Dependency vulnerabilities
-- [ ] PR-06 Admin page gates
-- [ ] PR-07 View-only keys: hide edit actions
+- [x] PR-06 Admin page gates (live check pending)
+- [x] PR-07 View-only keys: hide edit actions (live check pending)
 - [ ] PR-08 `products.publish` permission: owner + manager only, never staff
 - [ ] PR-09 Headers, CSP, CORS and cookies for the real domain
 - [ ] PR-10 Secrets and env parity

@@ -31,7 +31,7 @@ import {
   type AdminMediaFolder,
 } from '@/lib/admin-media-client';
 import { ApiError } from '@/lib/query-client';
-import { useAdminSession } from '@/lib/use-admin-session';
+import { useCan } from '@/lib/use-admin-session';
 
 type GalleryViewId = 'all' | 'thumbnails' | 'details' | 'brands' | 'banners';
 
@@ -55,7 +55,7 @@ const GALLERY_VIEWS: ReadonlyArray<{
 
 export default function MediaGalleryPage(): React.JSX.Element {
   const queryClient = useQueryClient();
-  const { isReadOnly } = useAdminSession();
+  const isReadOnly = !useCan('media.edit');
 
   const [search, setSearch] = React.useState('');
   const [debouncedSearch, setDebouncedSearch] = React.useState('');

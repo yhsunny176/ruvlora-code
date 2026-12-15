@@ -276,6 +276,8 @@ export function getVisibleSidebarSections(
 export function requiredPermission(pathname: string): PermissionKey | null {
   // The order edit page has no nav item of its own.
   if (/^\/orders\/[^/]+\/edit$/.test(pathname)) return 'orders.edit';
+  // Product editor tabs (/products/:id/*) have no nav item either; saving is gated inside.
+  if (/^\/products\/(?!new$)[^/]+(\/|$)/.test(pathname)) return 'products.view';
   for (const section of SIDEBAR_NAV_SECTIONS) {
     for (const item of section.items) {
       if (isNavHrefActive(item.href, pathname, null)) return item.permission;

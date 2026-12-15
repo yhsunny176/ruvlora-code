@@ -24,7 +24,6 @@ export interface UseAdminSessionResult {
   /** Resolved keys from `/me`; role defaults when the API omits them. */
   permissions: readonly PermissionKey[];
   isLoading: boolean;
-  isReadOnly: boolean;
   isPreviewMode: boolean;
 }
 
@@ -49,7 +48,6 @@ export function useAdminSession(): UseAdminSessionResult {
       role: PREVIEW_ADMIN.role,
       permissions: defaultPermissions('owner'),
       isLoading: false,
-      isReadOnly: false,
       isPreviewMode: true,
     };
   }
@@ -62,7 +60,6 @@ export function useAdminSession(): UseAdminSessionResult {
     role,
     permissions: (admin?.permissions as PermissionKey[] | undefined) ?? defaultPermissions(role),
     isLoading: query.isLoading,
-    isReadOnly: role === 'staff',
     isPreviewMode: false,
   };
 }

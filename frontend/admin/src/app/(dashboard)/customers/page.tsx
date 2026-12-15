@@ -31,6 +31,7 @@ import {
   parseCustomerListUrl,
   type AdminCustomerListParams,
 } from '@/lib/admin-customers-client';
+import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 20;
@@ -103,6 +104,7 @@ function CustomersListing(): React.JSX.Element {
   const filters = React.useMemo(() => parseCustomerListUrl(new URLSearchParams(urlKey)), [urlKey]);
   const segment = filters.segment ?? 'all';
   const [search, setSearch] = React.useState(filters.q ?? '');
+  const canEdit = useCan('customers.edit');
   const [adding, setAdding] = React.useState(false);
 
   /** Any change except paging goes back to page 1 (callers pass `page: undefined`). */
@@ -149,10 +151,12 @@ function CustomersListing(): React.JSX.Element {
           <h1 className="text-espresso text-2xl font-bold tracking-tight">Customers</h1>
           <p className="text-walnut mt-1 text-sm">Customers / All Customers</p>
         </div>
-        <Button variant="save" size="lg" className="h-11" onClick={() => setAdding(true)}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Add Customer
-        </Button>
+        {canEdit ? (
+          <Button variant="save" size="lg" className="h-11" onClick={() => setAdding(true)}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add Customer
+          </Button>
+        ) : null}
       </div>
 
       <CustomerStatsCards stats={statsQuery.data} />
@@ -257,12 +261,12 @@ function CustomersListing(): React.JSX.Element {
               <Button variant="outline" size="sm" onClick={() => navigate({})}>
                 Clear search
               </Button>
-            ) : (
+            ) : canEdit ? (
               <Button variant="save" size="md" onClick={() => setAdding(true)}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Add Customer
               </Button>
-            )}
+            ) : null}
           </div>
         ) : (
           <>

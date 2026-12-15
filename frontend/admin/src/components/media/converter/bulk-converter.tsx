@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { ArrowLeft, Lock, TriangleAlert, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { useAdminSession } from '@/lib/use-admin-session';
+import { useAdminSession, useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
 import type { ConvertSettings } from './conversion-runner';
 import { CompareDialog } from './compare-dialog';
@@ -25,7 +25,8 @@ const errorText = (error: unknown): string =>
  * before/after, then save them all to the Media Library or discard them in one click.
  */
 export function BulkConverter(): React.JSX.Element {
-  const { isReadOnly, isLoading } = useAdminSession();
+  const { isLoading } = useAdminSession();
+  const isReadOnly = !useCan('media.edit');
   const [settings, setSettings] = React.useState<ConvertSettings>(DEFAULT_SETTINGS);
   const [autoConvert, setAutoConvert] = React.useState(true);
   const [busy, setBusy] = React.useState(false);
