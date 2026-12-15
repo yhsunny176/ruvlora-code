@@ -1,12 +1,14 @@
-import type {
-  BrandCategory,
-  PublicImage,
-  PublicProductDetail,
-  PublicProductSummary,
-  PublicStockState,
-  PublicVariant,
+import {
+  VARIANT_TYPE_LABELS,
+  type BrandCategory,
+  type PublicImage,
+  type PublicProductDetail,
+  type PublicProductSummary,
+  type PublicStockState,
+  type PublicVariant,
 } from '@ruvlora/shared';
 import type { StorefrontProduct } from '@/components/product/product-card';
+import type { VariantTypeLabel } from '@/lib/product-details';
 
 /** Neutral image used only when a product has no usable image URL. */
 export const CATALOG_IMAGE_PLACEHOLDER = '/products/placeholder.svg';
@@ -38,7 +40,9 @@ export interface CatalogListItem extends StorefrontProduct {
 export interface CatalogVariant {
   readonly id: string;
   readonly sizeMl: number;
-  readonly formatLabel: 'Full Bottle' | 'Tester' | 'Travel Decant';
+  readonly variantType: PublicVariant['variantType'];
+  readonly formatLabel: VariantTypeLabel;
+  readonly note: string | null;
   readonly variantName: string | null;
   readonly priceBdt: number;
   readonly compareAtPriceBdt?: number;
@@ -51,6 +55,8 @@ export interface CatalogImage {
   readonly id: string;
   readonly src: string;
   readonly alt: string;
+  /** Linked variant UUID; null = a main image. */
+  readonly variantId: string | null;
 }
 
 export interface CatalogNote {
@@ -121,12 +127,6 @@ const SILLAGE: Record<string, { label: string; score: number }> = {
   moderate: { label: 'Moderate', score: 3 },
   strong: { label: 'Strong', score: 4 },
   enormous: { label: 'Enormous', score: 5 },
-};
-
-const FORMAT_LABELS: Record<string, CatalogVariant['formatLabel']> = {
-  full_presentation: 'Full Bottle',
-  tester_unit: 'Tester',
-  decant: 'Travel Decant',
 };
 
 // ---------------------------------------------------------------------------
@@ -219,7 +219,7 @@ export function toCatalogListItem(
     sizesMl: product.sizesMl,
     defaultSizeMl: sold?.volumeMl ?? product.sizesMl[0] ?? 0,
     defaultVariantId: sold?.id ?? null,
-    defaultFormatLabel: (sold && FORMAT_LABELS[sold.variantType]) || 'Full Bottle',
+    defaultFormatLabel: VARIANT_TYPE_LABELS[sold?.variantType ?? 'full_presentation'],
     stockState: product.stockState,
     inStock: product.stockState !== 'out_of_stock',
     discountPercent: discountPercent(price, compareAt),
@@ -235,7 +235,9 @@ function toCatalogVariant(variant: PublicVariant): CatalogVariant {
   return {
     id: variant.id,
     sizeMl: variant.volumeMl,
-    formatLabel: FORMAT_LABELS[variant.variantType] ?? 'Full Bottle',
+    variantType: variant.variantType,
+    formatLabel: VARIANT_TYPE_LABELS[variant.variantType],
+    note: variant.note ?? null,
     variantName: variant.variantName,
     priceBdt: variant.price,
     ...(compareAt !== undefined ? { compareAtPriceBdt: compareAt } : {}),
@@ -262,7 +264,14 @@ export function toCatalogProductDetail(
   const images = product.images.flatMap((image, index) => {
     const src = resolveMediaUrl(image.url, mediaBaseUrl);
     return src
-      ? [{ id: `${product.id}-${index}`, src, alt: image.alt?.trim() || product.name }]
+      ? [
+          {
+            id: `${product.id}-${index}`,
+            src,
+            alt: image.alt?.trim() || product.name,
+            variantId: image.variantId ?? null,
+          },
+        ]
       : [];
   });
 

@@ -48,7 +48,7 @@ Make the product page clearly different for each variant type: type tabs, then s
 
 ### Phase 3: Storefront
 
-- [ ] T8 `variant-view` helper + mappers (TDD)
+- [x] T8 `variant-view` helper + mappers (TDD)
 - [ ] T9 Type tabs, sizes, badge, heading, "What you get" (desktop)
 - [ ] T10 Gallery + cart image follow the variant
 - [ ] T10-r Responsive pass (320 → 1440)

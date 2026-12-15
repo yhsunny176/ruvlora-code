@@ -8,6 +8,7 @@ import { ShieldCheck, Truck, Zap } from 'lucide-react';
 import { VariantPurchaseActions } from '@/components/product/variant-purchase-actions';
 import type { ProductDetail, ProductVariant } from '@/lib/product-details';
 import { CATALOG_IMAGE_PLACEHOLDER } from '@/lib/catalog-mappers';
+import { getInitialVariant } from '@/lib/variant-view';
 import { cn, getDiscountPercent } from '@/lib/utils';
 import { useCartStore } from '@/stores/cart-store';
 import { metaCartData, trackAddToCart } from '@/lib/meta/funnel-events';
@@ -16,15 +17,6 @@ import { trackMetaEvent } from '@/lib/meta/pixel-client';
 export interface VariantPickerProps {
   product: ProductDetail;
   className?: string;
-}
-
-function getInitialVariant(product: ProductDetail): ProductVariant {
-  const defaultMatch = product.variants.find((v) => v.sizeMl === product.defaultSizeMl);
-  if (defaultMatch && defaultMatch.stockQuantity > 0) {
-    return defaultMatch;
-  }
-  const firstInStock = product.variants.find((v) => v.stockQuantity > 0);
-  return firstInStock ?? defaultMatch ?? product.variants[0]!;
 }
 
 /**

@@ -198,7 +198,7 @@ describe('toCatalogListItem default variant', () => {
     expect(item).toMatchObject({
       defaultVariantId: V100,
       defaultSizeMl: 100,
-      defaultFormatLabel: 'Full Bottle',
+      defaultFormatLabel: 'Full Presentation',
       priceBdt: 4200,
       compareAtPriceBdt: 4500,
       discountPercent: 7,
@@ -228,14 +228,16 @@ describe('toCatalogProductDetail', () => {
     expect(view.variants).toEqual([
       expect.objectContaining({
         sizeMl: 30,
-        formatLabel: 'Travel Decant',
+        variantType: 'decant',
+        formatLabel: 'Decant',
+        note: null,
         priceBdt: 1800,
         compareAtPriceBdt: 2400,
         inStock: false,
       }),
       expect.objectContaining({
         sizeMl: 100,
-        formatLabel: 'Full Bottle',
+        formatLabel: 'Full Presentation',
         priceBdt: 4200,
         inStock: true,
         stockState: 'low_stock',
@@ -247,6 +249,12 @@ describe('toCatalogProductDetail', () => {
       'https://cdn.other.com/k2.webp',
     ]);
     expect(view.images[1]!.alt).toBe('Khamrah');
+    expect(view.images.map((i) => i.variantId)).toEqual([null, null]);
+    const linked = toCatalogProductDetail(
+      detail({ images: [{ url: 'products/d.webp', alt: null, variantId: 'v-decant' }] }),
+      MEDIA,
+    );
+    expect(linked.images[0]!.variantId).toBe('v-decant');
     expect(view.notes).toEqual(['Cinnamon', 'Praline', 'Vanilla']);
     expect(view.notePyramid.top).toEqual([{ name: 'Cinnamon', category: 'Spicy' }]);
     expect(view.performance).toMatchObject({

@@ -79,7 +79,12 @@ describe('toProductDetailView', () => {
     expect(product.variants.map((v) => v.id)).toEqual(['v-10', 'v-100']);
     const full = product.variants.find((v) => v.id === 'v-100')!;
     expect(full.sku).toBe('');
-    expect(full.formatLabel).toBe('Full Bottle');
+    expect(full).toMatchObject({
+      variantType: 'full_presentation',
+      formatLabel: 'Full Presentation',
+      note: null,
+      isMain: true,
+    });
     expect(full.compareAtPriceBdt).toBe(5000);
     // Low stock still allows the normal cart cap; no fake "Only N left" count.
     expect(full.stockQuantity).toBeGreaterThan(5);
