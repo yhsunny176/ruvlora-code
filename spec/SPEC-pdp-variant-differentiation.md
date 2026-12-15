@@ -102,7 +102,7 @@ Extends `ruvlora-design/product-details.jpg`. **No new colors or fonts**; uses e
 
 ## Open questions
 
-1. Default standard texts for you to confirm, or rewrite in admin later. Facts must be true for your stock:
+1. ~~Default standard texts~~ Confirmed by the owner (2026-12-15) as true for current stock; used as the seeded defaults and editable in admin:
    - Full Presentation: "Original sealed retail bottle in its box."
    - Tester Unit: "The same original fragrance as the retail bottle, in a plain tester box. May come without a cap."
    - Decant: "Original fragrance hand-decanted from an authentic bottle into a travel atomizer."
