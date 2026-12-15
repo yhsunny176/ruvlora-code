@@ -40,8 +40,8 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 **Skills:** `/agent-skills:security-and-hardening`, agent `agent-skills:security-auditor`, `/security-review`, `/agent-skills:doubt-driven-development`
 **Description:** OWASP Top 10 sweep of api/web/admin: auth (JWT, TOTP, lockout, password reset), RBAC on every admin route (`RolesGuard`, `CAN_KEY`), Zod on every boundary, IDOR on `/account/orders` (guest-order matching), checkout abuse (Turnstile, throttles, blocklist), file upload (R2 type/size), raw HTML rendering, SSRF in fraud-check/Meta calls, PII in logs.
 
-- [ ] Every finding in the ledger with severity and a fix task (existing PR-04..10 or new ones of ≤ 5 files)
-- [ ] Threat model section in `docs/production-readiness/security.md` (assets, actors, trust boundaries incl. Traefik/Cloudflare)
+- [x] Every finding in the ledger with severity and a fix task (F-13..F-20, 2026-12-15)
+- [x] Threat model section in `docs/production-readiness/security.md` (assets, actors, trust boundaries incl. Traefik/Cloudflare)
       **Verify:** ledger reviewed by the owner. **Deps:** PR-01. **Scope:** S (docs only)
 
 ### PR-04: Trusted client IP behind a reverse proxy
@@ -98,6 +98,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 - [ ] HSTS, `X-Frame-Options`/`frame-ancestors`, `Referrer-Policy`, `Permissions-Policy` present (securityheaders.com grade A)
 - [ ] CORS: production allows only the live origins; `CORS_PREVIEW_ORIGINS` empty in prod
 - [ ] Auth cookies `Secure`, `HttpOnly`, correct `SameSite` and domain for `admin.` / `api.` subdomains
+- [ ] F-17: `script-src` without `'unsafe-inline'` (nonces) if Pixel/Turnstile allow; `upgrade-insecure-requests` on the VPS too
       **Deps:** PR-03, domain from PR-30. **Scope:** M
 
 ### PR-10: Secrets and env parity
@@ -132,6 +133,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 - [ ] Integration test on the dev DB: N parallel orders for stock = 1 → exactly 1 succeeds; stock never negative; cancel/restock symmetric
 - [ ] Coupon usage limit under parallel redemption holds
+- [ ] F-16: checkout `items` `.max(20)`; duplicate variant lines get a clear message
       **Deps:** PR-11. **Scope:** S
 
 ### PR-13: E2E on a production build
@@ -151,6 +153,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 - [ ] Structured JSON logs (Fastify/pino already in Nest-Fastify) with no PII or tokens
 - [ ] `/health` checks DB reachability (liveness vs readiness) for Docker healthchecks
 - [ ] Sentry (approved) in api, web and admin: PII scrubbing on, source maps uploaded in CI and not served publicly, DSN in `.env.example`
+- [ ] F-13: production 500 bodies say "Internal server error" for non-HTTP errors; detail only in logs; test both branches
       **Scope:** M
 
 ### PR-15: Accessibility pass
@@ -182,6 +185,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 **Skills:** `/agent-skills:code-simplification`, `/simplify`, `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development` (tests must stay green and unchanged in meaning)
 
 - [ ] Every Important ledger item fixed or justified; no behaviour change (same tests pass, no test weakened)
+- [ ] F-19: Zod for the remaining raw query params (media list, redirects, customer lookup)
       **Scope:** repeated S/M slices
 
 ### PR-18: Lint/type zero-warning
@@ -313,6 +317,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 - [ ] New Supabase project in Singapore: all migrations applied via `pnpm db:migrate`, RLS/grants checked, PITR/backups on, bootstrap owner admin created, real catalog imported (CSV import + media to the prod bucket)
 - [ ] New R2 bucket + custom media domain, CORS limited to the prod origins; prod-only keys
 - [ ] Prod secrets generated fresh (JWT, revalidate, Meta token stays in Meta), stored only in Dokploy
+- [ ] F-14: migration enables RLS on every `public` table; go-live check `select tablename from pg_tables where schemaname='public' and not rowsecurity` returns 0 rows
       **Deps:** PR-10. **Scope:** S (owner supplies account credentials)
 
 ### Checkpoint 6
@@ -336,6 +341,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 **Skills:** `meta-pixel-capi`, `/agent-skills:shipping-and-launch`, `/agent-skills:security-and-hardening`
 
 - [ ] Per `docs/meta-pixel-capi-plan.md` Phase 6: `event_source_url` = live HTTPS domain, correct `client_ip_address` (from PR-04), `META_TEST_EVENT_CODE` absent in prod, EMQ ≥ 8.0 on Purchase
+- [ ] F-20: rate-limit `/api/meta/capi`
       **Deps:** PR-04, PR-30. **Scope:** S
 
 ### PR-32: Staging rehearsal: load test + rollback drill
