@@ -112,7 +112,10 @@ export function InvoiceDocument({ view, store }: InvoiceProps): React.JSX.Elemen
                     ) : null}
                   </span>
                   <div>
-                    <div className="invoice-product">{line.productName}</div>
+                    <div className="invoice-product">
+                      {line.productName}
+                      {line.isGift ? <span className="invoice-gift">Gift</span> : null}
+                    </div>
                     <div className="invoice-sub">{line.detail}</div>
                   </div>
                 </div>

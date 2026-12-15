@@ -62,6 +62,8 @@ export const CustomerOrderItemSchema = z.object({
   totalPrice: z.number(),
   /** Product's primary image (R2 key or URL); optional while web and API deploy separately. */
   image: z.string().nullable().optional(),
+  /** Free gift added by the store (price 0). Optional while web and API deploy separately. */
+  isGift: z.boolean().optional(),
 });
 
 export const CustomerOrderDetailSchema = CustomerOrderSummarySchema.extend({

@@ -49,7 +49,10 @@ export function ThermalReceipt({ view, store = INVOICE_STORE }: InvoiceProps): R
       <ul className="receipt-items">
         {view.lines.map((line) => (
           <li key={line.index}>
-            <p className="receipt-strong">{line.productName}</p>
+            <p className="receipt-strong">
+              {line.isGift ? 'GIFT: ' : null}
+              {line.productName}
+            </p>
             <p className="receipt-small">{line.detail}</p>
             <div className="receipt-row">
               <span>

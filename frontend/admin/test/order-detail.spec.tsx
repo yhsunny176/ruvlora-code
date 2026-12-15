@@ -85,6 +85,24 @@ describe('OrderDetail', () => {
     expect(t).toContain('Cash on Delivery: collect ৳8,480');
   });
 
+  it('marks gift lines with a Gift badge and Free instead of ৳0', () => {
+    const gift = {
+      ...order.items[0]!,
+      id: id(6),
+      productName: 'Hawas Decant',
+      quantity: 1,
+      unitPrice: 0,
+      originalUnitPrice: 350,
+      totalPrice: 0,
+      isGift: true,
+    };
+    const g = text(render({ ...order, items: [...order.items, gift] }));
+    expect(g).toContain('Hawas Decant Gift');
+    expect(g).toContain('৳350 Free Free');
+    expect(g).not.toContain('৳0 each');
+    expect(t).not.toContain('Gift');
+  });
+
   it('gives call and WhatsApp links and the phone history with a caution', () => {
     expect(html).toContain('href="tel:01712345678"');
     expect(html).toContain('href="https://wa.me/8801712345678"');

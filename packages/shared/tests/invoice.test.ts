@@ -46,6 +46,29 @@ describe('shared invoice', () => {
     expect(view.totals).toMatchObject({ orderAmount: '৳3,000', total: '৳3,080', discount: null });
   });
 
+  it('prints a gift line as free, with its worth, and says gift', () => {
+    const gift = {
+      ...data.items[0]!,
+      productName: 'Hawas Decant',
+      quantity: 1,
+      unitPrice: 0,
+      originalUnitPrice: 350,
+      totalPrice: 0,
+      isGift: true,
+    };
+    const withGift = { ...data, items: [...data.items, gift] };
+    expect(InvoiceDataSchema.parse(withGift).items[1]?.isGift).toBe(true);
+    const view = buildInvoiceView(withGift);
+    expect(view.lines[0]).toMatchObject({ isGift: false, amount: '৳3,000' });
+    expect(view.lines[1]).toMatchObject({
+      isGift: true,
+      unitPrice: 'Free',
+      originalUnitPrice: '৳350',
+      amount: 'Free',
+    });
+    expect(view.quantity).toBe('3 pieces · 2 products');
+  });
+
   it('formats taka without decimals unless needed', () => {
     expect(formatBdt(1250)).toBe('৳1,250');
     expect(formatBdt(1250.5)).toBe('৳1,250.50');

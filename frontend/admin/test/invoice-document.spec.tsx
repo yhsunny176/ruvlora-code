@@ -22,16 +22,18 @@ const view: InvoiceView = {
       originalUnitPrice: '৳4,500',
       amount: '৳8,400',
       image: 'https://media.example.com/khamrah.webp',
+      isGift: false,
     },
     {
       index: 2,
       productName: 'Rayhaan Lion',
       detail: '50 ml · SKU RL-50',
       quantity: 1,
-      unitPrice: '৳0',
-      originalUnitPrice: null,
-      amount: '৳0',
+      unitPrice: 'Free',
+      originalUnitPrice: '৳350',
+      amount: 'Free',
       image: null,
+      isGift: true,
     },
   ],
   quantity: '3 pieces · 2 products',
@@ -89,6 +91,12 @@ describe('InvoiceDocument', () => {
     expect(t).toContain('Please pay ৳7,880 to the delivery person.');
   });
 
+  it('marks a gift line and prices it Free with its worth struck', () => {
+    expect(html).toContain('Rayhaan Lion<span class="invoice-gift">Gift</span>');
+    expect(t).toContain('৳350 Free Free');
+    expect(html.match(/invoice-gift/g)).toHaveLength(1);
+  });
+
   it('warns that the customer pays the return fee', () => {
     expect(t).toContain(
       'Returning the parcel? The return delivery fee must be paid to the courier service or to Ruvlora.',
@@ -110,6 +118,8 @@ describe('ThermalReceipt', () => {
     expect(t).toContain('Invoice INV-20261130-ZA7G');
     expect(t).toContain('Order ID RL-20261130-ZA7G');
     expect(t).toContain('2 × ৳4,500 ৳4,200 ৳8,400');
+    expect(t).toContain('GIFT: Rayhaan Lion');
+    expect(t).toContain('1 × ৳350 Free Free');
     expect(t).toContain('Total due ৳7,880');
     expect(t).toContain('Please pay ৳7,880 to the delivery person.');
     expect(t).toContain(

@@ -3,8 +3,9 @@
 import * as React from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Loader2, Mail, MessageCircle, Phone } from 'lucide-react';
+import { Gift, Loader2, Mail, MessageCircle, Phone } from 'lucide-react';
 import type { AdminOrderDetail } from '@ruvlora/shared';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -62,10 +63,19 @@ function ItemsCard({ order }: { order: AdminOrderDetail }) {
             {order.items.map((item) => {
               const discounted =
                 item.originalUnitPrice !== null && item.originalUnitPrice > item.unitPrice;
+              const price = item.isGift ? 'Free' : formatBdt(item.unitPrice);
               return (
                 <tr key={item.id}>
                   <td className="px-4 py-3 sm:px-5">
-                    <p className="text-espresso font-medium">{item.productName}</p>
+                    <p className="text-espresso flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+                      {item.productName}
+                      {item.isGift ? (
+                        <Badge variant="confirmed">
+                          <Gift className="h-3 w-3" aria-hidden="true" />
+                          Gift
+                        </Badge>
+                      ) : null}
+                    </p>
                     <p className="text-walnut text-xs">
                       {item.variantLabel} · SKU {item.sku}
                     </p>
@@ -75,7 +85,7 @@ function ItemsCard({ order }: { order: AdminOrderDetail }) {
                           {formatBdt(item.originalUnitPrice ?? 0)}
                         </span>
                       ) : null}
-                      {formatBdt(item.unitPrice)} each
+                      {item.isGift ? price : `${price} each`}
                     </p>
                   </td>
                   <td className="text-espresso px-3 py-3 text-right tabular-nums">
@@ -87,10 +97,10 @@ function ItemsCard({ order }: { order: AdminOrderDetail }) {
                         {formatBdt(item.originalUnitPrice ?? 0)}
                       </span>
                     ) : null}
-                    <span className="text-espresso">{formatBdt(item.unitPrice)}</span>
+                    <span className="text-espresso">{price}</span>
                   </td>
                   <td className="text-espresso px-4 py-3 text-right font-medium tabular-nums sm:px-5">
-                    {formatBdt(item.totalPrice)}
+                    {item.isGift ? 'Free' : formatBdt(item.totalPrice)}
                   </td>
                 </tr>
               );

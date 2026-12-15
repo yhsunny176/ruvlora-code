@@ -34,6 +34,8 @@ export const InvoiceDataSchema = z.object({
       originalUnitPrice: z.number().nullable(),
       totalPrice: z.number(),
       image: z.string().nullable(),
+      /** Free gift added by the admin (price 0, worth in `originalUnitPrice`). */
+      isGift: z.boolean().optional(),
     }),
   ),
 });
@@ -68,6 +70,7 @@ export function invoiceDataFromOrder(order: AdminOrderDetail): InvoiceData {
       originalUnitPrice: item.originalUnitPrice,
       totalPrice: item.totalPrice,
       image: item.image,
+      isGift: item.isGift,
     })),
   };
 }
@@ -107,6 +110,8 @@ export interface InvoiceLine {
   amount: string;
   /** Product image URL for the small square thumbnail; null shows an empty frame. */
   image: string | null;
+  /** Free gift: prices read "Free", `originalUnitPrice` is its worth. */
+  isGift: boolean;
 }
 
 export interface InvoiceView {
@@ -194,19 +199,23 @@ export function buildInvoiceView(data: InvoiceData): InvoiceView {
       (line) => line.trim(),
     ),
     delivery: zoneName,
-    lines: data.items.map((item, i) => ({
-      index: i + 1,
-      productName: item.productName,
-      detail: `${item.variantLabel} · SKU ${item.sku}`,
-      quantity: item.quantity,
-      unitPrice: formatBdt(item.unitPrice),
-      originalUnitPrice:
-        item.originalUnitPrice !== null && item.originalUnitPrice > item.unitPrice
-          ? formatBdt(item.originalUnitPrice)
-          : null,
-      amount: formatBdt(item.totalPrice),
-      image: item.image,
-    })),
+    lines: data.items.map((item, i) => {
+      const isGift = item.isGift === true;
+      return {
+        index: i + 1,
+        productName: item.productName,
+        detail: `${item.variantLabel} · SKU ${item.sku}`,
+        quantity: item.quantity,
+        unitPrice: isGift ? 'Free' : formatBdt(item.unitPrice),
+        originalUnitPrice:
+          item.originalUnitPrice !== null && item.originalUnitPrice > item.unitPrice
+            ? formatBdt(item.originalUnitPrice)
+            : null,
+        amount: isGift ? 'Free' : formatBdt(item.totalPrice),
+        image: item.image,
+        isGift,
+      };
+    }),
     quantity: `${plural(
       data.items.reduce((sum, item) => sum + item.quantity, 0),
       'piece',
