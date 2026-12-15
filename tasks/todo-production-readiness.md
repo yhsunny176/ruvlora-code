@@ -264,16 +264,17 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 **Skills:** `/agent-skills:ci-cd-and-automation`, `/agent-skills:source-driven-development` (Next 16 `output: 'standalone'`, pnpm + Turbo `turbo prune --docker`), `/agent-skills:security-and-hardening`
 
-- [ ] Multi-stage, pinned Node 26 slim base, non-root user, `HEALTHCHECK`, no secrets baked in (only `NEXT_PUBLIC_*` build args), `.dockerignore`
-- [ ] `docker build` succeeds for all three; images run locally against the dev DB; image sizes recorded
+- [x] Multi-stage, pinned Node 26 slim base, non-root user, `HEALTHCHECK`, no secrets baked in (only `NEXT_PUBLIC_*` build args), `.dockerignore`
+- [x] `docker build` succeeds for all three; images run locally against the dev DB; image sizes recorded
       **Files:** 3 Dockerfiles, `.dockerignore`, 2 `next.config` (`output`). **Scope:** M
 
 ### PR-26: docker-compose.prod.yml + ADR
 
 **Skills:** `/agent-skills:ci-cd-and-automation`, `/agent-skills:shipping-and-launch`, `/agent-skills:documentation-and-adrs`
 
-- [ ] Env list equals `.env.example` (PR-10); remove direct host `ports:` (Traefik routes only); healthchecks, `mem_limit`, log rotation; drop obsolete `version:`
-- [ ] Update `docs/docker-dokploy-deployment-guide.md`; ADR `docs/decisions/` for fresh VPS production with Vercel kept as test-only, and images built in CI and pulled from GHCR
+- [x] Env list equals `.env.example` (PR-10); remove direct host `ports:` (Traefik routes only); healthchecks, `mem_limit`, log rotation; drop obsolete `version:` (env list matched to the code; full `.env.example` parity stays with PR-10)
+- [x] Update `docs/docker-dokploy-deployment-guide.md`
+- [ ] ADR `docs/decisions/` for fresh VPS production with Vercel kept as test-only, and images built in CI and pulled from GHCR
       **Deps:** PR-25. **Scope:** S
 
 ### PR-27: Off-Vercel runtime parity
