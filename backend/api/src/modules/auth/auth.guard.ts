@@ -1,5 +1,7 @@
 import {
+  Inject,
   Injectable,
+  Optional,
   CanActivate,
   ExecutionContext,
   ForbiddenException,
@@ -7,6 +9,11 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { FastifyRequest } from 'fastify';
+import {
+  ADMIN_AUTH_REPO_PORT,
+  DrizzleAdminAuthRepository,
+  type AdminAuthRepositoryPort,
+} from './admin-auth.service';
 import type { AuthAppScope } from '../../database/schema';
 import { readScopedAuthCookie } from './auth-cookies.util';
 import { AuthService } from './auth.service';
@@ -50,10 +57,27 @@ function assertAdminMfaAssurance(
 
 @Injectable()
 export class AuthGuard implements CanActivate {
+  private readonly admins: AdminAuthRepositoryPort;
+
   constructor(
     private reflector: Reflector,
     private authService: AuthService,
-  ) {}
+    @Optional() @Inject(ADMIN_AUTH_REPO_PORT) admins?: AdminAuthRepositoryPort,
+  ) {
+    this.admins = admins ?? new DrizzleAdminAuthRepository();
+  }
+
+  /** F-18: a deactivated or deleted admin loses access at once, not when the 15-min token expires. */
+  private async assertAdminStillActive(user: AuthenticatedUser): Promise<void> {
+    if (user.role !== 'owner' && user.role !== 'manager' && user.role !== 'staff') return;
+    const admin = await this.admins.findAdminById(user.id);
+    if (!admin?.isActive) {
+      throw new UnauthorizedException({
+        code: 'ADMIN_DISABLED',
+        message: 'This admin account is no longer active.',
+      });
+    }
+  }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
@@ -87,6 +111,7 @@ export class AuthGuard implements CanActivate {
     if (cookieToken) {
       const user = await this.authService.verifyToken(cookieToken, cookieLookupScope);
       assertAdminMfaAssurance(user, inferredScope);
+      await this.assertAdminStillActive(user);
       request.user = user;
       return true;
     }
@@ -103,6 +128,7 @@ export class AuthGuard implements CanActivate {
 
     const user = await this.authService.verifyToken(bearerToken, inferredScope);
     assertAdminMfaAssurance(user, inferredScope);
+    await this.assertAdminStillActive(user);
     request.user = user;
 
     return true;

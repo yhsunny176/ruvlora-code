@@ -156,7 +156,7 @@ export interface AdminAuthRepositoryPort {
   countActiveTrustedDevices(adminId: string, now: Date): Promise<number>;
 }
 
-class DrizzleAdminAuthRepository implements AdminAuthRepositoryPort {
+export class DrizzleAdminAuthRepository implements AdminAuthRepositoryPort {
   async findAdminByEmail(email: string): Promise<AdminUser | null> {
     const rows = await db.select().from(adminUsers).where(eq(adminUsers.email, email)).limit(1);
     return rows[0] ?? null;
