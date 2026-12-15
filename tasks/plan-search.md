@@ -43,7 +43,7 @@ as the user types: image, brand, name, "from" price. Enter or "See all N results
 ## Task list
 
 - [x] S1 api: relevance order when searching, per-word typo match, escape LIKE wildcards
-- [ ] S2 web: `useProductSuggestions` hook (debounce, abort, cache, Zod parse)
+- [x] S2 web: `lib/search-suggestions.ts` (min length, cache, abort, Zod parse, highlight split); debounce lives in the S3 component
 - [ ] Checkpoint A: API + hook tests green, `pnpm --filter @ruvlora/shared build`
 - [ ] S3 web: desktop dropdown (combobox, states, highlighting) in `header.tsx`
 - [ ] S4 web -r: mobile search bar dropdown, 320/640/768/1024/1280/1440

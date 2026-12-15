@@ -41,6 +41,8 @@ export interface CatalogFetchOptions {
   /** Defaults to `NEXT_PUBLIC_MEDIA_URL`. */
   readonly mediaBaseUrl?: string;
   readonly fetchImpl?: typeof fetch;
+  /** Cancels the request early (the 5 s timeout still applies). */
+  readonly signal?: AbortSignal;
 }
 
 export function resolveServerApiBaseUrl(): string | null {
@@ -90,7 +92,9 @@ export async function getJson<T>(
   try {
     response = await fetchImpl(`${apiBaseUrl.replace(/\/+$/, '')}${path}`, {
       next: { revalidate: CATALOG_REVALIDATE_SECONDS, tags },
-      signal: AbortSignal.timeout(CATALOG_TIMEOUT_MS),
+      signal: options.signal
+        ? AbortSignal.any([AbortSignal.timeout(CATALOG_TIMEOUT_MS), options.signal])
+        : AbortSignal.timeout(CATALOG_TIMEOUT_MS),
     });
   } catch {
     return { ok: false, error: 'unavailable' };

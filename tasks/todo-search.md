@@ -13,13 +13,13 @@ Skills: `/agent-skills:test-driven-development`, `/agent-skills:api-and-interfac
 Verify: tests in `public-catalog` spec (red first); `pnpm test` in `backend/api`; `pnpm --filter @ruvlora/shared build`; curl `/catalog/products?search=dior&limit=6` on the dev API.
 Files: `packages/shared/src/schemas/catalog.ts`, `backend/api/src/modules/catalog/public-catalog.ts`, its spec, `products.service.ts` (if sort default lives there).
 
-## S2 (web): `useProductSuggestions` hook — Small
+## S2 (web): suggestion fetcher — Small (done: `src/lib/search-suggestions.ts`; debounce + abort effect in S3)
 
 Skills: `/agent-skills:test-driven-development`
 
-- [ ] Under 2 trimmed chars: no request, status `idle`
-- [ ] 250 ms debounce; a new term aborts the in-flight request; a late response for an old term is ignored
-- [ ] Repeat terms come from an in-memory cache (cap ~30 terms); response parsed with
+- [x] Under 2 trimmed chars: no request, status `idle`
+- [x] 250 ms debounce; a new term aborts the in-flight request; a late response for an old term is ignored
+- [x] Repeat terms come from an in-memory cache (cap ~30 terms); response parsed with
       `PublicProductListResponseSchema`, mapped with `toCatalogListItem`; status `loading | ready | error`
 
 Verify: Vitest with fake timers + stubbed `fetch` (abort, cache, parse failure -> `error`).
