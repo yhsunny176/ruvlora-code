@@ -23,8 +23,8 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 **Skills:** `/agent-skills:constraint-driven-development`, `/agent-skills:interview-me`
 **Description:** Agree on measurable launch thresholds with the owner and write them to `CONSTRAINTS.md`.
 
-- [ ] Thresholds for: Lighthouse Perf/A11y, LCP/CLS/INP, first-load JS, API p95 latency, error rate, container memory ceilings, 0 Critical/High vulns, test pass rate 100%
-- [ ] Defaults from `tasks/todo.md` R6 used where the owner has no number (Perf ≥ 95, LCP < 2.0 s, CLS < 0.05, JS < 80 KB gz)
+- [x] Thresholds for: Lighthouse Perf/A11y, LCP/CLS/INP, first-load JS, API p95 latency, error rate, container memory ceilings, 0 Critical/High vulns, test pass rate 100%
+- [x] Owner chose Core Web Vitals "good" over the R6 defaults (LCP ≤ 2.5 s, CLS ≤ 0.1, INP ≤ 200 ms, Perf ≥ 90); first-load JS held by a ratchet (2026-12-15)
       **Verify:** owner approves `CONSTRAINTS.md`. **Deps:** PR-01. **Scope:** XS
 
 ### Checkpoint 0
