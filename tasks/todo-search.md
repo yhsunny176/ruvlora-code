@@ -49,7 +49,7 @@ Files: `header.tsx`, `search-suggestions.tsx`.
 
 ## S5 (web): e2e — Small
 
-- [ ] Playwright: type, see suggestions, arrow + Enter opens PDP; Enter on term opens `/shop?q=`; one request per typing pause
+- [x] Playwright: type, see suggestions, arrow + Enter opens PDP; Enter on term opens `/shop?q=`; one request per typing pause
 
 Files: `frontend/web/e2e/header-search.spec.ts`.
 

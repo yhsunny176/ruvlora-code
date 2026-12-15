@@ -1,6 +1,6 @@
 # Implementation Plan: Header search-as-you-type (live suggestions)
 
-Tasks: `tasks/todo-search.md` (S1..S5). Status: approved, S1-S4 done (`components/layout/search-box.tsx`, one component for both bars).
+Tasks: `tasks/todo-search.md` (S1..S5). Status: approved, S1-S5 done, waiting for owner browser review (Checkpoint B) (`components/layout/search-box.tsx`, one component for both bars).
 
 ## Overview
 
@@ -47,7 +47,7 @@ as the user types: image, brand, name, "from" price. Enter or "See all N results
 - [x] Checkpoint A: API + hook tests green, `pnpm --filter @ruvlora/shared build`
 - [x] S3 web: desktop dropdown (combobox, states, highlighting) in `header.tsx`
 - [x] S4 web -r: mobile search bar dropdown, 320/640/768/1024/1280/1440
-- [ ] S5 web: Playwright e2e + DevTools browser check
+- [x] S5 web: Playwright e2e + DevTools browser check
 - [ ] Checkpoint B: owner reviews the dropdown in the browser
 
 ## Risks and mitigations
