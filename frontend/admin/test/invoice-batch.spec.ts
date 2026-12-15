@@ -8,7 +8,7 @@ import {
   readInvoiceLayout,
   writeInvoiceLayout,
 } from '@/lib/invoice-batch';
-import { invoiceImageFileName } from '@/lib/invoice-image';
+import { exportSafeImageUrl, invoiceImageFileName } from '@/lib/invoice-image';
 
 const id = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStart(2, '0')}`;
 
@@ -83,5 +83,22 @@ describe('invoice layout preference', () => {
     expect(readInvoiceLayout(storage)).toBe('a4');
     expect(readInvoiceLayout(null)).toBe('a4');
     expect(() => writeInvoiceLayout('a4', null)).not.toThrow();
+  });
+});
+
+describe('exportSafeImageUrl', () => {
+  const origin = 'https://admin.ruvlora.com';
+  it('sends other-site images through the same-site image endpoint (no CORS needed)', () => {
+    const src = 'https://pub-x.r2.dev/products/a b.webp';
+    expect(exportSafeImageUrl(src, origin)).toBe(
+      `/_next/image?url=${encodeURIComponent(src)}&w=256&q=75`,
+    );
+  });
+
+  it('leaves same-site, data and blob images alone', () => {
+    expect(exportSafeImageUrl(`${origin}/logo/ruvlora-logo-primary.svg`, origin)).toBeNull();
+    expect(exportSafeImageUrl('data:image/png;base64,AAAA', origin)).toBeNull();
+    expect(exportSafeImageUrl('blob:https://admin.ruvlora.com/1', origin)).toBeNull();
+    expect(exportSafeImageUrl('', origin)).toBeNull();
   });
 });
