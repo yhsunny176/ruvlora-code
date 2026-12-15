@@ -1,4 +1,29 @@
-version: '3.8'
+# Production stack for Dokploy. Values come from the Dokploy environment (its .env next to this file).
+# No host ports: Traefik reaches the containers over dokploy-network, and the server firewall only
+# lets Cloudflare in on 80/443. Assign the domains to api:4000, web:3000 and admin:3001 in Dokploy.
+
+x-defaults: &defaults
+  restart: unless-stopped
+  networks:
+    - dokploy-network
+  logging:
+    driver: json-file
+    options:
+      max-size: '10m'
+      max-file: '3'
+
+# Baked into the Next.js bundles at build time. API_PROXY_TARGET is the in-network API address
+# the /api/v1 rewrite forwards to.
+x-next-build-args: &next-build-args
+  API_PROXY_TARGET: http://api:4000
+  NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+  NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+  NEXT_PUBLIC_STOREFRONT_URL: ${NEXT_PUBLIC_SITE_URL}
+  NEXT_PUBLIC_MEDIA_URL: ${NEXT_PUBLIC_MEDIA_URL}
+  NEXT_PUBLIC_STORE_EMAIL: ${NEXT_PUBLIC_STORE_EMAIL}
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+  NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
 
 networks:
   dokploy-network:
@@ -6,70 +31,76 @@ networks:
 
 services:
   api:
+    <<: *defaults
     build:
       context: .
       dockerfile: backend/api/Dockerfile
-    container_name: perfume-api
-    restart: unless-stopped
+    mem_limit: 1g
+    expose:
+      - '4000'
     environment:
-      - NODE_ENV=production
-      - PORT=4000
-      - DATABASE_URL=${DATABASE_URL}
-      - SUPABASE_URL=${SUPABASE_URL}
-      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
-      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
-      - CLOUDFLARE_R2_ACCOUNT_ID=${CLOUDFLARE_R2_ACCOUNT_ID}
-      - CLOUDFLARE_R2_ACCESS_KEY_ID=${CLOUDFLARE_R2_ACCESS_KEY_ID}
-      - CLOUDFLARE_R2_SECRET_ACCESS_KEY=${CLOUDFLARE_R2_SECRET_ACCESS_KEY}
-      - CLOUDFLARE_R2_BUCKET_NAME=${CLOUDFLARE_R2_BUCKET_NAME}
-      - CLOUDFLARE_R2_PUBLIC_DOMAIN=${CLOUDFLARE_R2_PUBLIC_DOMAIN}
-      - CLOUDFLARE_TURNSTILE_SECRET_KEY=${CLOUDFLARE_TURNSTILE_SECRET_KEY}
-      - ADMIN_FRONTEND_URL=${ADMIN_FRONTEND_URL}
-      - STOREFRONT_URL=${STOREFRONT_URL}
-    networks:
-      - dokploy-network
-    ports:
-      - '4000:4000'
+      NODE_ENV: production
+      PORT: 4000
+      TRUST_CF_CONNECTING_IP: ${TRUST_CF_CONNECTING_IP:-false}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      STOREFRONT_URL: ${STOREFRONT_URL}
+      ADMIN_URL: ${ADMIN_URL}
+      DATABASE_URL: ${DATABASE_URL}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET}
+      AUTH_TOTP_ENCRYPTION_KEY: ${AUTH_TOTP_ENCRYPTION_KEY}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-}
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET}
+      CLOUDFLARE_TURNSTILE_SECRET_KEY: ${CLOUDFLARE_TURNSTILE_SECRET_KEY}
+      CLOUDFLARE_R2_ACCOUNT_ID: ${CLOUDFLARE_R2_ACCOUNT_ID}
+      CLOUDFLARE_R2_ACCESS_KEY_ID: ${CLOUDFLARE_R2_ACCESS_KEY_ID}
+      CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${CLOUDFLARE_R2_SECRET_ACCESS_KEY}
+      CLOUDFLARE_R2_BUCKET_NAME: ${CLOUDFLARE_R2_BUCKET_NAME}
+      CLOUDFLARE_R2_PUBLIC_DOMAIN: ${CLOUDFLARE_R2_PUBLIC_DOMAIN}
+      FRAUD_CHECK_SMARTPOS_API_KEY: ${FRAUD_CHECK_SMARTPOS_API_KEY:-}
+      FRAUD_CHECK_SMARTPOS_DOMAIN: ${FRAUD_CHECK_SMARTPOS_DOMAIN:-}
+      META_TRACKING_ENABLED: ${META_TRACKING_ENABLED:-false}
+      META_PIXEL_ID: ${META_PIXEL_ID:-}
+      META_CAPI_ACCESS_TOKEN: ${META_CAPI_ACCESS_TOKEN:-}
+      META_GRAPH_API_VERSION: ${META_GRAPH_API_VERSION:-}
 
   web:
+    <<: *defaults
     build:
       context: .
       dockerfile: frontend/web/Dockerfile
       args:
-        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
-        - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
-        - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
-        - NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
-        - NEXT_PUBLIC_IMAGE_DOMAIN=${CLOUDFLARE_R2_PUBLIC_DOMAIN}
-    container_name: perfume-web
-    restart: unless-stopped
+        <<: *next-build-args
+        NEXT_PUBLIC_META_PIXEL_ID: ${META_PIXEL_ID:-}
+        NEXT_PUBLIC_META_TRACKING_ENABLED: ${META_TRACKING_ENABLED:-false}
+    mem_limit: 768m
+    expose:
+      - '3000'
     environment:
-      - NODE_ENV=production
-      - PORT=3000
+      # Server-side fetches go straight to the API container, not out through Cloudflare.
+      API_PROXY_TARGET: http://api:4000
+      TRUST_CF_CONNECTING_IP: ${TRUST_CF_CONNECTING_IP:-false}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET}
+      META_CAPI_ACCESS_TOKEN: ${META_CAPI_ACCESS_TOKEN:-}
+      META_GRAPH_API_VERSION: ${META_GRAPH_API_VERSION:-}
     depends_on:
-      - api
-    networks:
-      - dokploy-network
-    ports:
-      - '3000:3000'
+      api:
+        condition: service_healthy
 
   admin:
+    <<: *defaults
     build:
       context: .
       dockerfile: frontend/admin/Dockerfile
-      args:
-        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
-        - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
-        - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
-        - NEXT_PUBLIC_IMAGE_DOMAIN=${CLOUDFLARE_R2_PUBLIC_DOMAIN}
-    container_name: perfume-admin
-    restart: unless-stopped
-    environment:
-      - NODE_ENV=production
-      - PORT=3001
+      args: *next-build-args
+    mem_limit: 512m
+    expose:
+      - '3001'
     depends_on:
-      - api
-    networks:
-      - dokploy-network
-    ports:
-      - '3001:3001'
+      api:
+        condition: service_healthy
