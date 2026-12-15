@@ -9,7 +9,11 @@ export default defineConfig({
   out: './src/database/migrations',
   dialect: 'postgresql',
   dbCredentials: {
-    url: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/ruvlora_db',
+    // Migrations need a session connection; the API's DATABASE_URL may be a transaction pooler.
+    url:
+      process.env.MIGRATION_DATABASE_URL ||
+      process.env.DATABASE_URL ||
+      'postgresql://postgres:postgres@localhost:5432/ruvlora_db',
   },
   strict: true,
   verbose: true,

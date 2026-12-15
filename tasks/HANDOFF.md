@@ -14,7 +14,7 @@
 - **Earlier (2026-12-15):** **Guest orders in `/account/orders`**: guest orders matching account phone / verified email, view-only. Risk accepted until SMS OTP (then require verified phone in `ownedBy`).
 - **P14 live run (2026-12-14):** staff green; **manager not run** (script only creates staff).
 - **Leftovers:** staff without `products.costPrice` can publish with no stored cost (PR-08 covers publish).
-- **Dev DB pool (owner 2026-12-15):** `DATABASE_URL` is Supabase's **session** pooler (:5432, max 15 clients). The API default pool (20) exhausted it → every query timed out (2 s) → 500s. Local `backend/api/.env` now has `DB_POOL_MAX=8` (7 slots left for scripts/test APIs; test API still `DB_POOL_MAX=4`). Proper fix later: transaction pooler :6543.
+- **Dev DB (owner 2026-12-15):** API `DATABASE_URL` is now Supabase's **transaction** pooler (:6543) with `DB_POOL_MAX=10`; the session pooler (:5432, max 15 clients) had filled up → every query timed out → 500s. `drizzle.config.ts` uses `MIGRATION_DATABASE_URL` (local `.env`: the :5432 session URL) when set, else `DATABASE_URL` (CI unchanged). Checked: site 200s, `db:migrate` no-op (23/23), live gift order + 409 + purge on a second API. Local `.env` backup in the session scratchpad.
 - **E2E on prod builds:** API must run `NODE_ENV=production` (admin reads only `__Host-` cookies); full recipe in `docs/production-readiness/baseline.md`.
 - **E2E/test API recipe:** in `backend/api`: `DB_POOL_MAX=4 PORT=4100 CLOUDFLARE_TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA pnpm exec nest start`. Browser: route `/api/v1/*` to :4100, stub Turnstile (see `e2e/order-admin-journey.spec.ts`).
 - **API has no global prefix**; `/api/v1` is only the frontends' proxy path.
