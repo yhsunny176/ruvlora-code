@@ -27,23 +27,23 @@ Files: `frontend/web/src/lib/use-product-suggestions.ts`, its test.
 
 ## Checkpoint A
 
-- [ ] API + web tests green, shared built, typecheck clean
+- [x] API + web tests green, shared built, typecheck clean
 
 ## S3 (web): desktop suggestions dropdown — Medium
 
 Skills: `/agent-skills:frontend-ui-engineering`, `/agent-skills:browser-testing-with-devtools`. Owner: Claude designs it with `DESIGN.md` tokens; products only.
 
-- [ ] Combobox ARIA; Up/Down/Enter/Esc; click outside closes; Enter with no active row submits to `/shop?q=`
-- [ ] Rows: image, brand, highlighted name (`<mark>` spans, no raw HTML), from-price in BDT; footer "See all N results"
-- [ ] Loading, no-match and error states all visible; `prefers-reduced-motion` honored
+- [x] Combobox ARIA; Up/Down/Enter/Esc; click outside closes; Enter with no active row submits to `/shop?q=`
+- [x] Rows: image, brand, highlighted name (`<mark>` spans, no raw HTML), from-price in BDT; footer "See all N results"
+- [x] Loading, no-match and error states all visible; `prefers-reduced-motion` honored
 
 Verify: component tests (Vitest); DevTools: type "dior", "diro" (typo), "zzzz", API stopped.
 Files: `frontend/web/src/components/layout/search-suggestions.tsx`, its test, `header.tsx`.
 
 ## S4 (web -r): mobile dropdown + responsive — Small
 
-- [ ] Mobile search bar uses the same component; panel full width under the bar, not clipped, above nav/drawer
-- [ ] Checked at 320/640/768/1024/1280/1440; touch targets >= 44 px
+- [x] Mobile search bar uses the same component; panel full width under the bar, not clipped, above nav/drawer
+- [x] Checked at 320/640/768/1024/1280/1440; touch targets >= 44 px
 
 Files: `header.tsx`, `search-suggestions.tsx`.
 
