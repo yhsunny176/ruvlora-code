@@ -67,13 +67,13 @@ After Checkpoint A, Phase 2 (admin) and T8 (storefront helper) are independent a
 
 ## Risks and mitigations
 
-| Risk                                                                 | Impact | Mitigation                                                                                |
-| -------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------- |
-| Label change breaks existing API/web tests asserting "Travel Decant" | Med    | T1 updates those assertions in the same commit; old stored labels still covered by a test |
-| Gallery swap causes layout shift                                     | Med    | Fixed aspect-ratio container; CLS < 0.05 measured while switching (T11)                   |
-| Variant images not linked yet in prod data                           | Low    | Fallback to general images by design; owner links images in the Media tab                 |
-| CSV import / other variant writers drop `note`                       | Low    | `note` is optional; untouched writers leave it null (test in T4)                          |
-| Saved carts show old labels                                          | Low    | Accepted in the spec (cosmetic)                                                           |
+| Risk                                                                 | Impact | Mitigation                                                                                                                               |
+| -------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Label change breaks existing API/web tests asserting "Travel Decant" | Med    | T1 updates those assertions in the same commit; old stored labels still covered by a test                                                |
+| Gallery swap causes layout shift                                     | Med    | Fixed aspect-ratio container; CLS < 0.05 measured while switching (T11)                                                                  |
+| Variant images not linked yet in prod data                           | Low    | Fallback to the main images (unlinked + main-variant images) by design; variant images are optional; owner links images in the Media tab |
+| CSV import / other variant writers drop `note`                       | Low    | `note` is optional; untouched writers leave it null (test in T4)                                                                         |
+| Saved carts show old labels                                          | Low    | Accepted in the spec (cosmetic)                                                                                                          |
 
 ## Open questions
 

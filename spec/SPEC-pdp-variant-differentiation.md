@@ -21,7 +21,7 @@ Users: shoppers in Bangladesh on mobile first (decants are the entry-price purch
 
 1. **Type tabs, then sizes.** Above the sizes, a segmented control lists only the types the product has, in order **Full Presentation · Tester Unit · Decant** (owner decision; the same names as the admin `VARIANT_TYPE_CONFIG` labels). Picking a type shows only that type's sizes ("2 ml", "5 ml", "10 ml" ...). If a product has a single type, the tabs are hidden and the page looks as it does today, plus the type label (item 4).
 2. **Default selection:** the current `getInitialVariant` rule (default size if in stock, else first in stock), and its type becomes the selected tab. Switching tab selects that type's first in-stock size (else its first size).
-3. **Gallery follows the variant.** The gallery shows only the images linked to the selected variant. If none are linked, it shows the product's general images (those with no variant link). Switching resets to the first image without layout shift. The cart line image uses the selected variant's first image (fallback: product primary image).
+3. **Gallery follows the variant.** The product's **main images** are the images with no variant link plus the images linked to the main Full Presentation variant. Variant images are optional (owner, 2026-12-15): a Tester Unit or Decant with its own linked images shows only those; one without shows the main images, the same as the Full Presentation bottle. The main variant always shows the main images. Switching resets to the first image without layout shift. The cart line image uses the selected variant's first image (fallback: product primary image).
 4. **Labels change.** A type badge next to the price ("Tester Unit", "Decant"; none for Full Presentation). The size heading reads "Bottle size" for Full Presentation/Tester Unit and "Decant size" for Decant. The `aria-live` status announces the type ("Selected Decant 10 ml at ৳…").
 5. **"What you get" text block** under the size chips, changing with the selection:
    - **Standard type text:** one short paragraph per type, the same for every product, edited once in admin (see Admin, item 2). Not shown for a type whose text is empty.
@@ -62,7 +62,7 @@ Extends `ruvlora-design/product-details.jpg`. **No new colors or fonts**; uses e
 ## Success criteria
 
 - [ ] A product with Full Presentation 100 ml, Tester Unit 100 ml and Decant 5/10 ml shows three tabs; each tab shows only its sizes; the badge, size heading, "What you get" text and gallery change on every switch.
-- [ ] A Decant variant with 2 linked images shows exactly those 2; a variant with none shows the general images; a product with no images shows today's placeholder.
+- [ ] A Decant variant with 2 linked images shows exactly those 2; a Tester Unit or Decant with none shows the main images (unlinked + main-variant images, so a product whose only image is linked to the main variant still shows it); a product with no images shows today's placeholder.
 - [ ] A single-type product shows no tabs and no visual regression versus today (screenshot compare at 1440 and 375).
 - [ ] Cart line from a Decant shows "Decant", its size and the decant image; a new order stores "10 ml · Decant"; an order placed before the change still shows "10 ml · Travel Decant" in admin and invoices.
 - [ ] Storefront, cart, checkout, admin variant editor and new order labels all use the shared names (one source; a test fails if a type has no label).

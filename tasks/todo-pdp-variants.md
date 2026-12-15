@@ -91,7 +91,7 @@ Gate per touched package: `pnpm --filter <pkg> typecheck`, `pnpm --filter <pkg> 
 **Description:** Pure function: (product, selectedVariantId, typeCopy) → `{ types[], selectedType, sizesForType[], galleryImages[], badge, sizeHeading, standardText, note, liveStatus }`.
 
 - [ ] Mappers carry `variantType`, `note`, image `variantId`; `FORMAT_LABELS` comes from the shared labels; type unions updated
-- [ ] Tests for every branch: single type, all three types, variant with/without linked images, product with no images, empty standard text, sold-out sizes, switching type picks the first in-stock size, default selection unchanged
+- [ ] Tests for every branch: single type, all three types, variant with/without linked images (without = main images: unlinked + main-variant images), product whose only image is linked to the main variant, product with no images, empty standard text, sold-out sizes, switching type picks the first in-stock size, default selection unchanged
       **Files:** `lib/variant-view.ts` (+ spec), `lib/catalog-mappers.ts`, `lib/product-detail-view.ts`, `lib/product-details.ts`. **Deps:** T4. **Scope:** M
 
 ### T9: Type tabs, sizes, badge, heading, "What you get" (desktop)

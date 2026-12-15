@@ -257,8 +257,7 @@ export function VariantBuilderForm({
       <div className="space-y-2">
         <Label>Variant Images (Optional)</Label>
         <p className="text-walnut text-xs">
-          Shown when shoppers pick this variant. Leave empty to use the product&apos;s general
-          images.
+          Shown when shoppers pick this variant. Leave empty to use the main product images.
         </p>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {draft.images.map((image) => (
