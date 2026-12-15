@@ -321,7 +321,7 @@ export function toPublicSummary(
   variants: readonly PublicVariantRow[],
   primaryImage: PublicImage | null,
 ): PublicProductSummary {
-  // Cards price and sell the Full Presentation; other types only when there is none.
+  // Cards price and sell the Full Presentation, sold out or not (owner); other types only when there is none.
   const fullPresentation = variants.filter((v) => v.variantType === 'full_presentation');
   const pool = fullPresentation.length > 0 ? fullPresentation : variants;
   const cheapest = pool
@@ -335,10 +335,7 @@ export function toPublicSummary(
     list.map(toPublicVariant).sort((a, b) => a.price - b.price || a.volumeMl - b.volumeMl);
   const inStock = (list: readonly PublicVariant[]) =>
     list.find((v) => v.stockState !== 'out_of_stock');
-  // shortcut: when every Full Presentation is sold out the card sells another type, but the
-  // price sort/filter SQL still uses the Full Presentation price; align both if owners complain.
-  const defaultVariant =
-    inStock(byNetPrice(pool)) ?? inStock(byNetPrice(variants)) ?? byNetPrice(pool)[0] ?? null;
+  const defaultVariant = inStock(byNetPrice(pool)) ?? byNetPrice(pool)[0] ?? null;
 
   return {
     id: row.id,

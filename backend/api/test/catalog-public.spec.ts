@@ -472,7 +472,7 @@ describe('toPublicSummary', () => {
     expect(summary.defaultVariant).toMatchObject({ id: V_100, variantType: 'full_presentation' });
   });
 
-  it('sells another in-stock type when every Full Presentation is sold out', () => {
+  it('keeps a sold-out Full Presentation on the card even when a decant is in stock', () => {
     const summary = toPublicSummary(
       row,
       [
@@ -481,7 +481,8 @@ describe('toPublicSummary', () => {
       ],
       null,
     );
-    expect(summary.defaultVariant).toMatchObject({ id: V_50, stockState: 'in_stock' });
+    expect(summary).toMatchObject({ price: 2700 });
+    expect(summary.defaultVariant).toMatchObject({ id: V_100, stockState: 'out_of_stock' });
   });
 
   it('uses the cheapest variant when the product has no Full Presentation', () => {

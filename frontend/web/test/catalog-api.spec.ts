@@ -193,6 +193,17 @@ describe('toCatalogListItem default variant', () => {
     note: null,
   };
 
+  it('shows the card sold out when the variant it sells is sold out', () => {
+    const item = toCatalogListItem(
+      summary({
+        stockState: 'in_stock',
+        defaultVariant: { ...defaultVariant, stockState: 'out_of_stock' },
+      }),
+      MEDIA,
+    );
+    expect(item).toMatchObject({ inStock: false, stockState: 'out_of_stock', priceBdt: 4200 });
+  });
+
   it('sells and prices the API default variant, with its real variant ID', () => {
     const item = toCatalogListItem(summary({ defaultVariant }), MEDIA);
     expect(item).toMatchObject({

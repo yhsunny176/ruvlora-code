@@ -220,8 +220,9 @@ export function toCatalogListItem(
     defaultSizeMl: sold?.volumeMl ?? product.sizesMl[0] ?? 0,
     defaultVariantId: sold?.id ?? null,
     defaultFormatLabel: VARIANT_TYPE_LABELS[sold?.variantType ?? 'full_presentation'],
-    stockState: product.stockState,
-    inStock: product.stockState !== 'out_of_stock',
+    // A card sells one variant: when that one is sold out, so is the card.
+    stockState: sold?.stockState === 'out_of_stock' ? 'out_of_stock' : product.stockState,
+    inStock: product.stockState !== 'out_of_stock' && sold?.stockState !== 'out_of_stock',
     discountPercent: discountPercent(price, compareAt),
     isFeatured: product.isFeatured,
     isNewArrival: product.isNewArrival,
