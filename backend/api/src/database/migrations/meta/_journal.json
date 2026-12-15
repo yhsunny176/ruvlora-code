@@ -148,6 +148,13 @@
       "when": 1797325828913,
       "tag": "0020_product_variants_note",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797339355313,
+      "tag": "0021_enable_rls_public_tables",
+      "breakpoints": true
     }
   ]
 }
