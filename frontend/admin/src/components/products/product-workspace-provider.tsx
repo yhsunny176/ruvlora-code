@@ -54,6 +54,8 @@ export interface WorkspaceVariantItem {
   lowStockThreshold: string;
   isActive: boolean;
   isMain?: boolean;
+  /** Plain text shown to shoppers; undefined on the main variant so saving never touches its note. */
+  note?: string;
 }
 
 export interface WorkspaceImageItem {
@@ -237,6 +239,7 @@ export function createInitialWorkspaceState(product?: AdminProductRecord): Produ
             stockQuantity: String(v.stockQuantity),
             lowStockThreshold: String(v.lowStockThreshold),
             isActive: v.isActive,
+            note: v.note ?? '',
           }))
       : [],
     images: Array.isArray(product.images)
@@ -385,6 +388,7 @@ export function buildWorkspacePayload(
       lowStockThreshold: Math.max(1, Number.parseInt(v.lowStockThreshold || '5', 10) || 5),
       isActive: v.isActive,
       isMain: v.isMain ?? false,
+      ...(v.note !== undefined ? { note: v.note } : {}),
     })),
     images: state.images.map((img, idx) => {
       const matchedPersistedVariant = img.variantId

@@ -53,9 +53,9 @@ Gate per touched package: `pnpm --filter <pkg> typecheck`, `pnpm --filter <pkg> 
 
 **Skills:** `/agent-skills:frontend-ui-engineering`, `/agent-skills:test-driven-development`, `/agent-skills:browser-testing-with-devtools`; admin table look per memory (match All Products components)
 
-- [ ] Builder form: "Note shown to shoppers" textarea, live counter `n/280`, error message over the limit, saved on create and edit
-- [ ] Ledger table: small "Note" marker when set; `VARIANT_TYPE_CONFIG` labels read from the shared `VARIANT_TYPE_LABELS`
-- [ ] Vitest (node env; mock `useCan` per HANDOFF) + live save/reload check
+- [x] Builder form: "Note shown to shoppers" textarea, live counter `n/280`, error message over the limit, saved on create and edit
+- [x] Ledger table: small "Note" marker when set; `VARIANT_TYPE_CONFIG` labels read from the shared `VARIANT_TYPE_LABELS`
+- [x] Vitest (node env; mock `useCan` per HANDOFF) + live save/reload check _(live check skipped 2026-12-15: owner said Turnstile blocked login, no need; covered by Checkpoint B)_
       **Files:** `variants/variant-builder-form.tsx`, `variants/variants-ledger-table.tsx`, `variants/variant-types.ts`, `tab-variants.tsx`, test. **Deps:** T4. **Scope:** M
 
 ### T5b (done 2026-12-15, owner request): variant images in the Variants tab + Decant presets 15/20/25/30

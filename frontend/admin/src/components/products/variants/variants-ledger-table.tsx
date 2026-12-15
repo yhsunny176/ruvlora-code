@@ -141,6 +141,11 @@ export function VariantsLedgerTable({
                           {item.volumeMl} ml
                         </span>
                         {item.isMain ? <Badge variant="confirmed">Main</Badge> : null}
+                        {item.note?.trim() ? (
+                          <Badge variant="neutral" title={item.note.trim()}>
+                            Note
+                          </Badge>
+                        ) : null}
                       </div>
                       <div className="text-walnut mt-0.5 text-xs">{item.variantName}</div>
                       <div className="text-muted font-mono text-xs">{item.sku}</div>

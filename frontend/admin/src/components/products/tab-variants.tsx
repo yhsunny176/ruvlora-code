@@ -20,6 +20,7 @@ import {
   buildSuggestedVariantSku,
   formatDefaultVariantName,
   getVariantTypeLabel,
+  VARIANT_NOTE_MAX,
 } from './variants/variant-types';
 import { imagesOfVariant, setVariantImages } from './variants/variant-images';
 
@@ -36,6 +37,7 @@ function createEmptyDraft(type: ProductVariantType = 'full_presentation'): Varia
     selectedSizes: [VARIANT_TYPE_CONFIG[type].defaultSize],
     customMl: '',
     images: [],
+    note: '',
   };
 }
 
@@ -130,6 +132,11 @@ export function TabVariants(): React.JSX.Element {
       }
     }
 
+    if (draft.note.trim().length > VARIANT_NOTE_MAX) {
+      setFormError(`Shorten the note to ${VARIANT_NOTE_MAX} characters or fewer.`);
+      return;
+    }
+
     if (parsedSizes.length === 0) {
       setFormError('Select at least one bottle or vial size (ml).');
       return;
@@ -193,6 +200,7 @@ export function TabVariants(): React.JSX.Element {
                 discountType: draft.discountType,
                 discountValue: draft.discountValue,
                 stockQuantity: String(effectiveStock),
+                note: draft.note.trim(),
               }
             : v,
         ),
@@ -243,6 +251,7 @@ export function TabVariants(): React.JSX.Element {
         stockQuantity: String(effectiveStock),
         lowStockThreshold: '5',
         isActive: true,
+        note: draft.note.trim(),
       };
     });
 
@@ -281,6 +290,7 @@ export function TabVariants(): React.JSX.Element {
       discountValue: item.discountValue,
       selectedSizes: isPreset ? [item.volumeMl] : [],
       customMl: isPreset ? '' : String(item.volumeMl),
+      note: item.note ?? '',
       images: imagesOfVariant(state.images, item).map((img) => ({
         id: img.id,
         imageUrl: img.imageUrl,

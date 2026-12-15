@@ -55,6 +55,7 @@ export interface AdminProductVariantRecord {
   lowStockThreshold: number;
   isActive: boolean;
   isMain?: boolean;
+  note?: string | null;
 }
 
 export interface AdminProductImageRecord {

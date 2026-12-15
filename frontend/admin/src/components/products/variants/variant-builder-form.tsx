@@ -7,9 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
-import { VARIANT_TYPE_CONFIG, computeNetVariantPrice } from './variant-types';
+import { VARIANT_NOTE_MAX, VARIANT_TYPE_CONFIG, computeNetVariantPrice } from './variant-types';
 import type { VariantImageDraft } from './variant-images';
 
 export interface VariantBuilderDraft {
@@ -24,6 +25,7 @@ export interface VariantBuilderDraft {
   selectedSizes: number[];
   customMl: string;
   images: VariantImageDraft[];
+  note: string;
 }
 
 export interface VariantBuilderFormProps {
@@ -84,6 +86,8 @@ export function VariantBuilderForm({
   const rawPurchase = Number(draft.purchasePrice || basePurchasePrice || 0);
   const rawDiscount = Number(draft.discountValue || 0);
   const netSelling = computeNetVariantPrice(rawSelling, draft.discountType, rawDiscount);
+  const noteLength = draft.note.trim().length;
+  const noteTooLong = noteLength > VARIANT_NOTE_MAX;
   const estimatedMargin = rawPurchase > 0 && netSelling > 0 ? netSelling - rawPurchase : null;
 
   return (
@@ -251,6 +255,39 @@ export function VariantBuilderForm({
             className="font-mono text-xs"
           />
         </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <Label htmlFor="variant-note">Note shown to shoppers (Optional)</Label>
+          <span
+            id="variant-note-count"
+            className={cn(
+              'font-mono text-xs tabular-nums',
+              noteTooLong ? 'text-status-danger-ink' : 'text-muted',
+            )}
+          >
+            {noteLength}/{VARIANT_NOTE_MAX}
+          </span>
+        </div>
+        <Textarea
+          id="variant-note"
+          rows={2}
+          disabled={isReadOnly}
+          value={draft.note}
+          aria-invalid={noteTooLong}
+          aria-describedby={
+            noteTooLong ? 'variant-note-count variant-note-error' : 'variant-note-count'
+          }
+          onChange={(e) => onChange((prev) => ({ ...prev, note: e.target.value }))}
+          placeholder="e.g. Decanted from a 2025 batch into a glass atomizer"
+          className={cn('min-h-16', noteTooLong && 'border-status-danger-border')}
+        />
+        {noteTooLong ? (
+          <p id="variant-note-error" className="text-status-danger-ink text-xs font-medium">
+            Shorten the note to {VARIANT_NOTE_MAX} characters or fewer.
+          </p>
+        ) : null}
       </div>
 
       {/* Variant images: shown when shoppers pick this variant */}
