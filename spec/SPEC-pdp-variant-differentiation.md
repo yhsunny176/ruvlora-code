@@ -1,4 +1,4 @@
-# Spec Delta: Product page shows Full Bottle, Tester and Decant as different products
+# Spec Delta: Product page shows Full Presentation, Tester Unit and Decant as different products
 
 Status: proposed
 
@@ -19,10 +19,10 @@ Users: shoppers in Bangladesh on mobile first (decants are the entry-price purch
 
 ### Storefront product page
 
-1. **Type tabs, then sizes.** Above the sizes, a segmented control lists only the types the product has, in order **Full Bottle · Tester · Travel Decant**. Picking a type shows only that type's sizes ("2 ml", "5 ml", "10 ml" ...). If a product has a single type, the tabs are hidden and the page looks as it does today, plus the type label (item 4).
+1. **Type tabs, then sizes.** Above the sizes, a segmented control lists only the types the product has, in order **Full Presentation · Tester Unit · Decant** (owner decision; the same names as the admin `VARIANT_TYPE_CONFIG` labels). Picking a type shows only that type's sizes ("2 ml", "5 ml", "10 ml" ...). If a product has a single type, the tabs are hidden and the page looks as it does today, plus the type label (item 4).
 2. **Default selection:** the current `getInitialVariant` rule (default size if in stock, else first in stock), and its type becomes the selected tab. Switching tab selects that type's first in-stock size (else its first size).
 3. **Gallery follows the variant.** The gallery shows only the images linked to the selected variant. If none are linked, it shows the product's general images (those with no variant link). Switching resets to the first image without layout shift. The cart line image uses the selected variant's first image (fallback: product primary image).
-4. **Labels change.** A type badge next to the price ("Tester", "Travel Decant"; none for Full Bottle). The size heading reads "Bottle size" for Full Bottle/Tester and "Decant size" for Decant. The `aria-live` status announces the type ("Selected Travel Decant 10 ml at ৳…").
+4. **Labels change.** A type badge next to the price ("Tester Unit", "Decant"; none for Full Presentation). The size heading reads "Bottle size" for Full Presentation/Tester Unit and "Decant size" for Decant. The `aria-live` status announces the type ("Selected Decant 10 ml at ৳…").
 5. **"What you get" text block** under the size chips, changing with the selection:
    - **Standard type text:** one short paragraph per type, the same for every product, edited once in admin (see Admin, item 2). Not shown for a type whose text is empty.
    - **Variant note:** an optional extra line specific to that variant (e.g. "Decanted from batch 2025, glass atomizer"). Shown under the standard text when set.
@@ -32,7 +32,7 @@ Users: shoppers in Bangladesh on mobile first (decants are the entry-price purch
 ### Admin (operation desk)
 
 1. **Variant note:** the Variants tab builder form and the edit flow get an optional "Note shown to shoppers" textarea, plain text, max 280 characters, with a character counter. The variants table shows a small "Note" marker when a variant has one.
-2. **Standard type texts:** Settings gets a "Variant types" section with three textareas (Full Bottle, Tester, Travel Decant), max 400 characters each, stored in `site_settings` under a new public key `variant_type_copy`. Saving revalidates the storefront settings cache (existing `site-settings` tag). Edit permission: same as other storefront settings.
+2. **Standard type texts:** Settings gets a "Variant types" section with three textareas (Full Presentation, Tester Unit, Decant), max 400 characters each, stored in `site_settings` under a new public key `variant_type_copy`. Saving revalidates the storefront settings cache (existing `site-settings` tag). Edit permission: same as other storefront settings.
 3. **Images per variant:** the Media tab's existing variant link stays. Each image card shows which variant it belongs to ("Decant · 10 ml" / "All variants"), so the owner can see the setup at a glance.
 
 ### API and shared contract
@@ -51,11 +51,11 @@ Extends `ruvlora-design/product-details.jpg`. **No new colors or fonts**; uses e
 - Type badge: small 4 px pill in `bg-surface-subtle text-primary` with `accent-gold` icon, the same pattern as the "100% Authentic" chip.
 - "What you get" block: `bg-surface-subtle` panel, 13–14 px sans text, max 3 short lines on mobile.
 - Motion: a short crossfade on gallery/text swap per `DESIGN.md` §5, disabled under `prefers-reduced-motion`.
-- Responsive at 320/640/768/1024/1280/1440: tabs never wrap into 2 lines (they shrink labels to "Full · Tester · Decant" under 360 px).
+- Responsive at 320/640/768/1024/1280/1440: tabs never wrap into 2 lines (under 360 px they use the admin short labels "Full Box · Tester · Decant").
 
 ## Success criteria
 
-- [ ] A product with Full Bottle 100 ml, Tester 100 ml and Decant 5/10 ml shows three tabs; each tab shows only its sizes; the badge, size heading, "What you get" text and gallery change on every switch.
+- [ ] A product with Full Presentation 100 ml, Tester Unit 100 ml and Decant 5/10 ml shows three tabs; each tab shows only its sizes; the badge, size heading, "What you get" text and gallery change on every switch.
 - [ ] A Decant variant with 2 linked images shows exactly those 2; a variant with none shows the general images; a product with no images shows today's placeholder.
 - [ ] A single-type product shows no tabs and no visual regression versus today (screenshot compare at 1440 and 375).
 - [ ] Cart line from a Decant shows "Travel Decant", its size and the decant image; checkout and order snapshot label unchanged ("10 ml · Travel Decant").
@@ -96,7 +96,7 @@ Extends `ruvlora-design/product-details.jpg`. **No new colors or fonts**; uses e
 ## Open questions
 
 1. Default standard texts for you to confirm, or rewrite in admin later. Facts must be true for your stock:
-   - Full Bottle: "Original sealed retail bottle in its box."
-   - Tester: "The same original fragrance as the retail bottle, in a plain tester box. May come without a cap."
-   - Travel Decant: "Original fragrance hand-decanted from an authentic bottle into a travel atomizer."
-2. Tab labels: "Full Bottle · Tester · Travel Decant" (matches the cart and order labels), OK?
+   - Full Presentation: "Original sealed retail bottle in its box."
+   - Tester Unit: "The same original fragrance as the retail bottle, in a plain tester box. May come without a cap."
+   - Decant: "Original fragrance hand-decanted from an authentic bottle into a travel atomizer."
+2. ~~Tab labels~~ Decided: "Full Presentation · Tester Unit · Decant". Cart, checkout and order labels stay "Full Bottle / Tester / Travel Decant" (stored order snapshots and invoices must not change). Should **new** cart lines use the new names too? Old orders keep their stored labels either way.
