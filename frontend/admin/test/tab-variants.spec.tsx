@@ -44,7 +44,8 @@ describe('Product Variants (Full Presentation, Tester Unit, Decant)', () => {
   it('defines distinct bottle/vial sizes and SKU codes for all 3 variant formats', () => {
     expect(VARIANT_TYPE_CONFIG.full_presentation.sizes).toContain(100);
     expect(VARIANT_TYPE_CONFIG.tester_unit.sizes).toContain(100);
-    expect(VARIANT_TYPE_CONFIG.decant.sizes).toEqual([2, 3, 5, 10, 15, 30]);
+    expect(VARIANT_TYPE_CONFIG.decant.sizes).toEqual([15, 20, 25, 30]);
+    expect(VARIANT_TYPE_CONFIG.decant.sizes).toContain(VARIANT_TYPE_CONFIG.decant.defaultSize);
 
     expect(buildSuggestedVariantSku('Liquid Brun', 'FA-LB', 'EDP', 'full_presentation', 100)).toBe(
       'FA-LB-EDP-FP-100',

@@ -58,6 +58,10 @@ Gate per touched package: `pnpm --filter <pkg> typecheck`, `pnpm --filter <pkg> 
 - [ ] Vitest (node env; mock `useCan` per HANDOFF) + live save/reload check
       **Files:** `variants/variant-builder-form.tsx`, `variants/variants-ledger-table.tsx`, `variants/variant-types.ts`, `tab-variants.tsx`, test. **Deps:** T4. **Scope:** M
 
+### T5b (done 2026-12-15, owner request): variant images in the Variants tab + Decant presets 15/20/25/30
+
+- [x] Upload images inside the variant form (`variants/variant-images.ts`); storefront use is still T8/T10
+
 ### T6: Media cards show their variant
 
 **Skills:** `/agent-skills:frontend-ui-engineering`, `/agent-skills:browser-testing-with-devtools`

@@ -42,8 +42,8 @@ export const VARIANT_TYPE_CONFIG: Record<ProductVariantType, VariantTypeMeta> = 
     shortLabel: 'Decant',
     skuCode: 'DC',
     description: 'Hand-decanted travel atomizer vial',
-    sizes: [2, 3, 5, 10, 15, 30],
-    defaultSize: 10,
+    sizes: [15, 20, 25, 30],
+    defaultSize: 15,
   },
 };
 

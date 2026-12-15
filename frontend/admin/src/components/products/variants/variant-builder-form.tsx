@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { Trash2, Upload } from 'lucide-react';
 import type { ProductDiscountType, ProductVariantType } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +10,7 @@ import { Select } from '@/components/ui/select';
 import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
 import { VARIANT_TYPE_CONFIG, computeNetVariantPrice } from './variant-types';
+import type { VariantImageDraft } from './variant-images';
 
 export interface VariantBuilderDraft {
   variantType: ProductVariantType;
@@ -21,6 +23,7 @@ export interface VariantBuilderDraft {
   discountValue: string;
   selectedSizes: number[];
   customMl: string;
+  images: VariantImageDraft[];
 }
 
 export interface VariantBuilderFormProps {
@@ -30,6 +33,8 @@ export interface VariantBuilderFormProps {
   basePurchasePrice: string;
   baseSellingPrice: string;
   formError: string | null;
+  isUploadingImages: boolean;
+  onUploadImages: (files: FileList | null) => void;
   onChange: (updater: (prev: VariantBuilderDraft) => VariantBuilderDraft) => void;
   onSubmit: () => void;
   onCancelEdit: () => void;
@@ -42,11 +47,14 @@ export function VariantBuilderForm({
   basePurchasePrice,
   baseSellingPrice,
   formError,
+  isUploadingImages,
+  onUploadImages,
   onChange,
   onSubmit,
   onCancelEdit,
 }: VariantBuilderFormProps): React.JSX.Element {
   const typeMeta = VARIANT_TYPE_CONFIG[draft.variantType];
+  const imageInputRef = React.useRef<HTMLInputElement>(null);
   const presetSizes = typeMeta.sizes;
 
   const toggleSize = (ml: number): void => {
@@ -245,6 +253,70 @@ export function VariantBuilderForm({
         </div>
       </div>
 
+      {/* Variant images: shown when shoppers pick this variant */}
+      <div className="space-y-2">
+        <Label>Variant Images (Optional)</Label>
+        <p className="text-walnut text-xs">
+          Shown when shoppers pick this variant. Leave empty to use the product&apos;s general
+          images.
+        </p>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {draft.images.map((image) => (
+            <div
+              key={image.id ?? image.imageUrl}
+              className="border-ledger bg-paper relative overflow-hidden rounded-md border"
+            >
+              <img
+                src={image.imageUrl}
+                alt={image.altText || 'Variant image'}
+                className="h-20 w-full object-cover"
+              />
+              {!isReadOnly ? (
+                <button
+                  type="button"
+                  aria-label="Remove variant image"
+                  onClick={() =>
+                    onChange((prev) => ({
+                      ...prev,
+                      images: prev.images.filter((i) => i.imageUrl !== image.imageUrl),
+                    }))
+                  }
+                  className="bg-paper/90 text-walnut hover:text-btn-red absolute top-1 right-1 cursor-pointer rounded-sm p-1"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+          ))}
+          {!isReadOnly ? (
+            <button
+              type="button"
+              disabled={isUploadingImages}
+              onClick={() => imageInputRef.current?.click()}
+              className="border-strong text-walnut hover:text-espresso flex h-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed text-xs disabled:cursor-wait disabled:opacity-60"
+            >
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              <span>{isUploadingImages ? 'Uploading...' : 'Upload'}</span>
+            </button>
+          ) : null}
+        </div>
+        {draft.images.length === 0 && isReadOnly ? (
+          <p className="text-muted text-xs">No variant images.</p>
+        ) : null}
+        <input
+          ref={imageInputRef}
+          type="file"
+          multiple
+          accept="image/jpeg,image/png,image/webp,image/avif"
+          aria-label="Upload variant images"
+          className="hidden"
+          onChange={(e) => {
+            onUploadImages(e.target.files);
+            e.target.value = '';
+          }}
+        />
+      </div>
+
       {/* Live Price Preview */}
       {rawSelling > 0 ? (
         <div className="border-ledger bg-paper flex flex-wrap items-center justify-between gap-2 rounded-md border px-3.5 py-2 text-xs">
@@ -280,7 +352,13 @@ export function VariantBuilderForm({
               Cancel Edit
             </Button>
           ) : null}
-          <Button type="button" variant="primary" size="md" onClick={onSubmit}>
+          <Button
+            type="button"
+            variant="primary"
+            size="md"
+            disabled={isUploadingImages}
+            onClick={onSubmit}
+          >
             {isEditing ? 'Update Variant' : `Add ${typeMeta.shortLabel} Variant`}
           </Button>
         </div>
