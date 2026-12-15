@@ -51,7 +51,7 @@ export class DashboardService {
         join ${productVariants} v on v.id = oi.variant_id
         join ${products} p on p.id = v.product_id
         left join ${brands} b on b.id = p.brand_id
-        where ro.status not in ('cancelled', 'returned')
+        where ro.status not in ('cancelled', 'returned') and not oi.is_gift
       )
       select
         (select coalesce(json_agg(s), '[]'::json) from (

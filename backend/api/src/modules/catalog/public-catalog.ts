@@ -22,7 +22,7 @@ import {
 /** A product counts as a best seller once it has sold at least this many units. */
 export const BEST_SELLER_MIN_UNITS = 1;
 
-/** Units sold for the outer `products` row, excluding cancelled and returned orders. */
+/** Units sold for the outer `products` row, excluding cancelled and returned orders and free gifts. */
 export const soldQuantitySql = sql<number>`(
   select coalesce(sum(${orderItems.quantity}), 0)::int
   from ${orderItems}
@@ -30,6 +30,7 @@ export const soldQuantitySql = sql<number>`(
   inner join ${orders} on ${orders.id} = ${orderItems.orderId}
   where ${productVariants.productId} = ${products.id}
     and ${orders.status} not in ('cancelled', 'returned')
+    and not ${orderItems.isGift}
 )`;
 
 /**

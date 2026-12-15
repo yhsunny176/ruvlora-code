@@ -35,7 +35,7 @@ const orderUnitsSql = sql<number>`(
 /** Coupon/manual discount on the order plus product markdowns on its items. */
 const orderDiscountSql = sql<string>`${orders.discountAmount} + (
   select coalesce(sum(greatest(coalesce(oi.original_unit_price, oi.unit_price) - oi.unit_price, 0) * oi.quantity), 0)
-  from ${orderItems} oi where oi.order_id = ${qualifiedOrderId}
+  from ${orderItems} oi where oi.order_id = ${qualifiedOrderId} and not oi.is_gift
 )`;
 
 const orderMetrics = {
@@ -52,7 +52,8 @@ const itemMetrics = {
   orders: sql<number>`count(distinct ${orders.id})::int`,
   amount: sql<string>`coalesce(sum(${orderItems.unitPrice} * ${orderItems.quantity}), 0)`,
   units: sql<number>`coalesce(sum(${orderItems.quantity}), 0)::int`,
-  discount: sql<string>`coalesce(sum(greatest(coalesce(${orderItems.originalUnitPrice}, ${orderItems.unitPrice}) - ${orderItems.unitPrice}, 0) * ${orderItems.quantity}), 0)`,
+  // A gift's worth (original price, sold at 0) is not a discount.
+  discount: sql<string>`coalesce(sum(greatest(coalesce(${orderItems.originalUnitPrice}, ${orderItems.unitPrice}) - ${orderItems.unitPrice}, 0) * ${orderItems.quantity}) filter (where not ${orderItems.isGift}), 0)`,
 };
 
 const dhakaDaySql = sql<string>`to_char(${orders.createdAt} at time zone 'Asia/Dhaka', 'YYYY-MM-DD')`;

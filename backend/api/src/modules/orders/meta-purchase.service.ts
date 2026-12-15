@@ -22,7 +22,8 @@ export interface PurchaseOrder {
   customerEmail: string | null;
   deliveryCity: string;
   totalAmount: string;
-  items: { variantId: string; quantity: number; unitPrice: string }[];
+  /** `isGift` lines are free extras, left out of the purchase contents. */
+  items: { variantId: string; quantity: number; unitPrice: string; isGift?: boolean }[];
 }
 
 const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');
@@ -79,11 +80,13 @@ export function buildPurchaseEvent(
   const base = storefrontUrl.replace(/\/+$/, '');
   // Only our own storefront page counts as the source; anything else falls back to /checkout.
   const sourceUrl = ctx.referer?.startsWith(`${base}/`) ? ctx.referer : `${base}/checkout`;
-  const contents = order.items.map((i) => ({
-    id: i.variantId,
-    quantity: i.quantity,
-    item_price: Number(i.unitPrice),
-  }));
+  const contents = order.items
+    .filter((i) => !i.isGift)
+    .map((i) => ({
+      id: i.variantId,
+      quantity: i.quantity,
+      item_price: Number(i.unitPrice),
+    }));
 
   return {
     event_name: 'Purchase' as const,
@@ -177,6 +180,7 @@ export class MetaPurchaseService {
         variantId: orderItems.variantId,
         quantity: orderItems.quantity,
         unitPrice: orderItems.unitPrice,
+        isGift: orderItems.isGift,
       })
       .from(orderItems)
       .where(eq(orderItems.orderId, orderId))
