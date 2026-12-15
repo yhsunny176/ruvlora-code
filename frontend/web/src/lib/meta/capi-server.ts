@@ -23,10 +23,12 @@ export interface MetaServerEvent {
 const LOOPBACK = /^(127\.|::1$|::ffff:127\.|localhost$)/i;
 
 export function requestUserData(request: NextRequest): MetaRequestUserData {
+  // VPS: only Cloudflare's header is trustworthy (X-Forwarded-For's first hop is client-typed).
   const ip = (
-    request.headers.get('x-forwarded-for')?.split(',')[0] ??
-    request.headers.get('x-real-ip') ??
-    ''
+    (process.env.TRUST_CF_CONNECTING_IP === 'true'
+      ? request.headers.get('cf-connecting-ip')
+      : (request.headers.get('x-forwarded-for')?.split(',')[0] ??
+        request.headers.get('x-real-ip'))) ?? ''
   ).trim();
   const data: MetaRequestUserData = {};
   if (ip && !LOOPBACK.test(ip)) data.client_ip_address = ip;
