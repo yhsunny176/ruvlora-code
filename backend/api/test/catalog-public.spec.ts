@@ -198,6 +198,14 @@ describe('buildPublicListWhere', () => {
     expect(params).toEqual(expect.arrayContaining([1000, 5000]));
   });
 
+  it('prices a product by its Full Presentation variants when it has any', () => {
+    const { sql } = render(buildPublicListWhere(parse({ minPrice: '1000' })));
+    expect(sql).toContain(`"product_variants"."variant_type" = 'full_presentation'`);
+    expect(sql).toContain('or not exists (');
+    expect(sql).toContain(`select 1 from "product_variants" fp`);
+    expect(sql).toContain(`fp.variant_type = 'full_presentation'`);
+  });
+
   it('searches product and brand names with a parameterised term', () => {
     const { sql, params } = render(buildPublicListWhere(parse({ search: 'oud wood' })));
     expect(sql).toContain('"products"."name" ILIKE');
@@ -448,6 +456,57 @@ describe('toPublicSummary', () => {
       null,
     );
     expect(summary.defaultVariant).toMatchObject({ id: V_30, stockState: 'out_of_stock' });
+  });
+
+  it('shows the Full Presentation price and variant, never a cheaper tester or decant', () => {
+    const summary = toPublicSummary(
+      row,
+      [
+        variant({ id: V_100, volumeMl: 100, price: '2700.00', compareAtPrice: null }),
+        variant({ id: V_30, variantType: 'tester_unit', isMain: false, price: '2300.00' }),
+        variant({ id: V_50, variantType: 'decant', isMain: false, volumeMl: 5, price: '350.00' }),
+      ],
+      null,
+    );
+    expect(summary).toMatchObject({ price: 2700, compareAtPrice: null, sizesMl: [5, 100] });
+    expect(summary.defaultVariant).toMatchObject({ id: V_100, variantType: 'full_presentation' });
+  });
+
+  it('sells another in-stock type when every Full Presentation is sold out', () => {
+    const summary = toPublicSummary(
+      row,
+      [
+        variant({ id: V_100, volumeMl: 100, price: '2700.00', stockQuantity: 0 }),
+        variant({ id: V_50, variantType: 'decant', isMain: false, volumeMl: 5, price: '350.00' }),
+      ],
+      null,
+    );
+    expect(summary.defaultVariant).toMatchObject({ id: V_50, stockState: 'in_stock' });
+  });
+
+  it('uses the cheapest variant when the product has no Full Presentation', () => {
+    const summary = toPublicSummary(
+      row,
+      [
+        variant({
+          id: V_30,
+          variantType: 'decant',
+          volumeMl: 10,
+          price: '600.00',
+          compareAtPrice: null,
+        }),
+        variant({
+          id: V_50,
+          variantType: 'decant',
+          volumeMl: 5,
+          price: '350.00',
+          compareAtPrice: null,
+        }),
+      ],
+      null,
+    );
+    expect(summary).toMatchObject({ price: 350 });
+    expect(summary.defaultVariant).toMatchObject({ id: V_50 });
   });
 
   it('falls back to base price and out of stock when there are no active variants', () => {

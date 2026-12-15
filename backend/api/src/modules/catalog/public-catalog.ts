@@ -50,15 +50,23 @@ export const variantNetPriceSql = sql<string>`greatest(0, ${productVariants.pric
 /** The struck-through price: a manual compare-at price or the pre-discount selling price. */
 const variantWasPriceSql = sql<string>`greatest(coalesce(${productVariants.compareAtPrice}, 0), ${productVariants.price})`;
 
-/** Lowest active variant net price for the outer `products` row, falling back to base price. */
+/** The card's price pool: Full Presentation variants when the product has any active one, else all. */
+const cardPricedVariantSql = sql`${productVariants.productId} = ${products.id} and ${productVariants.isActive} = true
+  and (${productVariants.variantType} = 'full_presentation' or not exists (
+    select 1 from ${productVariants} fp
+    where fp.product_id = ${products.id} and fp.is_active = true
+      and fp.variant_type = 'full_presentation'
+  ))`;
+
+/** Lowest net price in the card's price pool for the outer `products` row, else base price. */
 export const effectivePriceSql = sql<string>`coalesce((
   select min(${variantNetPriceSql})
   from ${productVariants}
-  where ${productVariants.productId} = ${products.id} and ${productVariants.isActive} = true
+  where ${cardPricedVariantSql}
 ), ${products.basePrice})`;
 
 /**
- * Fractional discount (0..1) of the cheapest active variant of the outer `products` row,
+ * Fractional discount (0..1) of the cheapest variant in the card's price pool,
  * the same variant whose price the storefront card shows.
  */
 export const discountRatioSql = sql<string>`coalesce((
@@ -67,7 +75,7 @@ export const discountRatioSql = sql<string>`coalesce((
       then (${variantWasPriceSql} - ${variantNetPriceSql}) / ${variantWasPriceSql}
     else 0 end
   from ${productVariants}
-  where ${productVariants.productId} = ${products.id} and ${productVariants.isActive} = true
+  where ${cardPricedVariantSql}
   order by ${variantNetPriceSql} asc
   limit 1
 ), 0)`;
@@ -313,18 +321,24 @@ export function toPublicSummary(
   variants: readonly PublicVariantRow[],
   primaryImage: PublicImage | null,
 ): PublicProductSummary {
-  const cheapest = variants
+  // Cards price and sell the Full Presentation; other types only when there is none.
+  const fullPresentation = variants.filter((v) => v.variantType === 'full_presentation');
+  const pool = fullPresentation.length > 0 ? fullPresentation : variants;
+  const cheapest = pool
     .map(variantPricing)
     .reduce<ReturnType<typeof variantPricing> | null>(
       (best, v) => (best === null || v.price < best.price ? v : best),
       null,
     );
   const sizesMl = [...new Set(variants.map((v) => v.volumeMl))].sort((a, b) => a - b);
-  const byNetPrice = variants
-    .map(toPublicVariant)
-    .sort((a, b) => a.price - b.price || a.volumeMl - b.volumeMl);
+  const byNetPrice = (list: readonly PublicVariantRow[]) =>
+    list.map(toPublicVariant).sort((a, b) => a.price - b.price || a.volumeMl - b.volumeMl);
+  const inStock = (list: readonly PublicVariant[]) =>
+    list.find((v) => v.stockState !== 'out_of_stock');
+  // shortcut: when every Full Presentation is sold out the card sells another type, but the
+  // price sort/filter SQL still uses the Full Presentation price; align both if owners complain.
   const defaultVariant =
-    byNetPrice.find((v) => v.stockState !== 'out_of_stock') ?? byNetPrice[0] ?? null;
+    inStock(byNetPrice(pool)) ?? inStock(byNetPrice(variants)) ?? byNetPrice(pool)[0] ?? null;
 
   return {
     id: row.id,
