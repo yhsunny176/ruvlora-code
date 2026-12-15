@@ -16,3 +16,7 @@ overrides:
   'cross-spawn@>=7.0.0 <7.1.0': ^7.1.2
   # GHSA-2756-j7rr-9464 (high, Zip Slip) via exceljs -> unzipper ^0.10; exceljs has no release with the fix.
   'unzipper@<0.12.4': ^0.12.4
+  # Moderate advisories via exceljs (no newer release): uuid buffer bounds check, glob ignore bypass.
+  # glob is scoped to archiver-utils so Jest and other tools keep their own glob.
+  'uuid@<11.1.1': ^11.1.1
+  'archiver-utils>glob': ^14.0.6
