@@ -21,6 +21,9 @@ export interface VariantPickerProps {
   product: ProductDetail;
   /** Admin "Variant Types" texts (defaults when none are saved). */
   typeCopy: VariantTypesSettings;
+  /** Owned by `ProductPurchaseArea` so the gallery follows it; null = the initial variant. */
+  selectedVariantId: string | null;
+  onSelectVariant: (variantId: string) => void;
   className?: string;
 }
 
@@ -32,12 +35,11 @@ export interface VariantPickerProps {
 export function VariantPicker({
   product,
   typeCopy,
+  selectedVariantId,
+  onSelectVariant,
   className,
 }: VariantPickerProps): React.JSX.Element {
   const router = useRouter();
-  const [selectedVariantId, setSelectedVariantId] = React.useState<string>(
-    () => getInitialVariant(product).id,
-  );
   const [isAdded, setIsAdded] = React.useState<boolean>(false);
   const [liveStatus, setLiveStatus] = React.useState<string>('');
   const viewedProductId = React.useRef<string | null>(null);
@@ -73,7 +75,7 @@ export function VariantPicker({
   }, [isAdded]);
 
   const handleSelectVariant = (variant: ProductVariant): void => {
-    setSelectedVariantId(variant.id);
+    onSelectVariant(variant.id);
     setIsAdded(false);
     setLiveStatus(buildVariantView(product, variant.id, typeCopy).liveStatus);
   };
@@ -84,7 +86,8 @@ export function VariantPicker({
 
   const handleAddToCart = (): void => {
     if (isOutOfStock) return;
-    const primaryImage = product.images[0];
+    // The selected variant's first image (its own, else the main images).
+    const primaryImage = view.galleryImages[0];
     addItem({
       productId: product.id,
       variantId: selectedVariant.id,
@@ -107,7 +110,8 @@ export function VariantPicker({
 
   const handleBuyNow = (): void => {
     if (isOutOfStock) return;
-    const primaryImage = product.images[0];
+    // The selected variant's first image (its own, else the main images).
+    const primaryImage = view.galleryImages[0];
     addItem(
       {
         productId: product.id,

@@ -38,6 +38,27 @@ export function ImageGallery({
 
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [isFavorite, setIsFavorite] = React.useState(false);
+  const mainImageRef = React.useRef<HTMLImageElement>(null);
+
+  // A new image set (variant switch) starts again at the first image.
+  const imageSetKey = safeImages.map((img) => img.id).join('|');
+  const [shownSetKey, setShownSetKey] = React.useState(imageSetKey);
+  if (shownSetKey !== imageSetKey) {
+    setShownSetKey(imageSetKey);
+    setActiveIndex(0);
+  }
+
+  // Short crossfade on a set change only: never on first paint (LCP) or under reduced motion.
+  const firstSetKey = React.useRef(imageSetKey);
+  React.useEffect(() => {
+    if (imageSetKey === firstSetKey.current) return;
+    firstSetKey.current = '';
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    mainImageRef.current?.animate?.([{ opacity: 0.35 }, { opacity: 1 }], {
+      duration: 280,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    });
+  }, [imageSetKey]);
 
   const currentImage = safeImages[activeIndex] ?? safeImages[0]!;
 
@@ -46,6 +67,7 @@ export function ImageGallery({
       {/* Unobstructed Studio Bottle Frame (LCP-safe: eager, fetchPriority=high, never opacity-0) */}
       <div className="border-hairline relative aspect-square w-full overflow-hidden rounded-[2px] border bg-[#F0F0F4]">
         <img
+          ref={mainImageRef}
           src={currentImage.src}
           alt={currentImage.alt}
           width={960}

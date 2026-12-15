@@ -61,7 +61,12 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
   it('renders sales-focused VariantPicker with high-contrast offer, savings, price, size chips, and CTAs', () => {
     const product = LIQUID_BRUN_DETAIL;
     const html = renderToStaticMarkup(
-      <VariantPicker product={product} typeCopy={DEFAULT_VARIANT_TYPE_COPY} />,
+      <VariantPicker
+        product={product}
+        typeCopy={DEFAULT_VARIANT_TYPE_COPY}
+        selectedVariantId={null}
+        onSelectVariant={() => {}}
+      />,
     );
 
     expect(html).toContain('data-variant-picker="true"');

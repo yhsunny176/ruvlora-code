@@ -5,14 +5,14 @@ import { DEFAULT_VARIANT_TYPE_COPY } from '@ruvlora/shared';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 import { VariantInfoPanel } from '@/components/product/variant-info-panel';
-import { VariantPicker } from '@/components/product/variant-picker';
+import { ProductPurchaseArea } from '@/components/product/product-purchase-area';
 import type { ProductDetail } from '@/lib/product-details';
 import { LIQUID_BRUN_DETAIL } from './fixtures/product-details';
 
 const COPY = { full_presentation: 'Sealed box.', tester_unit: 'Plain box.', decant: 'Glass vial.' };
 
 const render = (product: ProductDetail, copy = COPY) =>
-  renderToStaticMarkup(<VariantPicker product={product} typeCopy={copy} />);
+  renderToStaticMarkup(<ProductPurchaseArea product={product} typeCopy={copy} />);
 
 describe('PDP type tabs (T9)', () => {
   it('multi-type product: tabs in fixed order, default type selected, only its sizes', () => {
@@ -65,6 +65,32 @@ describe('PDP type tabs (T9)', () => {
       full_presentation: ' ',
     });
     expect(html).not.toContain('data-variant-info');
+  });
+});
+
+describe('PDP gallery follows the variant (T10)', () => {
+  const mainSrc = (html: string) =>
+    /data-product-gallery="true".*?<img src="([^"]+)"/s.exec(html)?.[1];
+  const decantId = LIQUID_BRUN_DETAIL.variants.find((v) => v.variantType === 'decant')!.id;
+  const withDecantImage = (defaultSizeMl: number): ProductDetail => ({
+    ...LIQUID_BRUN_DETAIL,
+    defaultSizeMl,
+    images: [
+      ...LIQUID_BRUN_DETAIL.images.map((img) => ({ ...img, variantId: null })),
+      { id: 'vial', src: '/vial.webp', alt: 'vial', caption: 'Vial', variantId: decantId },
+    ],
+  });
+
+  it('a decant with its own image shows only that image', () => {
+    const html = render(withDecantImage(10));
+    expect(mainSrc(html)).toBe('/vial.webp');
+    expect(html.match(/aria-label="View /g)).toHaveLength(1);
+  });
+
+  it('the full bottle shows the main images, not the decant image', () => {
+    const html = render(withDecantImage(100));
+    expect(mainSrc(html)).toBe(LIQUID_BRUN_DETAIL.images[0]!.src);
+    expect(html).not.toContain('/vial.webp');
   });
 });
 

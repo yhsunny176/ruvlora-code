@@ -106,8 +106,8 @@ Gate per touched package: `pnpm --filter <pkg> typecheck`, `pnpm --filter <pkg> 
 
 **Skills:** `/agent-skills:frontend-ui-engineering`, `/agent-skills:browser-testing-with-devtools`, `.agents/skills/gsap-react` + `gsap-performance`, `meta-pixel-capi` (confirm no tracking change)
 
-- [ ] Client wrapper holds the selected variant; gallery shows `galleryImages`, resets to the first image on switch, no layout shift, short crossfade (none under reduced motion)
-- [ ] Add to cart / Buy now use the variant's first image and the new `formatLabel`
+- [x] Client wrapper holds the selected variant; gallery shows `galleryImages`, resets to the first image on switch, no layout shift, short crossfade (none under reduced motion)
+- [x] Add to cart / Buy now use the variant's first image and the new `formatLabel`
       **Files:** new `components/product/product-purchase-area.tsx`, `image-gallery.tsx`, `variant-picker.tsx`, `app/product/[slug]/page.tsx`, test. **Deps:** T9. **Scope:** M
 
 ### T10-r: Responsive pass

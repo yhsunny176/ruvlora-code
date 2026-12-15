@@ -8,13 +8,12 @@ import { StorefrontHeader } from '@/components/layout/header';
 import { MenuNavBar } from '@/components/layout/menu-nav-bar';
 import { fetchBrandsMenu } from '@/lib/brands-menu';
 import { fetchMenuNavItems, fetchVariantTypeCopy } from '@/lib/site-content';
-import { ImageGallery } from '@/components/product/image-gallery';
 import { NotePyramid } from '@/components/product/note-pyramid';
 import { ProductDetailAnimator } from '@/components/product/product-detail-animator';
 import { ProductDetailsAccordion } from '@/components/product/product-details-accordion';
 import { ProductReviews } from '@/components/product/product-reviews';
 import { SimilarProducts } from '@/components/product/similar-products';
-import { VariantPicker } from '@/components/product/variant-picker';
+import { ProductPurchaseArea } from '@/components/product/product-purchase-area';
 import { fetchCatalogProduct, fetchProductReviews } from '@/lib/catalog-api';
 import type { CatalogProductDetail } from '@/lib/catalog-mappers';
 import { toProductDetailView } from '@/lib/product-detail-view';
@@ -130,21 +129,13 @@ export default async function ProductDetailPage({
             </nav>
 
             <div className="mt-6 grid grid-cols-1 gap-10 sm:mt-8 lg:grid-cols-12 lg:items-start lg:gap-14 xl:gap-16">
-              <ImageGallery
-                images={product.images}
-                productName={product.name}
-                className="lg:col-span-6"
-              />
-
-              <div className="flex flex-col lg:col-span-6">
-                <VariantPicker product={product} typeCopy={typeCopy} />
-
+              <ProductPurchaseArea product={product} typeCopy={typeCopy}>
                 <NotePyramid
                   pyramid={product.notePyramid}
                   performance={product.performance}
                   className="mt-9"
                 />
-              </div>
+              </ProductPurchaseArea>
             </div>
           </section>
 
