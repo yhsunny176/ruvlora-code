@@ -151,6 +151,14 @@ describe('toAdminOrderDetail', () => {
     expect(detail.createdBy).toBeNull();
   });
 
+  it('returns a stored old label unchanged (labels are never rebuilt)', () => {
+    const detail = toAdminOrderDetail({
+      ...rows,
+      items: [{ ...rows.items[0]!, variantLabel: '10 ml · Travel Decant', variantVolumeMl: 10 }],
+    });
+    expect(detail.items[0]?.variantLabel).toBe('10 ml · Travel Decant');
+  });
+
   it('labels a customer self-cancel as "Customer" and leaves other no-admin entries alone', () => {
     const entry = {
       id: id(8),

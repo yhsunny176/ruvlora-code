@@ -8,6 +8,7 @@ import {
   statusNoteField,
 } from './order';
 import { AdminFraudCheckSchema, FraudRiskEnum } from './fraud-check';
+import { VARIANT_TYPE_LABELS } from './catalog';
 
 type OrderStatus = z.infer<typeof OrderStatusEnum>;
 
@@ -240,22 +241,21 @@ export const AdminOrderNotesSchema = z
     ) as typeof notes;
   });
 
-const VARIANT_FORMAT_LABELS: Readonly<Record<string, string>> = {
-  tester_unit: 'Tester',
-  decant: 'Travel Decant',
-};
-
 /**
- * Label snapshotted on an order item and shown in admin/invoices, e.g. "100 ml · Tester".
- * The default full bottle shows just the volume.
+ * Label snapshotted on an order item and shown in admin/invoices, e.g. "100 ml · Tester Unit".
+ * The default full bottle shows just the volume. Stored labels are never rebuilt, so old orders
+ * keep their old names ("10 ml · Travel Decant").
  */
 export function buildOrderVariantLabel(variant: {
   volumeMl: number;
   variantType: string | null | undefined;
 }): string {
   const volume = `${variant.volumeMl} ml`;
-  const format = variant.variantType ? VARIANT_FORMAT_LABELS[variant.variantType] : undefined;
-  return format ? `${volume} · ${format}` : volume;
+  const type = variant.variantType;
+  if (type === 'full_presentation' || !type || !Object.hasOwn(VARIANT_TYPE_LABELS, type)) {
+    return volume;
+  }
+  return `${volume} · ${VARIANT_TYPE_LABELS[type as keyof typeof VARIANT_TYPE_LABELS]}`;
 }
 
 /** "+8801712345678" / "8801712345678" / "017 1234-5678" -> "01712345678", the local form orders store. (Auth uses `normalizeBdPhone`, which returns +880….) */

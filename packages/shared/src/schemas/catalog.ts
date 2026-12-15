@@ -86,6 +86,20 @@ export const FragranceNoteSchema = z.object({
 
 export const ProductVariantTypeEnum = z.enum(['full_presentation', 'tester_unit', 'decant']);
 
+/** One name per variant type for the storefront, cart, new orders and admin. */
+export const VARIANT_TYPE_LABELS = {
+  full_presentation: 'Full Presentation',
+  tester_unit: 'Tester Unit',
+  decant: 'Decant',
+} as const satisfies Record<z.infer<typeof ProductVariantTypeEnum>, string>;
+
+/** For tight spaces such as the type tabs under 360 px. */
+export const VARIANT_TYPE_SHORT_LABELS = {
+  full_presentation: 'Full Box',
+  tester_unit: 'Tester',
+  decant: 'Decant',
+} as const satisfies Record<z.infer<typeof ProductVariantTypeEnum>, string>;
+
 export const ProductVariantSchema = z.object({
   id: z.string().uuid().optional(),
   productId: z.string().uuid().optional(),

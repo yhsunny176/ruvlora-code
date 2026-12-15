@@ -31,7 +31,7 @@ Make the product page clearly different for each variant type: type tabs, then s
 
 ### Phase 1: Contract and data
 
-- [ ] T1 Shared type names + new order labels
+- [x] T1 Shared type names + new order labels
 - [ ] T2 Shared schemas: note, image variantId, `variant_types` content key
 - [ ] T3 DB: `product_variants.note` migration
 - [ ] T4 API: persist note; public detail exposes note + image variantId

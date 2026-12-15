@@ -12,8 +12,8 @@ Gate per touched package: `pnpm --filter <pkg> typecheck`, `pnpm --filter <pkg> 
 **Skills:** `/agent-skills:test-driven-development`, `/agent-skills:api-and-interface-design`, `/agent-skills:doubt-driven-development` (order labels are financial records)
 **Description:** Add `VARIANT_TYPE_LABELS` ("Full Presentation", "Tester Unit", "Decant") and `VARIANT_TYPE_SHORT_LABELS` ("Full Box", "Tester", "Decant") to `packages/shared`. `buildOrderVariantLabel` uses them: "10 ml · Decant", "100 ml · Tester Unit", full presentation stays "100 ml".
 
-- [ ] A test fails if any `ProductVariantTypeEnum` value has no label
-- [ ] New labels in `buildOrderVariantLabel`; tests asserting the old names updated; a test proves a stored old label ("10 ml · Travel Decant") is returned unchanged by the order/invoice readers
+- [x] A test fails if any `ProductVariantTypeEnum` value has no label
+- [x] New labels in `buildOrderVariantLabel`; tests asserting the old names updated; a test proves a stored old label ("10 ml · Travel Decant") is returned unchanged by the order/invoice readers
       **Files:** `packages/shared/src/schemas/catalog.ts` (or `order-admin.ts`), its spec, api specs asserting old labels. **Deps:** none. **Scope:** S
 
 ### T2: Shared schemas: note, image variantId, `variant_types`

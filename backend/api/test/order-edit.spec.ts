@@ -283,7 +283,7 @@ describe('order editing', () => {
         variantId: B,
         unitPrice: '4200.00',
         originalUnitPrice: '4500.00',
-        variantLabel: '100 ml · Tester',
+        variantLabel: '100 ml · Tester Unit',
       });
       expect(orderUpdate()).toMatchObject({
         subtotalAmount: '10950.00',

@@ -98,7 +98,7 @@ describe('OrdersRepository.createAtomicOrder snapshot', () => {
 
     const item = inserted.find((i) => i.table === orderItems)?.values;
     expect(item).toMatchObject({
-      variantLabel: '100 ml · Tester',
+      variantLabel: '100 ml · Tester Unit',
       originalUnitPrice: '2500.00',
       unitPrice: '2250.00',
       quantity: 2,

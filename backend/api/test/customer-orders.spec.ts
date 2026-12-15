@@ -198,6 +198,18 @@ describe('customer order list and detail (service)', () => {
                   },
                   productId: id(30),
                 },
+                {
+                  // Saved before the type rename: shown as stored, never rebuilt
+                  item: {
+                    productName: 'Oud Noir',
+                    variantLabel: '10 ml · Travel Decant',
+                    variantVolumeMl: 10,
+                    quantity: 1,
+                    unitPrice: '500.00',
+                    totalPrice: '500.00',
+                  },
+                  productId: id(30),
+                },
               ]),
           }) as never,
       )
@@ -228,8 +240,10 @@ describe('customer order list and detail (service)', () => {
     expect(detail).toMatchObject({
       canCancel: true,
       totalAmount: 2570,
-      itemCount: 1,
-      items: [{ variantLabel: '100 ml', quantity: 1, image: 'products/oud.webp' }],
+      items: [
+        { variantLabel: '100 ml', quantity: 1, image: 'products/oud.webp' },
+        { variantLabel: '10 ml · Travel Decant', quantity: 1, image: 'products/oud.webp' },
+      ],
     });
     // Same data as the admin invoice, minus the staff-editable order note
     expect(getInvoiceData).toHaveBeenCalledWith(id(1));
