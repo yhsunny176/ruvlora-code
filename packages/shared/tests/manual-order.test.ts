@@ -77,6 +77,27 @@ describe('AdminManualOrderSchema', () => {
     expect(result.success).toBe(false);
   });
 
+  it('lets a gift carry a special price; free when left out; never on a paid line', () => {
+    const parsed = AdminManualOrderSchema.parse({
+      ...base,
+      items: [
+        { variantId: uuid(2), quantity: 1, isGift: true, giftPrice: 500 },
+        { variantId: uuid(3), quantity: 1, isGift: true },
+      ],
+    });
+    expect(parsed.items.map((item) => item.giftPrice)).toEqual([500, undefined]);
+    const paidWithPrice = AdminManualOrderSchema.safeParse({
+      ...base,
+      items: [{ variantId: uuid(2), quantity: 1, giftPrice: 500 }],
+    });
+    expect(paidWithPrice.success).toBe(false);
+    const negative = AdminManualOrderSchema.safeParse({
+      ...base,
+      items: [{ variantId: uuid(2), quantity: 1, isGift: true, giftPrice: -1 }],
+    });
+    expect(negative.success).toBe(false);
+  });
+
   it('accepts a gift-only order (giveaway)', () => {
     const result = AdminManualOrderSchema.safeParse({
       ...base,

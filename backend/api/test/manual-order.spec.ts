@@ -259,6 +259,32 @@ describe('OrdersRepository.createManualOrder', () => {
     expect(updated).toEqual([]);
   });
 
+  it('charges a gift its special price (in the subtotal) and refuses one above the product price', async () => {
+    await new OrdersRepository().createManualOrder(
+      input({ items: [{ variantId: id(1), quantity: 2, isGift: true, giftPrice: 1000 }] }),
+      { adminId, historyNote: 'Created manually (Phone order)' },
+    );
+    expect(itemsFor(orderItems)[0]).toMatchObject({
+      isGift: true,
+      unitPrice: '1000.00',
+      originalUnitPrice: '2500.00',
+      totalPrice: '2000.00',
+    });
+    expect(valuesFor(orders)).toMatchObject({ subtotalAmount: '2000.00' });
+    expect(valuesFor(orderStatusHistory)?.note).toBe(
+      'Created manually (Phone order). Includes gift: 2 × Rayhaan Lion (100 ml) at 1000.00 BDT each',
+    );
+
+    inserted.length = 0;
+    await expect(
+      new OrdersRepository().createManualOrder(
+        input({ items: [{ variantId: id(1), quantity: 1, isGift: true, giftPrice: 2600 }] }),
+        { adminId, historyNote: 'x' },
+      ),
+    ).rejects.toThrow(/more than its price/);
+    expect(valuesFor(orders)).toBeUndefined();
+  });
+
   it('places a gift-only order: delivery charge only, a discount has nothing to take', async () => {
     await new OrdersRepository().createManualOrder(
       input({

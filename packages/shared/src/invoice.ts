@@ -110,7 +110,7 @@ export interface InvoiceLine {
   amount: string;
   /** Product image URL for the small square thumbnail; null shows an empty frame. */
   image: string | null;
-  /** Free gift: prices read "Free", `originalUnitPrice` is its worth. */
+  /** Gift: prices read "Free" at ৳0 (else the special price); `originalUnitPrice` is its worth. */
   isGift: boolean;
 }
 
@@ -201,17 +201,19 @@ export function buildInvoiceView(data: InvoiceData): InvoiceView {
     delivery: zoneName,
     lines: data.items.map((item, i) => {
       const isGift = item.isGift === true;
+      // A gift is "Free" only at ৳0; a gift at a special price shows that price.
+      const free = isGift && item.unitPrice === 0;
       return {
         index: i + 1,
         productName: item.productName,
         detail: `${item.variantLabel} · SKU ${item.sku}`,
         quantity: item.quantity,
-        unitPrice: isGift ? 'Free' : formatBdt(item.unitPrice),
+        unitPrice: free ? 'Free' : formatBdt(item.unitPrice),
         originalUnitPrice:
           item.originalUnitPrice !== null && item.originalUnitPrice > item.unitPrice
             ? formatBdt(item.originalUnitPrice)
             : null,
-        amount: isGift ? 'Free' : formatBdt(item.totalPrice),
+        amount: free ? 'Free' : formatBdt(item.totalPrice),
         image: item.image,
         isGift,
       };

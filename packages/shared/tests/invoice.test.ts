@@ -67,6 +67,17 @@ describe('shared invoice', () => {
       amount: 'Free',
     });
     expect(view.quantity).toBe('3 pieces · 2 products');
+
+    const priced = buildInvoiceView({
+      ...data,
+      items: [{ ...gift, unitPrice: 200, totalPrice: 200 }],
+    });
+    expect(priced.lines[0]).toMatchObject({
+      isGift: true,
+      unitPrice: '৳200',
+      originalUnitPrice: '৳350',
+      amount: '৳200',
+    });
   });
 
   it('formats taka without decimals unless needed', () => {

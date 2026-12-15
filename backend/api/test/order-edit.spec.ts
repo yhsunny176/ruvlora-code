@@ -37,6 +37,7 @@ describe('order editing', () => {
   let stock: Record<string, number>;
   let existingCustomer: Row | null;
   let oldLines: Row[];
+  const paidLine = (quantity: number) => ({ variantId: A, quantity });
   const paidA: Row = {
     variantId: A,
     quantity: 2,
@@ -377,6 +378,34 @@ describe('order editing', () => {
           discount: null,
         }),
       ).rejects.toThrow(/only 5 more available/);
+      expect(updated).toHaveLength(0);
+    });
+
+    it('charges a gift its special price and refuses one above its worth', async () => {
+      setup();
+      await edit({
+        items: [paidLine(2), { variantId: B, quantity: 1, isGift: true, giftPrice: 300 }],
+        discount: null,
+      });
+      const lines = inserted.filter((i) => i.table === orderItems).map((i) => i.values);
+      expect(lines[1]).toMatchObject({
+        isGift: true,
+        unitPrice: '300.00',
+        originalUnitPrice: '4500.00',
+        totalPrice: '300.00',
+      });
+      expect(orderUpdate()).toMatchObject({ subtotalAmount: '4800.00' });
+      expect(String(history()?.note)).toContain(
+        'Khamrah Qahwa (100 ml · Tester Unit) at 300.00 BDT each',
+      );
+
+      setup();
+      await expect(
+        edit({
+          items: [{ variantId: A, quantity: 2, isGift: true, giftPrice: 2501 }],
+          discount: null,
+        }),
+      ).rejects.toThrow(/more than its price/);
       expect(updated).toHaveLength(0);
     });
 

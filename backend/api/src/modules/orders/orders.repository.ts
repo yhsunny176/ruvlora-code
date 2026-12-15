@@ -179,8 +179,13 @@ interface PlaceOrderInput {
   deliveryDistrict: string;
   deliveryCity: string;
   deliveryZoneId: string;
-  /** `isGift` (admin orders only): priced at 0, still takes stock. */
-  items: ReadonlyArray<{ variantId: string; quantity: number; isGift?: boolean }>;
+  /** `isGift` (admin orders only): free, or `giftPrice` per unit; still takes stock. */
+  items: ReadonlyArray<{
+    variantId: string;
+    quantity: number;
+    isGift?: boolean;
+    giftPrice?: number | undefined;
+  }>;
   couponCode?: string | null | undefined;
   /** Order note (printed on the invoice). */
   note: string | null;
@@ -231,6 +236,28 @@ const unitsRestockedSql = sql<number>`(
   where l.reference_id = ${outerOrderId}
     and l.change_type in ('order_cancelled_restock', 'order_returned_restock')
 )`;
+
+/** A gift's price per unit: free unless the admin set a special price, never above its worth. */
+function giftUnitPrice(giftPrice: number | undefined, worth: number, productName: string): number {
+  const price = giftPrice ?? 0;
+  if (price > worth) {
+    throw new BadRequestException(
+      `The gift price for "${productName}" can't be more than its price (${worth.toFixed(2)} BDT).`,
+    );
+  }
+  return price;
+}
+
+/** "1 × Name (label)" plus " at 500.00 BDT each" for a gift with a special price. */
+function giftNote(
+  quantity: number,
+  productName: string,
+  variantLabel: string,
+  unitPrice: number,
+): string {
+  const base = `${quantity} × ${productName} (${variantLabel})`;
+  return unitPrice > 0 ? `${base} at ${unitPrice.toFixed(2)} BDT each` : base;
+}
 
 @Injectable()
 export class OrdersRepository {
@@ -422,9 +449,10 @@ export class OrdersRepository {
       }
 
       const isGift = item.isGift === true;
-      // Same discounted price the storefront shows (shared rule with the public catalog); gifts are free.
+      // Same discounted price the storefront shows (shared rule with the public catalog); gifts are
+      // free or at the admin's special price.
       const unitPriceNum = isGift
-        ? 0
+        ? giftUnitPrice(item.giftPrice, Number(variant.price), variant.productName)
         : computeNetVariantPrice(
             Number(variant.price),
             variant.discountType,
@@ -619,7 +647,9 @@ export class OrdersRepository {
     if (options.historyNote) {
       const gifts = orderItemsToInsert
         .filter((item) => item.isGift)
-        .map((item) => `${item.quantity} × ${item.productName} (${item.variantLabel})`);
+        .map((item) =>
+          giftNote(item.quantity, item.productName, item.variantLabel, Number(item.unitPrice)),
+        );
       await tx.insert(orderStatusHistory).values({
         orderId: newOrder.id,
         fromStatus: 'pending',
@@ -1453,7 +1483,19 @@ export class OrdersRepository {
         .for('update');
       const variants = new Map(lockedVariants.map((v) => [v.id, v]));
 
-      // Stock check first, so nothing changes if any line is short.
+      const productNameOf = (variantId: string) =>
+        oldByVariant.get(variantId)?.productName ??
+        variants.get(variantId)?.productName ??
+        'This gift';
+      // Gift prices and stock are checked first, so nothing changes if any line is wrong.
+      for (const line of input.items) {
+        const variant = variants.get(line.variantId);
+        const worth = oldByVariant.get(line.variantId)?.originalUnitPrice ?? variant?.price;
+        if (line.isGift && worth !== undefined && worth !== null) {
+          giftUnitPrice(line.giftPrice, Number(worth), productNameOf(line.variantId));
+        }
+      }
+
       const newQty = sumByVariant(input.items);
       for (const variantId of variantIds) {
         const variant = variants.get(variantId);
@@ -1510,7 +1552,11 @@ export class OrdersRepository {
         const old = same ?? oldByVariant.get(line.variantId);
         const variant = variants.get(line.variantId)!;
         const unitPrice = isGift
-          ? 0
+          ? giftUnitPrice(
+              line.giftPrice,
+              Number(old?.originalUnitPrice ?? variant.price),
+              productNameOf(line.variantId),
+            )
           : same
             ? Number(same.unitPrice)
             : computeNetVariantPrice(
@@ -1522,7 +1568,7 @@ export class OrdersRepository {
         subtotal += totalPrice;
         const productName = old?.productName ?? variant.productName;
         const variantLabel = old?.variantLabel ?? buildOrderVariantLabel(variant);
-        if (isGift) gifts.push(`${line.quantity} × ${productName} (${variantLabel})`);
+        if (isGift) gifts.push(giftNote(line.quantity, productName, variantLabel, unitPrice));
         await tx.insert(orderItems).values({
           orderId: order.id,
           variantId: line.variantId,

@@ -315,8 +315,13 @@ export const AdminManualOrderSchema = z.object({
     .array(
       OrderItemDtoSchema.extend({
         quantity: z.number().int().min(1).max(50),
-        /** Free gift line: the API prices it at 0 (admin orders only, never checkout). */
+        /** Gift line (admin orders only, never checkout): free unless `giftPrice` is set. */
         isGift: z.boolean().default(false),
+        /** Special price per unit for a gift (a discount for this customer); omit = free. */
+        giftPrice: z.number().min(0, 'Gift price cannot be negative').max(100000).optional(),
+      }).refine((item) => item.giftPrice === undefined || item.isGift, {
+        message: 'Only a gift can have a gift price',
+        path: ['giftPrice'],
       }),
     )
     .min(1, 'Add at least one product or gift')
