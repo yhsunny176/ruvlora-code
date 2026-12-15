@@ -1,7 +1,7 @@
 # Session Handoff — Ruvlora
 
 - **Branch:** `dev`
-- **Last Completed (2026-12-15):** **Meta Pixel + CAPI Phase 5 (audit + QA).** Token/PII-log/kill-switch/Purchase-403 audit clean. Fixed: API name/city hashing dropped Bangla vowel signs (`\p{M}` now kept). `value` must be a finite number > 0 everywhere (shared schema, `trackMetaEvent`, `trackPurchase`, API `buildPurchaseEvent` -> null); bad-value events are dropped. API 952/952, web 339/339, shared 198/198. Owner QA checklist + details: `docs/meta-handoffs/phase-5-handoff.md` §7. **Not released to main yet.**
+- **Last Completed (2026-12-15):** **Production readiness plan written** (docs only). **Before that:** **Meta Pixel + CAPI Phase 5 (audit + QA).** Token/PII-log/kill-switch/Purchase-403 audit clean. Fixed: API name/city hashing dropped Bangla vowel signs (`\p{M}` now kept). `value` must be a finite number > 0 everywhere (shared schema, `trackMetaEvent`, `trackPurchase`, API `buildPurchaseEvent` -> null); bad-value events are dropped. API 952/952, web 339/339, shared 198/198. Owner QA checklist + details: `docs/meta-handoffs/phase-5-handoff.md` §7. **Not released to main yet.**
 - **Earlier (2026-12-15):** **Meta Phase 4 (Purchase).** API `orders/meta-purchase.service.ts`: server CAPI Purchase after the order commits (`waitUntil`, never throws), DB totals, hashed PII, `purchase_${orderNumber}`. Web `trackPurchase()` on `/order-success`: Pixel-only, same eventID, sessionStorage guard. Owner: fires at placement, value = grand total incl. delivery. API 948/948, web 337/337; live run with 5 test orders (all purged, stock restored). Details: `docs/meta-handoffs/phase-4-handoff.md`.
 - **Live (2026-12-15):** released via PR #31 (dev -> main, Actions run 49363015551 green). API `META_*` vars set in Vercel; owner confirmed a live order shows Purchase from both Browser and Server in Events Manager.
 - **Earlier (2026-12-15):** **Guest orders in `/account/orders`**: guest orders matching account phone / verified email, view-only. Risk accepted until SMS OTP (then require verified phone in `ownedBy`).
@@ -14,10 +14,10 @@
 
 ## Next Task
 
-1. **[ ] Meta Pixel + CAPI Phase 6** (production pre-flight): `event_source_url` is the live HTTPS domain, `client_ip_address` behind Vercel, `META_TEST_EVENT_CODE` absent in prod, then the prod env-var checklist + post-launch steps (EMQ 8.0+ on Purchase). Plan: `docs/meta-pixel-capi-plan.md` Phase 6. Owner: run the Phase 5 QA checklist first. Release Phase 5 to main (PR dev -> main) when the owner says so.
+1. **[ ] Production readiness (VPS + domain), start at PR-01.** Plan + verdict + open owner questions: `tasks/plan-production-readiness.md`; tasks: `tasks/todo-production-readiness.md` (PR-01..PR-33; Meta Phase 6 is PR-31). Blockers found: no Dockerfiles for the compose file, `clientIp()` trusts the first XFF hop (spoofable off Vercel), 3 audit vulns, admin page-gate leftovers. Owner must answer plan Q1–5 at Checkpoint 0.
 
 - **SEO removed from the plan (owner 2026-12-15):** R5 (JSON-LD, sitemap/robots, storefront redirects) and old 4.7a/4.7b deleted from `tasks/todo.md`; owner will plan SEO later. Do not propose SEO work. Open for owner: Checkpoint D checks.
-- **Skills to Use (invoke before coding):** `ruvlora-workflow`; every task: verify in a running app (`/agent-skills:browser-testing-with-devtools`); Meta Phase 6: `meta-pixel-capi`, `/agent-skills:shipping-and-launch`, `/agent-skills:security-and-hardening`; before push: `/agent-skills:code-review-and-quality`.
+- **Skills to Use (invoke before coding):** `ruvlora-workflow`, `/agent-skills:using-agent-skills`; then the skills listed on each PR task plus the plan's "Universal rules" table (TDD for logic, `/agent-skills:browser-testing-with-devtools` for UI, `/agent-skills:doubt-driven-development` for security/stock/deploy, `/agent-skills:code-review-and-quality` before push). PR-01: `/ponytail:ponytail-audit`.
 
 ## Environment & Tooling Notes (Do Not Re-Debug)
 

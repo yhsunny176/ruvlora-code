@@ -1,0 +1,344 @@
+# Todo: Production Readiness (VPS + Domain)
+
+Plan, verdict, universal skill rules and open questions: `tasks/plan-production-readiness.md`. **Read its "Universal rules" table first. Those skills apply to every task below on top of the task's own list.**
+Findings ledger written by the audit tasks: `docs/production-readiness/findings.md`.
+Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filter <pkg> lint && pnpm --filter <pkg> test` (api: Jest; web/admin/shared: `pnpm exec vitest run`). Full gate: `pnpm ci:check`.
+
+---
+
+## Phase 0: Baseline
+
+### PR-01: Baseline gate run + repo audit ledger
+
+**Skills:** `/agent-skills:using-agent-skills`, `/ponytail:ponytail-audit`, `/agent-skills:debugging-and-error-recovery` (for any red gate)
+**Description:** Run every gate and record the numbers. Then run a whole-repo audit and seed the findings ledger. Change no code.
+
+- [ ] `pnpm ci:check`, `pnpm --filter web exec playwright test`, `pnpm audit --prod` results recorded in `docs/production-readiness/baseline.md` (counts, durations, failures verbatim)
+- [ ] `docs/production-readiness/findings.md` created with the ponytail-audit findings (id, severity, file:line, proposed task)
+- [ ] Lighthouse (mobile) of `/`, a PDP, `/checkout` on a prod build recorded as the perf baseline
+      **Verify:** files exist; numbers reproducible by rerunning the commands. **Deps:** none. **Scope:** S (docs only)
+
+### PR-02: Quality contract
+
+**Skills:** `/agent-skills:constraint-driven-development`, `/agent-skills:interview-me`
+**Description:** Agree on measurable launch thresholds with the owner and write them to `CONSTRAINTS.md`.
+
+- [ ] Thresholds for: Lighthouse Perf/A11y, LCP/CLS/INP, first-load JS, API p95 latency, error rate, container memory ceilings, 0 Critical/High vulns, test pass rate 100%
+- [ ] Defaults from `tasks/todo.md` R6 used where the owner has no number (Perf ≥ 95, LCP < 2.0 s, CLS < 0.05, JS < 80 KB gz)
+      **Verify:** owner approves `CONSTRAINTS.md`. **Deps:** PR-01. **Scope:** XS
+
+### Checkpoint 0
+
+- [ ] Baseline + contract committed; owner answered the plan's open questions 1–3
+
+---
+
+## Phase 1: Security
+
+### PR-03: Security audit + threat model (read-only)
+
+**Skills:** `/agent-skills:security-and-hardening`, agent `agent-skills:security-auditor`, `/security-review`, `/agent-skills:doubt-driven-development`
+**Description:** OWASP Top 10 sweep of api/web/admin: auth (JWT, TOTP, lockout, password reset), RBAC on every admin route (`RolesGuard`, `CAN_KEY`), Zod on every boundary, IDOR on `/account/orders` (guest-order matching), checkout abuse (Turnstile, throttles, blocklist), file upload (R2 type/size), raw HTML rendering, SSRF in fraud-check/Meta calls, PII in logs.
+
+- [ ] Every finding in the ledger with severity and a fix task (existing PR-04..10 or new ones of ≤ 5 files)
+- [ ] Threat model section in `docs/production-readiness/security.md` (assets, actors, trust boundaries incl. Traefik/Cloudflare)
+      **Verify:** ledger reviewed by the owner. **Deps:** PR-01. **Scope:** S (docs only)
+
+### PR-04: Trusted client IP behind a reverse proxy
+
+**Skills:** `/agent-skills:security-and-hardening`, `/agent-skills:test-driven-development`, `/agent-skills:source-driven-development` (Fastify `trustProxy`, Traefik forwarded headers, Cloudflare IP ranges)
+**Description:** `clientIp()` trusts the first XFF hop. Off Vercel, a client can forge it. Configure the trusted hops explicitly and keep Vercel working.
+
+- [ ] A forged `X-Forwarded-For` / `cf-connecting-ip` from an untrusted peer does not change the IP used by throttler, lockouts, blocklist, Meta CAPI
+- [ ] Behaviour selected by env (e.g. `TRUST_PROXY` hops/CIDRs), documented in `.env.example`; Vercel behaviour unchanged
+- [ ] Unit tests for: direct, 1 proxy, Cloudflare + proxy, forged header
+      **Files:** `backend/api/src/common/client-ip.ts`, `src/app.setup.ts`, `src/modules/throttler/throttler-behind-proxy.guard.ts`, tests, `.env.example`. **Deps:** PR-03 (proxy choice from PR-30 Q2). **Scope:** M
+
+### PR-05: Dependency vulnerabilities
+
+**Skills:** `/agent-skills:security-and-hardening`, `/agent-skills:deprecation-and-migration` (if a major bump is required)
+
+- [ ] `pnpm audit` shows 0 Critical/High/Moderate in prod deps (dev-only items justified in the ledger)
+- [ ] Fix via version bump or `pnpm.overrides`; no new packages without asking
+      **Verify:** full `pnpm ci:check` green after the bump. **Deps:** PR-01. **Scope:** XS–S
+
+### PR-06: Admin page gates
+
+**Skills:** `/agent-skills:security-and-hardening`, `/agent-skills:test-driven-development`, `/agent-skills:frontend-ui-engineering`, `/agent-skills:browser-testing-with-devtools`
+**Description:** HANDOFF leftovers: `/products/:id/*`, `/sales/reports` and the dashboard (`dashboard.view`) have no page gate; the "/orders/new" link shows without `orders.create`.
+
+- [ ] Forbidden route renders the existing 403 page for a key without the permission
+- [ ] Link hidden without `orders.create`
+- [ ] Vitest for each gate (mock `useCan` per HANDOFF notes); live check with a staff key
+      **Deps:** PR-03. **Scope:** M
+
+### PR-07: View-only keys: hide edit actions
+
+**Skills:** same as PR-06, and `/agent-skills:code-simplification` (reuse one gating pattern)
+
+- [ ] Media, customers, coupons edit/delete buttons hidden for view-only permission keys (API already 403s)
+- [ ] Tests + live check with a view-only role
+      **Deps:** PR-06. **Scope:** S–M
+
+### PR-08: Cost price before publish _(owner decision first)_
+
+**Skills:** `/agent-skills:test-driven-development`, `/agent-skills:api-and-interface-design`
+
+- [ ] Per the owner's answer: `getPublishBlockers` blocks publishing without a stored cost, or the risk is accepted in the ledger
+      **Files:** `backend/api/src/modules/catalog/*publish*`, tests. **Deps:** owner Q4. **Scope:** S
+
+### PR-09: Headers, CSP, CORS, cookies for the real domain
+
+**Skills:** `/agent-skills:security-and-hardening`, `/agent-skills:source-driven-development`, `/agent-skills:browser-testing-with-devtools`, `meta-pixel-capi` (CSP must still allow Pixel)
+
+- [ ] CSP in both `next.config` files: no `unsafe-eval` in prod, Pixel/Turnstile/R2 allowed, zero CSP console violations on every page
+- [ ] HSTS, `X-Frame-Options`/`frame-ancestors`, `Referrer-Policy`, `Permissions-Policy` present (securityheaders.com grade A)
+- [ ] CORS: production allows only the live origins; `CORS_PREVIEW_ORIGINS` empty in prod
+- [ ] Auth cookies `Secure`, `HttpOnly`, correct `SameSite` and domain for `admin.` / `api.` subdomains
+      **Deps:** PR-03, domain from PR-30. **Scope:** M
+
+### PR-10: Secrets and env parity
+
+**Skills:** `/agent-skills:security-and-hardening`, `/agent-skills:shipping-and-launch`. Follow memory rule: exact var names only, never print values.
+
+- [ ] Gitleaks over the full git history: clean
+- [ ] `.env.example` (root + api) lists every var the code reads (grep `process.env` / config) with dummy values
+- [ ] Built web/admin bundles contain no `SUPABASE_SERVICE_ROLE_KEY`, `AUTH_JWT_SECRET`, `META_CAPI_ACCESS_TOKEN` (grep `.next/`)
+- [ ] Rotation list for production secrets (new JWT secret, revalidate secret, R2 keys) in `docs/production-readiness/security.md`
+      **Deps:** PR-03. **Scope:** S
+
+### Checkpoint 1
+
+- [ ] Ledger: 0 open Critical/High; `pnpm ci:check` green; owner review
+
+---
+
+## Phase 2: Bugs and errors
+
+### PR-11: Critical-path test gaps
+
+**Skills:** agent `agent-skills:test-engineer`, `/agent-skills:test-driven-development`
+**Description:** Coverage report on checkout, stock reservation, order state machine + `order_status_history`, coupons, delivery fees, auth lockout/reset, guest-order ownership. Write the missing tests (bugs found → TDD fix).
+
+- [ ] Coverage report saved; every branch of the listed modules has a test, silent branches included (memory: cover user-facing edge cases)
+      **Scope:** M per module (split by module if > 5 files)
+
+### PR-12: Oversell / concurrency proof
+
+**Skills:** `/agent-skills:test-driven-development`, `/agent-skills:doubt-driven-development`, `/agent-skills:debugging-and-error-recovery`
+
+- [ ] Integration test on the dev DB: N parallel orders for stock = 1 → exactly 1 succeeds; stock never negative; cancel/restock symmetric
+- [ ] Coupon usage limit under parallel redemption holds
+      **Deps:** PR-11. **Scope:** S
+
+### PR-13: E2E on a production build
+
+**Skills:** `/agent-skills:browser-testing-with-devtools`, `/agent-skills:test-driven-development` (for bugs found), `/agent-skills:frontend-ui-engineering`
+
+- [ ] `next build && next start` for web + admin; Playwright journeys: browse → cart → COD checkout → order success → admin processes order → customer sees status
+- [ ] Zero console errors/warnings and zero failed network requests on every visited page; 404/500/offline pages render
+- [ ] Responsive pass at 320/640/768/1024/1280/1440
+      **Deps:** Checkpoint 1. **Scope:** M
+
+### PR-14: Error handling + observability
+
+**Skills:** `/agent-skills:observability-and-instrumentation`, `/agent-skills:debugging-and-error-recovery`, `/agent-skills:source-driven-development`
+
+- [ ] `GlobalHttpExceptionFilter`: no stack traces or SQL in prod responses; every 5xx logged once with request id
+- [ ] Structured JSON logs (Fastify/pino already in Nest-Fastify) with no PII or tokens
+- [ ] `/health` checks DB reachability (liveness vs readiness) for Docker healthchecks
+- [ ] Error tracking (Sentry) only if the owner approves Q3; otherwise log-based alerting in PR-29
+      **Scope:** M
+
+### PR-15: Accessibility pass
+
+**Skills:** `/agent-skills:accessibility-engineering`, agent `agent-skills:accessibility-auditor`, `/agent-skills:browser-testing-with-devtools`
+
+- [ ] axe: no serious/critical violations on storefront key pages + admin login/orders/products
+- [ ] Lighthouse A11y ≥ 95 (closes `tasks/todo.md` line 163 item); keyboard-only checkout works
+      **Scope:** M
+
+### Checkpoint 2
+
+- [ ] All suites + E2E green on prod build; owner spot-check
+
+---
+
+## Phase 3: Code review and code smells
+
+### PR-16: Whole-repo review (read-only)
+
+**Skills:** `/agent-skills:code-review-and-quality`, agent `agent-skills:code-reviewer`, `/ponytail:ponytail-debt` (shortcut ledger), `/code-review high`
+
+- [ ] Per package (api modules, web, admin, shared): correctness, readability, architecture, duplication, dead code (`tsc --noUnusedLocals --noUnusedParameters` dry run), oversized files/functions
+- [ ] Findings appended to the ledger, grouped into fix slices of ≤ 5 files
+      **Scope:** S (docs only)
+
+### PR-17: Smell fixes (one slice per commit)
+
+**Skills:** `/agent-skills:code-simplification`, `/simplify`, `/agent-skills:incremental-implementation`, `/agent-skills:test-driven-development` (tests must stay green and unchanged in meaning)
+
+- [ ] Every Important ledger item fixed or justified; no behaviour change (same tests pass, no test weakened)
+      **Scope:** repeated S/M slices
+
+### PR-18: Lint/type zero-warning
+
+**Skills:** `/agent-skills:code-review-and-quality`
+
+- [ ] Fix the known `frontend/admin/test/env.spec.ts` type-only import error; `pnpm lint` 0 errors, 0 warnings across packages
+      **Scope:** XS–S
+
+### Checkpoint 3
+
+- [ ] Ledger has no open Important code-quality items
+
+---
+
+## Phase 4: Performance
+
+### PR-19: Storefront Core Web Vitals audit (read-only)
+
+**Skills:** agent `agent-skills:web-performance-auditor`, `/agent-skills:performance-optimization`, `vercel:react-best-practices`, `/agent-skills:browser-testing-with-devtools` (Lighthouse + performance trace)
+
+- [ ] Mobile Lighthouse + trace on `/`, `/shop`, PDP, cart, checkout: LCP element, render-blocking, bundle breakdown (`next build` output), image sizes, GSAP/Lenis cost, waterfalls, caching headers
+      **Scope:** S (ledger)
+
+### PR-20: Storefront performance fixes
+
+**Skills:** `/agent-skills:performance-optimization`, `vercel:react-best-practices`, `/agent-skills:frontend-ui-engineering`, GSAP skills in `.agents/skills/gsap-performance`; image policy memory (smallest visually lossless WebP)
+
+- [ ] CONSTRAINTS.md perf thresholds met on each audited page; `prefers-reduced-motion` still honoured
+      **Deps:** PR-19. **Scope:** S/M slices
+
+### PR-21: API + DB query performance
+
+**Skills:** `/agent-skills:performance-optimization`, `/agent-skills:test-driven-development`, `/agent-skills:doubt-driven-development` (indexes/migrations; **ask the owner** before a migration)
+
+- [ ] `EXPLAIN ANALYZE` the hot queries (catalog list/detail, best-sellers `soldQuantitySql`, admin orders/products lists, dashboard summary, sales reports); no seq scans on large tables, no N+1
+- [ ] API p95 within CONSTRAINTS.md on the dev DB; pool sizing for the VPS documented (owner Q5)
+      **Scope:** M
+
+### PR-22: Admin performance
+
+**Skills:** `/agent-skills:performance-optimization`, `/agent-skills:browser-testing-with-devtools`
+
+- [ ] Server-side pagination everywhere; admin first-load JS and Tiptap/charts lazy-loaded; no slow table renders over 100 rows
+      **Scope:** S/M
+
+### Checkpoint 4
+
+- [ ] Perf thresholds met; numbers added to `baseline.md` as "after"
+
+---
+
+## Phase 5: Memory
+
+### PR-23: Memory profiling under load (read-only)
+
+**Skills:** `/agent-skills:performance-optimization`, `/agent-skills:debugging-and-error-recovery`, `/agent-skills:browser-testing-with-devtools` (`take_heapsnapshot` for client leaks)
+
+- [ ] 30-minute soak of the API + web prod builds (load tool per owner Q3) with heap snapshots at start/mid/end; RSS and heap trend recorded
+- [ ] Check: in-memory throttler storage growth, module-level Maps/caches without bounds, event listeners, GSAP/Lenis/ScrollTrigger cleanup on route change, Next image cache disk usage
+      **Scope:** S (ledger)
+
+### PR-24: Leak / unbounded-growth fixes + limits
+
+**Skills:** `/agent-skills:performance-optimization`, `/agent-skills:test-driven-development`
+
+- [ ] Each leak fixed with a regression test; heap flat (±10%) over a repeated soak
+- [ ] `NODE_OPTIONS=--max-old-space-size` and container `mem_limit` sized from the measurements and VPS RAM
+      **Deps:** PR-23. **Scope:** S/M
+
+### Checkpoint 5
+
+- [ ] Flat-heap soak result recorded
+
+---
+
+## Phase 6: VPS infrastructure
+
+### PR-25: Dockerfiles (api, web, admin)
+
+**Skills:** `/agent-skills:ci-cd-and-automation`, `/agent-skills:source-driven-development` (Next 16 `output: 'standalone'`, pnpm + Turbo `turbo prune --docker`), `/agent-skills:security-and-hardening`
+
+- [ ] Multi-stage, pinned Node 26 slim base, non-root user, `HEALTHCHECK`, no secrets baked in (only `NEXT_PUBLIC_*` build args), `.dockerignore`
+- [ ] `docker build` succeeds for all three; images run locally against the dev DB; image sizes recorded
+      **Files:** 3 Dockerfiles, `.dockerignore`, 2 `next.config` (`output`). **Scope:** M
+
+### PR-26: docker-compose.prod.yml + ADR
+
+**Skills:** `/agent-skills:ci-cd-and-automation`, `/agent-skills:shipping-and-launch`, `/agent-skills:documentation-and-adrs`
+
+- [ ] Env list equals `.env.example` (PR-10); remove direct host `ports:` (Traefik routes only); healthchecks, `mem_limit`, log rotation; drop obsolete `version:`
+- [ ] Update `docs/docker-dokploy-deployment-guide.md`; ADR `docs/decisions/` for Vercel→VPS (owner Q1)
+      **Deps:** PR-25. **Scope:** S
+
+### PR-27: Off-Vercel runtime parity
+
+**Skills:** `/agent-skills:test-driven-development`, `/agent-skills:source-driven-development`, `meta-pixel-capi`
+
+- [ ] `waitUntil` users (`orders/meta-purchase.service.ts`, `fraud-check.service.ts`) still run and never produce unhandled rejections without Vercel
+- [ ] `resolvePoolMax` + `DATABASE_URL` pooler correct for a long-lived process; graceful shutdown drains the pool (`enableShutdownHooks`)
+- [ ] Revalidation (`/api/revalidate`) and `NEXT_PUBLIC_*` URLs work across containers; cron-like jobs (cart purge, if built) have a VPS scheduler
+      **Deps:** PR-04, PR-25. **Scope:** M
+
+### PR-28: CI/CD to VPS + protected main
+
+**Skills:** `/agent-skills:ci-cd-and-automation`, `/agent-skills:git-workflow-and-versioning`, `/agent-skills:shipping-and-launch`
+
+- [ ] `deploy.yml` deploys to Dokploy (webhook or image push) only after `ci.yml` is green on `main`; manual approval environment
+- [ ] Branch protection on `main` (closes `tasks/todo.md` line 471)
+      **Deps:** PR-26. **Scope:** S
+
+### PR-29: Server hardening, backups, monitoring runbook
+
+**Skills:** `/agent-skills:shipping-and-launch`, `/agent-skills:security-and-hardening`, `/agent-skills:observability-and-instrumentation`, `/agent-skills:documentation-and-adrs`
+
+- [ ] Runbook `docs/production-readiness/vps-runbook.md`: SSH keys only + root login off, ufw 22/80/443, fail2ban, unattended upgrades, Dokploy dashboard protected, Docker log rotation, disk alerts
+- [ ] Backups: Supabase PITR/daily dump verified by a restore test; R2 versioning
+- [ ] Uptime monitor on `/`, `admin.`, `api./health` with alerts to the owner
+      **Scope:** S (docs + server steps the owner runs if credentials are needed)
+
+### Checkpoint 6
+
+- [ ] Full stack running on the VPS under a staging subdomain, healthchecks green, Lighthouse/E2E pass against it
+
+---
+
+## Phase 7: Launch
+
+### PR-30: Domain, DNS, TLS, email, third-party allow-lists
+
+**Skills:** `/agent-skills:shipping-and-launch`, `/agent-skills:security-and-hardening`, `meta-pixel-capi`
+
+- [ ] DNS for apex/www/admin/api (TTL 300 before cutover); TLS via Traefik; www↔apex redirect; HSTS
+- [ ] Updated: `STOREFRONT_URL`, `ADMIN_URL`, `NEXT_PUBLIC_*`, CORS, Supabase auth redirect URLs, Turnstile hostnames, R2 CORS, Meta domain verification, email SPF/DKIM/DMARC (Brevo/Resend)
+      **Scope:** S (config + docs)
+
+### PR-31: Meta Phase 6 pre-flight
+
+**Skills:** `meta-pixel-capi`, `/agent-skills:shipping-and-launch`, `/agent-skills:security-and-hardening`
+
+- [ ] Per `docs/meta-pixel-capi-plan.md` Phase 6: `event_source_url` = live HTTPS domain, correct `client_ip_address` (from PR-04), `META_TEST_EVENT_CODE` absent in prod, EMQ ≥ 8.0 on Purchase
+      **Deps:** PR-04, PR-30. **Scope:** S
+
+### PR-32: Staging rehearsal: load test + rollback drill
+
+**Skills:** `/agent-skills:shipping-and-launch`, `/agent-skills:performance-optimization`, `/agent-skills:browser-testing-with-devtools`, `/agent-skills:doubt-driven-development`
+
+- [ ] Load test on staging at 3× expected peak: error rate and p95 within CONSTRAINTS.md, no OOM
+- [ ] Rollback executed once (previous image tag + DNS back to Vercel) and timed; documented (closes `tasks/todo.md` line 484)
+- [ ] Pre-launch checklist from `shipping-and-launch` fully ticked
+      **Deps:** Checkpoint 6, PR-30. **Scope:** S
+
+### PR-33: Production cutover + 72 h watch
+
+**Skills:** `/agent-skills:shipping-and-launch`, `/agent-skills:observability-and-instrumentation`, `/agent-skills:debugging-and-error-recovery`
+
+- [ ] Owner approves the cutover time; DNS switched; smoke script green (home, PDP, COD order, admin login, order status change, Meta Purchase in Events Manager)
+- [ ] 72 h: error logs, memory, p95, uptime reviewed daily; test orders purged and stock restored
+      **Scope:** S
+
+### Checkpoint 7
+
+- [ ] Every PR task checked; ledger has no open Critical/High/Important items; owner sign-off; HANDOFF updated
