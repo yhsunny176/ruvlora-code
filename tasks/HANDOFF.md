@@ -14,7 +14,7 @@
 
 ## Next Task
 
-1. **[ ] Production readiness (VPS + domain), start at PR-01.** Plan + verdict + open owner questions: `tasks/plan-production-readiness.md`; tasks: `tasks/todo-production-readiness.md` (PR-01..PR-33; Meta Phase 6 is PR-31). Blockers found: no Dockerfiles for the compose file, `clientIp()` trusts the first XFF hop (spoofable off Vercel), 3 audit vulns, admin page-gate leftovers. Owner must answer plan Q1–5 at Checkpoint 0.
+1. **[ ] Production readiness (VPS + domain), start at PR-01.** Plan + verdict + open owner questions: `tasks/plan-production-readiness.md`; tasks: `tasks/todo-production-readiness.md` (PR-01..PR-33; Meta Phase 6 is PR-31). Blockers found: no Dockerfiles for the compose file, `clientIp()` trusts the first XFF hop (spoofable off Vercel), 3 audit vulns, admin page-gate leftovers. Owner decisions recorded (plan "Owner decisions"): fresh VPS (Vercel test-only), Cloudflare proxy on, Sentry + autocannon approved, `products.publish` for owner+manager only (PR-08), direct DB connection, new prod Supabase + R2 (PR-34). Still open: VPS provider/size.
 
 - **SEO removed from the plan (owner 2026-12-15):** R5 (JSON-LD, sitemap/robots, storefront redirects) and old 4.7a/4.7b deleted from `tasks/todo.md`; owner will plan SEO later. Do not propose SEO work. Open for owner: Checkpoint D checks.
 - **Skills to Use (invoke before coding):** `ruvlora-workflow`, `/agent-skills:using-agent-skills`; then the skills listed on each PR task plus the plan's "Universal rules" table (TDD for logic, `/agent-skills:browser-testing-with-devtools` for UI, `/agent-skills:doubt-driven-development` for security/stock/deploy, `/agent-skills:code-review-and-quality` before push). PR-01: `/ponytail:ponytail-audit`.

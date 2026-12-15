@@ -52,7 +52,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 - [ ] A forged `X-Forwarded-For` / `cf-connecting-ip` from an untrusted peer does not change the IP used by throttler, lockouts, blocklist, Meta CAPI
 - [ ] Behaviour selected by env (e.g. `TRUST_PROXY` hops/CIDRs), documented in `.env.example`; Vercel behaviour unchanged
 - [ ] Unit tests for: direct, 1 proxy, Cloudflare + proxy, forged header
-      **Files:** `backend/api/src/common/client-ip.ts`, `src/app.setup.ts`, `src/modules/throttler/throttler-behind-proxy.guard.ts`, tests, `.env.example`. **Deps:** PR-03 (proxy choice from PR-30 Q2). **Scope:** M
+      **Files:** `backend/api/src/common/client-ip.ts`, `src/app.setup.ts`, `src/modules/throttler/throttler-behind-proxy.guard.ts`, tests, `.env.example`. **Deps:** PR-03 (Cloudflare proxy on: trust `cf-connecting-ip` only from Cloudflare ranges). **Scope:** M
 
 ### PR-05: Dependency vulnerabilities
 
@@ -80,12 +80,15 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 - [ ] Tests + live check with a view-only role
       **Deps:** PR-06. **Scope:** S–M
 
-### PR-08: Cost price before publish _(owner decision first)_
+### PR-08: `products.publish` permission (owner + manager only)
 
-**Skills:** `/agent-skills:test-driven-development`, `/agent-skills:api-and-interface-design`
+**Skills:** `/agent-skills:test-driven-development`, `/agent-skills:security-and-hardening`, `/agent-skills:api-and-interface-design`, `/agent-skills:doubt-driven-development`, `/agent-skills:browser-testing-with-devtools`
+**Description:** Owner rule (2026-12-15): staff can never publish a product. Today publishing is part of `products.edit` (`packages/shared/src/schemas/permissions.ts`), which the owner can grant to staff. Add a `products.publish` key (`defaultRoles: M`) that can never be granted to staff. Staff can still create and edit drafts.
 
-- [ ] Per the owner's answer: `getPublishBlockers` blocks publishing without a stored cost, or the risk is accepted in the ledger
-      **Files:** `backend/api/src/modules/catalog/*publish*`, tests. **Deps:** owner Q4. **Scope:** S
+- [ ] Every path that sets a product live checks `products.publish`: single publish/toggle, bulk publish from the list, CSV import with an active status, and editing an already-live product's status
+- [ ] The staff permission editor cannot grant `products.publish`; the API rejects it even if it's sent
+- [ ] Admin UI hides the publish controls without the key; API 403 tests per path; live check with a staff key that has `products.edit`
+      **Files:** `packages/shared/src/schemas/permissions.ts`, `backend/api/src/modules/catalog/products-admin.controller.ts` + service, admin publish controls, tests (split if > 5). **Deps:** PR-03. **Scope:** M
 
 ### PR-09: Headers, CSP, CORS, cookies for the real domain
 
@@ -147,7 +150,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 - [ ] `GlobalHttpExceptionFilter`: no stack traces or SQL in prod responses; every 5xx logged once with request id
 - [ ] Structured JSON logs (Fastify/pino already in Nest-Fastify) with no PII or tokens
 - [ ] `/health` checks DB reachability (liveness vs readiness) for Docker healthchecks
-- [ ] Error tracking (Sentry) only if the owner approves Q3; otherwise log-based alerting in PR-29
+- [ ] Sentry (approved) in api, web and admin: PII scrubbing on, source maps uploaded in CI and not served publicly, DSN in `.env.example`
       **Scope:** M
 
 ### PR-15: Accessibility pass
@@ -237,7 +240,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 **Skills:** `/agent-skills:performance-optimization`, `/agent-skills:debugging-and-error-recovery`, `/agent-skills:browser-testing-with-devtools` (`take_heapsnapshot` for client leaks)
 
-- [ ] 30-minute soak of the API + web prod builds (load tool per owner Q3) with heap snapshots at start/mid/end; RSS and heap trend recorded
+- [ ] 30-minute soak of the API + web prod builds (autocannon, approved dev-only dependency) with heap snapshots at start/mid/end; RSS and heap trend recorded
 - [ ] Check: in-memory throttler storage growth, module-level Maps/caches without bounds, event listeners, GSAP/Lenis/ScrollTrigger cleanup on route change, Next image cache disk usage
       **Scope:** S (ledger)
 
@@ -270,7 +273,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 **Skills:** `/agent-skills:ci-cd-and-automation`, `/agent-skills:shipping-and-launch`, `/agent-skills:documentation-and-adrs`
 
 - [ ] Env list equals `.env.example` (PR-10); remove direct host `ports:` (Traefik routes only); healthchecks, `mem_limit`, log rotation; drop obsolete `version:`
-- [ ] Update `docs/docker-dokploy-deployment-guide.md`; ADR `docs/decisions/` for Vercel→VPS (owner Q1)
+- [ ] Update `docs/docker-dokploy-deployment-guide.md`; ADR `docs/decisions/` for fresh VPS production with Vercel kept as test-only, and images built in CI and pulled from GHCR
       **Deps:** PR-25. **Scope:** S
 
 ### PR-27: Off-Vercel runtime parity
@@ -278,7 +281,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 **Skills:** `/agent-skills:test-driven-development`, `/agent-skills:source-driven-development`, `meta-pixel-capi`
 
 - [ ] `waitUntil` users (`orders/meta-purchase.service.ts`, `fraud-check.service.ts`) still run and never produce unhandled rejections without Vercel
-- [ ] `resolvePoolMax` + `DATABASE_URL` pooler correct for a long-lived process; graceful shutdown drains the pool (`enableShutdownHooks`)
+- [ ] Direct DB connection (IPv6) with `DB_POOL_MAX=10` works from the container (Docker IPv6 enabled, or session-pooler fallback documented); graceful shutdown drains the pool (`enableShutdownHooks`)
 - [ ] Revalidation (`/api/revalidate`) and `NEXT_PUBLIC_*` URLs work across containers; cron-like jobs (cart purge, if built) have a VPS scheduler
       **Deps:** PR-04, PR-25. **Scope:** M
 
@@ -286,7 +289,8 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 **Skills:** `/agent-skills:ci-cd-and-automation`, `/agent-skills:git-workflow-and-versioning`, `/agent-skills:shipping-and-launch`
 
-- [ ] `deploy.yml` deploys to Dokploy (webhook or image push) only after `ci.yml` is green on `main`; manual approval environment
+- [ ] GitHub Actions builds the 3 images, pushes them to GHCR (tagged with the commit SHA), then calls the Dokploy deploy webhook, only after `ci.yml` is green on `main`; manual approval environment
+- [ ] Vercel production deploys from `main` disabled (Vercel stays test-only)
 - [ ] Branch protection on `main` (closes `tasks/todo.md` line 471)
       **Deps:** PR-26. **Scope:** S
 
@@ -294,10 +298,20 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 **Skills:** `/agent-skills:shipping-and-launch`, `/agent-skills:security-and-hardening`, `/agent-skills:observability-and-instrumentation`, `/agent-skills:documentation-and-adrs`
 
-- [ ] Runbook `docs/production-readiness/vps-runbook.md`: SSH keys only + root login off, ufw 22/80/443, fail2ban, unattended upgrades, Dokploy dashboard protected, Docker log rotation, disk alerts
+- [ ] Runbook `docs/production-readiness/vps-runbook.md`: SSH keys only + root login off, ufw: 22 (own IP if possible) and 80/443 **only from Cloudflare IP ranges**, fail2ban, unattended upgrades, Dokploy dashboard protected, Docker log rotation, disk alerts
 - [ ] Backups: Supabase PITR/daily dump verified by a restore test; R2 versioning
 - [ ] Uptime monitor on `/`, `admin.`, `api./health` with alerts to the owner
       **Scope:** S (docs + server steps the owner runs if credentials are needed)
+
+### PR-34: Fresh production Supabase project + R2 bucket
+
+**Skills:** `/agent-skills:shipping-and-launch`, `/agent-skills:security-and-hardening`, `/agent-skills:doubt-driven-development`. Follow the env-file memory rule (names only, never print values).
+**Description:** Owner decision: production gets its own database and media bucket. No dev or test data.
+
+- [ ] New Supabase project in Singapore: all migrations applied via `pnpm db:migrate`, RLS/grants checked, PITR/backups on, bootstrap owner admin created, real catalog imported (CSV import + media to the prod bucket)
+- [ ] New R2 bucket + custom media domain, CORS limited to the prod origins; prod-only keys
+- [ ] Prod secrets generated fresh (JWT, revalidate, Meta token stays in Meta), stored only in Dokploy
+      **Deps:** PR-10. **Scope:** S (owner supplies account credentials)
 
 ### Checkpoint 6
 
@@ -311,7 +325,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 **Skills:** `/agent-skills:shipping-and-launch`, `/agent-skills:security-and-hardening`, `meta-pixel-capi`
 
-- [ ] DNS for apex/www/admin/api (TTL 300 before cutover); TLS via Traefik; www↔apex redirect; HSTS
+- [ ] Cloudflare DNS for apex/www/admin/api, proxied, SSL Full (strict), TTL 300 before go-live; TLS at the origin via Traefik; www↔apex redirect; HSTS
 - [ ] Updated: `STOREFRONT_URL`, `ADMIN_URL`, `NEXT_PUBLIC_*`, CORS, Supabase auth redirect URLs, Turnstile hostnames, R2 CORS, Meta domain verification, email SPF/DKIM/DMARC (Brevo/Resend)
       **Scope:** S (config + docs)
 
@@ -327,7 +341,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 **Skills:** `/agent-skills:shipping-and-launch`, `/agent-skills:performance-optimization`, `/agent-skills:browser-testing-with-devtools`, `/agent-skills:doubt-driven-development`
 
 - [ ] Load test on staging at 3× expected peak: error rate and p95 within CONSTRAINTS.md, no OOM
-- [ ] Rollback executed once (previous image tag + DNS back to Vercel) and timed; documented (closes `tasks/todo.md` line 484)
+- [ ] Rollback executed once (redeploy the previous GHCR image tag; DB restore path rehearsed) and timed; documented (closes `tasks/todo.md` line 484)
 - [ ] Pre-launch checklist from `shipping-and-launch` fully ticked
       **Deps:** Checkpoint 6, PR-30. **Scope:** S
 
