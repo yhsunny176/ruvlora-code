@@ -41,7 +41,7 @@ Make the product page clearly different for each variant type: type tabs, then s
 ### Phase 2: Admin (operation desk)
 
 - [ ] T5 Variant note field + table marker
-- [ ] T6 Media cards show their variant
+- [x] T6 Media cards show their variant
 - [ ] T7 Content → Variant Types editor
 
 ### Checkpoint B: owner edits a note and the type texts in admin; values in the API

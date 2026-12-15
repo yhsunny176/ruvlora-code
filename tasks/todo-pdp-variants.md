@@ -66,7 +66,7 @@ Gate per touched package: `pnpm --filter <pkg> typecheck`, `pnpm --filter <pkg> 
 
 **Skills:** `/agent-skills:frontend-ui-engineering`, `/agent-skills:browser-testing-with-devtools`
 
-- [ ] Each gallery card shows "Decant · 10 ml" or "All variants", using the existing `variantLabelMap`
+- [x] Each gallery card shows "Decant · 10 ml" or "All variants", using the existing `variantLabelMap`
       **Files:** `components/products/tab-media.tsx`, test. **Deps:** T5 (labels). **Scope:** XS
 
 ### T7: Content → Variant Types editor
