@@ -1416,7 +1416,20 @@ export class OrdersRepository {
       }
 
       const oldItems = await tx.select().from(orderItems).where(eq(orderItems.orderId, order.id));
+      // A variant can be on the order twice: once paid, once as a free gift.
+      const lineKey = (variantId: string, isGift: boolean | undefined) =>
+        `${variantId}:${isGift === true}`;
+      const oldByLine = new Map(
+        oldItems.map((item) => [lineKey(item.variantId, item.isGift), item]),
+      );
       const oldByVariant = new Map(oldItems.map((item) => [item.variantId, item]));
+      // Paid and gift lines share stock, so stock moves by the per-variant sum.
+      const sumByVariant = (lines: ReadonlyArray<{ variantId: string; quantity: number }>) => {
+        const sums = new Map<string, number>();
+        for (const l of lines) sums.set(l.variantId, (sums.get(l.variantId) ?? 0) + l.quantity);
+        return sums;
+      };
+      const oldQty = sumByVariant(oldItems);
       const variantIds = [
         ...new Set([...oldItems.map((i) => i.variantId), ...input.items.map((i) => i.variantId)]),
       ];
@@ -1441,10 +1454,10 @@ export class OrdersRepository {
       const variants = new Map(lockedVariants.map((v) => [v.id, v]));
 
       // Stock check first, so nothing changes if any line is short.
-      const newQty = new Map(input.items.map((i) => [i.variantId, i.quantity]));
+      const newQty = sumByVariant(input.items);
       for (const variantId of variantIds) {
         const variant = variants.get(variantId);
-        const delta = (newQty.get(variantId) ?? 0) - (oldByVariant.get(variantId)?.quantity ?? 0);
+        const delta = (newQty.get(variantId) ?? 0) - (oldQty.get(variantId) ?? 0);
         if (!variant) {
           if (delta > 0) throw new NotFoundException('A selected product variant no longer exists');
           continue;
@@ -1463,7 +1476,7 @@ export class OrdersRepository {
       const summary: string[] = [];
       for (const variantId of variantIds) {
         const variant = variants.get(variantId);
-        const before = oldByVariant.get(variantId)?.quantity ?? 0;
+        const before = oldQty.get(variantId) ?? 0;
         const after = newQty.get(variantId) ?? 0;
         const delta = after - before;
         if (!variant || delta === 0) continue;
@@ -1489,29 +1502,39 @@ export class OrdersRepository {
       // Rebuild the lines.
       await tx.delete(orderItems).where(eq(orderItems.orderId, order.id));
       let subtotal = 0;
+      const gifts: string[] = [];
       for (const line of input.items) {
-        const old = oldByVariant.get(line.variantId);
+        const isGift = line.isGift === true;
+        const same = oldByLine.get(lineKey(line.variantId, isGift));
+        // Name, label and worth come from the order (any line of this variant) when it had one.
+        const old = same ?? oldByVariant.get(line.variantId);
         const variant = variants.get(line.variantId)!;
-        const unitPrice = old
-          ? Number(old.unitPrice)
-          : computeNetVariantPrice(
-              Number(variant.price),
-              variant.discountType,
-              variant.discountValue === null ? null : Number(variant.discountValue),
-            );
+        const unitPrice = isGift
+          ? 0
+          : same
+            ? Number(same.unitPrice)
+            : computeNetVariantPrice(
+                Number(variant.price),
+                variant.discountType,
+                variant.discountValue === null ? null : Number(variant.discountValue),
+              );
         const totalPrice = unitPrice * line.quantity;
         subtotal += totalPrice;
+        const productName = old?.productName ?? variant.productName;
+        const variantLabel = old?.variantLabel ?? buildOrderVariantLabel(variant);
+        if (isGift) gifts.push(`${line.quantity} × ${productName} (${variantLabel})`);
         await tx.insert(orderItems).values({
           orderId: order.id,
           variantId: line.variantId,
-          productName: old?.productName ?? variant.productName,
+          productName,
           variantVolumeMl: old?.variantVolumeMl ?? variant.volumeMl,
-          variantLabel: old?.variantLabel ?? buildOrderVariantLabel(variant),
+          variantLabel,
           sku: old?.sku ?? variant.sku,
           unitPrice: unitPrice.toFixed(2),
           originalUnitPrice: old ? old.originalUnitPrice : Number(variant.price).toFixed(2),
           quantity: line.quantity,
           totalPrice: totalPrice.toFixed(2),
+          isGift,
         });
       }
       subtotal = Math.round(subtotal * 100) / 100;
@@ -1546,7 +1569,9 @@ export class OrdersRepository {
         fromStatus: order.status,
         toStatus: order.status,
         changedByAdminId: adminUserId,
-        note: `Products edited${summary.length ? `: ${summary.join('; ')}` : ''} (${totalNote})`,
+        note: `Products edited${summary.length ? `: ${summary.join('; ')}` : ''} (${totalNote})${
+          gifts.length ? `. Gift: ${gifts.join(', ')}` : ''
+        }`,
       });
 
       return {

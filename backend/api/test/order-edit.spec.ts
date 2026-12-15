@@ -36,6 +36,18 @@ describe('order editing', () => {
   let order: Row;
   let stock: Record<string, number>;
   let existingCustomer: Row | null;
+  let oldLines: Row[];
+  const paidA: Row = {
+    variantId: A,
+    quantity: 2,
+    unitPrice: '2250.00',
+    originalUnitPrice: '2500.00',
+    productName: 'Rayhaan Lion',
+    variantVolumeMl: 100,
+    variantLabel: '100 ml',
+    sku: 'RL-100',
+    isGift: false,
+  };
   const inserted: Array<{ table: unknown; values: Row }> = [];
   const updated: Array<{ table: unknown; values: Row }> = [];
   const deleted: unknown[] = [];
@@ -63,6 +75,7 @@ describe('order editing', () => {
     };
     stock = { [A]: 5, [B]: 10 };
     existingCustomer = null;
+    oldLines = [paidA];
     inserted.length = 0;
     updated.length = 0;
     deleted.length = 0;
@@ -70,20 +83,7 @@ describe('order editing', () => {
       select: jest.fn(() => ({
         from: (table: unknown) => {
           if (table === orders) return chain([order]);
-          if (table === orderItems) {
-            return chain([
-              {
-                variantId: A,
-                quantity: 2,
-                unitPrice: '2250.00',
-                originalUnitPrice: '2500.00',
-                productName: 'Rayhaan Lion',
-                variantVolumeMl: 100,
-                variantLabel: '100 ml',
-                sku: 'RL-100',
-              },
-            ]);
-          }
+          if (table === orderItems) return chain(oldLines);
           if (table === productVariants) {
             return chain([
               {
@@ -314,6 +314,82 @@ describe('order editing', () => {
       ).rejects.toThrow(/only 10 more available/);
       expect(updated).toHaveLength(0);
       expect(deleted).toHaveLength(0);
+    });
+
+    it('keeps gifts free, prices a new gift at 0 and moves stock by paid + gift together', async () => {
+      setup();
+      oldLines = [
+        paidA,
+        { ...paidA, quantity: 1, unitPrice: '0.00', originalUnitPrice: '2500.00', isGift: true },
+      ];
+      await edit({
+        items: [
+          { variantId: A, quantity: 2 },
+          { variantId: A, quantity: 1, isGift: true },
+          { variantId: B, quantity: 1, isGift: true },
+        ],
+        discount: null,
+      });
+
+      // A: 3 before, 3 after -> untouched; B: new gift takes 1.
+      const stockUpdates = updated
+        .filter((u) => u.table === productVariants)
+        .map((u) => u.values.stockQuantity);
+      expect(stockUpdates).toEqual([9]);
+      const lines = inserted.filter((i) => i.table === orderItems).map((i) => i.values);
+      expect(lines).toEqual([
+        expect.objectContaining({
+          variantId: A,
+          isGift: false,
+          unitPrice: '2250.00',
+          totalPrice: '4500.00',
+        }),
+        expect.objectContaining({
+          variantId: A,
+          isGift: true,
+          unitPrice: '0.00',
+          originalUnitPrice: '2500.00',
+          totalPrice: '0.00',
+        }),
+        expect.objectContaining({
+          variantId: B,
+          isGift: true,
+          unitPrice: '0.00',
+          originalUnitPrice: '4500.00',
+          totalPrice: '0.00',
+        }),
+      ]);
+      expect(orderUpdate()).toMatchObject({ subtotalAmount: '4500.00', totalAmount: '4580.00' });
+      expect(String(history()?.note)).toContain(
+        'Gift: 1 × Rayhaan Lion (100 ml), 1 × Khamrah Qahwa',
+      );
+    });
+
+    it('checks stock for paid and gift lines of one variant as a sum', async () => {
+      setup();
+      // A held 2; 4 paid + 4 gift needs 6 more, only 5 in stock.
+      await expect(
+        edit({
+          items: [
+            { variantId: A, quantity: 4 },
+            { variantId: A, quantity: 4, isGift: true },
+          ],
+          discount: null,
+        }),
+      ).rejects.toThrow(/only 5 more available/);
+      expect(updated).toHaveLength(0);
+    });
+
+    it('turns a paid line into a free gift', async () => {
+      setup();
+      await edit({ items: [{ variantId: A, quantity: 2, isGift: true }], discount: null });
+      expect(updated.filter((u) => u.table === productVariants)).toHaveLength(0);
+      expect(inserted.find((i) => i.table === orderItems)?.values).toMatchObject({
+        isGift: true,
+        unitPrice: '0.00',
+        originalUnitPrice: '2500.00',
+      });
+      expect(orderUpdate()).toMatchObject({ subtotalAmount: '0.00', totalAmount: '80.00' });
     });
 
     it('refuses product changes once shipped', async () => {
