@@ -87,9 +87,9 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 **Skills:** `/agent-skills:test-driven-development`, `/agent-skills:security-and-hardening`, `/agent-skills:api-and-interface-design`, `/agent-skills:doubt-driven-development`, `/agent-skills:browser-testing-with-devtools`
 **Description:** Owner rule (2026-12-15): staff can never publish a product. Today publishing is part of `products.edit` (`packages/shared/src/schemas/permissions.ts`), which the owner can grant to staff. Add a `products.publish` key (`defaultRoles: M`) that can never be granted to staff. Staff can still create and edit drafts.
 
-- [ ] Every path that sets a product live checks `products.publish`: single publish/toggle, bulk publish from the list, CSV import with an active status, and editing an already-live product's status
-- [ ] The staff permission editor cannot grant `products.publish`; the API rejects it even if it's sent
-- [ ] Admin UI hides the publish controls without the key; API 403 tests per path; live check with a staff key that has `products.edit`
+- [x] Every path that sets a product live checks `products.publish`: single publish/toggle, bulk publish from the list, CSV import with an active status, and editing an already-live product's status
+- [x] The staff permission editor cannot grant `products.publish`; the API rejects it even if it's sent
+- [x] Admin UI hides the publish controls without the key; API 403 tests per path; live check with a staff key that has `products.edit` (done 2026-12-16 with the E2E manager + a temp person deny; no real staff account used)
       **Files:** `packages/shared/src/schemas/permissions.ts`, `backend/api/src/modules/catalog/products-admin.controller.ts` + service, admin publish controls, tests (split if > 5). **Deps:** PR-03. **Scope:** M
 
 ### PR-09: Headers, CSP, CORS, cookies for the real domain
