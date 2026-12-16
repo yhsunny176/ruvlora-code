@@ -51,6 +51,7 @@ function isPublicAssetOrApiProxy(pathname: string): boolean {
     pathname.startsWith('/api/') ||
     pathname.startsWith('/logo/') ||
     pathname === '/favicon.ico' ||
+    pathname === '/favicon.svg' ||
     pathname === '/robots.txt'
   );
 }

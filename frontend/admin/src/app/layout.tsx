@@ -25,6 +25,7 @@ export const metadata: Metadata = {
     template: '%s — Ruvlora Admin',
   },
   description: 'Ruvlora Fragrance Operations & Cash-on-Delivery Verification Desk (Bangladesh)',
+  icons: { icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }] },
   robots: {
     index: false,
     follow: false,

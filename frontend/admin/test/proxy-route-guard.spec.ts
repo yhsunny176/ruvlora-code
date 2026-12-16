@@ -26,6 +26,17 @@ describe('Admin Next.js Route Guard (proxy.ts)', () => {
     expect(registerRes.headers.get('location')).toBe('https://ruvlora-admin.vercel.app/login');
   });
 
+  it('serves the favicon to logged-out visitors instead of redirecting it to /login', () => {
+    const res = evaluateAdminProxy(
+      new NextRequest('https://ruvlora-admin.vercel.app/favicon.svg'),
+      {
+        apiUrlConfigured: true,
+        nodeEnv: 'production',
+      },
+    );
+    expect(res.headers.get('location')).toBeNull();
+  });
+
   it('redirects unauthenticated dashboard visits to /login?next=... and pending MFA sessions to /login/mfa', () => {
     const guestReq = new NextRequest('https://ruvlora-admin.vercel.app/orders?status=pending');
     const guestRes = evaluateAdminProxy(guestReq, {
