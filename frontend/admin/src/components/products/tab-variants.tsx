@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { toast } from 'sonner';
 import type { ProductVariantType } from '@ruvlora/shared';
+import { discountError } from '@ruvlora/shared';
 import { uploadAdminMedia } from '@/lib/admin-products-client';
 import { ApiError } from '@/lib/query-client';
 import { Button } from '@/components/ui/button';
@@ -145,6 +146,16 @@ export function TabVariants(): React.JSX.Element {
     const effectiveSelling = Number(draft.sellingPrice || state.basePrice);
     if (!Number.isFinite(effectiveSelling) || effectiveSelling <= 0) {
       setFormError('Enter a valid Selling Price (৳) or set Base Selling Price in Pricing.');
+      return;
+    }
+
+    const discountProblem = discountError(
+      effectiveSelling,
+      draft.discountType,
+      Number(draft.discountValue || 0),
+    );
+    if (discountProblem) {
+      setFormError(`${discountProblem}.`);
       return;
     }
 

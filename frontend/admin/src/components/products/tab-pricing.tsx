@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import type { ProductDiscountType } from '@ruvlora/shared';
+import { discountError, type ProductDiscountType } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,6 +31,7 @@ export function TabPricing(): React.JSX.Element {
       : 0;
   const seesCost = useCan('products.costPrice');
   const discountedSellingPrice = Math.max(0, sellingNum - discountAmount);
+  const discountProblem = discountError(sellingNum, state.discountType, discountVal);
 
   return (
     <div className="space-y-6">
@@ -98,6 +99,8 @@ export function TabPricing(): React.JSX.Element {
                   min={0}
                   disabled={isReadOnly}
                   value={state.discountValue}
+                  aria-invalid={discountProblem ? true : undefined}
+                  aria-describedby={discountProblem ? 'base-discount-error' : undefined}
                   onChange={(e) =>
                     updateState((prev) => ({ ...prev, discountValue: e.target.value }))
                   }
@@ -108,6 +111,11 @@ export function TabPricing(): React.JSX.Element {
                   }
                 />
               </div>
+              {discountProblem ? (
+                <p id="base-discount-error" className="text-status-danger-ink text-xs font-medium">
+                  {discountProblem}.
+                </p>
+              ) : null}
             </div>
 
             <div className="space-y-2 pt-1">
