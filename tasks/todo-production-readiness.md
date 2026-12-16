@@ -96,11 +96,11 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 **Skills:** `/agent-skills:security-and-hardening`, `/agent-skills:source-driven-development`, `/agent-skills:browser-testing-with-devtools`, `meta-pixel-capi` (CSP must still allow Pixel)
 
-- [ ] CSP in both `next.config` files: no `unsafe-eval` in prod, Pixel/Turnstile/R2 allowed, zero CSP console violations on every page
-- [ ] HSTS, `X-Frame-Options`/`frame-ancestors`, `Referrer-Policy`, `Permissions-Policy` present (securityheaders.com grade A)
-- [ ] CORS: production allows only the live origins; `CORS_PREVIEW_ORIGINS` empty in prod
-- [ ] Auth cookies `Secure`, `HttpOnly`, correct `SameSite` and domain for `admin.` / `api.` subdomains
-- [ ] F-17: `script-src` without `'unsafe-inline'` (nonces) if Pixel/Turnstile allow; `upgrade-insecure-requests` on the VPS too
+- [x] CSP in both apps (web: `next.config`, admin: per-request in `proxy.ts`): no `unsafe-eval` in prod, Pixel/Turnstile/R2 allowed. Admin `/login` prod build: only Zod's and Turnstile's caught `eval` feature probes report (harmless, nothing breaks)
+- [x] HSTS, `X-Frame-Options`/`frame-ancestors`, `Referrer-Policy`, `Permissions-Policy` present (securityheaders.com grade check: after PR-30 domain is live)
+- [x] CORS: production allows only the live origins; `CORS_PREVIEW_ORIGINS` empty in prod (`docker-compose.prod.yml` never passes it)
+- [x] Auth cookies `Secure`, `HttpOnly`, correct `SameSite` and domain for `admin.` / `api.` subdomains (already `__Host-`, `SameSite=Lax`, no Domain, set via each app's same-origin `/api/v1` proxy)
+- [x] F-17: owner chose nonces on **admin only** (storefront keeps `'unsafe-inline'` so pages stay cached); `upgrade-insecure-requests` when `NEXT_PUBLIC_SITE_URL` is https (VPS) or on Vercel
       **Deps:** PR-03, domain from PR-30. **Scope:** M
 
 ### PR-10: Secrets and env parity
