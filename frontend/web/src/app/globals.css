@@ -9,11 +9,11 @@
   /* Ink & Brand Typography Tokens */
   --color-ink-brand: #26150e;
   --color-ink-primary: #343430;
-  --color-ink-secondary: #6e6d68;
-  --color-ink-muted: #86837c;
-  --color-ink-placeholder: #9e9d99;
+  --color-ink-secondary: #6d6c67;
+  --color-ink-muted: #74716a;
+  --color-ink-placeholder: #777674;
   --color-ink-editorial-active: #26150e;
-  --color-ink-editorial-muted: #9e9d99;
+  --color-ink-editorial-muted: #949391;
 
   /* Border & Focus Tokens */
   --color-border-hairline: #eeede9;
