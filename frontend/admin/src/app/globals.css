@@ -10,10 +10,10 @@
   /* Neutral Ink Tokens */
   --color-ink-espresso: #111827;
   --color-ink-walnut: #4b5563;
-  --color-ink-muted: #9ca3af;
+  --color-ink-muted: #73767c;
 
   /* Primary Action & Focus Tokens (Admin Blue) */
-  --color-accent-amber: #1677ff;
+  --color-accent-amber: #1671f1;
   --color-accent-amber-deep: #0958d9;
   --color-accent-amber-wash: #eff6ff;
 
@@ -44,7 +44,7 @@
   --color-focus-ring: #1677ff;
 
   /* Semantic Button Action Tokens (Blue, Purple, Red, Yellow, Gray) */
-  --color-btn-blue: #1677ff;
+  --color-btn-blue: #1671f1;
   --color-btn-blue-hover: #0958d9;
   --color-btn-purple: #6d4aff;
   --color-btn-purple-hover: #5b37eb;
@@ -56,13 +56,13 @@
   --color-btn-gray-hover: #e5e7eb;
 
   /* Dashboard (owner design ruvlora-design/admin-panel/Dashboard.svg) */
-  --color-kpi-orange: #ff7346;
+  --color-kpi-orange: #c15532;
   --color-kpi-purple: #6245d5;
-  --color-kpi-blue: #157afe;
-  --color-kpi-mint: #0edc9e;
-  --color-kpi-magenta: #d545bb;
+  --color-kpi-blue: #1572ec;
+  --color-kpi-mint: #0e8667;
+  --color-kpi-magenta: #c53dab;
   --color-kpi-red: #e02a48;
-  --color-dash-green: #18a23b;
+  --color-dash-green: #178530;
   --color-dash-green-hover: #138a31;
   --color-dash-orange: #e15718;
   --color-dash-crimson: #c23336;

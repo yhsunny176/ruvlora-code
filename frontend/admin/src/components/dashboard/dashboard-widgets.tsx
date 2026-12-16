@@ -200,9 +200,7 @@ function KpiCard({ config }: { config: KpiConfig }): React.JSX.Element {
               {value}
             </span>
           )}
-          {hint && value !== null ? (
-            <span className="block text-xs text-white/85">{hint}</span>
-          ) : null}
+          {hint && value !== null ? <span className="block text-xs text-white">{hint}</span> : null}
         </div>
         <Icon className="h-6 w-6 shrink-0" aria-hidden="true" strokeWidth={1.75} />
       </div>
