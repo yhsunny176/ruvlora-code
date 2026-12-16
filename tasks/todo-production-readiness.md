@@ -107,10 +107,10 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 **Skills:** `/agent-skills:security-and-hardening`, `/agent-skills:shipping-and-launch`. Follow memory rule: exact var names only, never print values.
 
-- [ ] Gitleaks over the full git history: clean
-- [ ] `.env.example` (root + api) lists every var the code reads (grep `process.env` / config) with dummy values
-- [ ] Built web/admin bundles contain no `SUPABASE_SERVICE_ROLE_KEY`, `AUTH_JWT_SECRET`, `META_CAPI_ACCESS_TOKEN` (grep `.next/`)
-- [ ] Rotation list for production secrets (new JWT secret, revalidate secret, R2 keys) in `docs/production-readiness/security.md`
+- [x] Gitleaks over the full git history: clean
+- [x] `.env.example` (root + api) lists every var the code reads (grep `process.env` / config) with dummy values
+- [x] Built web/admin bundles contain no `SUPABASE_SERVICE_ROLE_KEY`, `AUTH_JWT_SECRET`, `META_CAPI_ACCESS_TOKEN` (grep `.next/`)
+- [x] Rotation list for production secrets (new JWT secret, revalidate secret, R2 keys) in `docs/production-readiness/security.md`
       **Deps:** PR-03. **Scope:** S
 
 ### Checkpoint 1
