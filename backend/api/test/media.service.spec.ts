@@ -16,6 +16,7 @@ jest.mock('../src/database', () => ({
     select: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
+    execute: jest.fn(),
   },
 }));
 
@@ -27,6 +28,7 @@ describe('MediaService', () => {
     select: jest.Mock;
     update: jest.Mock;
     delete: jest.Mock;
+    execute: jest.Mock;
   };
 
   beforeEach(() => {
@@ -216,18 +218,14 @@ describe('MediaService', () => {
             }),
           }),
         }),
-      })
-      .mockReturnValueOnce({
-        from: jest.fn().mockReturnValue({
-          where: jest.fn().mockReturnValue({
-            groupBy: jest
-              .fn()
-              .mockResolvedValue([
-                { imageUrl: 'https://media.test.com/products/k-full.webp', count: 2 },
-              ]),
-          }),
-        }),
       });
+    // A product photo uses the full image, a banner the card one: both count.
+    mockDb.execute.mockResolvedValueOnce({
+      rows: [
+        { url: 'https://media.test.com/products/k-full.webp', count: 2 },
+        { url: 'https://media.test.com/products/k-card.webp', count: 1 },
+      ],
+    });
 
     const response = await service.listMedia({
       search: 'khamrah',
@@ -239,7 +237,7 @@ describe('MediaService', () => {
     expect(response.data).toHaveLength(1);
     expect(response.data[0]?.assetRole).toBe('gallery');
     expect(response.data[0]?.displayName).toBe('Lattafa Khamrah Qahwa');
-    expect(response.data[0]?.usageCount).toBe(2);
+    expect(response.data[0]?.usageCount).toBe(3);
   });
 
   it('deletes all 3 R2 keys and the database record', async () => {
