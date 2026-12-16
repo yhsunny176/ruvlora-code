@@ -47,6 +47,16 @@ describe('admin CSP (F-17)', () => {
     expect(directive(csp, 'img-src')).toContain('https://media.ruvlora.com');
   });
 
+  it('allows the Sentry ingest origin without the DSN key, only when a DSN is set', () => {
+    const withDsn = buildAdminCsp('n', {
+      NODE_ENV: 'production',
+      NEXT_PUBLIC_SENTRY_DSN: 'https://publickey@o12.ingest.sentry.io/34',
+    });
+    expect(directive(withDsn, 'connect-src')).toContain('https://o12.ingest.sentry.io');
+    expect(withDsn).not.toContain('publickey');
+    expect(buildAdminCsp('n', { NODE_ENV: 'production' })).not.toContain('sentry');
+  });
+
   it('makes a fresh nonce each time', () => {
     expect(createNonce()).not.toBe(createNonce());
   });

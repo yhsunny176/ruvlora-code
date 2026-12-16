@@ -1,5 +1,7 @@
 'use client';
 
+import * as Sentry from '@sentry/nextjs';
+import { useEffect } from 'react';
 import type * as React from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -11,6 +13,11 @@ export default function AdminError({
   error: Error & { digest?: string };
   reset: () => void;
 }): React.JSX.Element {
+  // Server errors (with a digest) are already sent by onRequestError in instrumentation.ts.
+  useEffect(() => {
+    if (!error.digest) Sentry.captureException(error);
+  }, [error]);
+
   return (
     <main className="bg-canvas text-espresso flex min-h-screen items-center justify-center px-4 py-12">
       <section
