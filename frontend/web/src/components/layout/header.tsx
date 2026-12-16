@@ -6,6 +6,7 @@ import { AccountMenu, UserProfileIcon } from '@/components/layout/account-menu';
 import { SearchBox } from '@/components/layout/search-box';
 import { cn, formatCartItemsLabel } from '@/lib/utils';
 import { selectCartItemCount, useCartStore } from '@/stores/cart-store';
+import { useWishlist } from '@/lib/use-wishlist';
 
 export const DEFAULT_SEARCH_PLACEHOLDER = 'Try Searching \u201Cliquid brun\u201D';
 
@@ -20,8 +21,6 @@ export interface StorefrontHeaderProps {
   onSearchSubmit?: (query: string) => void;
   /** Callback when the shopping bag button is clicked */
   onCartClick?: () => void;
-  /** Callback when the wishlist button is clicked */
-  onWishlistClick?: () => void;
   /** Callback when the account/profile button is clicked */
   onAccountClick?: () => void;
   /** Hide the header's mobile search bar on routes (like `/shop`) that provide live in-page filtering */
@@ -84,13 +83,13 @@ export function StorefrontHeader({
   searchPlaceholder = DEFAULT_SEARCH_PLACEHOLDER,
   onSearchSubmit,
   onCartClick,
-  onWishlistClick,
   onAccountClick,
   hideMobileSearch = false,
   className,
 }: StorefrontHeaderProps): React.JSX.Element {
   const [searchQuery, setSearchQuery] = React.useState(defaultSearchQuery);
   const [hasMounted, setHasMounted] = React.useState(false);
+  const wishlist = useWishlist();
   const storeItems = useCartStore((state) => state.items);
   const openCart = useCartStore((state) => state.openCart);
 
@@ -174,14 +173,22 @@ export function StorefrontHeader({
           </button>
 
           {/* Wishlist Trigger */}
-          <button
-            type="button"
-            onClick={onWishlistClick}
-            aria-label="Wishlist"
-            className="text-primary inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] transition-opacity duration-150 hover:opacity-75 md:h-auto md:w-auto md:py-1.5"
+          <Link
+            href="/wishlist"
+            data-header-wishlist="true"
+            aria-label={wishlist.count > 0 ? `Wishlist, ${wishlist.count} saved` : 'Wishlist'}
+            className="text-primary relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] transition-opacity duration-150 hover:opacity-75 md:h-auto md:w-auto md:py-1.5"
           >
             <WishlistHeartIcon className="h-[20px] w-[22px] shrink-0" />
-          </button>
+            {wishlist.count > 0 ? (
+              <span
+                aria-hidden="true"
+                className="bg-accent-gold text-brand absolute top-0.5 right-0 inline-flex h-[16px] min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold tabular-nums md:-top-1 md:-right-2"
+              >
+                {wishlist.count}
+              </span>
+            ) : null}
+          </Link>
 
           {/* Account Trigger: guest /login link or signed-in account menu (/profile + Sign out) */}
           {onAccountClick ? (
