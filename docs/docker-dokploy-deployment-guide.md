@@ -40,6 +40,8 @@ All images: `node:26.13.1-slim`, run as the non-root `node` user, `HEALTHCHECK` 
 
 **Build-time vs runtime values.** `NEXT_PUBLIC_*` and `API_PROXY_TARGET` are baked into the web/admin images (compose passes them as build args). Changing a domain or the Pixel ID means rebuilding, not restarting. Secrets (`DATABASE_URL`, `AUTH_JWT_SECRET`, `REVALIDATE_SECRET`, `INTERNAL_API_KEY`, `META_CAPI_ACCESS_TOKEN`, ...) are runtime env only and never enter an image.
 
+**Sentry (optional, all off when unset).** Compose vars: `SENTRY_DSN_API`, `SENTRY_DSN_WEB`, `SENTRY_DSN_ADMIN` (one Sentry project each), `SENTRY_ENVIRONMENT` (default `production`), `SENTRY_RELEASE` (git sha). Source maps: set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT_WEB`, `SENTRY_PROJECT_ADMIN`; the web/admin builds upload their maps and delete the client maps, so they are never served. The token reaches the build as a BuildKit secret, never an image layer. Without it the build skips the upload.
+
 **Migrations are not in the image.** Run `pnpm db:migrate` in `backend/api` against the production `DATABASE_URL` before deploying an image that needs a new migration.
 
 ## 4. Building and testing the images locally

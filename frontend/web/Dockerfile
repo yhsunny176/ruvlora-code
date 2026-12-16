@@ -27,9 +27,16 @@ ARG API_PROXY_TARGET \
     NEXT_PUBLIC_SUPABASE_URL \
     NEXT_PUBLIC_SUPABASE_ANON_KEY \
     NEXT_PUBLIC_META_PIXEL_ID \
-    NEXT_PUBLIC_META_TRACKING_ENABLED
+    NEXT_PUBLIC_META_TRACKING_ENABLED \
+    NEXT_PUBLIC_SENTRY_DSN \
+    NEXT_PUBLIC_SENTRY_ENVIRONMENT \
+    SENTRY_ORG \
+    SENTRY_PROJECT \
+    SENTRY_RELEASE
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN --mount=type=cache,id=web-next-cache,target=/repo/frontend/web/.next/cache \
+# Optional secret: uploads source maps to Sentry (then deletes the client maps). Absent = no upload.
+RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
+    --mount=type=cache,id=web-next-cache,target=/repo/frontend/web/.next/cache \
     pnpm --filter "@ruvlora/web..." run build
 
 FROM node:26.13.1-slim AS runner

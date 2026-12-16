@@ -24,6 +24,16 @@ x-next-build-args: &next-build-args
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
   NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
   NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+  # Sentry: each app has its own DSN/project (below). Source maps upload only with the
+  # sentry_auth_token build secret; without it the build skips the upload.
+  NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+  SENTRY_ORG: ${SENTRY_ORG:-}
+  SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+
+# Build-time only (BuildKit secret): never stored in an image layer.
+secrets:
+  sentry_auth_token:
+    environment: SENTRY_AUTH_TOKEN
 
 networks:
   dokploy-network:
@@ -67,14 +77,20 @@ services:
       META_PIXEL_ID: ${META_PIXEL_ID:-}
       META_CAPI_ACCESS_TOKEN: ${META_CAPI_ACCESS_TOKEN:-}
       META_GRAPH_API_VERSION: ${META_GRAPH_API_VERSION:-}
+      SENTRY_DSN: ${SENTRY_DSN_API:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      SENTRY_RELEASE: ${SENTRY_RELEASE:-}
 
   web:
     <<: *defaults
     build:
       context: .
       dockerfile: frontend/web/Dockerfile
+      secrets: [sentry_auth_token]
       args:
         <<: *next-build-args
+        NEXT_PUBLIC_SENTRY_DSN: ${SENTRY_DSN_WEB:-}
+        SENTRY_PROJECT: ${SENTRY_PROJECT_WEB:-}
         NEXT_PUBLIC_META_PIXEL_ID: ${META_PIXEL_ID:-}
         NEXT_PUBLIC_META_TRACKING_ENABLED: ${META_TRACKING_ENABLED:-false}
     mem_limit: 768m
@@ -97,7 +113,11 @@ services:
     build:
       context: .
       dockerfile: frontend/admin/Dockerfile
-      args: *next-build-args
+      secrets: [sentry_auth_token]
+      args:
+        <<: *next-build-args
+        NEXT_PUBLIC_SENTRY_DSN: ${SENTRY_DSN_ADMIN:-}
+        SENTRY_PROJECT: ${SENTRY_PROJECT_ADMIN:-}
     mem_limit: 512m
     expose:
       - '3001'
