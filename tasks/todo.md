@@ -424,7 +424,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Merge is idempotent (no duplicates); admin counts correct.
+- [x] Merge is idempotent (no duplicates) (2026-12-16; admin aggregate moves to R6.2c).
 
 **Verification:** Jest.
 
@@ -436,7 +436,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Guest and logged-in flows work; merge on login without duplicates.
+- [x] Guest and logged-in flows work; merge on login without duplicates (2026-12-16, E2E `wishlist.spec.ts`).
 
 **Verification:** Vitest store; live.
 
