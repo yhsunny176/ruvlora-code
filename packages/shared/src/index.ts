@@ -189,3 +189,4 @@ export type AdminReturnReason = z.infer<typeof AdminReturnReasonSchema>;
 export type AdminReturnsSummary = z.infer<typeof AdminReturnsSummarySchema>;
 export type AdminNewOrdersQuery = z.infer<typeof AdminNewOrdersQuerySchema>;
 export type AdminNewOrders = z.infer<typeof AdminNewOrdersSchema>;
+export * from './sentry-scrub';
