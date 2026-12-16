@@ -2,10 +2,13 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import fastifyHelmet from '@fastify/helmet';
 import fastifyMultipart from '@fastify/multipart';
 import { MEDIA_MAX_UPLOAD_BYTES } from '@ruvlora/shared';
+import { assertProductionSecrets } from './config/app.config';
 import { isOriginAllowed, parseAllowedOrigins } from './config/cors.config';
 
 /** Uploads, security headers and CORS: shared by the server (`main.ts`) and Vercel entries. */
 export async function configureApp(app: NestFastifyApplication): Promise<void> {
+  assertProductionSecrets();
+
   await app.register(fastifyMultipart, {
     limits: {
       fileSize: MEDIA_MAX_UPLOAD_BYTES, // 20 MB, owner decision for the bulk converter
