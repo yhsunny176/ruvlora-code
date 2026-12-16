@@ -115,7 +115,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 ### Checkpoint 1
 
-- [ ] Ledger: 0 open Critical/High; `pnpm ci:check` green; owner review
+- [x] Ledger: 0 open Critical/High; `pnpm ci:check` green; owner review (owner signed off 2026-12-16)
 
 ---
 
