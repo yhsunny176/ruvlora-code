@@ -850,6 +850,8 @@ export class ProductsService {
               .set({
                 ...variantRow,
                 ...(options.keepCost ? { purchasePrice: undefined } : {}),
+                // Stock moves only via Inventory adjust (row lock + log); a stale editor must not undo sales.
+                stockQuantity: undefined,
                 updatedAt: new Date(),
               })
               .where(eq(productVariants.id, variant.id));

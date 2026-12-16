@@ -316,6 +316,48 @@ describe('ProductsService (Admin Product Information)', () => {
     expect(variantUpdate?.value.set.mock.calls[0][0].note).toBeUndefined();
   });
 
+  it('sets stock only on new variants; existing stock changes go through inventory (F-21)', async () => {
+    const chain = (result: unknown): any => {
+      const c: any = {};
+      for (const m of ['from', 'where', 'values', 'set', 'returning', 'limit', 'orderBy']) {
+        c[m] = jest.fn(() => c);
+      }
+      c.then = (ok: any, fail: any) => Promise.resolve(result).then(ok, fail);
+      return c;
+    };
+    (db.select as jest.Mock).mockReturnValueOnce(chain([]));
+    const mockTx = {
+      insert: jest.fn(() => chain([{ id: 'p-1', sku: 'NEW-10' }])),
+      select: jest.fn(() => chain([{ id: 'v-old' }])),
+      update: jest.fn(() => chain(undefined)),
+      delete: jest.fn(() => chain(undefined)),
+    };
+    (db.transaction as jest.Mock).mockImplementation(async (cb) => cb(mockTx));
+    jest.spyOn(service, 'getAdminProductById').mockResolvedValue({ id: 'p-1' } as never);
+
+    const base = { volumeMl: 50, price: 1000, lowStockThreshold: 5 };
+    await service.saveAdminProductWorkspace({
+      saveMode: 'draft',
+      name: 'Stock Fragrance',
+      notes: [],
+      variants: [
+        { ...base, id: 'v-old', sku: 'OLD-50', stockQuantity: 9 },
+        { ...base, sku: 'NEW-10', volumeMl: 10, stockQuantity: 4 },
+      ],
+    } as never);
+
+    const { productVariants } = await import('../src/database/schema');
+    const variantInserts = mockTx.insert.mock.results
+      .filter((_, i) => (mockTx.insert.mock.calls[i] as unknown[])[0] === productVariants)
+      .map((r) => r.value.values.mock.calls[0][0]);
+    expect(variantInserts).toEqual([expect.objectContaining({ stockQuantity: 4 })]);
+
+    const variantUpdate = mockTx.update.mock.results.find(
+      (_, i) => (mockTx.update.mock.calls[i] as unknown[])[0] === productVariants,
+    );
+    expect(variantUpdate?.value.set.mock.calls[0][0].stockQuantity).toBeUndefined();
+  });
+
   describe('resolveProductNotes (comma-entered note names)', () => {
     const resolve = (executor: unknown, notes: unknown) =>
       (
