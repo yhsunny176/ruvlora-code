@@ -159,6 +159,14 @@ describe('buildPublicListWhere', () => {
     );
   });
 
+  it('limits the list to given product ids (wishlist page), still active only', () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const { sql, params } = render(buildPublicListWhere(parse({ ids: id })));
+    expect(sql).toContain('"products"."is_active" = $1');
+    expect(sql).toContain('"products"."id" in ($2)');
+    expect(params).toContain(id);
+  });
+
   it('keeps unisex gender exact', () => {
     const { sql, params } = render(buildPublicListWhere(parse({ gender: 'unisex' })));
     expect(sql).toMatch(/"products"."gender" in \(\$\d+\)/);

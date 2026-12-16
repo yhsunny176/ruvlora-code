@@ -11,6 +11,8 @@ import { CustomerOrdersController } from './customer-orders.controller';
 import { CustomerOrdersService } from './customer-orders.service';
 import { CustomerAddressesController } from './customer-addresses.controller';
 import { CustomerAddressesService } from './customer-addresses.service';
+import { WishlistController } from './wishlist.controller';
+import { WishlistService } from './wishlist.service';
 
 @Module({
   imports: [FraudCheckModule],
@@ -19,6 +21,7 @@ import { CustomerAddressesService } from './customer-addresses.service';
     OrdersAdminController,
     CustomerOrdersController,
     CustomerAddressesController,
+    WishlistController,
   ],
   providers: [
     CheckoutService,
@@ -27,6 +30,7 @@ import { CustomerAddressesService } from './customer-addresses.service';
     OrdersService,
     CustomerOrdersService,
     CustomerAddressesService,
+    WishlistService,
     MetaPurchaseService,
   ],
   exports: [CheckoutService, OrdersRepository, AntiFraudService, OrdersService],

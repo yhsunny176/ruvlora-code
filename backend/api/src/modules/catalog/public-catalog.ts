@@ -84,6 +84,8 @@ export const discountRatioSql = sql<string>`coalesce((
 export function buildPublicListWhere(query: PublicProductListQuery): SQL | undefined {
   const conditions: SQL[] = [eq(products.isActive, true)];
 
+  if (query.ids) conditions.push(inArray(products.id, query.ids));
+
   if (query.gender) {
     // Shop behaviour: Men / Women also list unisex scents; Unisex lists only unisex.
     const genders = query.gender === 'unisex' ? ['unisex'] : [query.gender, 'unisex'];
