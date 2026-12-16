@@ -1,5 +1,9 @@
 import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
+import { parseWebEnv } from '@ruvlora/shared';
+
+// Fail the build on a bad or localhost URL in a production deployment (F-32).
+parseWebEnv(process.env);
 
 interface ImageRemotePattern {
   protocol: 'http' | 'https';

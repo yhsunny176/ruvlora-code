@@ -62,15 +62,19 @@ const ADMIN_URL_KEYS = [
   'NEXT_PUBLIC_STOREFRONT_URL',
 ] as const;
 
+/**
+ * Vercel production, or a production build of a public site (Docker on the VPS never sets
+ * VERCEL_ENV). Local prod builds for E2E serve the site from localhost and stay allowed.
+ */
+function isPublicProduction(input: Record<string, string | undefined>, siteUrl?: string): boolean {
+  if (input['VERCEL_ENV'] === 'production') return true;
+  return input['NODE_ENV'] === 'production' && Boolean(siteUrl) && !isLocalhostUrl(siteUrl ?? '');
+}
+
 function assertNoLocalhostInProduction(
   parsed: Record<string, string | undefined>,
   urlKeys: readonly string[],
-  vercelEnv: string | undefined,
 ): void {
-  if (vercelEnv !== 'production') {
-    return;
-  }
-
   const offendingKeys = urlKeys.filter((key) => {
     const value = parsed[key];
     return typeof value === 'string' && isLocalhostUrl(value);
@@ -78,19 +82,23 @@ function assertNoLocalhostInProduction(
 
   if (offendingKeys.length > 0) {
     throw new Error(
-      `Invalid production environment configuration: ${offendingKeys.join(', ')} cannot point to localhost or loopback addresses when VERCEL_ENV=production.`,
+      `Invalid production environment configuration: ${offendingKeys.join(', ')} cannot point to localhost or loopback addresses in a production deployment.`,
     );
   }
 }
 
 export function parseWebEnv(input: Record<string, string | undefined>): WebEnv {
   const parsed = WebEnvSchema.parse(input);
-  assertNoLocalhostInProduction(parsed, WEB_URL_KEYS, input['VERCEL_ENV']);
+  if (isPublicProduction(input, parsed.NEXT_PUBLIC_SITE_URL)) {
+    assertNoLocalhostInProduction(parsed, WEB_URL_KEYS);
+  }
   return parsed;
 }
 
 export function parseAdminEnv(input: Record<string, string | undefined>): AdminEnv {
   const parsed = AdminEnvSchema.parse(input);
-  assertNoLocalhostInProduction(parsed, ADMIN_URL_KEYS, input['VERCEL_ENV']);
+  if (isPublicProduction(input, parsed.NEXT_PUBLIC_STOREFRONT_URL)) {
+    assertNoLocalhostInProduction(parsed, ADMIN_URL_KEYS);
+  }
   return parsed;
 }
