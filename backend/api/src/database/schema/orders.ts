@@ -12,7 +12,7 @@ import {
   jsonb,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-import { productVariants } from './catalog';
+import { productVariants, products } from './catalog';
 import { customerProfiles } from './auth';
 
 // Customers Table
@@ -303,5 +303,24 @@ export const inventoryLogs = pgTable(
   (table) => [
     index('idx_inv_logs_variant_id').on(table.variantId),
     index('idx_inv_logs_created').on(table.createdAt),
+  ],
+);
+
+// Wishlist: products a signed-in storefront account saved (guests keep theirs in localStorage).
+export const wishlistItems = pgTable(
+  'wishlist_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => customerProfiles.id, { onDelete: 'cascade' }),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_wishlist_items_profile_product').on(table.profileId, table.productId),
+    index('idx_wishlist_items_product').on(table.productId),
   ],
 );
