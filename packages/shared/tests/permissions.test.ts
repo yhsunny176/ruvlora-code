@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   OWNER_ONLY_PERMISSIONS,
   PERMISSIONS,
+  STAFF_NEVER_PERMISSIONS,
   RolePermissionsSchema,
   defaultPermissions,
   effectivePermissions,
@@ -40,6 +41,7 @@ TODAY.manager = [
   'dashboard.revenue',
   'products.costPrice',
   'products.edit',
+  'products.publish',
   'products.import',
   'brands.edit',
   'inventory.adjust',
@@ -75,6 +77,36 @@ describe('permission catalog', () => {
       expect(defaultPermissions('manager')).not.toContain(key);
       expect(defaultPermissions('staff')).not.toContain(key);
     }
+  });
+});
+
+describe('products.publish (owner rule 2026-12-15: staff never publish)', () => {
+  it('is on for managers by default, needs products.edit and is never for staff', () => {
+    expect(defaultPermissions('manager')).toContain('products.publish');
+    expect(defaultPermissions('staff')).not.toContain('products.publish');
+    expect(withRequires(['products.publish'])).toContain('products.edit');
+    expect(STAFF_NEVER_PERMISSIONS).toEqual(['products.publish']);
+  });
+
+  it('the schema rejects it in the staff list but allows it for managers', () => {
+    const base = { manager: [], staff: [], people: {} };
+    expect(RolePermissionsSchema.safeParse({ ...base, staff: ['products.publish'] }).success).toBe(
+      false,
+    );
+    expect(
+      RolePermissionsSchema.safeParse({ ...base, manager: ['products.publish'] }).success,
+    ).toBe(true);
+  });
+
+  it('a staff member never gets it, even through a person allow', () => {
+    const settings = {
+      manager: [],
+      staff: ['products.view', 'products.edit'] as PermissionKey[],
+      people: { [adminId]: { allow: ['products.publish'] as PermissionKey[], deny: [] } },
+    };
+    expect(effectivePermissions('staff', settings, adminId)).not.toContain('products.publish');
+    expect(effectivePermissions('manager', settings, adminId)).toContain('products.publish');
+    expect(effectivePermissions('owner')).toContain('products.publish');
   });
 });
 
