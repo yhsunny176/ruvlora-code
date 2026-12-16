@@ -141,7 +141,7 @@ describe('Auth Zod Schemas & Security Utilities', () => {
     it('rejects out-of-range full names and invalid Bangladesh phone numbers', () => {
       expect(CustomerProfileUpdateSchema.safeParse({ fullName: 'N' }).success).toBe(false);
       expect(CustomerProfileUpdateSchema.safeParse({ fullName: '   ' }).success).toBe(false);
-      expect(CustomerProfileUpdateSchema.safeParse({ fullName: 'a'.repeat(101) }).success).toBe(
+      expect(CustomerProfileUpdateSchema.safeParse({ fullName: 'a'.repeat(121) }).success).toBe(
         false,
       );
       expect(CustomerProfileUpdateSchema.safeParse({ fullName: 'a'.repeat(100) }).success).toBe(

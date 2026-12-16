@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import { discountError } from '../pricing';
+
+/** Largest amount a `numeric(10,2)` price column holds. */
+export const MAX_PRICE_BDT = 99_999_999.99;
+const PRICE_TOO_LARGE = 'Amount is too large';
 
 export const FragranceConcentrationEnum = z.enum([
   'EDT',
@@ -191,7 +196,7 @@ const productInformationFields = z.object({
   isActive: z.boolean(),
   isFeatured: z.boolean(),
   isNewArrival: z.boolean(),
-  basePrice: z.number().min(0, 'Base price cannot be negative'),
+  basePrice: z.number().min(0, 'Base price cannot be negative').max(MAX_PRICE_BDT, PRICE_TOO_LARGE),
   notes: z.array(ProductNoteItemSchema).min(1, 'Assign at least one fragrance note'),
 });
 
@@ -209,17 +214,26 @@ export const ProductInformationUpdateSchema = productInformationFields.partial()
 
 export const ProductDiscountTypeEnum = z.enum(['percentage', 'flat']);
 
+function discountLeavesPrice(
+  ctx: z.RefinementCtx,
+  path: (string | number)[],
+  ...args: Parameters<typeof discountError>
+): void {
+  const message = discountError(...args);
+  if (message) ctx.addIssue({ code: 'custom', path, message });
+}
+
 export const AdminVariantInputSchema = z.object({
   id: z.string().uuid().optional(),
   variantType: ProductVariantTypeEnum.default('full_presentation'),
   variantName: z.string().trim().max(120).optional().nullable(),
   sku: z.string().trim().min(2, 'SKU must be at least 2 characters').max(100),
   volumeMl: z.number().int().positive('Bottle size (ml) must be positive'),
-  purchasePrice: z.number().min(0).optional().nullable(),
-  price: z.number().min(0, 'Selling price cannot be negative'),
-  compareAtPrice: z.number().min(0).optional().nullable(),
+  purchasePrice: z.number().min(0).max(MAX_PRICE_BDT, PRICE_TOO_LARGE).optional().nullable(),
+  price: z.number().min(0, 'Selling price cannot be negative').max(MAX_PRICE_BDT, PRICE_TOO_LARGE),
+  compareAtPrice: z.number().min(0).max(MAX_PRICE_BDT, PRICE_TOO_LARGE).optional().nullable(),
   discountType: ProductDiscountTypeEnum.optional().nullable(),
-  discountValue: z.number().min(0).optional().nullable(),
+  discountValue: z.number().min(0).max(MAX_PRICE_BDT, PRICE_TOO_LARGE).optional().nullable(),
   stockQuantity: z.number().int().min(0, 'Stock cannot be negative').default(0),
   lowStockThreshold: z.number().int().min(1).default(5),
   isActive: z.boolean().default(true),
@@ -278,10 +292,10 @@ const WorkspaceBaseFields = {
   isFeatured: z.boolean().optional().default(false),
   isNewArrival: z.boolean().optional().default(false),
   notes: z.array(ProductNoteItemSchema).optional().default([]),
-  basePurchasePrice: z.number().min(0).optional().nullable(),
-  basePrice: z.number().min(0).optional().default(0),
+  basePurchasePrice: z.number().min(0).max(MAX_PRICE_BDT, PRICE_TOO_LARGE).optional().nullable(),
+  basePrice: z.number().min(0).max(MAX_PRICE_BDT, PRICE_TOO_LARGE).optional().default(0),
   discountType: ProductDiscountTypeEnum.optional().nullable(),
-  discountValue: z.number().min(0).optional().nullable(),
+  discountValue: z.number().min(0).max(MAX_PRICE_BDT, PRICE_TOO_LARGE).optional().nullable(),
   metaTitle: z.string().trim().max(255).optional().nullable(),
   metaDescription: z.string().trim().optional().nullable(),
   variants: z.array(AdminVariantInputSchema).optional(),
@@ -320,14 +334,23 @@ export const ProductWorkspacePublishSchema = z.object({
     .min(1, 'Add at least one tag')
     .max(10, 'Maximum 10 tags allowed'),
   notes: z.array(ProductNoteItemSchema).min(1, 'Assign at least one fragrance note'),
-  basePurchasePrice: z.number().positive('Base purchase price must be greater than 0'),
-  basePrice: z.number().positive('Base selling price must be greater than 0'),
+  basePurchasePrice: z
+    .number()
+    .positive('Base purchase price must be greater than 0')
+    .max(MAX_PRICE_BDT, PRICE_TOO_LARGE),
+  basePrice: z
+    .number()
+    .positive('Base selling price must be greater than 0')
+    .max(MAX_PRICE_BDT, PRICE_TOO_LARGE),
   metaTitle: z.string().trim().min(2, 'Meta title is required').max(255),
   metaDescription: z.string().trim().min(10, 'Meta description must be at least 10 characters'),
   variants: z
     .array(
       AdminVariantInputSchema.extend({
-        price: z.number().positive('Variant selling price must be greater than 0'),
+        price: z
+          .number()
+          .positive('Variant selling price must be greater than 0')
+          .max(MAX_PRICE_BDT, PRICE_TOO_LARGE),
       }),
     )
     .min(
@@ -346,10 +369,20 @@ export const ProductWorkspacePublishSchema = z.object({
     }),
 });
 
-export const ProductWorkspaceSaveSchema = z.discriminatedUnion('saveMode', [
-  ProductWorkspaceDraftSchema,
-  ProductWorkspacePublishSchema,
-]);
+export const ProductWorkspaceSaveSchema = z
+  .discriminatedUnion('saveMode', [ProductWorkspaceDraftSchema, ProductWorkspacePublishSchema])
+  .superRefine((p, ctx) => {
+    discountLeavesPrice(ctx, ['discountValue'], p.basePrice, p.discountType, p.discountValue);
+    p.variants?.forEach((v, i) =>
+      discountLeavesPrice(
+        ctx,
+        ['variants', i, 'discountValue'],
+        v.price,
+        v.discountType,
+        v.discountValue,
+      ),
+    );
+  });
 
 // ---------------------------------------------------------------------------
 // ADMIN PRODUCT LIST

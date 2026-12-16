@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// A site path (not protocol-relative) or an https:// link, so stored links can never run javascript:.
-export const isSafeLink = (v: string): boolean => /^\/(?!\/)/.test(v) || /^https:\/\//.test(v);
+// A site path (not protocol-relative; browsers read `/\` as `//`) or an https:// link, so stored links can never run javascript:.
+export const isSafeLink = (v: string): boolean => /^\/(?![/\\])/.test(v) || /^https:\/\//.test(v);
 
 export const safeLinkSchema = z
   .string()
