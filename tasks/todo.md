@@ -448,7 +448,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Ranking and drill-down correct; staff cannot see phones.
+- [x] Ranking and drill-down correct; staff cannot see phones (2026-12-16: phones/emails need `customers.view`; page gated by `reports.view`).
 
 **Verification:** Vitest; live.
 
