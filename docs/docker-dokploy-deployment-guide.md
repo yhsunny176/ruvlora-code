@@ -47,23 +47,15 @@ All images: `node:26.13.1-slim`, run as the non-root `node` user, `HEALTHCHECK` 
 Build **one image at a time**. Two Next.js builds in parallel need more than Docker Desktop's default 4 GB and stall the engine. To give Docker more room, set `memory=8GB` in `%UserProfile%\.wslconfig` (`[wsl2]` section) and restart Docker Desktop.
 
 ```bash
-# from the repo root; compose.env holds your values (never commit it), compose.local.yml publishes ports
-docker network create dokploy-network            # once; Dokploy creates it on the VPS
-C="docker compose -p ruvlora-local --env-file compose.env -f docker-compose.prod.yml -f compose.local.yml"
-$C build api   && $C up -d --no-build api        # wait for "healthy": docker ps
-$C build web   && $C up -d --no-build web
-$C build admin && $C up -d --no-build admin
-$C down                                          # stop everything
+scripts/docker-local.sh        # builds api, web, admin one by one, then starts them
+scripts/docker-local.sh logs   # follow the logs
+scripts/docker-local.sh down   # stop everything
 ```
 
-`compose.local.yml` (local only, not for the VPS):
+Open web on http://localhost:3300, admin on http://localhost:3301, API health on http://localhost:4300/health.
+`compose.local.yml` (committed, local only) publishes those ports; the VPS uses `docker-compose.prod.yml` alone.
 
-```yaml
-services:
-  api: { ports: ['4300:4000'] }
-  web: { ports: ['3300:3000'] }
-  admin: { ports: ['3301:3001'] }
-```
+`compose.env` (gitignored, never commit) holds the values: every `${VAR}` in `docker-compose.prod.yml`. Fill it from your local `.env` files with these local-only values: `STOREFRONT_URL`/`NEXT_PUBLIC_SITE_URL=http://localhost:3300`, `ADMIN_URL=http://localhost:3301`, `NEXT_PUBLIC_API_URL=http://localhost:4300`, `META_TRACKING_ENABLED=false`, `TRUST_CF_CONNECTING_IP=false`, Cloudflare's test Turnstile keys (site `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`) and any random 64-hex `INTERNAL_API_KEY`. The API refuses to start if `AUTH_JWT_SECRET` is under 32 characters.
 
 **Why rebuilds are fast.** The Dockerfiles use BuildKit cache mounts: the pnpm package store (`id=pnpm-store`) and each app's Next.js build cache (`id=web-next-cache`, `id=admin-next-cache`) survive between builds. Measured: web's Next build 174 s cold (in parallel) → 25 s rebuilt alone; API image 50 s. The lockfile is copied before the source, so packages are downloaded again only when `pnpm-lock.yaml` changes. Reset the caches with `docker builder prune`.
 

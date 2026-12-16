@@ -49,9 +49,9 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 **Skills:** `/agent-skills:security-and-hardening`, `/agent-skills:test-driven-development`, `/agent-skills:source-driven-development` (Fastify `trustProxy`, Traefik forwarded headers, Cloudflare IP ranges)
 **Description:** `clientIp()` trusts the first XFF hop. Off Vercel, a client can forge it. Configure the trusted hops explicitly and keep Vercel working.
 
-- [ ] A forged `X-Forwarded-For` / `cf-connecting-ip` from an untrusted peer does not change the IP used by throttler, lockouts, blocklist, Meta CAPI
-- [ ] Behaviour selected by env (e.g. `TRUST_PROXY` hops/CIDRs), documented in `.env.example`; Vercel behaviour unchanged
-- [ ] Unit tests for: direct, 1 proxy, Cloudflare + proxy, forged header
+- [x] A forged `X-Forwarded-For` / `cf-connecting-ip` from an untrusted peer does not change the IP used by throttler, lockouts, blocklist, Meta CAPI
+- [x] Behaviour selected by env (done as `TRUST_CF_CONNECTING_IP`: Cloudflare is the only proxy that sets the client IP), documented in `.env.example`; Vercel behaviour unchanged
+- [x] Unit tests for: direct, 1 proxy, Cloudflare + proxy, forged header (`client-ip.spec.ts`; commits 128e8c2, 21c5e34)
       **Files:** `backend/api/src/common/client-ip.ts`, `src/app.setup.ts`, `src/modules/throttler/throttler-behind-proxy.guard.ts`, tests, `.env.example`. **Deps:** PR-03 (Cloudflare proxy on: trust `cf-connecting-ip` only from Cloudflare ranges). **Scope:** M
 
 ### PR-05: Dependency vulnerabilities

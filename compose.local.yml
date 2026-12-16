@@ -1,0 +1,9 @@
+# Local Docker only (not for the VPS): publishes the containers' ports on this machine.
+# Use with scripts/docker-local.sh; see docs/docker-dokploy-deployment-guide.md section 4.
+services:
+  api:
+    ports: ['4300:4000']
+  web:
+    ports: ['3300:3000']
+  admin:
+    ports: ['3301:3001']
