@@ -163,6 +163,18 @@ export class CustomerAuthController {
     return { loggedOut: true, allDevices: true };
   }
 
+  /** Which web session cookies the browser holds (never their values), so a guest's page load makes no 401 `/auth/me` probe. */
+  @Public()
+  @Get('session')
+  session(@Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+    reply.header('Cache-Control', 'no-store');
+    const cookieHeader = request.headers.cookie;
+    return {
+      access: readScopedAuthCookie(cookieHeader, 'web', 'access') !== null,
+      refresh: readScopedAuthCookie(cookieHeader, 'web', 'refresh') !== null,
+    };
+  }
+
   @UseGuards(AuthGuard)
   @AuthScope('web')
   @Get('me')

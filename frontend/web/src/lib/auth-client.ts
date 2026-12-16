@@ -280,6 +280,20 @@ export async function updateCustomerProfile(
 export async function fetchCurrentCustomer(
   options?: AuthRequestOptions,
 ): Promise<CustomerSessionUser | null> {
+  // The cookies are HttpOnly, so ask which exist: a guest then makes no 401 request at all.
+  const hint = await requestAuthJson<{ access: boolean; refresh: boolean }>(
+    '/auth/session',
+    { method: 'GET' },
+    options,
+  ).catch(() => null);
+  if (hint && !hint.access) {
+    if (!hint.refresh) return null;
+    try {
+      await refreshCustomerSession(options);
+    } catch {
+      return null;
+    }
+  }
   try {
     const res = await requestAuthJson<{ user: CustomerSessionUser }>(
       '/auth/me',
