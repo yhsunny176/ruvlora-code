@@ -179,6 +179,13 @@ export function CheckoutSelect({
               value={query}
               placeholder={searchPlaceholder}
               aria-label={`Filter ${label}`}
+              role="combobox"
+              aria-expanded="true"
+              aria-controls={listboxId}
+              aria-autocomplete="list"
+              aria-activedescendant={
+                filteredOptions[highlightedIndex] ? `${listboxId}-${highlightedIndex}` : undefined
+              }
               onChange={(e) => setQuery(e.target.value)}
               className="text-brand placeholder:text-placeholder w-full bg-transparent font-sans text-[13px] focus:outline-none"
             />
@@ -204,6 +211,7 @@ export function CheckoutSelect({
                 return (
                   <li
                     key={option}
+                    id={`${listboxId}-${index}`}
                     role="option"
                     aria-selected={isSelected}
                     onMouseEnter={() => setHighlightedIndex(index)}

@@ -352,7 +352,11 @@ export function ShopCatalogClient({ catalog, brands }: ShopCatalogClientProps): 
           onClearAll={handleClearAll}
         />
 
-        <section aria-label="Perfume catalog" className="min-w-0 flex-1">
+        <section aria-labelledby="shop-catalog-heading" className="min-w-0 flex-1">
+          {/* Product cards are h3: this keeps the outline h1 → h2 → h3 when the sidebar is hidden. */}
+          <h2 id="shop-catalog-heading" className="sr-only">
+            Perfume catalog
+          </h2>
           {/* Mobile & Tablet Toolbar (Live Search + Filter Drawer + Sort) */}
           <div data-shop-mobile-toolbar="true" className="space-y-2.5 lg:hidden">
             <form

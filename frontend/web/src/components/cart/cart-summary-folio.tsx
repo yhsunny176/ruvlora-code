@@ -130,12 +130,12 @@ export function CartSummaryFolio({
         </div>
 
         <div className="border-hairline mt-3.5 flex items-baseline justify-between gap-3 border-t pt-3.5">
-          <div>
-            <dt className="text-brand text-[15px] font-semibold">Estimated Total</dt>
+          <dt className="text-brand text-[15px] font-semibold">
+            Estimated Total
             <span className="text-secondary mt-0.5 block text-[12px] font-normal">
               Cash on Delivery (BDT)
             </span>
-          </div>
+          </dt>
           <dd
             data-cart-page-total="true"
             className="text-brand text-[19px] font-semibold sm:text-[20px]"
