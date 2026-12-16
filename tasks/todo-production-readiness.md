@@ -172,7 +172,8 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 ### Checkpoint 2
 
-- [ ] All suites + E2E green on prod build; owner spot-check
+- [x] All suites + E2E green on prod build (2026-12-16: `pnpm ci:check` 16/16 tasks; API 1246, admin 580, web 398, shared 229; `test:db` 3/3; Playwright 11 passed, 2 skipped `pdp-variants`)
+- [ ] Owner spot-check
 
 ---
 

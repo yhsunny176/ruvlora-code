@@ -116,6 +116,7 @@ test.describe.serial('production journey: customer to admin and back', () => {
     await page.goto(`${ADMIN_URL}/orders/${orderId}`);
     await changeStatus(page, /^cancelled$/i, 'E2E: production journey cleanup');
     await expect.poll(() => orderStatus(page.request, orderId)).toBe('cancelled');
+    await page.unrouteAll({ behavior: 'ignoreErrors' }); // the admin page may still be refetching
   });
 });
 
