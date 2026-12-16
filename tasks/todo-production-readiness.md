@@ -126,7 +126,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 **Skills:** agent `agent-skills:test-engineer`, `/agent-skills:test-driven-development`
 **Description:** Coverage report on checkout, stock reservation, order state machine + `order_status_history`, coupons, delivery fees, auth lockout/reset, guest-order ownership. Write the missing tests (bugs found → TDD fix).
 
-- [ ] Coverage report saved; every branch of the listed modules has a test, silent branches included (memory: cover user-facing edge cases)
+- [x] Coverage report saved; every branch of the listed modules has a test, silent branches included (memory: cover user-facing edge cases) — done 2026-12-16, see `docs/production-readiness/coverage-pr11.md`
       **Scope:** M per module (split by module if > 5 files)
 
 ### PR-12: Oversell / concurrency proof
