@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { scrubSentryEvent } from '../src/sentry-scrub';
+import { scrubErrorEvent } from '../src/error-event-scrub';
 
-describe('scrubSentryEvent', () => {
+describe('scrubErrorEvent', () => {
   it('keeps only the path of the request url and drops user, cookies, headers, body', () => {
-    const event = scrubSentryEvent({
+    const event = scrubErrorEvent({
       user: { email: 'a@b.c', ip_address: '1.2.3.4' },
       request: {
         url: 'https://ruvlora.com/reset-password?token=abc#x',
@@ -17,7 +17,7 @@ describe('scrubSentryEvent', () => {
   });
 
   it('strips query strings from breadcrumbs and drops console breadcrumbs', () => {
-    const event = scrubSentryEvent({
+    const event = scrubErrorEvent({
       breadcrumbs: [
         { category: 'console', message: 'phone 01700000000' },
         { category: 'navigation', data: { from: '/customers?q=0170', to: '/orders?phone=0170' } },
@@ -33,6 +33,6 @@ describe('scrubSentryEvent', () => {
   });
 
   it('leaves an event without request or breadcrumbs unchanged', () => {
-    expect(scrubSentryEvent({ message: 'boom' })).toEqual({ message: 'boom' });
+    expect(scrubErrorEvent({ message: 'boom' })).toEqual({ message: 'boom' });
   });
 });

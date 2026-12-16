@@ -4,7 +4,7 @@ interface ScrubbableBreadcrumb {
   data?: Record<string, unknown> | undefined;
 }
 
-// Structural subset of Sentry's ErrorEvent, so shared needs no Sentry dependency.
+// Structural subset of the Sentry SDK's ErrorEvent (GlitchTip's client), so shared needs no SDK dependency.
 interface ScrubbableEvent {
   user?: unknown;
   request?: { url?: string | undefined } | undefined;
@@ -15,8 +15,8 @@ interface ScrubbableEvent {
 const stripQuery = (value: unknown): unknown =>
   typeof value === 'string' ? value.split(/[?#]/)[0] : value;
 
-/** Sentry `beforeSend` for web + admin: no customer data leaves the browser or server. */
-export function scrubSentryEvent<T extends ScrubbableEvent>(target: T): T {
+/** Error-tracking `beforeSend` for web + admin (GlitchTip): no customer data leaves the browser or server. */
+export function scrubErrorEvent<T extends ScrubbableEvent>(target: T): T {
   const event: ScrubbableEvent = target;
   delete event.user;
   if (event.request) {
