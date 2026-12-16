@@ -37,10 +37,16 @@ const headerAuth: CanActivate = {
 };
 
 // Any service method resolves; only the guards are under test. No `then`, or Nest awaits it.
+// Products count as already live, so the draft/live check (products-publish-permission.spec) stays out of the way.
 const anyService = () =>
   new Proxy(
     {},
-    { get: (_, p) => (p === 'then' ? undefined : jest.fn().mockResolvedValue({ items: [] })) },
+    {
+      get: (_, p) =>
+        p === 'then'
+          ? undefined
+          : jest.fn().mockResolvedValue(p === 'getAdminProductIsActive' ? true : { items: [] }),
+    },
   );
 
 describe('catalog + inventory permission gates', () => {
@@ -96,13 +102,13 @@ describe('catalog + inventory permission gates', () => {
     ['get', '/admin/products/stats', 'products.view'],
     ['get', `/admin/products/${ID}`, 'products.view'],
     ['get', '/catalog/brands/admin', 'products.view'],
-    ['patch', '/admin/products/bulk-status', 'products.edit'],
+    ['patch', '/admin/products/bulk-status', 'products.publish'],
     ['post', '/admin/products/workspace', 'products.edit'],
     ['patch', `/admin/products/${ID}/workspace`, 'products.edit'],
     ['post', '/admin/products', 'products.edit'],
     ['patch', `/admin/products/${ID}`, 'products.edit'],
     ['delete', `/admin/products/${ID}`, 'products.edit'],
-    ['post', '/catalog/products', 'products.edit'],
+    ['post', '/catalog/products', 'products.publish'],
     ['post', '/admin/products/bulk-import', 'products.import'],
     ['post', '/catalog/brands', 'brands.edit'],
     ['patch', `/catalog/brands/${ID}`, 'brands.edit'],

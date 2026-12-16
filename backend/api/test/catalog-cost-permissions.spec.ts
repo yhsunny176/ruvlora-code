@@ -63,6 +63,7 @@ describe('products.costPrice field gate', () => {
     updateAdminProductInformation: jest.fn().mockResolvedValue(product),
     saveAdminProductWorkspace: jest.fn().mockResolvedValue(product),
     bulkImportAdminProducts: jest.fn().mockResolvedValue({ created: [], failed: [] }),
+    getAdminProductIsActive: jest.fn().mockResolvedValue(false),
   };
 
   beforeAll(async () => {

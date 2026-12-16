@@ -2,7 +2,7 @@ import { defaultPermissions, OWNER_ONLY_PERMISSIONS } from '@ruvlora/shared';
 import { PermissionsService } from '../src/modules/permissions/permissions.service';
 import { db } from '../src/database';
 
-jest.mock('../src/database', () => ({ db: { select: jest.fn() } }));
+jest.mock('../src/database', () => ({ db: { select: jest.fn(), transaction: jest.fn() } }));
 
 const PERSON = '11111111-1111-4111-8111-111111111111';
 
@@ -109,5 +109,44 @@ describe('PermissionsService', () => {
     const view = await new PermissionsService().adminView();
     expect(view.people).toEqual({ [PERSON]: exception });
     expect(view.admins).toEqual(admins);
+  });
+
+  it('drops products.publish from a stored staff list without resetting the row', async () => {
+    queueSelects(row({ manager: [], staff: ['orders.view', 'products.publish'], people: {} }));
+    const keys = await new PermissionsService().forAdmin({ id: PERSON, role: 'staff' });
+    expect(keys).toEqual(['orders.view']);
+  });
+
+  it.each([
+    ['staff', 400],
+    ['manager', 200],
+  ])('save: products.publish as a person allow for %s', async (role, expected) => {
+    const insert = jest.fn(() => {
+      throw new Error('stop after the check'); // reaching the write means the check passed
+    });
+    const tx = {
+      select: () => ({
+        from: () => ({
+          where: () =>
+            Object.assign(Promise.resolve([{ id: PERSON, role }]), { for: async () => [] }),
+        }),
+      }),
+      insert,
+    };
+    (db.transaction as jest.Mock).mockImplementation((cb: (t: unknown) => unknown) => cb(tx));
+    const input = {
+      manager: [],
+      staff: [],
+      people: { [PERSON]: { allow: ['products.publish' as const], deny: [] } },
+    };
+    const err = await new PermissionsService()
+      .save(input, { id: 'owner-1', ipAddress: null })
+      .catch((e: unknown) => e);
+    if (expected === 400) {
+      expect(err).toMatchObject({ status: 400 });
+      expect(insert).not.toHaveBeenCalled();
+    } else {
+      expect(insert).toHaveBeenCalled();
+    }
   });
 });

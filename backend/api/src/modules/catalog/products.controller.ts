@@ -34,7 +34,7 @@ export class ProductsController {
   @Post()
   @UseGuards(AuthGuard, RolesGuard, PermissionsGuard)
   @Roles('owner', 'manager', 'staff')
-  @Can('products.edit')
+  @Can('products.publish') // legacy create: no draft mode, saves live by default
   async createProduct(@Body(new ZodValidationPipe(ProductSchema)) dto: Product) {
     return this.productsService.createProduct(dto);
   }

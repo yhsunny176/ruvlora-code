@@ -553,6 +553,16 @@ export class ProductsService {
     return { updated, skipped };
   }
 
+  /** Whether the product is live; null when it does not exist. */
+  async getAdminProductIsActive(id: string): Promise<boolean | null> {
+    const [row] = await db
+      .select({ isActive: products.isActive })
+      .from(products)
+      .where(eq(products.id, id))
+      .limit(1);
+    return row ? row.isActive : null;
+  }
+
   async getAdminProductById(id: string) {
     const [product] = await db
       .select({
