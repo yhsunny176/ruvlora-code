@@ -49,6 +49,7 @@ Each slice: list the uncovered branches, test the ones a user or the data can re
 | 4 Coupons  | shared `coupon-rules.ts` (no coverage tool) | +2 tests                    | none (`validUntil` `>` → `>=` and cap-on-fixed mutated and caught)                                                                                                                                            |
 | 5a Auth    | `auth/auth-security.service.ts`             | 61.94 → 97.76               | none (9 mutations caught: window `>=`, lock-outlives-window, lock end `>`, 16-char token floor, IP-only lookup, `ceil` retry-after, customer `lockedUntil`, reset on a vanished account, active-admin filter) |
 | 5a Auth    | `auth/password-recovery.service.ts`         | 64.06 → 93.75               | none                                                                                                                                                                                                          |
+| 5b Auth    | `auth/customer-auth.service.ts`             | 47.97 → 92.92               | none (3 mutations caught: `lockedUntil` on login, revoked-token family revoke on refresh, phone owner check on profile update)                                                                                |
 
 Slice 2 leftovers (38 repository branches), not tested on purpose: unreachable guards (`INSERT … RETURNING` with no row, missing customer after upsert, variant gone while `order_items.variant_id` is `ON DELETE RESTRICT`), read-side `?? null` fallbacks (no image, no zone join, null discount), Nest DI metadata branches.
 
@@ -56,4 +57,6 @@ Slice 3 leftovers: only Nest DI constructor metadata branches (`typeof X === 'un
 
 Slice 4 leftovers (`coupons.service.ts` lines 133, 142, 177): unreachable guards (`INSERT … RETURNING` with no row, Zod failure with no issue, `count()` with no row).
 
-Slice 5a leftovers: `auth-security.service.ts` line 193 (identifier bucket lookup with no row: `?? null`), 203 (`ipAddress ?? '0.0.0.0'`, unreachable: the IP is always passed when there is no identifier), 376 (default `byteLength`, every caller passes 32); `password-recovery.service.ts` 158-161 Nest DI metadata. Slice 5b (`customer-auth.service.ts`, `admin-auth.service.ts`) is next.
+Slice 5a leftovers: `auth-security.service.ts` line 193 (identifier bucket lookup with no row: `?? null`), 203 (`ipAddress ?? '0.0.0.0'`, unreachable: the IP is always passed when there is no identifier), 376 (default `byteLength`, every caller passes 32); `password-recovery.service.ts` 158-161 Nest DI metadata.
+
+Slice 5b leftovers (`customer-auth.service.ts`): line 484 (register without a phone; the register flow itself is covered end to end in `customer-auth.spec.ts`), Nest DI metadata. Slice 5c (`admin-auth.service.ts`) is next.
