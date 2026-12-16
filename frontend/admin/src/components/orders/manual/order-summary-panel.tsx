@@ -144,8 +144,8 @@ export function OrderSummaryPanel({
             {summary.delivery === null ? '—' : formatBdt(summary.delivery)}
           </Row>
           <div className="border-ledger mt-1 flex justify-between border-t pt-2.5 text-base font-semibold">
-            <span className="text-espresso">Total (COD)</span>
-            <span className="text-espresso tabular-nums">{formatBdt(summary.total)}</span>
+            <dt className="text-espresso">Total (COD)</dt>
+            <dd className="text-espresso tabular-nums">{formatBdt(summary.total)}</dd>
           </div>
         </dl>
 

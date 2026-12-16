@@ -41,7 +41,7 @@ export default function AdminAccountPage(): React.JSX.Element {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[880px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto w-full max-w-[880px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         <AdminAccountIdentity />
 
         <AdminTwoFactorSettings />
@@ -64,7 +64,7 @@ export default function AdminAccountPage(): React.JSX.Element {
             <AdminSessionActions />
           </div>
         </section>
-      </main>
+      </div>
     </div>
   );
 }
