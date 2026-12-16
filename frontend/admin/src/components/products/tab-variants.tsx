@@ -334,6 +334,7 @@ export function TabVariants(): React.JSX.Element {
           <VariantBuilderForm
             draft={draft}
             isEditing={editingLocalId !== null}
+            stockLocked={Boolean(allVariants.find((v) => v.localId === editingLocalId)?.id)}
             isReadOnly={isReadOnly}
             basePurchasePrice={state.basePurchasePrice}
             baseSellingPrice={state.basePrice}

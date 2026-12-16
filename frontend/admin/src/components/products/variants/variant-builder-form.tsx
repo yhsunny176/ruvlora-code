@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { Trash2, Upload } from 'lucide-react';
 import type { ProductDiscountType, ProductVariantType } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,8 @@ export interface VariantBuilderDraft {
 export interface VariantBuilderFormProps {
   draft: VariantBuilderDraft;
   isEditing: boolean;
+  /** Saved variant: stock changes only via Inventory adjust (row lock + log). */
+  stockLocked?: boolean;
   isReadOnly: boolean;
   basePurchasePrice: string;
   baseSellingPrice: string;
@@ -45,6 +48,7 @@ export interface VariantBuilderFormProps {
 export function VariantBuilderForm({
   draft,
   isEditing,
+  stockLocked = false,
   isReadOnly,
   basePurchasePrice,
   baseSellingPrice,
@@ -194,11 +198,13 @@ export function VariantBuilderForm({
             id="variant-stock"
             type="number"
             min={0}
-            disabled={isReadOnly}
+            disabled={isReadOnly || stockLocked}
+            aria-describedby={stockLocked ? 'variant-stock-hint' : undefined}
             value={draft.stockQuantity}
             onChange={(e) => onChange((prev) => ({ ...prev, stockQuantity: e.target.value }))}
             placeholder="e.g. 15"
           />
+          {stockLocked ? <StockInInventoryHint id="variant-stock-hint" /> : null}
         </div>
 
         <div className="space-y-1.5">
@@ -400,5 +406,18 @@ export function VariantBuilderForm({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Shown under a locked stock field: saved stock is changed only from Inventory. */
+export function StockInInventoryHint({ id }: { id: string }): React.JSX.Element {
+  return (
+    <p id={id} className="text-walnut text-xs">
+      Change stock in{' '}
+      <Link href="/inventory" className="text-espresso font-medium underline underline-offset-2">
+        Inventory
+      </Link>
+      , so every change is logged.
+    </p>
   );
 }

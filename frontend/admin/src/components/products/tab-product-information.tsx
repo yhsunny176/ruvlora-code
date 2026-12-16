@@ -29,6 +29,7 @@ import { NoteTierInputs } from '@/components/products/note-tier-inputs';
 import { QuickBrandDialog } from '@/components/products/quick-brand-dialog';
 import { TagChipInput } from '@/components/products/tag-chip-input';
 import { HighlightsEditor } from '@/components/products/highlights-editor';
+import { StockInInventoryHint } from '@/components/products/variants/variant-builder-form';
 import { useProductWorkspace } from '@/components/products/product-workspace-provider';
 import { listBrands, slugifyText, type AdminBrandRecord } from '@/lib/admin-products-client';
 import { cn } from '@/lib/utils';
@@ -455,12 +456,16 @@ export function TabProductInformation(): React.JSX.Element {
                     min={0}
                     step="1"
                     value={state.mainStockQuantity}
-                    disabled={isReadOnly}
+                    disabled={isReadOnly || Boolean(state.mainVariantId)}
+                    aria-describedby={state.mainVariantId ? 'main-variant-stock-hint' : undefined}
                     onChange={(e) =>
                       updateState((prev) => ({ ...prev, mainStockQuantity: e.target.value }))
                     }
                     placeholder="0"
                   />
+                  {state.mainVariantId ? (
+                    <StockInInventoryHint id="main-variant-stock-hint" />
+                  ) : null}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="main-variant-sku">SKU (Optional)</Label>

@@ -145,3 +145,37 @@ describe('variant note in the save payload', () => {
     expect(AdminVariantInputSchema.shape.note.parse('')).toBeNull();
   });
 });
+
+describe('variant stock lock (F-21)', () => {
+  const builder = (stockLocked: boolean) =>
+    renderToStaticMarkup(
+      <VariantBuilderForm
+        draft={draft('')}
+        isEditing
+        stockLocked={stockLocked}
+        isReadOnly={false}
+        basePurchasePrice=""
+        baseSellingPrice=""
+        formError={null}
+        isUploadingImages={false}
+        onUploadImages={() => {}}
+        onChange={() => {}}
+        onSubmit={() => {}}
+        onCancelEdit={() => {}}
+      />,
+    );
+  const stockInput = (html: string) => html.match(/<input[^>]*id="variant-stock"[^>]*>/)![0];
+
+  it('locks stock on a saved variant and points to Inventory', () => {
+    const html = builder(true);
+    expect(stockInput(html)).toContain('disabled=""');
+    expect(stockInput(html)).toContain('aria-describedby="variant-stock-hint"');
+    expect(html).toContain('href="/inventory"');
+  });
+
+  it('keeps stock editable for a variant that is not saved yet', () => {
+    const html = builder(false);
+    expect(stockInput(html)).not.toContain('disabled=""');
+    expect(html).not.toContain('href="/inventory"');
+  });
+});
