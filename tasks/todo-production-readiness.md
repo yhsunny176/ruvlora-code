@@ -70,7 +70,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 - [x] Forbidden route renders the existing 403 page for a key without the permission (`/products/:id/*` -> `products.view`; `/` and `/sales/reports` were already gated by their nav items, now under test)
 - [x] Link hidden without `orders.create` (dashboard "No orders yet" strip)
 - [x] Vitest for each gate (mock `useCan` per HANDOFF notes)
-- [ ] Live check with a staff key (blocked: needs a temp admin in the shared DB; owner to approve)
+- [x] Live check with a staff key (owner checked 2026-12-16)
       **Deps:** PR-03. **Scope:** M
 
 ### PR-07: View-only keys: hide edit actions
@@ -79,7 +79,7 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 - [x] Media, customers, coupons edit/delete buttons hidden for view-only permission keys (API already 403s). Media + converter now use `media.edit` (were role-based); the role-based `isReadOnly` is gone from `useAdminSession`
 - [x] Tests
-- [ ] Live check with a view-only role (same blocker as PR-06)
+- [x] Live check with a view-only role (owner checked 2026-12-16)
       **Deps:** PR-06. **Scope:** S–M
 
 ### PR-08: `products.publish` permission (owner + manager only)

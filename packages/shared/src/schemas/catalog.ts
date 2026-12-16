@@ -145,7 +145,8 @@ export const ProductSchema = z.object({
   variants: z.array(ProductVariantSchema).min(1, 'Product must have at least one variant'),
 });
 
-export const ProductInformationCreateSchema = z.object({
+/** No defaults, so an update never resets fields it did not send. */
+const productInformationFields = z.object({
   brandId: z.string().uuid('Valid Brand ID required'),
   name: z
     .string()
@@ -159,7 +160,7 @@ export const ProductInformationCreateSchema = z.object({
     .max(255)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be kebab-case'),
   concentration: FragranceConcentrationEnum,
-  gender: GenderEnum.default('unisex'),
+  gender: GenderEnum,
   scentFamily: ScentFamilyEnum,
   skuPrefix: z
     .string()
@@ -186,15 +187,24 @@ export const ProductInformationCreateSchema = z.object({
   sillage: SillageEnum.optional().nullable(),
   perfumer: z.string().trim().max(150).optional().nullable(),
   releaseYear: z.number().int().min(1900).max(2100).optional().nullable(),
-  stockStatus: StockStatusEnum.default('in_stock'),
-  isActive: z.boolean().default(true),
-  isFeatured: z.boolean().default(false),
-  isNewArrival: z.boolean().default(false),
-  basePrice: z.number().min(0, 'Base price cannot be negative').default(0),
+  stockStatus: StockStatusEnum,
+  isActive: z.boolean(),
+  isFeatured: z.boolean(),
+  isNewArrival: z.boolean(),
+  basePrice: z.number().min(0, 'Base price cannot be negative'),
   notes: z.array(ProductNoteItemSchema).min(1, 'Assign at least one fragrance note'),
 });
 
-export const ProductInformationUpdateSchema = ProductInformationCreateSchema.partial();
+export const ProductInformationCreateSchema = productInformationFields.extend({
+  gender: productInformationFields.shape.gender.default('unisex'),
+  stockStatus: productInformationFields.shape.stockStatus.default('in_stock'),
+  isActive: productInformationFields.shape.isActive.default(true),
+  isFeatured: productInformationFields.shape.isFeatured.default(false),
+  isNewArrival: productInformationFields.shape.isNewArrival.default(false),
+  basePrice: productInformationFields.shape.basePrice.default(0),
+});
+
+export const ProductInformationUpdateSchema = productInformationFields.partial();
 
 export const ProductDiscountTypeEnum = z.enum(['percentage', 'flat']);
 

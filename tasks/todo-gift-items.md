@@ -46,7 +46,7 @@ UI tasks also `/agent-skills:frontend-ui-engineering` + `/agent-skills:browser-t
 ## Checkpoint A
 
 - [x] api/admin/shared tests + typecheck green
-- [ ] Owner creates one gift order in the browser and approves the look
+- [x] Owner creates one gift order in the browser and approves the look (owner 2026-12-16)
 
 ## T4: Edit order keeps gifts
 
@@ -93,7 +93,7 @@ UI tasks also `/agent-skills:frontend-ui-engineering` + `/agent-skills:browser-t
 
 ## Checkpoint B
 
-- [ ] Report for a day with one gift order: revenue and discount match by hand
+- [x] Report for a day with one gift order: revenue and discount match by hand (owner 2026-12-16)
 
 ## T3-r: Responsive + e2e
 

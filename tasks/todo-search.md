@@ -55,4 +55,5 @@ Files: `frontend/web/e2e/header-search.spec.ts`.
 
 ## Checkpoint B
 
-- [ ] Owner reviews the dropdown in the browser; `pnpm ci:check` green
+- [x] Owner reviews the dropdown in the browser (owner approved 2026-12-16)
+- [ ] `pnpm ci:check` green (runs with production-readiness Checkpoint 1)

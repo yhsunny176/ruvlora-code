@@ -149,6 +149,12 @@ describe('Shared Zod Contracts & Validation', () => {
       });
       expect(partial.success).toBe(true);
     });
+
+    it('never fills defaults on update, so a PATCH cannot publish or reset fields it did not send', () => {
+      expect(ProductInformationUpdateSchema.parse({ name: 'Liquid Brun Reserve' })).toEqual({
+        name: 'Liquid Brun Reserve',
+      });
+    });
   });
 
   describe('ProductWorkspaceSaveSchema (Draft vs Publish)', () => {
