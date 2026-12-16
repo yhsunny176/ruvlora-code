@@ -186,6 +186,82 @@ describe('CouponsService', () => {
     expect(updated[0]).toEqual({ code: 'EID15', discountValue: '15.00' });
   });
 
+  it('stores a cap and dates on create as money and Date values', async () => {
+    await service().create({
+      code: 'CAP30',
+      discountType: 'percentage',
+      discountValue: 30,
+      minOrderAmount: 0,
+      maxDiscountAmount: 300,
+      usageLimit: 10,
+      validFrom: '2026-12-01T00:00:00+06:00',
+      validUntil: '2026-12-31T23:59:00+06:00',
+      isActive: false,
+    });
+    expect(inserted[0]).toMatchObject({
+      maxDiscountAmount: '300.00',
+      usageLimit: 10,
+      validFrom: new Date('2026-12-01T00:00:00+06:00'),
+      validUntil: new Date('2026-12-31T23:59:00+06:00'),
+      isActive: false,
+    });
+  });
+
+  it('writes every other field an update sends, clearing cap and dates to null', async () => {
+    // usageLimit equal to the 3 uses already made is allowed.
+    await service().update(id, {
+      discountType: 'fixed_amount',
+      minOrderAmount: 500,
+      maxDiscountAmount: null,
+      usageLimit: 3,
+      validFrom: null,
+      validUntil: null,
+      isActive: false,
+    });
+    expect(updated[0]).toEqual({
+      discountType: 'fixed_amount',
+      minOrderAmount: '500.00',
+      maxDiscountAmount: null,
+      usageLimit: 3,
+      validFrom: null,
+      validUntil: null,
+      isActive: false,
+    });
+  });
+
+  it('writes a new cap and dates as money and Date values', async () => {
+    await service().update(id, {
+      maxDiscountAmount: 250,
+      validFrom: '2026-11-15T00:00:00+06:00',
+      validUntil: '2027-01-15T00:00:00+06:00',
+      usageLimit: null,
+    });
+    expect(updated[0]).toEqual({
+      maxDiscountAmount: '250.00',
+      validFrom: new Date('2026-11-15T00:00:00+06:00'),
+      validUntil: new Date('2027-01-15T00:00:00+06:00'),
+      usageLimit: null,
+    });
+  });
+
+  it('404s when the coupon is deleted between the read and the update', async () => {
+    jest.spyOn(db, 'update').mockImplementation(() => ({ set: () => chain([]) }) as never);
+    await expect(service().update(id, { isActive: false })).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('404s when toggling an unknown coupon', async () => {
+    jest.spyOn(db, 'update').mockImplementation(() => ({ set: () => chain([]) }) as never);
+    await expect(service().setActive(id, true)).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('passes a database error that is not a duplicate code through unchanged', async () => {
+    const down = new Error('connection terminated');
+    insertError = down;
+    await expect(service().update(id, { code: 'EID20' })).rejects.toBe(down);
+  });
+
   it('toggles active', async () => {
     const result = await service().setActive(id, false);
     expect(updated[0]).toEqual({ isActive: false });

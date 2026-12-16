@@ -34,17 +34,22 @@ Each slice: list the uncovered branches, test the ones a user or the data can re
 
 ## Progress
 
-| Slice      | File                                   | Branches before → after     | Bugs found                                                                                            |
-| ---------- | -------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 1 Stock    | `inventory/inventory.service.ts`       | 55.1 → 97.95                | none (stock-tab and search SQL rendered with `PgDialect` and checked; mutation `<= 0` → `< 0` caught) |
-| 2 Orders   | `orders/orders.repository.ts`          | 79.43 → 89.29               | none (checkout stock-sum check mutated `needed` → `item.quantity` and caught)                         |
-| 2 Orders   | `orders/orders.service.ts`             | 76.66 → 90                  | none                                                                                                  |
-| 2 Orders   | `orders/orders-admin.controller.ts`    | 50 → 92.85                  | none                                                                                                  |
-| 3 Checkout | `orders/anti-fraud.service.ts`         | 76.31 → 97.36               | none (empty phone+IP skip removed as a mutation and caught)                                           |
-| 3 Checkout | `orders/customer-orders.service.ts`    | 83.33 → 96.66               | none (`reason \|\| undefined` mutated and caught)                                                     |
-| 3 Checkout | `orders/customer-orders.controller.ts` | 80 → 80 (lines 78.57 → 100) | none (list/detail routes: no-store, session account, locked account reads nothing)                    |
-| 3 Checkout | `orders/checkout.*`                    | unchanged (84.61 / 83.33)   | none                                                                                                  |
+| Slice      | File                                        | Branches before → after     | Bugs found                                                                                            |
+| ---------- | ------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 1 Stock    | `inventory/inventory.service.ts`            | 55.1 → 97.95                | none (stock-tab and search SQL rendered with `PgDialect` and checked; mutation `<= 0` → `< 0` caught) |
+| 2 Orders   | `orders/orders.repository.ts`               | 79.43 → 89.29               | none (checkout stock-sum check mutated `needed` → `item.quantity` and caught)                         |
+| 2 Orders   | `orders/orders.service.ts`                  | 76.66 → 90                  | none                                                                                                  |
+| 2 Orders   | `orders/orders-admin.controller.ts`         | 50 → 92.85                  | none                                                                                                  |
+| 3 Checkout | `orders/anti-fraud.service.ts`              | 76.31 → 97.36               | none (empty phone+IP skip removed as a mutation and caught)                                           |
+| 3 Checkout | `orders/customer-orders.service.ts`         | 83.33 → 96.66               | none (`reason \|\| undefined` mutated and caught)                                                     |
+| 3 Checkout | `orders/customer-orders.controller.ts`      | 80 → 80 (lines 78.57 → 100) | none (list/detail routes: no-store, session account, locked account reads nothing)                    |
+| 3 Checkout | `orders/checkout.*`                         | unchanged (84.61 / 83.33)   | none                                                                                                  |
+| 4 Coupons  | `coupons/coupons.service.ts`                | 73.13 → 95.52               | none (usage limit `<` → `<=` mutated and caught)                                                      |
+| 4 Coupons  | `settings/delivery-zones.service.ts`        | 72.72 → 100                 | none                                                                                                  |
+| 4 Coupons  | shared `coupon-rules.ts` (no coverage tool) | +2 tests                    | none (`validUntil` `>` → `>=` and cap-on-fixed mutated and caught)                                    |
 
 Slice 2 leftovers (38 repository branches), not tested on purpose: unreachable guards (`INSERT … RETURNING` with no row, missing customer after upsert, variant gone while `order_items.variant_id` is `ON DELETE RESTRICT`), read-side `?? null` fallbacks (no image, no zone join, null discount), Nest DI metadata branches.
 
 Slice 3 leftovers: only Nest DI constructor metadata branches (`typeof X === 'undefined' ? Object : X` emitted by `emitDecoratorMetadata`) in all five files; `checkout.controller.ts` line 78 (`trackOrder`) is a one-line passthrough to the tested `CheckoutService.trackOrder`.
+
+Slice 4 leftovers (`coupons.service.ts` lines 133, 142, 177): unreachable guards (`INSERT … RETURNING` with no row, Zod failure with no issue, `count()` with no row).
