@@ -32,3 +32,12 @@ describe('wishlist schemas', () => {
     expect(PublicProductListQuerySchema.safeParse({ ids: 'nope' }).success).toBe(false);
   });
 });
+
+describe('admin wishlist report schemas', () => {
+  it('defaults to every stock level, page 1 of 20', async () => {
+    const { AdminWishlistQuerySchema } = await import('../src');
+    expect(AdminWishlistQuerySchema.parse({})).toEqual({ stock: 'all', page: 1, limit: 20 });
+    expect(AdminWishlistQuerySchema.safeParse({ stock: 'attention' }).success).toBe(false);
+    expect(AdminWishlistQuerySchema.safeParse({ limit: '500' }).success).toBe(false);
+  });
+});
