@@ -80,7 +80,7 @@ ruvlora-code/
 │   └── api/                       # NestJS 12.6.0 on Fastify (@nestjs/platform-fastify)
 │       ├── src/
 │       │   ├── modules/           # auth, products, orders, inventory, media, cms
-│       │   ├── common/            # guards (RBAC), pipes (Zod), filters (Sentry)
+│       │   ├── common/            # guards (RBAC), pipes (Zod), filters (GlitchTip error tracking)
 │       │   ├── database/          # Drizzle schema, connection pool, migrations
 │       │   └── main.ts
 │       ├── test/                  # Jest + Supertest integration tests
@@ -527,15 +527,15 @@ In high-demand fragrance releases, overselling must be physically prevented at t
 
 ## 9. Phased Roadmap (MVP → v1.1)
 
-| Phase                                       | Scope & Modules                                                                                                   | Deliverables                                                     |     Est. Timeline     |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | :-------------------: |
-| **Phase 1: Foundation & Data**              | Monorepo scaffolding, Supabase Postgres schema, Drizzle ORM, Zod shared contracts, Dockerfiles                    | Monorepo builds cleanly; DB migrations run; test harnesses green |       1.5 Weeks       |
-| **Phase 2: Core API & Media**               | NestJS Fastify core, Auth JWKS + MFA, Sharp R2 media upload, Product & Brand CRUD endpoints                       | Admin can authenticate with MFA and upload perfume photos        |       2.0 Weeks       |
-| **Phase 3: Admin Management App**           | Admin UI (`frontend/admin`), TanStack Table for products/brands/notes, Tiptap description editor, order table     | Admin can manage catalog, view orders, and toggle blocklists     |       2.0 Weeks       |
-| **Phase 4: Storefront Catalog**             | Next.js 16 RSC storefront (`frontend/web`), category & product pages, perfume note pyramid visualizer, search FTS | Ultra-fast mobile browsing, 95+ Lighthouse score verified        |       2.0 Weeks       |
-| **Phase 5: Cart, COD Checkout & Invoicing** | Zustand cart, Turnstile integration, atomic checkout transaction, order status transitions, print CSS invoice     | Complete end-to-end COD checkout and admin fulfillment cycle     |       1.5 Weeks       |
-| **Phase 6: Hardening & Launch**             | Playwright E2E tests, Sentry instrumentation, Dokploy VPS deployment via Docker Compose, DNS cutover              | **MVP Production Launch**                                        |       1.0 Week        |
-| **v1.1: Automation Upgrades**               | Bangladesh Courier API integration (Steadfast/Pathao), SMS OTP Gateway (Greenweb), Decant/Sample inventory        | Automated parcel booking, SMS notifications, decants             | Backlog (Post-Launch) |
+| Phase                                       | Scope & Modules                                                                                                      | Deliverables                                                     |     Est. Timeline     |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | :-------------------: |
+| **Phase 1: Foundation & Data**              | Monorepo scaffolding, Supabase Postgres schema, Drizzle ORM, Zod shared contracts, Dockerfiles                       | Monorepo builds cleanly; DB migrations run; test harnesses green |       1.5 Weeks       |
+| **Phase 2: Core API & Media**               | NestJS Fastify core, Auth JWKS + MFA, Sharp R2 media upload, Product & Brand CRUD endpoints                          | Admin can authenticate with MFA and upload perfume photos        |       2.0 Weeks       |
+| **Phase 3: Admin Management App**           | Admin UI (`frontend/admin`), TanStack Table for products/brands/notes, Tiptap description editor, order table        | Admin can manage catalog, view orders, and toggle blocklists     |       2.0 Weeks       |
+| **Phase 4: Storefront Catalog**             | Next.js 16 RSC storefront (`frontend/web`), category & product pages, perfume note pyramid visualizer, search FTS    | Ultra-fast mobile browsing, 95+ Lighthouse score verified        |       2.0 Weeks       |
+| **Phase 5: Cart, COD Checkout & Invoicing** | Zustand cart, Turnstile integration, atomic checkout transaction, order status transitions, print CSS invoice        | Complete end-to-end COD checkout and admin fulfillment cycle     |       1.5 Weeks       |
+| **Phase 6: Hardening & Launch**             | Playwright E2E tests, GlitchTip error tracking (self-hosted), Dokploy VPS deployment via Docker Compose, DNS cutover | **MVP Production Launch**                                        |       1.0 Week        |
+| **v1.1: Automation Upgrades**               | Bangladesh Courier API integration (Steadfast/Pathao), SMS OTP Gateway (Greenweb), Decant/Sample inventory           | Automated parcel booking, SMS notifications, decants             | Backlog (Post-Launch) |
 
 ---
 

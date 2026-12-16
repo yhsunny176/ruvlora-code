@@ -154,11 +154,11 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 - [x] `GlobalHttpExceptionFilter`: no stack traces or SQL in prod responses; every 5xx logged once with request id
 - [x] Structured JSON logs (Fastify/pino already in Nest-Fastify) with no PII or tokens
 - [x] `/health` checks DB reachability (liveness vs readiness) for Docker healthchecks
-- [ ] Sentry (approved) in api, web and admin (needs owner's Sentry org + 3 DSNs): PII scrubbing on, source maps uploaded in CI and not served publicly, DSN in `.env.example`
-  - [x] api: `@sentry/node` 11, off without `SENTRY_DSN`; 5xx captured with `requestId` tag; no headers/cookies/bodies/query/SQL params/local vars (checked against a fake ingest)
-  - [x] web + admin: `@sentry/nextjs` 11, off without `NEXT_PUBLIC_SENTRY_DSN`; browser + server (`onRequestError`) + error boundaries; shared `scrubSentryEvent` strips query strings, user, cookies, headers, console breadcrumbs; DSN origin in both CSPs (checked against a fake ingest)
-  - [x] source maps: uploaded in the prod image build (BuildKit secret `sentry_auth_token`), client maps deleted after; builds without the token skip the upload
-  - [ ] owner: create the Sentry org + 3 projects; set DSNs, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT_WEB/ADMIN` in Dokploy
+- [x] Error tracking in api, web and admin: **self-hosted GlitchTip** (owner 2026-12-16, replaced Sentry cloud), PII scrubbing on, source maps uploaded in the image build and not served publicly, DSN in `.env.example`
+  - [x] api: `@sentry/node` 11 (GlitchTip's client), off without `GLITCHTIP_DSN`; 5xx with `requestId` tag; no headers/cookies/bodies/query/SQL params/local vars
+  - [x] web + admin: `@sentry/nextjs` 11, off without `NEXT_PUBLIC_GLITCHTIP_DSN`; browser + server + error boundaries; shared `scrubErrorEvent`; no BrowserSession (GlitchTip has no sessions); DSN origin in both CSPs
+  - [x] source maps to GlitchTip (BuildKit secret `glitchtip_auth_token`), client maps deleted; `glitchtip` + `glitchtip-postgres` in compose; checked end to end on local GlitchTip 7.0.1
+  - [ ] owner (with the VPS): first-time GlitchTip setup, deploy guide §3
 - [x] F-13: production 500 bodies say "Internal server error" for non-HTTP errors; detail only in logs; test both branches
       **Scope:** M
 

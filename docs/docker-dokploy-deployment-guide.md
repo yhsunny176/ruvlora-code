@@ -40,7 +40,16 @@ All images: `node:26.13.1-slim`, run as the non-root `node` user, `HEALTHCHECK` 
 
 **Build-time vs runtime values.** `NEXT_PUBLIC_*` and `API_PROXY_TARGET` are baked into the web/admin images (compose passes them as build args). Changing a domain or the Pixel ID means rebuilding, not restarting. Secrets (`DATABASE_URL`, `AUTH_JWT_SECRET`, `REVALIDATE_SECRET`, `INTERNAL_API_KEY`, `META_CAPI_ACCESS_TOKEN`, ...) are runtime env only and never enter an image.
 
-**Sentry (optional, all off when unset).** Compose vars: `SENTRY_DSN_API`, `SENTRY_DSN_WEB`, `SENTRY_DSN_ADMIN` (one Sentry project each), `SENTRY_ENVIRONMENT` (default `production`), `SENTRY_RELEASE` (git sha). Source maps: set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT_WEB`, `SENTRY_PROJECT_ADMIN`; the web/admin builds upload their maps and delete the client maps, so they are never served. The token reaches the build as a BuildKit secret, never an image layer. Without it the build skips the upload.
+**Error tracking: self-hosted GlitchTip (MIT, free; optional, all off when unset).** The `glitchtip` + `glitchtip-postgres` services in the compose file run it (~250 MB RAM; no Valkey). The apps use the open-source `@sentry/*` SDKs as GlitchTip's client; nothing goes to sentry.io. Compose vars: `GLITCHTIP_URL` (its public URL, e.g. `https://errors.example.com`), `GLITCHTIP_SECRET_KEY` and `GLITCHTIP_DB_PASSWORD` (random 64 hex each), optional `GLITCHTIP_EMAIL_URL` (SMTP for alert emails; default prints to the log), `GLITCHTIP_RETENTION_DAYS` (default 30); app side `GLITCHTIP_DSN_API`, `GLITCHTIP_DSN_WEB`, `GLITCHTIP_DSN_ADMIN`, `GLITCHTIP_ENVIRONMENT` (default `production`), `GLITCHTIP_RELEASE` (git sha). Source maps: `GLITCHTIP_AUTH_TOKEN` (BuildKit secret, never in an image layer), `GLITCHTIP_ORG`, `GLITCHTIP_PROJECT_WEB`, `GLITCHTIP_PROJECT_ADMIN`; web/admin builds upload their maps to GlitchTip and delete the client maps.
+
+First-time setup (order matters, DSNs are baked into the web/admin builds):
+
+1. Deploy with only the GlitchTip vars set, assign its domain to `glitchtip:8000` in Dokploy.
+2. Create the owner account (sign-up is disabled): `docker compose exec glitchtip ./manage.py createsuperuser`.
+3. Log in at `GLITCHTIP_URL`, create an organization and three projects (`api`, `web`, `admin`); copy each project's DSN (Settings -> Client Keys).
+4. Profile -> Auth Tokens: create a token with `project:releases` and `org:read` -> `GLITCHTIP_AUTH_TOKEN`.
+5. Set the DSN/org/project vars and redeploy (rebuilds web/admin with the DSNs).
+   Checked locally 2026-12-16 against GlitchTip 7.0.1: api/web/admin events arrive, web/admin stack traces resolve to source files, no tokens/phones/emails/cookies in events.
 
 **Migrations are not in the image.** Run `pnpm db:migrate` in `backend/api` against the production `DATABASE_URL` before deploying an image that needs a new migration.
 

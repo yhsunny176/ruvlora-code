@@ -24,20 +24,29 @@ x-next-build-args: &next-build-args
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
   NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
   NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
-  # Sentry: each app has its own DSN/project (below). Source maps upload only with the
-  # sentry_auth_token build secret; without it the build skips the upload.
-  NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
-  SENTRY_ORG: ${SENTRY_ORG:-}
-  SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+  # GlitchTip (self-hosted error tracking, service below): each app has its own DSN/project.
+  # Source maps upload only with the glitchtip_auth_token build secret; without it the build
+  # skips the upload. GLITCHTIP_URL must be the public GlitchTip URL (the build reaches it there).
+  NEXT_PUBLIC_GLITCHTIP_ENVIRONMENT: ${GLITCHTIP_ENVIRONMENT:-production}
+  GLITCHTIP_URL: ${GLITCHTIP_URL:-}
+  GLITCHTIP_ORG: ${GLITCHTIP_ORG:-}
+  GLITCHTIP_RELEASE: ${GLITCHTIP_RELEASE:-}
 
 # Build-time only (BuildKit secret): never stored in an image layer.
 secrets:
-  sentry_auth_token:
-    environment: SENTRY_AUTH_TOKEN
+  glitchtip_auth_token:
+    environment: GLITCHTIP_AUTH_TOKEN
 
 networks:
   dokploy-network:
     external: true
+  # GlitchTip's database is reachable only from GlitchTip.
+  glitchtip-internal:
+    internal: true
+
+volumes:
+  glitchtip-pg-data:
+  glitchtip-uploads:
 
 services:
   api:
@@ -77,20 +86,20 @@ services:
       META_PIXEL_ID: ${META_PIXEL_ID:-}
       META_CAPI_ACCESS_TOKEN: ${META_CAPI_ACCESS_TOKEN:-}
       META_GRAPH_API_VERSION: ${META_GRAPH_API_VERSION:-}
-      SENTRY_DSN: ${SENTRY_DSN_API:-}
-      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
-      SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+      GLITCHTIP_DSN: ${GLITCHTIP_DSN_API:-}
+      GLITCHTIP_ENVIRONMENT: ${GLITCHTIP_ENVIRONMENT:-production}
+      GLITCHTIP_RELEASE: ${GLITCHTIP_RELEASE:-}
 
   web:
     <<: *defaults
     build:
       context: .
       dockerfile: frontend/web/Dockerfile
-      secrets: [sentry_auth_token]
+      secrets: [glitchtip_auth_token]
       args:
         <<: *next-build-args
-        NEXT_PUBLIC_SENTRY_DSN: ${SENTRY_DSN_WEB:-}
-        SENTRY_PROJECT: ${SENTRY_PROJECT_WEB:-}
+        NEXT_PUBLIC_GLITCHTIP_DSN: ${GLITCHTIP_DSN_WEB:-}
+        GLITCHTIP_PROJECT: ${GLITCHTIP_PROJECT_WEB:-}
         NEXT_PUBLIC_META_PIXEL_ID: ${META_PIXEL_ID:-}
         NEXT_PUBLIC_META_TRACKING_ENABLED: ${META_TRACKING_ENABLED:-false}
     mem_limit: 768m
@@ -113,14 +122,61 @@ services:
     build:
       context: .
       dockerfile: frontend/admin/Dockerfile
-      secrets: [sentry_auth_token]
+      secrets: [glitchtip_auth_token]
       args:
         <<: *next-build-args
-        NEXT_PUBLIC_SENTRY_DSN: ${SENTRY_DSN_ADMIN:-}
-        SENTRY_PROJECT: ${SENTRY_PROJECT_ADMIN:-}
+        NEXT_PUBLIC_GLITCHTIP_DSN: ${GLITCHTIP_DSN_ADMIN:-}
+        GLITCHTIP_PROJECT: ${GLITCHTIP_PROJECT_ADMIN:-}
     mem_limit: 512m
     expose:
       - '3001'
     depends_on:
       api:
+        condition: service_healthy
+
+  # Self-hosted error tracking (MIT, Sentry-protocol compatible). Assign its domain (GLITCHTIP_URL,
+  # e.g. https://errors.example.com) to glitchtip:8000 in Dokploy. One container runs web + worker;
+  # with VALKEY_URL empty, Postgres also carries the task queue and cache (~250 MB RAM measured).
+  glitchtip-postgres:
+    <<: *defaults
+    image: postgres:18.7
+    command: -c max_locks_per_transaction=512
+    networks:
+      - glitchtip-internal
+    mem_limit: 512m
+    environment:
+      POSTGRES_DB: glitchtip
+      POSTGRES_USER: glitchtip
+      POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD}
+    volumes:
+      - glitchtip-pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U glitchtip -d glitchtip']
+      interval: 10s
+      retries: 10
+
+  glitchtip:
+    <<: *defaults
+    image: glitchtip/glitchtip:7.0.1
+    networks:
+      - dokploy-network
+      - glitchtip-internal
+    mem_limit: 768m
+    expose:
+      - '8000'
+    environment:
+      DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD}@glitchtip-postgres:5432/glitchtip
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY}
+      GLITCHTIP_DOMAIN: ${GLITCHTIP_URL}
+      DEFAULT_FROM_EMAIL: ${GLITCHTIP_FROM_EMAIL:-${AUTH_EMAIL_FROM}}
+      EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
+      VALKEY_URL: ''
+      # Only the owner's account (created with createsuperuser); nobody can sign up.
+      ENABLE_USER_REGISTRATION: 'false'
+      ENABLE_ORGANIZATION_CREATION: 'false'
+      GLITCHTIP_RETENTION_DAYS: ${GLITCHTIP_RETENTION_DAYS:-30}
+    volumes:
+      - glitchtip-uploads:/code/uploads
+    depends_on:
+      glitchtip-postgres:
         condition: service_healthy

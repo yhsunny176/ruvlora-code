@@ -29,7 +29,7 @@ The Vercel deployment is a **test environment only**; production goes fresh onto
 | Before commit                                                                         | `/agent-skills:code-review-and-quality` (or `/ponytail:ponytail-review`), then `/agent-skills:git-workflow-and-versioning` | Review, then a Conventional Commit pushed to `dev`                     |
 | Decision made                                                                         | `/agent-skills:documentation-and-adrs`                                                                                     | ADR in `docs/decisions` for VPS, proxy and logging choices             |
 
-**Ask the owner first** (CLAUDE.md): DB schema/index migrations, other new dependencies (Sentry + autocannon are **approved**), order state machine changes, the Vercel→VPS cutover itself.
+**Ask the owner first** (CLAUDE.md): DB schema/index migrations, other new dependencies (GlitchTip self-hosted error tracking, via the MIT `@sentry/*` SDKs, + autocannon are **approved**), order state machine changes, the Vercel→VPS cutover itself.
 **Audit tasks are read-only.** They write findings to `docs/production-readiness/findings.md` (one row per finding: id, severity, file:line, fix task). Fix tasks consume that ledger, so nothing found is lost between sessions.
 
 ## Architecture decisions
@@ -148,6 +148,6 @@ Must be sequential: PR-04 → PR-27 → PR-30 (IP trust depends on the proxy top
 
 1. Production is a fresh, full VPS deployment; Vercel is test-only.
 2. Cloudflare proxy on. **Still open: VPS provider/size.** Recommendation: Singapore region, 4 vCPU / 8 GB RAM (3 Node containers + Dokploy + Traefik; 4 GB is the floor), IPv6 enabled.
-3. Sentry and autocannon (dev-only) approved as new dependencies.
+3. Sentry and autocannon (dev-only) approved as new dependencies. **2026-12-16: owner replaced Sentry cloud with self-hosted GlitchTip** (free, MIT; same SDKs, no sentry.io).
 4. Only owner and manager may publish products; staff never, even with `products.edit`.
 5. Direct DB connection; new production Supabase project and R2 bucket.
