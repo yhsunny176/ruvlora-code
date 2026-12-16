@@ -155,6 +155,11 @@ describe('Shared Zod Contracts & Validation', () => {
         name: 'Liquid Brun Reserve',
       });
     });
+
+    it('creates a draft when isActive is not sent (a new product has no variants yet)', () => {
+      const { isActive: _omitted, ...withoutStatus } = validCreatePayload;
+      expect(ProductInformationCreateSchema.parse(withoutStatus).isActive).toBe(false);
+    });
   });
 
   describe('ProductWorkspaceSaveSchema (Draft vs Publish)', () => {

@@ -39,7 +39,7 @@ describe('ProductsService (Admin Product Information)', () => {
     perfumer: 'Hamid Merati-Kashani',
     releaseYear: 2024,
     stockStatus: 'in_stock',
-    isActive: true,
+    isActive: false,
     isFeatured: true,
     isNewArrival: false,
     basePrice: 0,
@@ -419,5 +419,78 @@ describe('ProductsService (Admin Product Information)', () => {
       expect(result.updated).toEqual([]);
       expect(db.update).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('ProductsService: PATCH/POST cannot put an incomplete product live', () => {
+  let service: ProductsService;
+
+  const productRow = (isActive: boolean): any => ({
+    from: jest.fn().mockReturnThis(),
+    where: jest.fn().mockReturnThis(),
+    limit: jest.fn().mockResolvedValue([{ id: 'prod-uuid-1', slug: 'p', isActive }]),
+  });
+
+  beforeEach(() => {
+    service = new ProductsService();
+    jest.restoreAllMocks();
+    jest.clearAllMocks();
+  });
+
+  it('refuses to publish a draft that fails the publish check, and writes nothing', async () => {
+    (db.select as jest.Mock).mockReturnValueOnce(productRow(false));
+    jest
+      .spyOn(service, 'getAdminProductById')
+      .mockResolvedValue({ id: 'prod-uuid-1', name: 'Draft', notes: [] } as never);
+    const blockers = jest
+      .spyOn(readiness, 'getPublishBlockers')
+      .mockReturnValue(['Add at least one variant']);
+
+    await expect(
+      service.updateAdminProductInformation('prod-uuid-1', { isActive: true, name: 'Renamed' }),
+    ).rejects.toMatchObject({
+      status: 400,
+      response: { reasons: ['Add at least one variant'] },
+    });
+    // The check sees the PATCH merged over the stored product.
+    expect(blockers).toHaveBeenCalledWith(expect.objectContaining({ name: 'Renamed' }));
+    expect(db.transaction).not.toHaveBeenCalled();
+  });
+
+  it('publishes a draft that passes the publish check', async () => {
+    (db.select as jest.Mock).mockReturnValueOnce(productRow(false));
+    jest
+      .spyOn(service, 'getAdminProductById')
+      .mockResolvedValue({ id: 'prod-uuid-1', notes: [] } as never);
+    jest.spyOn(readiness, 'getPublishBlockers').mockReturnValue([]);
+    const txUpdate: any = { set: jest.fn().mockReturnThis(), where: jest.fn() };
+    (db.transaction as jest.Mock).mockImplementation(async (cb) =>
+      cb({ update: jest.fn().mockReturnValue(txUpdate) }),
+    );
+
+    await service.updateAdminProductInformation('prod-uuid-1', { isActive: true });
+
+    expect(txUpdate.set).toHaveBeenCalledWith(expect.objectContaining({ isActive: true }));
+  });
+
+  it('skips the check when the product is already live (editing a live product stays allowed)', async () => {
+    (db.select as jest.Mock).mockReturnValueOnce(productRow(true));
+    jest.spyOn(service, 'getAdminProductById').mockResolvedValue({ id: 'prod-uuid-1' } as never);
+    const blockers = jest.spyOn(readiness, 'getPublishBlockers');
+    const txUpdate: any = { set: jest.fn().mockReturnThis(), where: jest.fn() };
+    (db.transaction as jest.Mock).mockImplementation(async (cb) =>
+      cb({ update: jest.fn().mockReturnValue(txUpdate) }),
+    );
+
+    await service.updateAdminProductInformation('prod-uuid-1', { isActive: true, name: 'X' });
+
+    expect(blockers).not.toHaveBeenCalled();
+  });
+
+  it('refuses to create a product live, since it has no variants or images yet', async () => {
+    await expect(
+      service.createAdminProductInformation({ isActive: true } as never),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(db.select).not.toHaveBeenCalled();
   });
 });

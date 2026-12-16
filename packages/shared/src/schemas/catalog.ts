@@ -198,7 +198,8 @@ const productInformationFields = z.object({
 export const ProductInformationCreateSchema = productInformationFields.extend({
   gender: productInformationFields.shape.gender.default('unisex'),
   stockStatus: productInformationFields.shape.stockStatus.default('in_stock'),
-  isActive: productInformationFields.shape.isActive.default(true),
+  // A new product has no variants or images yet, so it starts as a draft.
+  isActive: productInformationFields.shape.isActive.default(false),
   isFeatured: productInformationFields.shape.isFeatured.default(false),
   isNewArrival: productInformationFields.shape.isNewArrival.default(false),
   basePrice: productInformationFields.shape.basePrice.default(0),

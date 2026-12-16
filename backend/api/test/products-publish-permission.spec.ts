@@ -114,7 +114,7 @@ describe('products.publish gate (staff can never publish or unpublish)', () => {
     ['publish a new product', 'post', '/admin/products/workspace', publish, null],
     ['publish a draft', 'patch', `/admin/products/${ID}/workspace`, publish, false],
     ['unpublish a live product', 'patch', `/admin/products/${ID}/workspace`, draft, true],
-    ['create live (isActive defaults to true)', 'post', '/admin/products', info, null],
+    ['create live', 'post', '/admin/products', { ...info, isActive: true }, null],
     ['set isActive on a draft', 'patch', `/admin/products/${ID}`, { isActive: true }, false],
     [
       'clear isActive on a live product',
@@ -129,7 +129,7 @@ describe('products.publish gate (staff can never publish or unpublish)', () => {
     ['save a new draft', 'post', '/admin/products/workspace', draft, null],
     ['save a draft', 'patch', `/admin/products/${ID}/workspace`, draft, false],
     ['edit a live product (stays live)', 'patch', `/admin/products/${ID}/workspace`, publish, true],
-    ['create a draft', 'post', '/admin/products', { ...info, isActive: false }, null],
+    ['create a draft (the default)', 'post', '/admin/products', info, null],
     ['edit fields only', 'patch', `/admin/products/${ID}`, { name: 'New name' }, true],
     ['resend isActive unchanged', 'patch', `/admin/products/${ID}`, { isActive: true }, true],
   ];

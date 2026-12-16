@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
   ConflictException,
@@ -1061,6 +1062,12 @@ export class ProductsService {
   }
 
   async createAdminProductInformation(dto: ProductInformationCreate) {
+    if (dto.isActive) {
+      throw new BadRequestException(
+        'A new product has no variants or images yet. Create it as a draft, then publish it from the editor.',
+      );
+    }
+
     const [existingSlug] = await db
       .select({ id: products.id })
       .from(products)
@@ -1134,7 +1141,7 @@ export class ProductsService {
 
   async updateAdminProductInformation(id: string, dto: ProductInformationUpdate) {
     const [existing] = await db
-      .select({ id: products.id, slug: products.slug })
+      .select({ id: products.id, slug: products.slug, isActive: products.isActive })
       .from(products)
       .where(eq(products.id, id))
       .limit(1);
@@ -1164,6 +1171,19 @@ export class ProductsService {
 
       if (!brand) {
         throw new NotFoundException(`Brand not found: ${dto.brandId}`);
+      }
+    }
+
+    if (dto.isActive === true && !existing.isActive) {
+      // Same gate as the editor's Publish and bulk publish, run on the product as it would be saved.
+      const current = await this.getAdminProductById(id);
+      const reasons = getPublishBlockers({
+        ...current,
+        ...dto,
+        notes: dto.notes ?? current.notes,
+      } as unknown as PublishReadinessRecord);
+      if (reasons.length > 0) {
+        throw new BadRequestException({ message: 'Product is not ready to publish', reasons });
       }
     }
 
