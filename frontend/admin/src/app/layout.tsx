@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import { connection } from 'next/server';
 import { Toaster } from '@/components/ui/toaster';
 import { AdminQueryProvider } from '@/lib/query-client';
 import './globals.css';
@@ -30,11 +31,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
-}>): React.JSX.Element {
+}>): Promise<React.JSX.Element> {
+  // Render per request so Next can stamp the proxy's CSP nonce on its scripts (F-17).
+  await connection();
   return (
     <html lang="en" className={`${adminSans.variable} ${adminMono.variable}`}>
       <body className="bg-canvas text-espresso min-h-screen font-sans antialiased">
