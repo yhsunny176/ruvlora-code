@@ -13,6 +13,7 @@ import {
   listAdminMedia,
   scoreMediaAssetMatch,
   uploadAdminMediaAsset,
+  uploadEach,
   type AdminMediaAsset,
   type AdminMediaAssetRole,
   type AdminMediaFolder,
@@ -172,30 +173,35 @@ export function MediaPickerModal({
       .map((v) => v.trim());
 
     try {
-      const uploaded: AdminMediaAsset[] = [];
       const filesToUpload = mode === 'single' ? [files[0]!] : Array.from(files);
-      for (const file of filesToUpload) {
-        const created = await uploadAdminMediaAsset(file, {
+      const { uploaded, failed, firstError } = await uploadEach(filesToUpload, (file) =>
+        uploadAdminMediaAsset(file, {
           folder,
           assetRole: preferredRole,
           altText: productContext?.name?.trim() || undefined,
           tags: autoTags,
-        });
-        uploaded.push(created);
-      }
-
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'media'] });
-      if (mode === 'single' && uploaded[0]) {
-        setSelectedAssets([uploaded[0]]);
-      } else {
-        setSelectedAssets((prev) => [...prev, ...uploaded]);
-      }
-    } catch (err) {
-      toast.error(
-        err instanceof ApiError
-          ? err.message
-          : 'Failed to upload image. Verify R2 configuration and file size.',
+        }),
       );
+
+      if (uploaded.length > 0) {
+        await queryClient.invalidateQueries({ queryKey: ['admin', 'media'] });
+        if (mode === 'single' && uploaded[0]) {
+          setSelectedAssets([uploaded[0]]);
+        } else {
+          setSelectedAssets((prev) => [...prev, ...uploaded]);
+        }
+      }
+      if (failed > 0) {
+        const reason =
+          firstError instanceof ApiError
+            ? firstError.message
+            : 'Failed to upload image. Verify R2 configuration and file size.';
+        toast.error(
+          uploaded.length > 0
+            ? `${failed} of ${filesToUpload.length} images failed: ${reason} The others were uploaded and selected.`
+            : reason,
+        );
+      }
     } finally {
       setIsUploading(false);
     }

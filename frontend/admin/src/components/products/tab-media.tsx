@@ -24,7 +24,7 @@ import {
   type WorkspaceImageItem,
   type WorkspaceVariantItem,
 } from '@/components/products/product-workspace-provider';
-import { extractFilenameFromUrl, type AdminMediaAsset } from '@/lib/admin-media-client';
+import { extractFilenameFromUrl, uploadEach, type AdminMediaAsset } from '@/lib/admin-media-client';
 import { getVariantTypeShortLabel } from '@/components/products/variants/variant-types';
 import { listBrands, uploadAdminMedia } from '@/lib/admin-products-client';
 import { ApiError } from '@/lib/query-client';
@@ -114,48 +114,54 @@ export function TabMedia(): React.JSX.Element {
 
     try {
       const filesToProcess = target === 'thumbnail' ? [files[0]!] : Array.from(files);
-      const uploadedItems: WorkspaceImageItem[] = [];
-      for (const file of filesToProcess) {
-        const result = await uploadAdminMedia(file, 'products', {
+      const { uploaded, failed, firstError } = await uploadEach(filesToProcess, (file) =>
+        uploadAdminMedia(file, 'products', {
           assetRole: target === 'thumbnail' ? 'thumbnail' : 'gallery',
           altText: sharedAltText || state.name || undefined,
           tags: autoTags,
-        });
-        uploadedItems.push({
-          localId: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          variantId: selectedVariantObj?.id ?? '',
-          variantSku: selectedVariantObj?.sku,
-          imageUrl: result.fullUrl || result.cardUrl,
-          altText: sharedAltText || result.altText || state.name || 'Ruvlora perfume bottle',
-          sortOrder: state.images.length + uploadedItems.length,
-          isPrimary: target === 'thumbnail' && uploadedItems.length === 0,
+        }),
+      );
+      const uploadedItems: WorkspaceImageItem[] = uploaded.map((result, idx) => ({
+        localId: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        variantId: selectedVariantObj?.id ?? '',
+        variantSku: selectedVariantObj?.sku,
+        imageUrl: result.fullUrl || result.cardUrl,
+        altText: sharedAltText || result.altText || state.name || 'Ruvlora perfume bottle',
+        sortOrder: state.images.length + idx,
+        isPrimary: target === 'thumbnail' && idx === 0,
+      }));
+
+      if (uploadedItems.length > 0) {
+        await queryClient.invalidateQueries({ queryKey: ['admin', 'media'] });
+
+        updateState((prev) => {
+          if (target === 'thumbnail' && uploadedItems[0]) {
+            const cleared = prev.images.map((img) => ({ ...img, isPrimary: false }));
+            return { ...prev, images: [uploadedItems[0], ...cleared] };
+          }
+          return {
+            ...prev,
+            images: [
+              ...prev.images,
+              ...uploadedItems.map((item, idx) => ({
+                ...item,
+                isPrimary: prev.images.length === 0 && idx === 0,
+              })),
+            ],
+          };
         });
       }
-
-      await queryClient.invalidateQueries({ queryKey: ['admin', 'media'] });
-
-      updateState((prev) => {
-        if (target === 'thumbnail' && uploadedItems[0]) {
-          const cleared = prev.images.map((img) => ({ ...img, isPrimary: false }));
-          return { ...prev, images: [uploadedItems[0], ...cleared] };
-        }
-        return {
-          ...prev,
-          images: [
-            ...prev.images,
-            ...uploadedItems.map((item, idx) => ({
-              ...item,
-              isPrimary: prev.images.length === 0 && idx === 0,
-            })),
-          ],
-        };
-      });
-    } catch (err) {
-      toast.error(
-        err instanceof ApiError
-          ? err.message
-          : 'Upload failed. Verify Cloudflare R2 configuration or attach an image URL.',
-      );
+      if (failed > 0) {
+        const reason =
+          firstError instanceof ApiError
+            ? firstError.message
+            : 'Upload failed. Verify Cloudflare R2 configuration or attach an image URL.';
+        toast.error(
+          uploadedItems.length > 0
+            ? `${failed} of ${filesToProcess.length} images failed: ${reason} The others were added.`
+            : reason,
+        );
+      }
     } finally {
       setUploadingTarget(null);
     }

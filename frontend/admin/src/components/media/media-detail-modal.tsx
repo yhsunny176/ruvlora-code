@@ -266,7 +266,7 @@ export function MediaDetailModal({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-status-danger-ink text-xs font-medium">
                       {asset.usageCount > 0
-                        ? `Used by ${asset.usageCount} product slot(s). Delete from R2 anyway?`
+                        ? `Used in ${asset.usageCount} place(s) (products, banners or brand logos). Delete from R2 anyway?`
                         : 'Permanently delete from R2?'}
                     </span>
                     <Button
