@@ -151,10 +151,10 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 **Skills:** `/agent-skills:observability-and-instrumentation`, `/agent-skills:debugging-and-error-recovery`, `/agent-skills:source-driven-development`
 
-- [ ] `GlobalHttpExceptionFilter`: no stack traces or SQL in prod responses; every 5xx logged once with request id
-- [ ] Structured JSON logs (Fastify/pino already in Nest-Fastify) with no PII or tokens
-- [ ] `/health` checks DB reachability (liveness vs readiness) for Docker healthchecks
-- [ ] Sentry (approved) in api, web and admin: PII scrubbing on, source maps uploaded in CI and not served publicly, DSN in `.env.example`
+- [x] `GlobalHttpExceptionFilter`: no stack traces or SQL in prod responses; every 5xx logged once with request id
+- [x] Structured JSON logs (Fastify/pino already in Nest-Fastify) with no PII or tokens
+- [x] `/health` checks DB reachability (liveness vs readiness) for Docker healthchecks
+- [ ] Sentry (approved) in api, web and admin (needs owner's Sentry org + 3 DSNs): PII scrubbing on, source maps uploaded in CI and not served publicly, DSN in `.env.example`
 - [x] F-13: production 500 bodies say "Internal server error" for non-HTTP errors; detail only in logs; test both branches
       **Scope:** M
 

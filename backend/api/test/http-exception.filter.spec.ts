@@ -1,8 +1,11 @@
-import { BadRequestException, Logger, type ArgumentsHost } from '@nestjs/common';
+import { BadRequestException, Logger, NotFoundException, type ArgumentsHost } from '@nestjs/common';
 import { GlobalHttpExceptionFilter } from '../src/common/filters/http-exception.filter';
 
 // F-13: an unexpected error (e.g. a failed Drizzle query) must not echo its message in production.
-function run(exception: unknown): { status: number; body: Record<string, unknown> } {
+function run(
+  exception: unknown,
+  url = '/catalog/products',
+): { status: number; body: Record<string, unknown> } {
   const sent: { status: number; body: Record<string, unknown> } = { status: 0, body: {} };
   const reply = {
     status(code: number) {
@@ -13,7 +16,13 @@ function run(exception: unknown): { status: number; body: Record<string, unknown
       sent.body = body;
     },
   };
-  const request = { url: '/catalog/products', method: 'GET', headers: {}, ip: '127.0.0.1' };
+  const request = {
+    id: 'req-42',
+    url,
+    method: 'GET',
+    headers: {},
+    ip: '127.0.0.1',
+  };
   const host = {
     switchToHttp: () => ({ getResponse: () => reply, getRequest: () => request }),
   } as unknown as ArgumentsHost;
@@ -54,5 +63,37 @@ describe('GlobalHttpExceptionFilter', () => {
     const { status, body } = run(new BadRequestException('Quantity must be at least 1'));
     expect(status).toBe(400);
     expect(body['message']).toBe('Quantity must be at least 1');
+  });
+
+  it('tags every 5xx with the request id in the body and the single log line', () => {
+    process.env.NODE_ENV = 'production';
+    const { body } = run(dbError);
+    expect(body['requestId']).toBe('req-42');
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining('req-42'), expect.anything());
+  });
+
+  it('redacts SQL parameters (customer values) from the log line', () => {
+    process.env.NODE_ENV = 'production';
+    run(dbError);
+    const line = String(logged.mock.calls[0]?.[0]);
+    expect(line).not.toContain('01712345678');
+    expect(line).toContain('params: [redacted]');
+  });
+
+  it('does not add a request id to 4xx bodies', () => {
+    expect(run(new BadRequestException('bad')).body['requestId']).toBeUndefined();
+  });
+
+  it('never logs the query string (it can carry phones and tokens)', () => {
+    const warned = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    run(
+      new NotFoundException('Cannot GET /customers/lookup?phone=01712345678'),
+      '/customers/lookup?phone=01712345678',
+    );
+    run(dbError, '/customers/lookup?phone=01712345678');
+    const lines = [...warned.mock.calls, ...logged.mock.calls].map((c) => String(c[0]));
+    expect(lines.join('\n')).not.toContain('phone=');
+    expect(lines[0]).toContain('/customers/lookup');
   });
 });

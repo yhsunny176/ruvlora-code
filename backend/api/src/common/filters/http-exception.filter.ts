@@ -7,7 +7,6 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { clientIp } from '../client-ip';
 
 @Catch()
 export class GlobalHttpExceptionFilter implements ExceptionFilter {
@@ -55,31 +54,28 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
       !isHttpException && exception instanceof Error ? exception.message : null;
     if (internalDetail && !isProduction) message = internalDetail;
 
-    const logPayload = {
-      statusCode: status,
-      timestamp: new Date().toISOString(),
-      path: request.url,
-      method: request.method,
-      ip: clientIp(request),
-      message,
-      ...(isProduction ? {} : { stack: exception instanceof Error ? exception.stack : undefined }),
-    };
-
-    if (status >= 500) {
+    const isServerError = status >= 500;
+    const logPath = request.url.replace(/\?.*$/s, ''); // query strings can carry phones and tokens
+    if (isServerError) {
+      // Drizzle errors end with the bound params (phones, emails): keep the SQL, drop the values.
+      const detail = (internalDetail ?? message).replace(/params:[\s\S]*$/, 'params: [redacted]');
       this.logger.error(
-        `[${request.method}] ${request.url} - ${internalDetail ?? message}`,
+        `[${request.method}] ${logPath} reqId=${request.id} - ${detail}`,
         exception instanceof Error ? exception.stack : '',
       );
     } else {
-      this.logger.warn(`[${request.method}] ${request.url} - Status ${status} - ${message}`);
+      this.logger.warn(
+        `[${request.method}] ${logPath} - Status ${status} - ${message.replaceAll(request.url, logPath)}`,
+      );
     }
 
     response.status(status).send({
       statusCode: status,
-      timestamp: logPayload.timestamp,
+      timestamp: new Date().toISOString(),
       path: request.url,
       method: request.method,
       message,
+      ...(isServerError ? { requestId: request.id } : {}),
       ...(code ? { code } : {}),
       ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
       ...(errors ? { errors } : {}),
