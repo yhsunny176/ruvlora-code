@@ -166,8 +166,8 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 **Skills:** `/agent-skills:accessibility-engineering`, agent `agent-skills:accessibility-auditor`, `/agent-skills:browser-testing-with-devtools`
 
-- [ ] axe: no serious/critical violations on storefront key pages + admin login/orders/products
-- [ ] Lighthouse A11y ≥ 95 (closes `tasks/todo.md` line 163 item); keyboard-only checkout works
+- [x] axe: no serious/critical violations on storefront key pages + admin login/orders/products (2026-12-16; only E1 gold left)
+- [x] Lighthouse A11y ≥ 95 (closes `tasks/todo.md` line 163 item); keyboard-only checkout works (`e2e/keyboard-checkout.spec.ts`)
       **Scope:** M
 
 ### Checkpoint 2

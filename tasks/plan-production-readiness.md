@@ -70,7 +70,7 @@ The Vercel deployment is a **test environment only**; production goes fresh onto
 - [x] PR-12 Oversell / concurrency proof
 - [ ] PR-13 E2E on a production build
 - [ ] PR-14 Error handling + observability
-- [ ] PR-15 Accessibility pass
+- [x] PR-15 Accessibility pass
 
 ### Checkpoint 2: all suites + E2E green on prod build
 
