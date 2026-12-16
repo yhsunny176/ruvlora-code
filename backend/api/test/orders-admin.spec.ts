@@ -17,6 +17,8 @@ import { OrdersService } from '../src/modules/orders/orders.service';
 import type { AntiFraudService } from '../src/modules/orders/anti-fraud.service';
 import type { FraudCheckService } from '../src/modules/fraud-check/fraud-check.service';
 import { db } from '../src/database';
+import { PgDialect } from 'drizzle-orm/pg-core';
+import type { SQL } from 'drizzle-orm';
 
 const orderId = '123e4567-e89b-12d3-a456-426614174000';
 
@@ -141,6 +143,70 @@ describe('OrdersRepository.listAdminOrders', () => {
     expect(response.statusCounts.pending).toBe(1);
     expect(response.items[0]?.discountTotal).toBe(600);
     expect(response.items[0]?.fraudCheck).toBeNull();
+  });
+
+  /** PR-11: the filters are SQL, so render each query's WHERE and check it. */
+  const listWheres = async (query: Record<string, unknown>, results: unknown[] = [[], [], []]) => {
+    const wheres: unknown[] = [];
+    let call = 0;
+    const chain = (result: unknown) => {
+      const c: Record<string, unknown> = {};
+      for (const m of ['from', 'leftJoin', 'orderBy', 'limit', 'offset', 'groupBy']) {
+        c[m] = () => c;
+      }
+      c.where = (w: unknown) => {
+        wheres.push(w);
+        return c;
+      };
+      c.then = (resolve: (v: unknown) => unknown) => Promise.resolve(result).then(resolve);
+      return c;
+    };
+    jest.spyOn(db, 'select').mockImplementation((() => chain(results[call++])) as never);
+    const response = await new OrdersRepository().listAdminOrders(
+      AdminOrderListQuerySchema.parse(query),
+      DEFAULT_FRAUD_CHECK_SETTINGS,
+    );
+    const dialect = new PgDialect();
+    return { response, queries: wheres.map((w) => dialect.sqlToQuery(w as SQL)) };
+  };
+
+  it('applies trash view, phone digits, Dhaka dates, zone and source to list, count and tabs', async () => {
+    const zoneId = '123e4567-e89b-12d3-a456-426614174009';
+    const { queries } = await listWheres({
+      view: 'trash',
+      q: '+8801712',
+      from: '2026-12-01',
+      to: '2026-12-02',
+      zoneId,
+      source: 'whatsapp',
+      status: 'shipped',
+    });
+
+    const [list, count, tabs] = queries;
+    expect(list!.sql).toContain('"orders"."deleted_at" is not null');
+    expect(list!.params).toEqual(
+      expect.arrayContaining([
+        '%+8801712%',
+        '%01712%',
+        '2026-11-30T18:00:00.000Z',
+        '2026-12-02T18:00:00.000Z',
+        zoneId,
+        'whatsapp',
+        'shipped',
+      ]),
+    );
+    expect(count).toEqual(list);
+    // The status tabs count every status, so they skip only the status filter.
+    expect(tabs!.params).not.toContain('shipped');
+    expect(tabs!.params).toContain(zoneId);
+  });
+
+  it('shows only live orders by default and a total of 0 when nothing matches', async () => {
+    const { response, queries } = await listWheres({}, [[], [], []]);
+    expect(queries[0]!.sql).toContain('"orders"."deleted_at" is null');
+    expect(queries[0]!.params).toEqual([]);
+    expect(response.meta).toMatchObject({ total: 0 });
+    expect(response.items).toEqual([]);
   });
 });
 

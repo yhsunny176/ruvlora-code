@@ -39,7 +39,7 @@ describe('order trash, restore and permanent delete', () => {
     const tx = {
       select: jest.fn(() => ({
         from: (table: unknown) => {
-          if (table === orders) return chain([order]);
+          if (table === orders) return chain(order.id === 'gone' ? [] : [order]);
           if (table === orderItems) return chain([{ variantId: id(2), quantity: 2 }]);
           if (table === productVariants) return chain([{ id: id(2), stockQuantity: 5 }]);
           return chain([]);
@@ -137,6 +137,29 @@ describe('order trash, restore and permanent delete', () => {
       skipped: [{ id: id(1), reason: 'Move it to trash first' }],
     });
     expect(deleted).toEqual([]);
+  });
+
+  it('skips an unknown order in trash and restore, writing nothing', async () => {
+    setup('pending');
+    order.id = 'gone';
+    const repo = new OrdersRepository();
+    expect((await repo.trashOrders([id(7)], adminId)).skipped).toEqual([
+      { id: id(7), reason: 'Order not found' },
+    ]);
+    expect((await repo.restoreOrders([id(7)], adminId)).skipped).toEqual([
+      { id: id(7), reason: 'Order not found' },
+    ]);
+    expect(inserted).toEqual([]);
+    expect(updated).toEqual([]);
+  });
+
+  it('does not touch the database when asked to delete no orders', async () => {
+    setup('cancelled', new Date());
+    expect(await new OrdersRepository().deleteOrdersPermanently([])).toEqual({
+      done: [],
+      skipped: [],
+    });
+    expect(db.delete).not.toHaveBeenCalled();
   });
 
   it('refuses status changes on an order in trash', async () => {

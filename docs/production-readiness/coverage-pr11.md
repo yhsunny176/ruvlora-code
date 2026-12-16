@@ -34,6 +34,11 @@ Each slice: list the uncovered branches, test the ones a user or the data can re
 
 ## Progress
 
-| Slice   | File                             | Branches before → after | Bugs found                                                                                            |
-| ------- | -------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------- |
-| 1 Stock | `inventory/inventory.service.ts` | 55.1 → 97.95            | none (stock-tab and search SQL rendered with `PgDialect` and checked; mutation `<= 0` → `< 0` caught) |
+| Slice    | File                                | Branches before → after | Bugs found                                                                                            |
+| -------- | ----------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| 1 Stock  | `inventory/inventory.service.ts`    | 55.1 → 97.95            | none (stock-tab and search SQL rendered with `PgDialect` and checked; mutation `<= 0` → `< 0` caught) |
+| 2 Orders | `orders/orders.repository.ts`       | 79.43 → 89.29           | none (checkout stock-sum check mutated `needed` → `item.quantity` and caught)                         |
+| 2 Orders | `orders/orders.service.ts`          | 76.66 → 90              | none                                                                                                  |
+| 2 Orders | `orders/orders-admin.controller.ts` | 50 → 92.85              | none                                                                                                  |
+
+Slice 2 leftovers (38 repository branches), not tested on purpose: unreachable guards (`INSERT … RETURNING` with no row, missing customer after upsert, variant gone while `order_items.variant_id` is `ON DELETE RESTRICT`), read-side `?? null` fallbacks (no image, no zone join, null discount), Nest DI metadata branches.

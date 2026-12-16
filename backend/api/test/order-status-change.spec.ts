@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, Logger, NotFoundException } from '@nestjs/common';
 import type { AntiFraudService } from '../src/modules/orders/anti-fraud.service';
 import type { FraudCheckService } from '../src/modules/fraud-check/fraud-check.service';
 import { OrdersRepository } from '../src/modules/orders/orders.repository';
@@ -159,6 +159,31 @@ describe('order status changes (any status to any status)', () => {
     await expect(change(1, 'shipped')).rejects.toThrow(ConflictException);
   });
 
+  it('saves the courier note given with a status change, and leaves it alone when none is sent', async () => {
+    setup([order(1, 'confirmed')]);
+    current = id(1);
+    await service().updateOrderStatus(
+      id(1),
+      { status: 'shipped', courierNotes: 'Fragile, call first' },
+      adminId,
+    );
+    expect(updated.find((u) => u.table === orders)?.values).toMatchObject({
+      status: 'shipped',
+      courierNotes: 'Fragile, call first',
+    });
+
+    setup([order(1, 'confirmed')]);
+    await change(1, 'shipped');
+    expect(updated.find((u) => u.table === orders)?.values).not.toHaveProperty('courierNotes');
+  });
+
+  it('returns 404 for an unknown order and writes nothing', async () => {
+    setup([]);
+    await expect(change(9, 'confirmed')).rejects.toThrow(NotFoundException);
+    expect(inserted).toEqual([]);
+    expect(updated).toEqual([]);
+  });
+
   describe('bulk', () => {
     const bulk = (ids: number[], status: string, note?: string) => {
       queue = ids.map(id);
@@ -194,6 +219,27 @@ describe('order status changes (any status to any status)', () => {
       expect(history()).toEqual([
         expect.objectContaining({ fromStatus: 'confirmed', toStatus: 'shipped' }),
       ]);
+    });
+
+    it('hides unexpected errors as "Could not update", logs them and goes on', async () => {
+      setup([order(1, 'confirmed'), order(2, 'confirmed')]);
+      const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      const realTx = (db.transaction as jest.Mock).getMockImplementation()!;
+      let calls = 0;
+      (db.transaction as jest.Mock).mockImplementation(async (cb: unknown) => {
+        calls += 1;
+        if (calls === 1) {
+          if (queue.length) current = queue.shift()!;
+          throw new Error('connection reset');
+        }
+        return realTx(cb);
+      });
+
+      const result = await bulk([1, 2], 'shipped');
+
+      expect(result.skipped).toEqual([{ id: id(1), reason: 'Could not update' }]);
+      expect(result.done).toEqual([{ id: id(2), orderNumber: 'RL-2' }]);
+      expect(logged).toHaveBeenCalled();
     });
   });
 });
