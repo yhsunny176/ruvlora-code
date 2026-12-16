@@ -70,7 +70,7 @@ const noopStorage: StateStorage = {
   removeItem: () => {},
 };
 
-function getSafeStorage(): StateStorage {
+export function getSafeStorage(): StateStorage {
   if (typeof window === 'undefined') {
     return noopStorage;
   }
