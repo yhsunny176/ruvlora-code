@@ -142,9 +142,9 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 **Skills:** `/agent-skills:browser-testing-with-devtools`, `/agent-skills:test-driven-development` (for bugs found), `/agent-skills:frontend-ui-engineering`
 
-- [ ] `next build && next start` for web + admin; Playwright journeys: browse → cart → COD checkout → order success → admin processes order → customer sees status
-- [ ] Zero console errors/warnings and zero failed network requests on every visited page; 404/500/offline pages render
-- [ ] Responsive pass at 320/640/768/1024/1280/1440
+- [x] `next build && next start` for web + admin; Playwright journeys: browse → cart → COD checkout → order success → admin processes order → customer sees status (`e2e/prod-journey.spec.ts`, all 11 E2E green on prod builds 2026-12-16)
+- [x] Zero console errors/warnings and zero failed network requests on every visited page (fixed: guest `/auth/me`+`/auth/refresh` 401s via new `GET /auth/session`; obsolete `interest-cohort` Permissions-Policy warning); 404 renders with status 404. **Open:** 500 page not exercised in E2E; no offline page exists (owner: want one?)
+- [x] Responsive pass at 320/640/768/1024/1280/1440 (no horizontal overflow on home/shop/PDP/cart/login/register; visual review still the owner's)
       **Deps:** Checkpoint 1. **Scope:** M
 
 ### PR-14: Error handling + observability
