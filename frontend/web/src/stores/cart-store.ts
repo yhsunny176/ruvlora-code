@@ -45,8 +45,8 @@ export interface CartState {
 
 export const CART_STORAGE_KEY = 'ruvlora-cart-storage';
 
-/** v1 drops saved items without a live variant UUID (the old dummy catalog). */
-export const CART_STORE_VERSION = 1;
+/** v1 drops saved items without a live variant UUID (the old dummy catalog); v2 keys lines by variant. */
+export const CART_STORE_VERSION = 2;
 
 const VARIANT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -54,14 +54,25 @@ const VARIANT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 export function migrateCartState(persisted: unknown, _version: number): { items: CartItem[] } {
   const raw = (persisted as { items?: unknown } | null | undefined)?.items;
   if (!Array.isArray(raw)) return { items: [] };
-  const items = raw.filter(
+  const live = raw.filter(
     (item): item is CartItem =>
       typeof item === 'object' &&
       item !== null &&
       typeof (item as { variantId?: unknown }).variantId === 'string' &&
       VARIANT_UUID.test((item as { variantId: string }).variantId),
   );
-  return { items };
+  // Old ids were productId:sizeMl; one line per variant now, so repeats merge within stock.
+  const byVariant = new Map<string, CartItem>();
+  for (const item of live) {
+    const seen = byVariant.get(item.variantId);
+    byVariant.set(
+      item.variantId,
+      seen
+        ? { ...seen, quantity: clampStockQuantity(seen.quantity + item.quantity, seen.maxStock) }
+        : { ...item, id: item.variantId },
+    );
+  }
+  return { items: [...byVariant.values()] };
 }
 
 const noopStorage: StateStorage = {
@@ -79,10 +90,6 @@ export function getSafeStorage(): StateStorage {
   } catch {
     return noopStorage;
   }
-}
-
-export function buildCartItemId(productId: string, sizeMl: number): string {
-  return `${productId}:${sizeMl}`;
 }
 
 export function buildCardCartItemInput(
@@ -161,7 +168,7 @@ export const useCartStore = create<CartState>()(
             return state;
           }
 
-          const itemId = input.id ?? buildCartItemId(input.productId, input.sizeMl);
+          const itemId = input.id ?? input.variantId;
           const requestedQty = input.quantity ?? 1;
           const shouldOpen = options?.openSidebar ?? true;
           const existingIndex = state.items.findIndex((item) => item.id === itemId);
