@@ -118,6 +118,15 @@ export const CouponSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
+/** What the storefront needs from `POST /checkout/cod` before it can show a receipt. */
+export const CodCheckoutResponseSchema = z.object({
+  orderNumber: z.string().trim().min(1),
+  status: z.string().optional(),
+  breakdown: z.record(z.string(), z.unknown()).optional(),
+  invoice: z.unknown().optional(),
+  trackingToken: z.string().nullable().optional(),
+});
+
 /** Live status lookup for one order; the key comes from the checkout response. */
 export const OrderTrackingRequestSchema = z
   .object({
