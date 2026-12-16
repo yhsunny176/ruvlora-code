@@ -133,9 +133,9 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 **Skills:** `/agent-skills:test-driven-development`, `/agent-skills:doubt-driven-development`, `/agent-skills:debugging-and-error-recovery`
 
-- [ ] Integration test on the dev DB: N parallel orders for stock = 1 → exactly 1 succeeds; stock never negative; cancel/restock symmetric
-- [ ] Coupon usage limit under parallel redemption holds
-- [ ] F-16: checkout `items` `.max(20)`; duplicate variant lines get a clear message
+- [x] Integration test on the dev DB (`pnpm test:db` in backend/api): N parallel orders for stock = 1 → exactly 1 succeeds; stock never negative; cancel/restock symmetric
+- [x] Coupon usage limit under parallel redemption holds
+- [x] F-16: checkout `items` `.max(20)`; duplicate variant lines get a clear message
       **Deps:** PR-11. **Scope:** S
 
 ### PR-13: E2E on a production build

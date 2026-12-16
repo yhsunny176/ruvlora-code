@@ -67,7 +67,7 @@ The Vercel deployment is a **test environment only**; production goes fresh onto
 ### Phase 2: Bugs and errors
 
 - [ ] PR-11 Critical-path test gaps
-- [ ] PR-12 Oversell / concurrency proof
+- [x] PR-12 Oversell / concurrency proof
 - [ ] PR-13 E2E on a production build
 - [ ] PR-14 Error handling + observability
 - [ ] PR-15 Accessibility pass

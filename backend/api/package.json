@@ -19,7 +19,8 @@
     "db:check": "drizzle-kit check",
     "db:seed:test-admin": "node scripts/create-test-admin.mts",
     "db:seed:policy-drafts": "node scripts/seed-policy-drafts.mts",
-    "build:vercel": "tsup --config tsup.vercel.config.ts && node --no-experimental-require-module -e \"require('./dist-vercel/vercel-entry.js')\""
+    "build:vercel": "tsup --config tsup.vercel.config.ts && node --no-experimental-require-module -e \"require('./dist-vercel/vercel-entry.js')\"",
+    "test:db": "jest --testRegex \".*\\.int-spec\\.ts$\" --runInBand"
   },
   "dependencies": {
     "@fastify/helmet": "13.2.0",

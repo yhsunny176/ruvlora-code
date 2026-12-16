@@ -43,7 +43,24 @@ export const CreateOrderDtoSchema = z.object({
   deliveryZoneId: z.string().uuid('Valid delivery zone required'),
   couponCode: z.string().min(3).max(50).toUpperCase().optional().nullable(),
   orderNotes: z.string().max(500).optional().nullable(),
-  items: z.array(OrderItemDtoSchema).min(1, 'Order must contain at least one item'),
+  items: z
+    .array(OrderItemDtoSchema)
+    .min(1, 'Order must contain at least one item')
+    .max(20, 'An order can have at most 20 different products')
+    // One line per variant, or two lines would get past the 10-unit cap.
+    .superRefine((items, ctx) => {
+      const seen = new Set<string>();
+      items.forEach((item, index) => {
+        if (seen.has(item.variantId)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [index, 'variantId'],
+            message: 'This product is in your bag twice. Combine it into one line.',
+          });
+        }
+        seen.add(item.variantId);
+      });
+    }),
   turnstileToken: z.string().min(10, 'Security verification token required'),
 });
 
