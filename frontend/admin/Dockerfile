@@ -25,14 +25,15 @@ ARG API_PROXY_TARGET \
     NEXT_PUBLIC_TURNSTILE_SITE_KEY \
     NEXT_PUBLIC_SUPABASE_URL \
     NEXT_PUBLIC_SUPABASE_ANON_KEY \
-    NEXT_PUBLIC_SENTRY_DSN \
-    NEXT_PUBLIC_SENTRY_ENVIRONMENT \
-    SENTRY_ORG \
-    SENTRY_PROJECT \
-    SENTRY_RELEASE
+    NEXT_PUBLIC_GLITCHTIP_DSN \
+    NEXT_PUBLIC_GLITCHTIP_ENVIRONMENT \
+    GLITCHTIP_URL \
+    GLITCHTIP_ORG \
+    GLITCHTIP_PROJECT \
+    GLITCHTIP_RELEASE
 ENV NEXT_TELEMETRY_DISABLED=1
-# Optional secret: uploads source maps to Sentry (then deletes the client maps). Absent = no upload.
-RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
+# Optional secret: uploads source maps to GlitchTip (then deletes the client maps). Absent = no upload.
+RUN --mount=type=secret,id=glitchtip_auth_token,env=GLITCHTIP_AUTH_TOKEN \
     --mount=type=cache,id=admin-next-cache,target=/repo/frontend/admin/.next/cache \
     pnpm --filter "@ruvlora/admin..." run build
 

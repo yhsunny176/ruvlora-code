@@ -17,7 +17,7 @@ export interface AdminCspEnv {
   NEXT_PUBLIC_API_URL?: string | undefined;
   NEXT_PUBLIC_SUPABASE_URL?: string | undefined;
   NEXT_PUBLIC_MEDIA_URL?: string | undefined;
-  NEXT_PUBLIC_SENTRY_DSN?: string | undefined;
+  NEXT_PUBLIC_GLITCHTIP_DSN?: string | undefined;
 }
 
 // NEXT_PUBLIC_* must be read by name so Next inlines them into the proxy bundle.
@@ -29,7 +29,7 @@ const processEnv: AdminCspEnv = {
   NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
   NEXT_PUBLIC_MEDIA_URL: process.env.NEXT_PUBLIC_MEDIA_URL,
-  NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  NEXT_PUBLIC_GLITCHTIP_DSN: process.env.NEXT_PUBLIC_GLITCHTIP_DSN,
 };
 
 export function createNonce(): string {
@@ -44,8 +44,8 @@ export function buildAdminCsp(nonce: string, env: AdminCspEnv = processEnv): str
   const apiOrigin = parseOrigin(env.NEXT_PUBLIC_API_URL);
   const supabaseOrigin = parseOrigin(env.NEXT_PUBLIC_SUPABASE_URL);
   const mediaOrigin = parseOrigin(env.NEXT_PUBLIC_MEDIA_URL);
-  // URL.origin drops the DSN's public key: https://o0.ingest.sentry.io.
-  const sentryOrigin = parseOrigin(env.NEXT_PUBLIC_SENTRY_DSN);
+  // URL.origin drops the DSN's public key: https://errors.example.com.
+  const errorTrackingOrigin = parseOrigin(env.NEXT_PUBLIC_GLITCHTIP_DSN);
   const isDev = env.NODE_ENV !== 'production';
   // Vercel, or the VPS build whose public site URL is https (localhost prod builds stay http).
   const isHttpsSite =
@@ -78,7 +78,7 @@ export function buildAdminCsp(nonce: string, env: AdminCspEnv = processEnv): str
       ...optional(apiOrigin),
       ...optional(supabaseOrigin),
       ...optional(mediaOrigin),
-      ...optional(sentryOrigin),
+      ...optional(errorTrackingOrigin),
     ].join(' '),
     'frame-src https://challenges.cloudflare.com',
     ...(isHttpsSite ? ['upgrade-insecure-requests'] : []),

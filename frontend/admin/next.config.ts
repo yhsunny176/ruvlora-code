@@ -104,9 +104,18 @@ const nextConfig: NextConfig = {
   },
 };
 
-// Source maps upload only when SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT are set (prod image
-// build); client maps are then deleted so they are never served.
+// Source maps go to our self-hosted GlitchTip (Sentry-compatible upload API) only when
+// GLITCHTIP_URL/AUTH_TOKEN/ORG/PROJECT are set (prod image build); client maps are then deleted so
+// they are never served. No token = no upload, and nothing ever goes to sentry.io.
+const glitchtipUpload = Boolean(process.env.GLITCHTIP_URL && process.env.GLITCHTIP_AUTH_TOKEN);
 export default withSentryConfig(nextConfig, {
+  ...(glitchtipUpload && {
+    sentryUrl: process.env.GLITCHTIP_URL,
+    authToken: process.env.GLITCHTIP_AUTH_TOKEN,
+    org: process.env.GLITCHTIP_ORG,
+    project: process.env.GLITCHTIP_PROJECT,
+    release: { name: process.env.GLITCHTIP_RELEASE, finalize: false },
+  }),
   silent: !process.env.CI,
   telemetry: false,
   widenClientFileUpload: true,
