@@ -6,6 +6,7 @@ import {
   FileText,
   FilePen,
   FilePlus2,
+  Heart,
   KeyRound,
   Images,
   LayoutGrid,
@@ -112,6 +113,13 @@ export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
         href: '/orders/returns',
         permission: 'orders.view',
         icon: RotateCcw,
+      },
+      {
+        id: 'wishlists',
+        label: 'Wishlists',
+        href: '/orders/wishlists',
+        permission: 'reports.view',
+        icon: Heart,
       },
       {
         id: 'coupons',
@@ -287,7 +295,7 @@ export function requiredPermission(pathname: string): PermissionKey | null {
 }
 
 /** Order routes that are their own nav items (not an order detail page). */
-const ORDER_SUBPAGES = new Set(['new', 'returns', 'invoices', 'trash']);
+const ORDER_SUBPAGES = new Set(['new', 'returns', 'invoices', 'trash', 'wishlists']);
 
 /** Whether a nav link is the current page. `searchStatus` is the `?status=` value. */
 export function isNavHrefActive(
