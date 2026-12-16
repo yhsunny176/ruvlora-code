@@ -1,3 +1,4 @@
+import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
 
 interface ImageRemotePattern {
@@ -50,6 +51,8 @@ function parseRemotePattern(rawUrl: string | undefined): ImageRemotePattern | nu
 function buildContentSecurityPolicy(): string {
   const apiOrigin = parseOrigin(process.env.NEXT_PUBLIC_API_URL);
   const mediaOrigin = parseOrigin(process.env.NEXT_PUBLIC_MEDIA_URL);
+  // URL.origin drops the DSN's public key: https://o0.ingest.sentry.io.
+  const sentryOrigin = parseOrigin(process.env.NEXT_PUBLIC_SENTRY_DSN);
   // Vercel, or the VPS build whose public site URL is https (localhost prod builds stay http).
   const isHttpsSite =
     process.env.VERCEL === '1' ||
@@ -80,6 +83,7 @@ function buildContentSecurityPolicy(): string {
     metaBeaconHost,
     ...(apiOrigin ? [apiOrigin] : []),
     ...(mediaOrigin ? [mediaOrigin] : []),
+    ...(sentryOrigin ? [sentryOrigin] : []),
   ].join(' ');
 
   const isDev = process.env.NODE_ENV !== 'production';
@@ -177,4 +181,11 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Source maps upload only when SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT are set (prod image
+// build); client maps are then deleted so they are never served.
+export default withSentryConfig(nextConfig, {
+  silent: !process.env.CI,
+  telemetry: false,
+  widenClientFileUpload: true,
+  sourcemaps: { delete: true },
+});
