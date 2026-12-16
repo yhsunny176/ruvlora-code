@@ -490,6 +490,8 @@ const QuerySeason = z
 export const PublicProductListQuerySchema = z
   .object({
     search: QueryText(120),
+    /** Only these products (wishlist page); inactive ones simply drop out. */
+    ids: queryList(z.string().uuid(), 50),
     brand: queryList(slugItem, MAX_PUBLIC_LIST_FILTERS, lower),
     notes: queryList(slugItem, MAX_PUBLIC_NOTE_FILTERS, lower),
     category: BrandCategoryEnum.optional(),

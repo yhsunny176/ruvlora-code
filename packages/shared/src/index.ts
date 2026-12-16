@@ -8,6 +8,7 @@ export * from './schemas/order';
 export * from './schemas/order-admin';
 export * from './schemas/customer-orders';
 export * from './schemas/customer-addresses';
+export * from './schemas/wishlist';
 export * from './schemas/admin-users';
 export * from './schemas/permissions';
 export * from './schemas/coupon-admin';
