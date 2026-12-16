@@ -183,8 +183,8 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 
 **Skills:** `/agent-skills:code-review-and-quality`, agent `agent-skills:code-reviewer`, `/ponytail:ponytail-debt` (shortcut ledger), `/code-review high`
 
-- [ ] Per package (api modules, web, admin, shared): correctness, readability, architecture, duplication, dead code (`tsc --noUnusedLocals --noUnusedParameters` dry run), oversized files/functions
-- [ ] Findings appended to the ledger, grouped into fix slices of ≤ 5 files
+- [x] Per package (api modules, web, admin, shared): correctness, readability, architecture, duplication, dead code (`tsc --noUnusedLocals --noUnusedParameters` dry run), oversized files/functions (2026-12-16)
+- [x] Findings appended to the ledger, grouped into fix slices of ≤ 5 files (F-21..F-41 bugs → slices B1-B8; Q-01..Q-14 smells → S1-S11 for PR-17)
       **Scope:** S (docs only)
 
 ### PR-17: Smell fixes (one slice per commit)
