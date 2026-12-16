@@ -6,8 +6,10 @@ import { ProductsTable } from '@/components/products/list/products-table';
 import type { AdminProductListItem } from '@/lib/admin-products-client';
 
 let seesCost = true;
+let canPublish = true;
 vi.mock('@/lib/use-admin-session', () => ({
-  useCan: (key: string) => key !== 'products.costPrice' || seesCost,
+  useCan: (key: string) =>
+    key === 'products.costPrice' ? seesCost : key === 'products.publish' ? canPublish : true,
 }));
 
 const base: AdminProductListItem = {
@@ -104,7 +106,6 @@ describe('ProductsTable row actions', () => {
         selectable
         onTogglePublish={vi.fn()}
         onView={vi.fn()}
-        canManage
         {...props}
       />,
     );
@@ -127,9 +128,16 @@ describe('ProductsTable row actions', () => {
     expect(render()).toContain('aria-label="View details of Oud Royale"');
   });
 
-  it('disables the switch for read-only staff and while saving', () => {
-    const readOnly = render({ canManage: false });
-    expect(readOnly.match(/role="switch"[^>]*disabled=""/g)).toHaveLength(2);
+  it('hides the switch without products.publish but keeps the status badge', () => {
+    canPublish = false;
+    const html = render();
+    canPublish = true;
+    expect(html).not.toContain('role="switch"');
+    expect(html).toContain('Published');
+    expect(html).toContain('Draft');
+  });
+
+  it('disables the switch while saving', () => {
     const saving = render({ pendingIds: new Set(['p1']) });
     expect(saving.match(/role="switch"[^>]*disabled=""/g)).toHaveLength(1);
   });

@@ -26,12 +26,10 @@ export interface ProductsTableProps {
   onToggle: (id: string) => void;
   onTogglePage: (selectAll: boolean) => void;
   selectable: boolean;
-  /** Publish/unpublish one product. Omit to hide the switch. */
+  /** Publish/unpublish one product. Omit (or lack `products.publish`) to hide the switch. */
   onTogglePublish?: ((item: AdminProductListItem) => void) | undefined;
   /** Products whose publish switch is saving. */
   pendingIds?: ReadonlySet<string> | undefined;
-  /** Staff can see the switch but not change it. */
-  canManage?: boolean | undefined;
   onView?: ((item: AdminProductListItem) => void) | undefined;
 }
 
@@ -46,11 +44,11 @@ export function ProductsTable({
   selectable,
   onTogglePublish,
   pendingIds,
-  canManage = false,
   onView,
 }: ProductsTableProps): React.JSX.Element {
   const headerRef = React.useRef<HTMLInputElement>(null);
   const seesCost = useCan('products.costPrice');
+  const canPublish = useCan('products.publish');
   const selectedOnPage = items.filter((item) => selectedIds.has(item.id)).length;
   const allSelected = items.length > 0 && selectedOnPage === items.length;
 
@@ -226,20 +224,14 @@ export function ProductsTable({
                 </td>
                 <td className="py-3 pr-4 pl-3">
                   <div className="flex items-center gap-1">
-                    {onTogglePublish ? (
+                    {onTogglePublish && canPublish ? (
                       <span
-                        title={
-                          canManage
-                            ? item.isActive
-                              ? 'Unpublish'
-                              : 'Publish'
-                            : 'You need permission to publish'
-                        }
+                        title={item.isActive ? 'Unpublish' : 'Publish'}
                         className="mr-1 inline-flex"
                       >
                         <Switch
                           checked={item.isActive}
-                          disabled={!canManage || pendingIds?.has(item.id)}
+                          disabled={pendingIds?.has(item.id)}
                           onCheckedChange={() => onTogglePublish(item)}
                           ariaLabel={`Published: ${item.name}`}
                         />

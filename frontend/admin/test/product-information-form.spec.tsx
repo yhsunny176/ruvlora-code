@@ -40,8 +40,9 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+let canPublish = true;
 vi.mock('@/lib/use-admin-session', () => ({
-  useCan: () => true,
+  useCan: (key: string) => key !== 'products.publish' || canPublish,
   useAdminSession: () => mockUseAdminSession(),
 }));
 
@@ -68,6 +69,20 @@ describe('Full 6-Tab Product Workspace (Draft Anywhere & Strict Publish)', () =>
     expect(createHtml).toContain('FAQ');
     expect(createHtml).toContain('Related Products');
     expect(createHtml).not.toContain('aria-disabled="true"');
+  });
+
+  it('hides Save & Publish without products.publish but keeps Save Draft', () => {
+    canPublish = false;
+    const html = renderToStaticMarkup(
+      <AdminQueryProvider>
+        <ProductWorkspaceProvider activeTab="related">
+          <TabRelatedProducts />
+        </ProductWorkspaceProvider>
+      </AdminQueryProvider>,
+    );
+    canPublish = true;
+    expect(html).toContain('Save Draft');
+    expect(html).not.toContain('Save &amp; Publish');
   });
 
   it('renders live editable forms on every single one of the 6 tabs', () => {

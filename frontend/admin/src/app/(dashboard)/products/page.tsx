@@ -73,6 +73,7 @@ function ProductsPageContent(): React.JSX.Element {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const isReadOnly = !useCan('products.edit');
+  const canPublish = useCan('products.publish');
 
   const urlStatus = searchParams?.get('status');
   const statusFilter: StatusTab =
@@ -430,7 +431,6 @@ function ProductsPageContent(): React.JSX.Element {
               selectable
               onTogglePublish={(item) => void handleTogglePublish(item)}
               pendingIds={pendingIds}
-              canManage={!isReadOnly}
               onView={setViewing}
             />
             {meta && meta.totalPages > 1 ? (
@@ -476,7 +476,7 @@ function ProductsPageContent(): React.JSX.Element {
           busy={busy || exporting !== null}
           canManage={!isReadOnly}
           onExport={(format) => void runExport(format, async () => [...selected.values()])}
-          onSetStatus={(isActive) => void handleBulkStatus(isActive)}
+          onSetStatus={canPublish ? (isActive) => void handleBulkStatus(isActive) : undefined}
           onDelete={() => void handleBulkDelete()}
           onClear={() => setSelected(new Map())}
         />

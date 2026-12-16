@@ -146,6 +146,13 @@ describe('PermissionsMatrix', () => {
     expect(html).toContain('Owner only: this can’t be given to anyone else.');
   });
 
+  it('locks products.publish for staff only, with a reason', () => {
+    expect(html).toContain('aria-label="Staff: Publish and unpublish products (not for staff)"');
+    expect(html).not.toContain('aria-label="Staff: Publish and unpublish products"');
+    expect(html).toMatch(/aria-label="Manager: Publish and unpublish products" checked=""/);
+    expect(html).toContain('Owners and managers only: staff can never publish.');
+  });
+
   it('shows prerequisites inline', () => {
     expect(html).toContain('Needs: Move orders to trash and restore');
   });
@@ -170,5 +177,17 @@ describe('PermissionsMatrix person view', () => {
 
   it('keeps owner-only rows locked for a person', () => {
     expect(html).toContain('aria-label="Rina: Manage admin users (owner only)"');
+  });
+
+  it('locks products.publish for a staff member but not for a manager', () => {
+    expect(html).toContain('aria-label="Rina: Publish and unpublish products (not for staff)"');
+    const manager = renderToStaticMarkup(
+      <PermissionsMatrix
+        value={settings()}
+        person={{ ...PERSON, fullName: 'Karim', role: 'manager' }}
+        onToggle={() => undefined}
+      />,
+    );
+    expect(manager).toMatch(/aria-label="Karim: Publish and unpublish products" checked=""/);
   });
 });
