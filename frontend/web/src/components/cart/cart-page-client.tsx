@@ -26,6 +26,7 @@ import {
   useCartStore,
   type CartItem,
 } from '@/stores/cart-store';
+import { useWishlist } from '@/lib/use-wishlist';
 
 const EMPTY_DISCOVERY_LINKS = [
   { label: 'Best Sellers', href: '/shop?sort=best-selling' },
@@ -77,7 +78,7 @@ export function CartPageClient({ recommendationPool }: CartPageClientProps): Rea
     React.useState<readonly CheckoutDeliveryZone[]>(FALLBACK_CHECKOUT_ZONES);
   const [selectedZoneSlug, setSelectedZoneSlug] = React.useState<DeliveryZoneSlug>('inside-dhaka');
   const [confirmClearOpen, setConfirmClearOpen] = React.useState(false);
-  const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
+  const wishlist = useWishlist();
 
   React.useEffect(() => {
     setHasMounted(true);
@@ -148,15 +149,7 @@ export function CartPageClient({ recommendationPool }: CartPageClientProps): Rea
   };
 
   const handleToggleFavorite = (product: CatalogListItem): void => {
-    setFavoriteIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(product.id)) {
-        next.delete(product.id);
-      } else {
-        next.add(product.id);
-      }
-      return next;
-    });
+    void wishlist.toggle(product);
   };
 
   const handleAddRecommendationToCart = (product: CatalogListItem): void => {
@@ -370,7 +363,7 @@ export function CartPageClient({ recommendationPool }: CartPageClientProps): Rea
               <div key={product.id} data-cart-recommendation-card="true">
                 <ShopProductCard
                   product={product}
-                  isFavorite={favoriteIds.has(product.id)}
+                  isFavorite={wishlist.has(product.id)}
                   onToggleFavorite={handleToggleFavorite}
                   onAddToCart={handleAddRecommendationToCart}
                 />

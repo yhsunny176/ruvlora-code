@@ -47,7 +47,7 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
   it('renders unobstructed ImageGallery with eager LCP bottle image, favourite toggle, and thumbnails', () => {
     const product = AFNAN_SUPREMACY_DETAIL;
     const html = renderToStaticMarkup(
-      <ImageGallery images={product.images} productName={product.name} />,
+      <ImageGallery images={product.images} productId={product.id} productName={product.name} />,
     );
 
     expect(html).toContain('data-product-gallery="true"');

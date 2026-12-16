@@ -25,7 +25,12 @@ export function ProductPurchaseArea({
 
   return (
     <>
-      <ImageGallery images={galleryImages} productName={product.name} className="lg:col-span-6" />
+      <ImageGallery
+        images={galleryImages}
+        productId={product.id}
+        productName={product.name}
+        className="lg:col-span-6"
+      />
       <div className="flex flex-col lg:col-span-6">
         <VariantPicker
           product={product}

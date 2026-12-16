@@ -4,10 +4,13 @@ import * as React from 'react';
 import type { ProductGalleryImage } from '@/lib/product-details';
 import { CATALOG_IMAGE_PLACEHOLDER } from '@/lib/catalog-mappers';
 import { cn } from '@/lib/utils';
+import { useWishlist } from '@/lib/use-wishlist';
 
 export interface ImageGalleryProps {
   images: readonly ProductGalleryImage[];
   productName: string;
+  /** Saves the product to the wishlist from the gallery heart. */
+  productId: string;
   className?: string;
 }
 
@@ -19,6 +22,7 @@ export interface ImageGalleryProps {
 export function ImageGallery({
   images,
   productName,
+  productId,
   className,
 }: ImageGalleryProps): React.JSX.Element {
   const safeImages = React.useMemo(
@@ -37,7 +41,8 @@ export function ImageGallery({
   );
 
   const [activeIndex, setActiveIndex] = React.useState(0);
-  const [isFavorite, setIsFavorite] = React.useState(false);
+  const wishlist = useWishlist();
+  const isFavorite = wishlist.has(productId);
   const mainImageRef = React.useRef<HTMLImageElement>(null);
 
   // A new image set (variant switch) starts again at the first image.
@@ -94,7 +99,7 @@ export function ImageGallery({
               ? `Remove ${productName} from favourites`
               : `Add ${productName} to favourites`
           }
-          onClick={() => setIsFavorite((prev) => !prev)}
+          onClick={() => void wishlist.toggle({ id: productId, name: productName })}
           className={cn(
             'group/fav bg-surface-elevated/95 ease-editorial hover:bg-surface-elevated focus-visible:outline-focus absolute top-3 right-3 z-10 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full shadow-[0_2px_8px_rgba(38,21,14,0.08)] transition-[transform,background-color,color,box-shadow] duration-[250ms] hover:scale-110 hover:shadow-[0_4px_12px_rgba(38,21,14,0.14)] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none sm:top-4 sm:right-4',
             isFavorite ? 'text-accent-gold' : 'text-primary hover:text-brand',

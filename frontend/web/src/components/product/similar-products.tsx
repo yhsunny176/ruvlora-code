@@ -6,6 +6,7 @@ import { ShopProductCard, type ShopCardProduct } from '@/components/shop/shop-pr
 import { cn } from '@/lib/utils';
 import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 import { trackAddToCart } from '@/lib/meta/funnel-events';
+import { useWishlist } from '@/lib/use-wishlist';
 
 export interface SimilarProductsProps {
   products: readonly ShopCardProduct[];
@@ -22,7 +23,7 @@ export function SimilarProducts({
   categoryHref,
   className,
 }: SimilarProductsProps): React.JSX.Element | null {
-  const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
+  const wishlist = useWishlist();
   const addItem = useCartStore((state) => state.addItem);
 
   if (products.length === 0) {
@@ -30,15 +31,7 @@ export function SimilarProducts({
   }
 
   const handleToggleFavorite = (product: ShopCardProduct): void => {
-    setFavoriteIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(product.id)) {
-        next.delete(product.id);
-      } else {
-        next.add(product.id);
-      }
-      return next;
-    });
+    void wishlist.toggle(product);
   };
 
   const handleAddToCart = (product: ShopCardProduct): void => {
@@ -74,7 +67,7 @@ export function SimilarProducts({
             <div key={item.id} data-pdp-similar-card="true">
               <ShopProductCard
                 product={item}
-                isFavorite={favoriteIds.has(item.id)}
+                isFavorite={wishlist.has(item.id)}
                 onToggleFavorite={handleToggleFavorite}
                 onAddToCart={handleAddToCart}
               />

@@ -32,6 +32,7 @@ import type { CatalogListItem } from '@/lib/catalog-mappers';
 import type { ShopBrandOption } from '@/lib/shop-query';
 import { cn } from '@/lib/utils';
 import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
+import { useWishlist } from '@/lib/use-wishlist';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -83,7 +84,7 @@ export function ShopCatalogClient({ catalog, brands }: ShopCatalogClientProps): 
     startTransition,
   });
 
-  const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
+  const wishlist = useWishlist();
   const [searchInput, setSearchInput] = React.useState(queryState.q);
   const addItem = useCartStore((state) => state.addItem);
 
@@ -163,15 +164,7 @@ export function ShopCatalogClient({ catalog, brands }: ShopCatalogClientProps): 
   );
 
   const handleToggleFavorite = (product: CatalogListItem): void => {
-    setFavoriteIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(product.id)) {
-        next.delete(product.id);
-      } else {
-        next.add(product.id);
-      }
-      return next;
-    });
+    void wishlist.toggle(product);
   };
 
   const handleAddToCart = (product: CatalogListItem): void => {
@@ -590,7 +583,7 @@ export function ShopCatalogClient({ catalog, brands }: ShopCatalogClientProps): 
                 <div key={product.id} data-shop-grid-item="true" className="min-w-0">
                   <ShopProductCard
                     product={product}
-                    isFavorite={favoriteIds.has(product.id)}
+                    isFavorite={wishlist.has(product.id)}
                     onToggleFavorite={handleToggleFavorite}
                     onAddToCart={handleAddToCart}
                   />
