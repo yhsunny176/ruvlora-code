@@ -1,3 +1,4 @@
+import './instrument'; // must stay first: Sentry hooks modules as they load
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { ConsoleLogger, Logger } from '@nestjs/common';

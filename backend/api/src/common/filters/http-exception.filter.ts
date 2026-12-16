@@ -6,7 +6,9 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import * as Sentry from '@sentry/node';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { redactSqlParams } from '../redact';
 
 @Catch()
 export class GlobalHttpExceptionFilter implements ExceptionFilter {
@@ -57,8 +59,9 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
     const isServerError = status >= 500;
     const logPath = request.url.replace(/\?.*$/s, ''); // query strings can carry phones and tokens
     if (isServerError) {
-      // Drizzle errors end with the bound params (phones, emails): keep the SQL, drop the values.
-      const detail = (internalDetail ?? message).replace(/params:[\s\S]*$/, 'params: [redacted]');
+      const detail = redactSqlParams(internalDetail ?? message);
+      // No-op until SENTRY_DSN is set (src/instrument.ts).
+      Sentry.captureException(exception, { tags: { requestId: String(request.id) } });
       this.logger.error(
         `[${request.method}] ${logPath} reqId=${request.id} - ${detail}`,
         exception instanceof Error ? exception.stack : '',

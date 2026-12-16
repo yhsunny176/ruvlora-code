@@ -1,5 +1,8 @@
 import { BadRequestException, Logger, NotFoundException, type ArgumentsHost } from '@nestjs/common';
+import * as Sentry from '@sentry/node';
 import { GlobalHttpExceptionFilter } from '../src/common/filters/http-exception.filter';
+
+jest.mock('@sentry/node', () => ({ captureException: jest.fn() }));
 
 // F-13: an unexpected error (e.g. a failed Drizzle query) must not echo its message in production.
 function run(
@@ -95,5 +98,15 @@ describe('GlobalHttpExceptionFilter', () => {
     const lines = [...warned.mock.calls, ...logged.mock.calls].map((c) => String(c[0]));
     expect(lines.join('\n')).not.toContain('phone=');
     expect(lines[0]).toContain('/customers/lookup');
+  });
+
+  it('reports 5xx to Sentry with the request id, never 4xx', () => {
+    const captured = jest.mocked(Sentry.captureException);
+    captured.mockClear();
+    run(dbError);
+    expect(captured).toHaveBeenCalledWith(dbError, { tags: { requestId: 'req-42' } });
+    captured.mockClear();
+    run(new NotFoundException());
+    expect(captured).not.toHaveBeenCalled();
   });
 });

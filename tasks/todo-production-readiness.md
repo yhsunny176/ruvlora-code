@@ -155,6 +155,8 @@ Standard gate per touched package: `pnpm --filter <pkg> typecheck && pnpm --filt
 - [x] Structured JSON logs (Fastify/pino already in Nest-Fastify) with no PII or tokens
 - [x] `/health` checks DB reachability (liveness vs readiness) for Docker healthchecks
 - [ ] Sentry (approved) in api, web and admin (needs owner's Sentry org + 3 DSNs): PII scrubbing on, source maps uploaded in CI and not served publicly, DSN in `.env.example`
+  - [x] api: `@sentry/node` 11, off without `SENTRY_DSN`; 5xx captured with `requestId` tag; no headers/cookies/bodies/query/SQL params/local vars (checked against a fake ingest)
+  - [ ] web + admin (`@sentry/nextjs`), CI source maps (needs `SENTRY_AUTH_TOKEN`)
 - [x] F-13: production 500 bodies say "Internal server error" for non-HTTP errors; detail only in logs; test both branches
       **Scope:** M
 
