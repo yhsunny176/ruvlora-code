@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
-import { sentryOptions } from '@/lib/sentry-options';
+import { errorTrackingOptions } from '@/lib/error-tracking';
 
-if (sentryOptions.dsn) Sentry.init(sentryOptions);
+if (errorTrackingOptions.dsn) Sentry.init(errorTrackingOptions);
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

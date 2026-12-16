@@ -51,8 +51,8 @@ function parseRemotePattern(rawUrl: string | undefined): ImageRemotePattern | nu
 function buildContentSecurityPolicy(): string {
   const apiOrigin = parseOrigin(process.env.NEXT_PUBLIC_API_URL);
   const mediaOrigin = parseOrigin(process.env.NEXT_PUBLIC_MEDIA_URL);
-  // URL.origin drops the DSN's public key: https://o0.ingest.sentry.io.
-  const sentryOrigin = parseOrigin(process.env.NEXT_PUBLIC_SENTRY_DSN);
+  // URL.origin drops the DSN's public key: https://errors.example.com.
+  const errorTrackingOrigin = parseOrigin(process.env.NEXT_PUBLIC_GLITCHTIP_DSN);
   // Vercel, or the VPS build whose public site URL is https (localhost prod builds stay http).
   const isHttpsSite =
     process.env.VERCEL === '1' ||
@@ -83,7 +83,7 @@ function buildContentSecurityPolicy(): string {
     metaBeaconHost,
     ...(apiOrigin ? [apiOrigin] : []),
     ...(mediaOrigin ? [mediaOrigin] : []),
-    ...(sentryOrigin ? [sentryOrigin] : []),
+    ...(errorTrackingOrigin ? [errorTrackingOrigin] : []),
   ].join(' ');
 
   const isDev = process.env.NODE_ENV !== 'production';
@@ -181,9 +181,18 @@ const nextConfig: NextConfig = {
   },
 };
 
-// Source maps upload only when SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT are set (prod image
-// build); client maps are then deleted so they are never served.
+// Source maps go to our self-hosted GlitchTip (Sentry-compatible upload API) only when
+// GLITCHTIP_URL/AUTH_TOKEN/ORG/PROJECT are set (prod image build); client maps are then deleted so
+// they are never served. No token = no upload, and nothing ever goes to sentry.io.
+const glitchtipUpload = Boolean(process.env.GLITCHTIP_URL && process.env.GLITCHTIP_AUTH_TOKEN);
 export default withSentryConfig(nextConfig, {
+  ...(glitchtipUpload && {
+    sentryUrl: process.env.GLITCHTIP_URL,
+    authToken: process.env.GLITCHTIP_AUTH_TOKEN,
+    org: process.env.GLITCHTIP_ORG,
+    project: process.env.GLITCHTIP_PROJECT,
+    release: { name: process.env.GLITCHTIP_RELEASE, finalize: false },
+  }),
   silent: !process.env.CI,
   telemetry: false,
   widenClientFileUpload: true,

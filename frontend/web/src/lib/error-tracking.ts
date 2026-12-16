@@ -1,9 +1,10 @@
-import { scrubSentryEvent } from '@ruvlora/shared';
+import { scrubErrorEvent } from '@ruvlora/shared';
 
-// Shared by browser and server init. No NEXT_PUBLIC_SENTRY_DSN (local dev, tests, CI) = Sentry stays off.
-export const sentryOptions = {
-  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
-  environment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? process.env.NODE_ENV,
+// GlitchTip (self-hosted) speaks the Sentry protocol, so the open-source @sentry SDK is its client.
+// Shared by browser and server init. No NEXT_PUBLIC_GLITCHTIP_DSN (local dev, tests, CI) = off.
+export const errorTrackingOptions = {
+  dsn: process.env.NEXT_PUBLIC_GLITCHTIP_DSN,
+  environment: process.env.NEXT_PUBLIC_GLITCHTIP_ENVIRONMENT ?? process.env.NODE_ENV,
   tracesSampleRate: 0,
   // No customer data: phones, emails, addresses and tokens travel in all of these.
   dataCollection: {
@@ -15,5 +16,8 @@ export const sentryOptions = {
     databaseQueryData: false,
     stackFrameVariables: false,
   },
-  beforeSend: scrubSentryEvent,
+  beforeSend: scrubErrorEvent,
+  // GlitchTip has no release-health sessions; don't send them.
+  integrations: (defaults: { name: string }[]) =>
+    defaults.filter((i) => i.name !== 'BrowserSession'),
 };

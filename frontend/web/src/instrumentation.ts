@@ -1,8 +1,8 @@
 import * as Sentry from '@sentry/nextjs';
-import { sentryOptions } from '@/lib/sentry-options';
+import { errorTrackingOptions } from '@/lib/error-tracking';
 
 export function register(): void {
-  if (sentryOptions.dsn) Sentry.init(sentryOptions);
+  if (errorTrackingOptions.dsn) Sentry.init(errorTrackingOptions);
 }
 
 export const onRequestError = Sentry.captureRequestError;
