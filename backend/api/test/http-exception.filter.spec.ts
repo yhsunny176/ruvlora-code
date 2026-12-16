@@ -100,7 +100,7 @@ describe('GlobalHttpExceptionFilter', () => {
     expect(lines[0]).toContain('/customers/lookup');
   });
 
-  it('reports 5xx to Sentry with the request id, never 4xx', () => {
+  it('reports 5xx to GlitchTip with the request id, never 4xx', () => {
     const captured = jest.mocked(Sentry.captureException);
     captured.mockClear();
     run(dbError);

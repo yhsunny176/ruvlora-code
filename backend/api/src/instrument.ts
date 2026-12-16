@@ -1,14 +1,15 @@
 import * as Sentry from '@sentry/node';
 import { redactSqlParams } from './common/redact';
 
-// Imported first in main.ts. No SENTRY_DSN (local dev, tests, CI) = Sentry stays off.
-export const sentryEnabled = Boolean(process.env.SENTRY_DSN);
+// Imported first in main.ts. No GLITCHTIP_DSN (local dev, tests, CI) = error tracking stays off.
+// GlitchTip (self-hosted) speaks the Sentry protocol, so the open-source @sentry SDK is its client.
+export const errorTrackingEnabled = Boolean(process.env.GLITCHTIP_DSN);
 
-if (sentryEnabled) {
+if (errorTrackingEnabled) {
   Sentry.init({
-    dsn: process.env.SENTRY_DSN,
-    environment: process.env.SENTRY_ENVIRONMENT ?? process.env.NODE_ENV,
-    release: process.env.SENTRY_RELEASE,
+    dsn: process.env.GLITCHTIP_DSN,
+    environment: process.env.GLITCHTIP_ENVIRONMENT ?? process.env.NODE_ENV,
+    release: process.env.GLITCHTIP_RELEASE,
     tracesSampleRate: 0,
     // No customer data: phones, emails, addresses and tokens travel in all of these.
     dataCollection: {

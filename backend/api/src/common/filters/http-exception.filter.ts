@@ -60,7 +60,7 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
     const logPath = request.url.replace(/\?.*$/s, ''); // query strings can carry phones and tokens
     if (isServerError) {
       const detail = redactSqlParams(internalDetail ?? message);
-      // No-op until SENTRY_DSN is set (src/instrument.ts).
+      // No-op until GLITCHTIP_DSN is set (src/instrument.ts).
       Sentry.captureException(exception, { tags: { requestId: String(request.id) } });
       this.logger.error(
         `[${request.method}] ${logPath} reqId=${request.id} - ${detail}`,
