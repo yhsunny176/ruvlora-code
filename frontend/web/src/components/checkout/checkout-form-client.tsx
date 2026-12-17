@@ -30,10 +30,8 @@ import {
   checkoutFieldErrorsFromApi,
   FALLBACK_CHECKOUT_ZONES,
   fetchCheckoutDeliveryZones,
-  previewCheckoutCoupon,
   saveOrderReceipt,
   submitCodCheckout,
-  type CheckoutCouponPreview,
   type CheckoutDeliveryZone,
   type CheckoutFieldErrors,
   type CheckoutFieldKey,
@@ -42,6 +40,7 @@ import {
 } from '@/lib/checkout-client';
 import { metaCartData } from '@/lib/meta/funnel-events';
 import { trackMetaEvent } from '@/lib/meta/pixel-client';
+import { useCheckoutCoupon } from '@/lib/use-checkout-coupon';
 import {
   selectCartItemCount,
   selectCartSubtotalBdt,
@@ -115,10 +114,8 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
   const [showOrderNotes, setShowOrderNotes] = React.useState(false);
   const [orderNotes, setOrderNotes] = React.useState('');
 
-  const [couponInput, setCouponInput] = React.useState('');
-  const [appliedCoupon, setAppliedCoupon] = React.useState<CheckoutCouponPreview | null>(null);
-  const [isApplyingCoupon, setIsApplyingCoupon] = React.useState(false);
-  const [couponError, setCouponError] = React.useState<string | null>(null);
+  const coupon = useCheckoutCoupon(items);
+  const appliedCoupon = coupon.applied;
 
   const [turnstileToken, setTurnstileToken] = React.useState<string | undefined>(undefined);
   const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
@@ -171,7 +168,7 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
   React.useEffect(() => {
     const controller = new AbortController();
     void fetchCheckoutDeliveryZones(controller.signal).then((fetchedZones) => {
-      if (!controller.signal.aborted && fetchedZones.length === 3) {
+      if (!controller.signal.aborted) {
         setZones(fetchedZones);
       }
     });
@@ -261,91 +258,8 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
     if (!lastRemovedItem) {
       return;
     }
-    addItem(
-      {
-        id: lastRemovedItem.id,
-        productId: lastRemovedItem.productId,
-        variantId: lastRemovedItem.variantId,
-        slug: lastRemovedItem.slug,
-        name: lastRemovedItem.name,
-        brand: lastRemovedItem.brand,
-        concentration: lastRemovedItem.concentration,
-        sizeMl: lastRemovedItem.sizeMl,
-        formatLabel: lastRemovedItem.formatLabel,
-        priceBdt: lastRemovedItem.priceBdt,
-        compareAtPriceBdt: lastRemovedItem.compareAtPriceBdt,
-        imageSrc: lastRemovedItem.imageSrc,
-        imageAlt: lastRemovedItem.imageAlt,
-        quantity: lastRemovedItem.quantity,
-        maxStock: lastRemovedItem.maxStock,
-      },
-      { openSidebar: false },
-    );
+    addItem(lastRemovedItem, { openSidebar: false });
     setLastRemovedItem(null);
-  };
-
-  const handleApplyCoupon = (): void => {
-    const cleaned = couponInput.trim().toUpperCase();
-    if (!cleaned) {
-      setCouponError('Enter a coupon code to apply.');
-      return;
-    }
-    if (cleaned.length < 3 || cleaned.length > 32) {
-      setCouponError('Coupon code must be between 3 and 32 characters.');
-      return;
-    }
-    setCouponError(null);
-    setCouponInput(cleaned);
-    setIsApplyingCoupon(true);
-    previewCheckoutCoupon(cleaned, items)
-      .then((preview) => setAppliedCoupon(preview))
-      .catch((error: unknown) => {
-        setAppliedCoupon(null);
-        setCouponError(
-          error instanceof Error && error.message
-            ? error.message
-            : 'This coupon could not be applied.',
-        );
-      })
-      .finally(() => setIsApplyingCoupon(false));
-  };
-
-  // The discount depends on the bag: re-check the applied code whenever items or quantities change.
-  const cartKey = items.map((item) => `${item.variantId}:${item.quantity}`).join('|');
-  const appliedCodeRef = React.useRef<string | null>(null);
-  appliedCodeRef.current = appliedCoupon?.code ?? null;
-  const itemsRef = React.useRef(items);
-  itemsRef.current = items;
-  React.useEffect(() => {
-    const code = appliedCodeRef.current;
-    if (!code) return;
-    if (itemsRef.current.length === 0) {
-      setAppliedCoupon(null);
-      return;
-    }
-    let cancelled = false;
-    previewCheckoutCoupon(code, itemsRef.current)
-      .then((preview) => {
-        if (!cancelled) setAppliedCoupon(preview);
-      })
-      .catch((error: unknown) => {
-        if (cancelled) return;
-        setAppliedCoupon(null);
-        setCouponError(
-          error instanceof Error && error.message
-            ? error.message
-            : 'This coupon no longer applies.',
-        );
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [cartKey]);
-
-  const handleRemoveCoupon = (): void => {
-    setAppliedCoupon(null);
-    setCouponInput('');
-    setCouponError(null);
   };
 
   const focusFirstError = (errors: FieldErrors): void => {
@@ -1133,35 +1047,32 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
               <input
                 id="checkout-coupon"
                 type="text"
-                value={couponInput}
+                value={coupon.input}
                 disabled={isSubmitting}
                 placeholder="Your Coupon Code here"
-                onChange={(e) => {
-                  setCouponInput(e.target.value);
-                  setCouponError(null);
-                }}
+                onChange={(e) => coupon.setInput(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
-                    handleApplyCoupon();
+                    coupon.apply();
                   }
                 }}
                 className="border-input-border bg-surface-elevated text-brand placeholder:text-placeholder focus:border-focus h-[46px] min-w-0 flex-1 rounded-[4px] border px-3.5 font-sans text-[14px] uppercase transition-colors duration-150 placeholder:normal-case focus:outline-none disabled:opacity-60"
               />
               <button
                 type="button"
-                disabled={isSubmitting || isApplyingCoupon}
-                aria-busy={isApplyingCoupon || undefined}
-                onClick={handleApplyCoupon}
+                disabled={isSubmitting || coupon.isApplying}
+                aria-busy={coupon.isApplying || undefined}
+                onClick={coupon.apply}
                 className="bg-brand hover:bg-accent-gold ease-editorial focus-visible:outline-focus h-[46px] shrink-0 cursor-pointer rounded-[4px] px-6 font-sans text-[13px] font-medium tracking-[0.06em] text-white uppercase transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
               >
-                {isApplyingCoupon ? 'CHECKING…' : 'APPLY'}
+                {coupon.isApplying ? 'CHECKING…' : 'APPLY'}
               </button>
             </div>
 
-            {couponError ? (
+            {coupon.error ? (
               <p role="alert" className="text-badge-discount mt-1.5 font-sans text-[12px]">
-                {couponError}
+                {coupon.error}
               </p>
             ) : null}
 
@@ -1173,7 +1084,7 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
                 </span>
                 <button
                   type="button"
-                  onClick={handleRemoveCoupon}
+                  onClick={coupon.remove}
                   className="text-secondary hover:text-badge-discount shrink-0 cursor-pointer font-medium underline underline-offset-4"
                 >
                   Remove

@@ -88,7 +88,7 @@ export function CartPageClient({ recommendationPool }: CartPageClientProps): Rea
   React.useEffect(() => {
     const controller = new AbortController();
     void fetchCheckoutDeliveryZones(controller.signal).then((fetchedZones) => {
-      if (!controller.signal.aborted && fetchedZones.length >= 2) {
+      if (!controller.signal.aborted) {
         setZones(fetchedZones);
       }
     });
@@ -111,26 +111,7 @@ export function CartPageClient({ recommendationPool }: CartPageClientProps): Rea
   );
 
   const handleUndoRemove = (restored: CartItem): void => {
-    addItem(
-      {
-        id: restored.id,
-        productId: restored.productId,
-        variantId: restored.variantId,
-        slug: restored.slug,
-        name: restored.name,
-        brand: restored.brand,
-        concentration: restored.concentration,
-        sizeMl: restored.sizeMl,
-        formatLabel: restored.formatLabel,
-        priceBdt: restored.priceBdt,
-        compareAtPriceBdt: restored.compareAtPriceBdt,
-        imageSrc: restored.imageSrc,
-        imageAlt: restored.imageAlt,
-        quantity: restored.quantity,
-        maxStock: restored.maxStock,
-      },
-      { openSidebar: false },
-    );
+    addItem(restored, { openSidebar: false });
     toast.success(`Restored ${restored.name} (${restored.sizeMl} ml) to your bag.`);
   };
 
