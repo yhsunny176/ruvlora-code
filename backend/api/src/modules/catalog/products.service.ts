@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { eq, and, or, ilike, sql, desc, asc, inArray, type SQL } from 'drizzle-orm';
+import { revalidateStorefront } from '../../common/revalidate';
 import { db } from '../../database';
 import { isUniqueViolation } from '../../common/pg-errors';
 import {
@@ -1280,20 +1281,6 @@ export class ProductsService {
   }
 
   async triggerRevalidation(tag: string) {
-    const storefrontUrl = process.env.STOREFRONT_URL || 'http://localhost:3000';
-    const secret = process.env.REVALIDATE_SECRET || '';
-
-    if (!secret) return;
-
-    try {
-      await fetch(`${storefrontUrl}/api/revalidate?tag=${encodeURIComponent(tag)}`, {
-        method: 'POST',
-        headers: { 'x-revalidate-secret': secret },
-      });
-      this.logger.log(`Dispatched cache revalidation for tag: ${tag}`);
-    } catch {
-      // Revalidation failure should not abort DB mutation
-      this.logger.warn(`Failed to dispatch revalidation to storefront for tag: ${tag}`);
-    }
+    await revalidateStorefront(tag, this.logger);
   }
 }

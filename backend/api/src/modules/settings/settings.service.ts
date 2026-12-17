@@ -8,6 +8,7 @@ import {
 } from '@ruvlora/shared';
 import { eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
+import { revalidateStorefront } from '../../common/revalidate';
 import { db } from '../../database';
 import { auditLogs, siteSettings } from '../../database/schema';
 import type { AuthenticatedUser } from '../auth/roles.decorator';
@@ -123,14 +124,6 @@ export class SettingsService {
 
   /** Fire-and-forget, like banners: the storefront refetches site content on its next request. */
   private revalidateStorefront(): void {
-    const storefrontUrl = process.env.STOREFRONT_URL || 'http://localhost:3000';
-    const secret = process.env.REVALIDATE_SECRET || '';
-    if (!secret) return;
-    void fetch(`${storefrontUrl}/api/revalidate?tag=site-settings`, {
-      method: 'POST',
-      headers: { 'x-revalidate-secret': secret },
-    }).catch(() =>
-      this.logger.warn('Failed to dispatch storefront revalidation for tag: site-settings'),
-    );
+    void revalidateStorefront('site-settings', this.logger);
   }
 }

@@ -13,6 +13,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { and, eq, asc, sql } from 'drizzle-orm';
+import { revalidateStorefront } from '../../common/revalidate';
 import { db } from '../../database';
 import { brands, products } from '../../database/schema';
 import { AuthGuard } from '../auth/auth.guard';
@@ -217,17 +218,6 @@ export class BrandsController {
 
   /** Brand name and category appear on product cards, so both tags are refreshed. */
   private triggerBrandsRevalidation(): void {
-    const storefrontUrl = process.env.STOREFRONT_URL || 'http://localhost:3000';
-    const secret = process.env.REVALIDATE_SECRET || '';
-    if (!secret) return;
-
-    for (const tag of ['brands', 'products']) {
-      void fetch(`${storefrontUrl}/api/revalidate?tag=${tag}`, {
-        method: 'POST',
-        headers: { 'x-revalidate-secret': secret },
-      }).catch(() => {
-        this.logger.warn(`Failed to dispatch storefront revalidation for tag: ${tag}`);
-      });
-    }
+    void revalidateStorefront(['brands', 'products'], this.logger);
   }
 }
