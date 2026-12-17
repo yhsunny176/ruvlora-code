@@ -3,18 +3,11 @@
 import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight,
-  ListFilter,
-  RefreshCw,
-  Search,
-  ShoppingBag,
-} from 'lucide-react';
+import { AlertCircle, ListFilter, RefreshCw, Search, ShoppingBag } from 'lucide-react';
 import type { AdminOrderListItem, OrderStatus } from '@ruvlora/shared';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { TablePagination, useClampPage } from '@/components/ui/table-pagination';
 import {
   OrderFilterPanel,
   countPanelFilters,
@@ -145,6 +138,7 @@ function OrdersPageContent(): React.JSX.Element {
 
   const items = ordersQuery.data?.items ?? [];
   const meta = ordersQuery.data?.meta;
+  useClampPage(meta?.page ?? 1, meta?.totalPages, (p) => navigate({ ...filters, page: p }));
   const counts = ordersQuery.data?.statusCounts;
 
   const panelFilters: OrderPanelFilters = {
@@ -340,36 +334,15 @@ function OrdersPageContent(): React.JSX.Element {
                 onStatusPick={statusChanger.request}
               />
             </div>
-            {meta && meta.totalPages > 1 ? (
-              <div className="border-ledger text-walnut flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
-                <span className="tabular-nums">
-                  {(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)}{' '}
-                  of {meta.total}
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={meta.page <= 1 || ordersQuery.isFetching}
-                    onClick={() => navigate({ ...filters, page: meta.page - 1 })}
-                    aria-label="Previous page"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <span className="tabular-nums">
-                    Page {meta.page} of {meta.totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={meta.page >= meta.totalPages || ordersQuery.isFetching}
-                    onClick={() => navigate({ ...filters, page: meta.page + 1 })}
-                    aria-label="Next page"
-                  >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
+            {meta ? (
+              <TablePagination
+                page={meta.page}
+                limit={meta.limit}
+                total={meta.total}
+                totalPages={meta.totalPages}
+                busy={ordersQuery.isFetching}
+                onPageChange={(p) => navigate({ ...filters, page: p })}
+              />
             ) : null}
           </>
         )}

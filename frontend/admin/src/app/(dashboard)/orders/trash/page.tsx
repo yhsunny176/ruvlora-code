@@ -3,17 +3,10 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import {
-  AlertCircle,
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
-  Search,
-  Trash2,
-} from 'lucide-react';
+import { AlertCircle, ArrowLeft, RefreshCw, Search, Trash2 } from 'lucide-react';
 import type { AdminOrderListItem } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
+import { TablePagination, useClampPage } from '@/components/ui/table-pagination';
 import { OrderCardList } from '@/components/orders/order-card-list';
 import {
   OrderTrashDialog,
@@ -68,6 +61,7 @@ export default function OrdersTrashPage(): React.JSX.Element {
 
   const items = trashQuery.data?.items ?? [];
   const meta = trashQuery.data?.meta;
+  useClampPage(page, meta?.totalPages, setPage);
   const selectedIds = selected.map((o) => o.id);
   const selectedSet = new Set(selectedIds);
 
@@ -189,36 +183,15 @@ export default function OrdersTrashPage(): React.JSX.Element {
                 onAction={openAction}
               />
             </div>
-            {meta && meta.totalPages > 1 ? (
-              <div className="border-ledger text-walnut flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
-                <span className="tabular-nums">
-                  {(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)}{' '}
-                  of {meta.total}
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page <= 1 || trashQuery.isFetching}
-                    onClick={() => setPage((p) => p - 1)}
-                    aria-label="Previous page"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <span className="tabular-nums">
-                    Page {meta.page} of {meta.totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= meta.totalPages || trashQuery.isFetching}
-                    onClick={() => setPage((p) => p + 1)}
-                    aria-label="Next page"
-                  >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
+            {meta ? (
+              <TablePagination
+                page={meta.page}
+                limit={meta.limit}
+                total={meta.total}
+                totalPages={meta.totalPages}
+                busy={trashQuery.isFetching}
+                onPageChange={setPage}
+              />
             ) : null}
           </>
         )}

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, ChevronLeft, ChevronRight, Heart, RefreshCw, Search } from 'lucide-react';
+import { AlertCircle, Heart, RefreshCw, Search } from 'lucide-react';
 import {
   WishlistStockFilterEnum,
   type AdminWishlistItem,
@@ -16,6 +16,7 @@ import {
   WishlistReportTable,
 } from '@/components/wishlists/wishlist-report-table';
 import { Button } from '@/components/ui/button';
+import { TablePagination, useClampPage } from '@/components/ui/table-pagination';
 import { listWishlistReport, type WishlistReportParams } from '@/lib/admin-wishlist-client';
 
 const PAGE_SIZE = 20;
@@ -67,6 +68,7 @@ function WishlistsPageContent(): React.JSX.Element {
 
   const items = listQuery.data?.items ?? [];
   const meta = listQuery.data?.meta;
+  useClampPage(page, meta?.totalPages, setPage);
   const totals = listQuery.data?.totals;
 
   return (
@@ -161,36 +163,15 @@ function WishlistsPageContent(): React.JSX.Element {
             <div className="md:hidden">
               <WishlistReportCardList items={items} onShowCustomers={setDrillDown} />
             </div>
-            {meta && meta.totalPages > 1 ? (
-              <div className="border-ledger text-walnut flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
-                <span className="tabular-nums">
-                  {(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)}{' '}
-                  of {meta.total}
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page <= 1 || listQuery.isFetching}
-                    onClick={() => setPage((p) => p - 1)}
-                    aria-label="Previous page"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <span className="tabular-nums">
-                    Page {meta.page} of {meta.totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= meta.totalPages || listQuery.isFetching}
-                    onClick={() => setPage((p) => p + 1)}
-                    aria-label="Next page"
-                  >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
+            {meta ? (
+              <TablePagination
+                page={meta.page}
+                limit={meta.limit}
+                total={meta.total}
+                totalPages={meta.totalPages}
+                busy={listQuery.isFetching}
+                onPageChange={setPage}
+              />
             ) : null}
           </>
         )}
