@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { assertZoneMatchesDistrict } from '../src/modules/orders/orders.repository';
+import { assertZoneMatchesDistrict } from '../src/modules/orders/order-placement';
 
 describe('assertZoneMatchesDistrict', () => {
   it('accepts Inside Dhaka for Dhaka and Outside Dhaka for any other district', () => {
