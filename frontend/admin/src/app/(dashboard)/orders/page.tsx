@@ -33,6 +33,7 @@ import { recheckFraud } from '@/lib/admin-fraud-check-client';
 import { listShowsNewOrders, useNewOrders } from '@/lib/new-orders';
 import { ORDER_STATUS_LABELS, orderListHref, parseOrderListUrl } from '@/lib/order-list-format';
 import { cn } from '@/lib/utils';
+import { errorMessage } from '@/lib/error-message';
 
 const PAGE_SIZE = 20;
 const FILTER_PANEL_ID = 'order-filters';
@@ -46,9 +47,6 @@ const STATUS_TABS: ReadonlyArray<OrderStatus | 'all'> = [
   'returned',
   'cancelled',
 ];
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
 
 function OrdersPageContent(): React.JSX.Element {
   const router = useRouter();

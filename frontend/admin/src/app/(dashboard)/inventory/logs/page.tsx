@@ -24,14 +24,12 @@ import {
   parseInventoryLogUrl,
   type InventoryLogFilters,
 } from '@/lib/admin-inventory-client';
+import { errorMessage } from '@/lib/error-message';
 
 const PAGE_SIZE = 30;
 
 const fieldClass =
   'border-strong bg-paper text-espresso focus-visible:ring-focus-ring h-10 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
 
 function InventoryLogsContent(): React.JSX.Element {
   const router = useRouter();

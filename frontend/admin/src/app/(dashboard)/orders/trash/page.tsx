@@ -21,11 +21,9 @@ import {
   listAdminOrders,
   type AdminOrderListParams,
 } from '@/lib/admin-orders-client';
+import { errorMessage } from '@/lib/error-message';
 
 const PAGE_SIZE = 20;
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
 
 export default function OrdersTrashPage(): React.JSX.Element {
   const [search, setSearch] = React.useState('');

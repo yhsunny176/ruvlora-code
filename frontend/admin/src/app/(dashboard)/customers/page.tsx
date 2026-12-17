@@ -47,6 +47,7 @@ import {
 import { EXPORT_FORMAT_LABELS, exportRows, type ProductExportFormat } from '@/lib/product-export';
 import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
+import { errorMessage } from '@/lib/error-message';
 
 const PAGE_SIZE = 20;
 const YEARS_BACK = 10;
@@ -70,9 +71,6 @@ async function exportCustomers(
     sheet: 'Customers',
   });
 }
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
 
 const STAT_CARDS: ReadonlyArray<{
   label: string;
