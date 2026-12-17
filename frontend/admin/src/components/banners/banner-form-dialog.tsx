@@ -24,6 +24,7 @@ import {
   type BannerFormField,
   type BannerFormValues,
 } from '@/lib/admin-banners-client';
+import { errorMessage } from '@/lib/error-message';
 
 export interface BannerFormDialogProps {
   /** Banner being edited; omit to create one. */
@@ -34,9 +35,6 @@ export interface BannerFormDialogProps {
 }
 
 type ImageField = 'desktopImageUrl' | 'mobileImageUrl';
-
-const errorMessage = (error: unknown): string =>
-  error instanceof Error && error.message ? error.message : 'Couldn’t save the banner.';
 
 export function BannerFormDialog({
   banner,
@@ -60,7 +58,7 @@ export function BannerFormDialog({
       await queryClient.invalidateQueries({ queryKey: adminBannerKeys.all });
       onClose();
     },
-    onError: (error) => setServerError(errorMessage(error)),
+    onError: (error) => setServerError(errorMessage(error, 'Couldn’t save the banner.')),
   });
 
   const set = <K extends BannerFormField>(field: K, value: BannerFormValues[K]): void => {

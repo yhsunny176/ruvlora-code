@@ -30,9 +30,7 @@ import {
 } from '@/lib/admin-reports-client';
 import { EXPORT_FORMAT_LABELS, type ProductExportFormat } from '@/lib/product-export';
 import { SALES_EXPORT_MAX_ROWS, exportSalesOrders } from '@/lib/sales-report-export';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
+import { errorMessage } from '@/lib/error-message';
 
 function SalesReportContent(): React.JSX.Element {
   const router = useRouter();

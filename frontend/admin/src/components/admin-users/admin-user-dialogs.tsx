@@ -25,9 +25,7 @@ import {
   updateAdminUser,
   type AdminUserAction,
 } from '@/lib/admin-users-client';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
+import { errorMessage } from '@/lib/error-message';
 
 function useRefresh(): () => Promise<void> {
   const queryClient = useQueryClient();

@@ -33,9 +33,7 @@ import {
 } from '@/lib/admin-coupons-client';
 import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
+import { errorMessage } from '@/lib/error-message';
 
 const STAT_CARDS: ReadonlyArray<{
   label: string;
