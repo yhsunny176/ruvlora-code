@@ -7,8 +7,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   AlertCircle,
-  ChevronLeft,
-  ChevronRight,
   Download,
   ListFilter,
   Loader2,
@@ -19,6 +17,7 @@ import {
 } from 'lucide-react';
 import type { AdminStockState } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
+import { TablePagination, useClampPage } from '@/components/ui/table-pagination';
 import { BulkActionBar } from '@/components/products/list/bulk-action-bar';
 import {
   countActiveFilters,
@@ -121,6 +120,7 @@ function ProductsPageContent(): React.JSX.Element {
 
   const items = productsQuery.data?.data ?? [];
   const meta = productsQuery.data?.meta;
+  useClampPage(page, meta?.totalPages, setPage);
   const activeFilterCount = countActiveFilters(filters);
   const hasNarrowing = Boolean(debouncedSearch || stockState || activeFilterCount);
 
@@ -433,36 +433,15 @@ function ProductsPageContent(): React.JSX.Element {
               pendingIds={pendingIds}
               onView={setViewing}
             />
-            {meta && meta.totalPages > 1 ? (
-              <div className="border-ledger text-walnut flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
-                <span className="tabular-nums">
-                  {(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)}{' '}
-                  of {meta.total}
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page <= 1 || productsQuery.isFetching}
-                    onClick={() => setPage((p) => p - 1)}
-                    aria-label="Previous page"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <span className="tabular-nums">
-                    Page {meta.page} of {meta.totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= meta.totalPages || productsQuery.isFetching}
-                    onClick={() => setPage((p) => p + 1)}
-                    aria-label="Next page"
-                  >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
+            {meta ? (
+              <TablePagination
+                page={meta.page}
+                limit={meta.limit}
+                total={meta.total}
+                totalPages={meta.totalPages}
+                busy={productsQuery.isFetching}
+                onPageChange={setPage}
+              />
             ) : null}
           </>
         )}
