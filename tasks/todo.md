@@ -160,7 +160,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 - [x] All 5 footer links resolve once published; no raw HTML rendered anywhere.
 - [x] Readable at 320–1440 px with no horizontal scroll; TOC links jump to sections and are keyboard accessible.
-- [ ] Lighthouse Accessibility ≥ 95 on a policy page.
+- [x] Lighthouse Accessibility ≥ 95 on a policy page (96, PR-15).
 
 **Verification:** Vitest renderer spec (each node, XSS attempts, heading anchors); web build; live check at 375/768/1440.
 
@@ -424,7 +424,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Merge is idempotent (no duplicates); admin counts correct.
+- [x] Merge is idempotent (no duplicates) (2026-12-16; admin aggregate moves to R6.2c).
 
 **Verification:** Jest.
 
@@ -436,7 +436,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Guest and logged-in flows work; merge on login without duplicates.
+- [x] Guest and logged-in flows work; merge on login without duplicates (2026-12-16, E2E `wishlist.spec.ts`).
 
 **Verification:** Vitest store; live.
 
@@ -448,7 +448,7 @@ Layout (no screenshot): page header "Settings", tablist General · Delivery · R
 
 **Acceptance criteria:**
 
-- [ ] Ranking and drill-down correct; staff cannot see phones.
+- [x] Ranking and drill-down correct; staff cannot see phones (2026-12-16: phones/emails need `customers.view`; page gated by `reports.view`).
 
 **Verification:** Vitest; live.
 

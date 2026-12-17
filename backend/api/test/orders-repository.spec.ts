@@ -3,11 +3,13 @@ import { db } from '../src/database';
 import {
   customers,
   deliveryZones,
+  inventoryLogs,
   orderItems,
   orders,
   productVariants,
 } from '../src/database/schema';
-import type { CreateOrderDto } from '@ruvlora/shared';
+import { DEFAULT_FRAUD_CHECK_SETTINGS, type CreateOrderDto } from '@ruvlora/shared';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 
 // Customer numbers/addresses are covered by customers-edit.spec; here they are stubs.
 jest.mock('../src/modules/customers/customer-contacts');
@@ -30,10 +32,13 @@ function chain(result: unknown) {
 
 describe('OrdersRepository.createAtomicOrder snapshot', () => {
   const inserted: Array<{ table: unknown; values: Record<string, unknown> }> = [];
+  const updatedTables: unknown[] = [];
+  let selectResults: Map<unknown, unknown>;
 
   beforeEach(() => {
     inserted.length = 0;
-    const selectResults = new Map<unknown, unknown>([
+    updatedTables.length = 0;
+    selectResults = new Map<unknown, unknown>([
       [
         productVariants,
         [
@@ -72,7 +77,10 @@ describe('OrdersRepository.createAtomicOrder snapshot', () => {
           return result;
         },
       })),
-      update: jest.fn(() => ({ set: () => ({ where: () => Promise.resolve(undefined) }) })),
+      update: jest.fn((table: unknown) => {
+        updatedTables.push(table);
+        return { set: () => ({ where: () => Promise.resolve(undefined) }) };
+      }),
     };
     jest.spyOn(db, 'transaction').mockImplementation(async (cb: any) => cb(tx));
   });
@@ -98,7 +106,7 @@ describe('OrdersRepository.createAtomicOrder snapshot', () => {
 
     const item = inserted.find((i) => i.table === orderItems)?.values;
     expect(item).toMatchObject({
-      variantLabel: '100 ml · Tester',
+      variantLabel: '100 ml · Tester Unit',
       originalUnitPrice: '2500.00',
       unitPrice: '2250.00',
       quantity: 2,
@@ -111,5 +119,89 @@ describe('OrdersRepository.createAtomicOrder snapshot', () => {
 
     const order = inserted.find((i) => i.table === orders)?.values;
     expect(order).toMatchObject({ source: 'web', createdByAdminId: null, totalAmount: '4570.00' });
+  });
+
+  const expectNothingWritten = () => {
+    expect(inserted).toEqual([]);
+    expect(updatedTables).toEqual([]);
+  };
+
+  it('refuses a variant that is inactive or gone (the locked read returns fewer rows)', async () => {
+    selectResults.set(productVariants, []);
+
+    await expect(new OrdersRepository().createAtomicOrder(dto, '127.0.0.1')).rejects.toThrow(
+      new NotFoundException('One or more selected fragrance variants are no longer available'),
+    );
+    expectNothingWritten();
+  });
+
+  it('sums repeated lines of one variant against its stock and names what is left', async () => {
+    const twoLines = {
+      ...dto,
+      items: [
+        { variantId, quantity: 3 },
+        { variantId, quantity: 3 },
+      ],
+    };
+
+    await expect(new OrdersRepository().createAtomicOrder(twoLines, '127.0.0.1')).rejects.toThrow(
+      new ConflictException('Insufficient stock for "Rayhaan Lion" (100ml). Only 5 remaining.'),
+    );
+    expectNothingWritten();
+  });
+
+  it('refuses an inactive or unknown delivery zone before writing anything', async () => {
+    selectResults.set(deliveryZones, []);
+
+    await expect(new OrdersRepository().createAtomicOrder(dto, '127.0.0.1')).rejects.toThrow(
+      new NotFoundException('Selected delivery zone is invalid or inactive'),
+    );
+    expectNothingWritten();
+  });
+
+  it('decrements stock by the ordered quantity and logs it against the order', async () => {
+    await new OrdersRepository().createAtomicOrder(dto, '127.0.0.1');
+
+    expect(updatedTables).toContain(productVariants);
+    expect(inserted.map((i) => i.table)).toEqual(
+      expect.arrayContaining([orders, orderItems, inventoryLogs]),
+    );
+    expect(inserted.find((i) => i.table === inventoryLogs)?.values).toMatchObject({
+      variantId,
+      quantityChange: -2,
+      previousStock: 5,
+      newStock: 3,
+      referenceId: orderId,
+    });
+  });
+});
+
+describe('OrdersRepository admin reads', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('returns 404 for an order detail that does not exist', async () => {
+    jest.spyOn(db, 'select').mockImplementation((() => ({ from: () => chain([]) })) as never);
+    await expect(
+      new OrdersRepository().getAdminOrderDetail(orderId, DEFAULT_FRAUD_CHECK_SETTINGS),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('reports a phone with no customer as not found, in the 01… form, without more queries', async () => {
+    const select = jest.spyOn(db, 'select');
+    expect(await new OrdersRepository().lookupCustomer('+8801712345678')).toEqual({
+      found: false,
+      phone: '01712345678',
+      customer: null,
+      orders: { total: 0, delivered: 0, returned: 0, cancelled: 0 },
+    });
+    expect(select).not.toHaveBeenCalled();
+  });
+
+  it('skips the variant query for a search under 2 characters or no ids', async () => {
+    const select = jest.spyOn(db, 'select');
+    const repo = new OrdersRepository();
+    expect(await repo.searchVariantsForOrder('  a ')).toEqual({ items: [] });
+    expect(await repo.variantsForOrderByIds([])).toEqual({ items: [] });
+    expect(select).not.toHaveBeenCalled();
   });
 });

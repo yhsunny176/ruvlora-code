@@ -22,7 +22,8 @@ export interface PurchaseOrder {
   customerEmail: string | null;
   deliveryCity: string;
   totalAmount: string;
-  items: { variantId: string; quantity: number; unitPrice: string }[];
+  /** `isGift` lines are free extras, left out of the purchase contents. */
+  items: { variantId: string; quantity: number; unitPrice: string; isGift?: boolean }[];
 }
 
 const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');
@@ -30,7 +31,7 @@ const letters = (value: string): string =>
   value
     .normalize('NFKC')
     .toLowerCase()
-    .replace(/[^\p{L}]/gu, '');
+    .replace(/[^\p{L}\p{M}]/gu, ''); // \p{M} keeps Bangla vowel signs
 const LOOPBACK = /^(127\.|::1$|::ffff:127\.|localhost$)/i;
 
 /** Meta wants digits with the country code: 01712345678 -> 8801712345678. */
@@ -46,13 +47,16 @@ function cookieValue(cookie: string | undefined, name: string): string | undefin
   return match?.[1] || undefined;
 }
 
-/** Pure: the Purchase event from DB values. PII is normalized and SHA-256 hashed here. */
+/** Pure: the Purchase event from DB values, or null when the total is not a positive number. PII is normalized and SHA-256 hashed here. */
 export function buildPurchaseEvent(
   order: PurchaseOrder,
   ctx: MetaRequestContext,
   eventTime: number,
   storefrontUrl: string,
 ) {
+  // Number('') is 0, so empty and broken totals land here too.
+  const value = Number(order.totalAmount);
+  if (!Number.isFinite(value) || value <= 0) return null;
   const names = order.customerName.trim().split(/\s+/).map(letters).filter(Boolean);
   const hashed: Record<string, string | undefined> = {
     em: order.customerEmail?.trim().toLowerCase() || undefined,
@@ -76,11 +80,13 @@ export function buildPurchaseEvent(
   const base = storefrontUrl.replace(/\/+$/, '');
   // Only our own storefront page counts as the source; anything else falls back to /checkout.
   const sourceUrl = ctx.referer?.startsWith(`${base}/`) ? ctx.referer : `${base}/checkout`;
-  const contents = order.items.map((i) => ({
-    id: i.variantId,
-    quantity: i.quantity,
-    item_price: Number(i.unitPrice),
-  }));
+  const contents = order.items
+    .filter((i) => !i.isGift)
+    .map((i) => ({
+      id: i.variantId,
+      quantity: i.quantity,
+      item_price: Number(i.unitPrice),
+    }));
 
   return {
     event_name: 'Purchase' as const,
@@ -91,7 +97,7 @@ export function buildPurchaseEvent(
     user_data,
     custom_data: {
       currency: 'BDT' as const,
-      value: Number(order.totalAmount),
+      value,
       content_type: 'product' as const,
       content_ids: contents.map((c) => c.id),
       contents,
@@ -131,6 +137,10 @@ export class MetaPurchaseService {
       Math.floor(Date.now() / 1000),
       appConfig().storefrontUrl,
     );
+    if (!event) {
+      this.logger.warn(`Meta Purchase ${order.orderNumber}: skipped, total is not positive`);
+      return false;
+    }
     // Token goes in the body, not the URL, so it never lands in access logs.
     const res = await fetch(
       `https://graph.facebook.com/${config.version}/${config.pixelId}/events`,
@@ -170,6 +180,7 @@ export class MetaPurchaseService {
         variantId: orderItems.variantId,
         quantity: orderItems.quantity,
         unitPrice: orderItems.unitPrice,
+        isGift: orderItems.isGift,
       })
       .from(orderItems)
       .where(eq(orderItems.orderId, orderId))

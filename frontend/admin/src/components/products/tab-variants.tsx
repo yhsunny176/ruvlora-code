@@ -1,7 +1,11 @@
 'use client';
 
 import * as React from 'react';
+import { toast } from 'sonner';
 import type { ProductVariantType } from '@ruvlora/shared';
+import { discountError } from '@ruvlora/shared';
+import { uploadAdminMedia } from '@/lib/admin-products-client';
+import { ApiError } from '@/lib/query-client';
 import { Button } from '@/components/ui/button';
 import {
   getAllVariants,
@@ -17,7 +21,9 @@ import {
   buildSuggestedVariantSku,
   formatDefaultVariantName,
   getVariantTypeLabel,
+  VARIANT_NOTE_MAX,
 } from './variants/variant-types';
+import { imagesOfVariant, setVariantImages } from './variants/variant-images';
 
 function createEmptyDraft(type: ProductVariantType = 'full_presentation'): VariantBuilderDraft {
   return {
@@ -31,6 +37,8 @@ function createEmptyDraft(type: ProductVariantType = 'full_presentation'): Varia
     discountValue: '',
     selectedSizes: [VARIANT_TYPE_CONFIG[type].defaultSize],
     customMl: '',
+    images: [],
+    note: '',
   };
 }
 
@@ -43,6 +51,7 @@ export function TabVariants(): React.JSX.Element {
     createEmptyDraft('full_presentation'),
   );
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [isUploadingImages, setIsUploadingImages] = React.useState(false);
 
   const allVariants = React.useMemo(() => getAllVariants(state), [state]);
 
@@ -73,8 +82,47 @@ export function TabVariants(): React.JSX.Element {
     setFormError(null);
   };
 
+  const handleUploadImages = async (files: FileList | null): Promise<void> => {
+    if (!files || files.length === 0 || isReadOnly) return;
+    setIsUploadingImages(true);
+    const ml = draft.selectedSizes[0] ?? (Number.parseInt(draft.customMl, 10) || '');
+    const altText = [state.name, getVariantTypeLabel(draft.variantType), ml ? `${ml} ml` : '']
+      .filter(Boolean)
+      .join(' ');
+    const tags = [state.name, state.slug].map((v) => v.trim()).filter(Boolean);
+    let uploaded = 0;
+    try {
+      for (const file of Array.from(files)) {
+        const result = await uploadAdminMedia(file, 'products', {
+          assetRole: 'gallery',
+          altText: altText || undefined,
+          tags,
+        });
+        setDraft((prev) => ({
+          ...prev,
+          images: [
+            ...prev.images,
+            {
+              imageUrl: result.fullUrl || result.cardUrl,
+              altText: altText || result.altText || 'Ruvlora perfume bottle',
+            },
+          ],
+        }));
+        uploaded += 1;
+      }
+    } catch (err) {
+      toast.error(
+        `${uploaded > 0 ? `${uploaded} image(s) uploaded, then: ` : ''}${
+          err instanceof ApiError ? err.message : 'Image upload failed. Try again.'
+        }`,
+      );
+    } finally {
+      setIsUploadingImages(false);
+    }
+  };
+
   const handleAddOrUpdateVariant = (): void => {
-    if (isReadOnly) return;
+    if (isReadOnly || isUploadingImages) return;
     setFormError(null);
 
     const parsedSizes = [...draft.selectedSizes];
@@ -85,6 +133,11 @@ export function TabVariants(): React.JSX.Element {
       }
     }
 
+    if (draft.note.trim().length > VARIANT_NOTE_MAX) {
+      setFormError(`Shorten the note to ${VARIANT_NOTE_MAX} characters or fewer.`);
+      return;
+    }
+
     if (parsedSizes.length === 0) {
       setFormError('Select at least one bottle or vial size (ml).');
       return;
@@ -93,6 +146,16 @@ export function TabVariants(): React.JSX.Element {
     const effectiveSelling = Number(draft.sellingPrice || state.basePrice);
     if (!Number.isFinite(effectiveSelling) || effectiveSelling <= 0) {
       setFormError('Enter a valid Selling Price (৳) or set Base Selling Price in Pricing.');
+      return;
+    }
+
+    const discountProblem = discountError(
+      effectiveSelling,
+      draft.discountType,
+      Number(draft.discountValue || 0),
+    );
+    if (discountProblem) {
+      setFormError(`${discountProblem}.`);
       return;
     }
 
@@ -123,8 +186,17 @@ export function TabVariants(): React.JSX.Element {
           ml,
         );
 
+      const editedVariant = allVariants.find((v) => v.localId === editingLocalId);
       updateState((prev) => ({
         ...prev,
+        images: editedVariant
+          ? setVariantImages(
+              prev.images,
+              editedVariant,
+              { id: editedVariant.id, sku: nextSku },
+              draft.images,
+            )
+          : prev.images,
         variants: prev.variants.map((v) =>
           v.localId === editingLocalId
             ? {
@@ -139,6 +211,7 @@ export function TabVariants(): React.JSX.Element {
                 discountType: draft.discountType,
                 discountValue: draft.discountValue,
                 stockQuantity: String(effectiveStock),
+                note: draft.note.trim(),
               }
             : v,
         ),
@@ -189,11 +262,23 @@ export function TabVariants(): React.JSX.Element {
         stockQuantity: String(effectiveStock),
         lowStockThreshold: '5',
         isActive: true,
+        note: draft.note.trim(),
       };
     });
 
     updateState((prev) => ({
       ...prev,
+      // Each image row links one variant, so every new size gets its own copy of the images.
+      images: newVariants.reduce(
+        (images, v) =>
+          setVariantImages(
+            images,
+            null,
+            v,
+            draft.images.map(({ imageUrl, altText }) => ({ imageUrl, altText })),
+          ),
+        prev.images,
+      ),
       variants: [...prev.variants, ...newVariants],
     }));
     resetBuilder(draft.variantType);
@@ -216,15 +301,31 @@ export function TabVariants(): React.JSX.Element {
       discountValue: item.discountValue,
       selectedSizes: isPreset ? [item.volumeMl] : [],
       customMl: isPreset ? '' : String(item.volumeMl),
+      note: item.note ?? '',
+      images: imagesOfVariant(state.images, item).map((img) => ({
+        id: img.id,
+        imageUrl: img.imageUrl,
+        altText: img.altText,
+        isPrimary: img.isPrimary,
+      })),
     });
   };
 
   const handleDeleteRow = (localId: string): void => {
     if (isReadOnly) return;
+    const removed = allVariants.find((v) => v.localId === localId);
+    const linkedImages = removed ? imagesOfVariant(state.images, removed).length : 0;
     updateState((prev) => ({
       ...prev,
+      // Its images would otherwise fall back into the general gallery; the files stay in Media.
+      images: removed ? setVariantImages(prev.images, removed, null, []) : prev.images,
       variants: prev.variants.filter((v) => v.localId !== localId),
     }));
+    if (linkedImages > 0) {
+      toast.info(
+        `Removed ${linkedImages} image(s) of this variant from the product. They stay in the Media library.`,
+      );
+    }
     if (editingLocalId === localId) resetBuilder(draft.variantType);
   };
 
@@ -244,10 +345,13 @@ export function TabVariants(): React.JSX.Element {
           <VariantBuilderForm
             draft={draft}
             isEditing={editingLocalId !== null}
+            stockLocked={Boolean(allVariants.find((v) => v.localId === editingLocalId)?.id)}
             isReadOnly={isReadOnly}
             basePurchasePrice={state.basePurchasePrice}
             baseSellingPrice={state.basePrice}
             formError={formError}
+            isUploadingImages={isUploadingImages}
+            onUploadImages={(files) => void handleUploadImages(files)}
             onChange={setDraft}
             onSubmit={handleAddOrUpdateVariant}
             onCancelEdit={() => resetBuilder(draft.variantType)}

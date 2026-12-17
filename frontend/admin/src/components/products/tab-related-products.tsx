@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useProductWorkspace } from '@/components/products/product-workspace-provider';
 import { RelatedProductsMultiSelect } from '@/components/products/related-products-multi-select';
 import { listAdminProducts } from '@/lib/admin-products-client';
+import { useCan } from '@/lib/use-admin-session';
 
 export function TabRelatedProducts(): React.JSX.Element {
   const {
@@ -21,6 +22,7 @@ export function TabRelatedProducts(): React.JSX.Element {
     publishProduct,
     isActive,
   } = useProductWorkspace();
+  const canPublish = useCan('products.publish');
 
   const [selectedProductIds, setSelectedProductIds] = React.useState<string[]>([]);
 
@@ -179,15 +181,17 @@ export function TabRelatedProducts(): React.JSX.Element {
           >
             {savingIntent === 'draft' ? 'Saving...' : isActive ? 'Save' : 'Save Draft'}
           </Button>
-          <Button
-            type="button"
-            variant="primary"
-            size="lg"
-            disabled={isSaving}
-            onClick={() => void publishProduct()}
-          >
-            {savingIntent === 'publish' ? 'Publishing...' : 'Save & Publish'}
-          </Button>
+          {canPublish ? (
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              disabled={isSaving}
+              onClick={() => void publishProduct()}
+            >
+              {savingIntent === 'publish' ? 'Publishing...' : 'Save & Publish'}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </div>

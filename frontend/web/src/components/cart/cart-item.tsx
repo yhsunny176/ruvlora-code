@@ -82,6 +82,7 @@ export function CartItemRow({
 
           <p className="text-secondary mt-0.5 font-sans text-[12.5px] leading-[1.35] tabular-nums">
             Size: {item.sizeMl} ml
+            {item.formatLabel ? ` · ${item.formatLabel}` : ''}
             {isAtMaxStock ? (
               <span className="text-accent-gold ml-1.5 font-medium">· Max stock</span>
             ) : null}

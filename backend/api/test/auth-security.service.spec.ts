@@ -485,6 +485,293 @@ describe('AuthSecurityService (Lockout, SHA-256 Single-Use Tokens & Password Has
     expect(meta['password']).toBeUndefined();
     expect(meta['rawToken']).toBeUndefined();
   });
+
+  it('rejects malformed or wrong-length stored hashes without throwing', async () => {
+    const good = await service.hashPassword('MaisonOud#2026');
+    const [, salt, hex] = good.split('$');
+    for (const stored of ['', 'bcrypt$a$b', 'scrypt$$abc', 'scrypt$salt$', 'scrypt$a$b$c']) {
+      expect(await service.verifyPassword('MaisonOud#2026', stored)).toBe(false);
+    }
+    expect(await service.verifyPassword('MaisonOud#2026', `scrypt$${salt}$${hex!.slice(2)}`)).toBe(
+      false,
+    );
+  });
+
+  it('reuses one dummy hash for timing equalization', async () => {
+    const spy = jest.spyOn(service, 'hashPassword');
+    await service.equalizeDummyPasswordVerify('a');
+    await service.equalizeDummyPasswordVerify('b');
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('issues tokens with the purpose default TTL and singleUse true', async () => {
+    const now = new Date('2026-11-27T05:00:00.000Z');
+    const ttl = async (purpose: 'email_verify' | 'password_reset' | 'mfa_challenge') =>
+      (
+        await service.issueToken({ userId: 'u', appScope: 'web', purpose, now })
+      ).expiresAt.getTime() - now.getTime();
+    expect(await ttl('email_verify')).toBe(24 * 60 * 60_000);
+    expect(await ttl('password_reset')).toBe(30 * 60_000);
+    expect(await ttl('mfa_challenge')).toBe(10 * 60_000);
+    expect(fakeDb.tokens.every((t) => t.singleUse)).toBe(true);
+
+    const custom = await service.issueToken({
+      userId: 'u',
+      appScope: 'admin',
+      purpose: 'mfa_challenge',
+      ttlMs: 1000,
+      singleUse: false,
+      now,
+    });
+    expect(custom.expiresAt.getTime() - now.getTime()).toBe(1000);
+    expect(fakeDb.tokens.at(-1)?.singleUse).toBe(false);
+  });
+
+  it('consumes a token with surrounding whitespace, and refuses short or expired ones without a usable match', async () => {
+    const now = new Date('2026-11-27T05:00:00.000Z');
+    const issued = await service.issueToken({
+      userId: 'u',
+      appScope: 'web',
+      purpose: 'email_verify',
+      now,
+    });
+    const consume = jest.spyOn(fakeDb, 'consumeUnusedTokenAtomic');
+
+    // Shorter than 16 chars after trimming → null, store never queried
+    expect(
+      await service.consumeSingleUseToken({
+        rawToken: '  short-token  ',
+        appScope: 'web',
+        purpose: 'email_verify',
+      }),
+    ).toBeNull();
+    expect(consume).not.toHaveBeenCalled();
+
+    // One millisecond past expiry → null
+    const expiredAt = new Date(issued.expiresAt.getTime() + 1);
+    expect(
+      await service.consumeSingleUseToken({
+        rawToken: issued.rawToken,
+        appScope: 'web',
+        purpose: 'email_verify',
+        now: expiredAt,
+      }),
+    ).toBeNull();
+
+    // Wrong app scope never consumes another app's token
+    expect(
+      await service.consumeSingleUseToken({
+        rawToken: issued.rawToken,
+        appScope: 'admin',
+        purpose: 'email_verify',
+        now,
+      }),
+    ).toBeNull();
+
+    const ok = await service.consumeSingleUseToken({
+      rawToken: `  ${issued.rawToken}\n`,
+      appScope: 'web',
+      purpose: 'email_verify',
+      now,
+    });
+    expect(ok?.userId).toBe('u');
+  });
+
+  it('uses the real clock when no time is passed', async () => {
+    const issued = await service.issueToken({
+      userId: 'u',
+      appScope: 'web',
+      purpose: 'password_reset',
+    });
+    expect(issued.expiresAt.getTime()).toBeGreaterThan(Date.now());
+    expect(
+      await service.consumeSingleUseToken({
+        rawToken: issued.rawToken,
+        appScope: 'web',
+        purpose: 'password_reset',
+      }),
+    ).not.toBeNull();
+
+    for (let i = 0; i < 3; i += 1) {
+      await service.recordFailedAttempt({
+        scope: 'register',
+        appScope: 'web',
+        ipAddress: '1.1.1.1',
+      });
+    }
+    await expect(
+      service.assertNotLockedOut({ scope: 'register', ipAddress: '1.1.1.1' }),
+    ).rejects.toThrow(HttpException);
+  });
+
+  it('locks by IP alone when no identifier is given, with a 3-attempt threshold for register', async () => {
+    const t0 = new Date('2026-11-27T06:00:00.000Z');
+    const ip = '203.0.113.7';
+    const at = (ms: number) => new Date(t0.getTime() + ms);
+
+    for (let i = 1; i <= 2; i += 1) {
+      const r = await service.recordFailedAttempt({
+        scope: 'register',
+        appScope: 'web',
+        ipAddress: ip,
+        now: at(i),
+      });
+      expect(r).toEqual({ locked: false, lockedUntil: null, failedCount: i });
+    }
+    const third = await service.recordFailedAttempt({
+      scope: 'register',
+      appScope: 'web',
+      ipAddress: ip,
+      userId: 'user-1',
+      userAgent: 'UA',
+      now: at(3),
+    });
+    expect(third.locked).toBe(true);
+    expect(fakeDb.attempts).toHaveLength(1); // no identifier bucket created
+    expect(fakeDb.attempts[0]?.identifierHash).toBeNull();
+    expect(fakeDb.auditLogs.at(-1)).toMatchObject({
+      userId: 'user-1',
+      userAgent: 'UA',
+      eventType: 'lockout_triggered',
+    });
+
+    // Same IP is blocked for any identifier; retryAfterSeconds rounds up
+    const err = await service
+      .assertNotLockedOut({
+        scope: 'register',
+        ipAddress: ip,
+        identifier: 'x@y.z',
+        now: at(3 + 500),
+      })
+      .catch((e: HttpException) => e);
+    expect((err as HttpException).getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
+    expect((err as HttpException).getResponse()).toMatchObject({
+      error: { code: 'AUTH_RATE_LIMITED', retryAfterSeconds: 60 },
+    });
+
+    // Another IP and another scope are not affected
+    await expect(
+      service.assertNotLockedOut({ scope: 'register', ipAddress: '198.51.100.1', now: at(10) }),
+    ).resolves.toBeUndefined();
+    await expect(
+      service.assertNotLockedOut({ scope: 'web_login', ipAddress: ip, now: at(10) }),
+    ).resolves.toBeUndefined();
+
+    // Exactly at lockedUntil the lock has ended
+    await expect(
+      service.assertNotLockedOut({ scope: 'register', ipAddress: ip, now: at(3 + 60_000) }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('reports the latest lock across IP and identifier buckets', async () => {
+    const now = new Date('2026-11-27T06:00:00.000Z');
+    const idHash = service.hashIdentifier('a@b.c');
+    fakeDb.attempts.push(
+      {
+        id: 'ip',
+        scope: 'admin_login',
+        identifierHash: null,
+        ipAddress: '9.9.9.9',
+        failedCount: 5,
+        lockedUntil: new Date(now.getTime() + 30_000),
+        windowStartedAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 'id',
+        scope: 'admin_login',
+        identifierHash: idHash,
+        ipAddress: '8.8.8.8',
+        failedCount: 6,
+        lockedUntil: new Date(now.getTime() + 300_000),
+        windowStartedAt: now,
+        updatedAt: now,
+      },
+    );
+    const err = (await service
+      .assertNotLockedOut({ scope: 'admin_login', ipAddress: '9.9.9.9', identifier: 'A@B.C ', now })
+      .catch((e: unknown) => e)) as HttpException;
+    expect(err.getResponse()).toMatchObject({ error: { retryAfterSeconds: 300 } });
+
+    // Listed in the other order the latest still wins
+    fakeDb.attempts.reverse();
+    const again = (await service
+      .assertNotLockedOut({ scope: 'admin_login', ipAddress: '9.9.9.9', identifier: 'a@b.c', now })
+      .catch((e: unknown) => e)) as HttpException;
+    expect(again.getResponse()).toMatchObject({ error: { retryAfterSeconds: 300 } });
+
+    // recordFailedAttempt also returns the later of the two locks
+    const res = await service.recordFailedAttempt({
+      scope: 'admin_login',
+      appScope: 'admin',
+      ipAddress: '9.9.9.9',
+      identifier: 'a@b.c',
+      now,
+    });
+    expect(res.failedCount).toBe(7);
+    expect(res.lockedUntil?.getTime()).toBe(now.getTime() + 15 * 60_000);
+  });
+
+  it('starts a new window after 15 minutes, but not while a lock is still running', async () => {
+    const t0 = new Date('2026-11-27T06:00:00.000Z');
+    const ip = '203.0.113.9';
+    const fail = (ms: number) =>
+      service.recordFailedAttempt({
+        scope: 'forgot_password',
+        appScope: 'web',
+        ipAddress: ip,
+        now: new Date(t0.getTime() + ms),
+      });
+
+    await fail(0);
+    await fail(1);
+    // 15 minutes after the window began, with no lock → count restarts at 1
+    expect((await fail(15 * 60_000)).failedCount).toBe(1);
+
+    await fail(15 * 60_000 + 1);
+    const locked = await fail(15 * 60_000 + 2); // 3rd → locked 1 minute
+    expect(locked.locked).toBe(true);
+
+    // Force a long lock that outlives the window: next failure keeps counting
+    fakeDb.attempts[0]!.lockedUntil = new Date(t0.getTime() + 40 * 60_000);
+    const stillLocked = await fail(31 * 60_000);
+    expect(stillLocked.failedCount).toBe(4);
+  });
+
+  it('clears only the matching buckets, with or without an identifier', async () => {
+    const now = new Date('2026-11-27T06:00:00.000Z');
+    const fail = (ipAddress: string, identifier?: string) =>
+      service.recordFailedAttempt({
+        scope: 'web_login',
+        appScope: 'web',
+        ipAddress,
+        identifier,
+        now,
+      });
+    await fail('1.1.1.1', 'a@b.c');
+    await fail('2.2.2.2');
+
+    await service.clearFailedAttempts({ scope: 'web_login', ipAddress: '2.2.2.2' });
+    expect(fakeDb.attempts.map((a) => a.ipAddress)).toEqual(['1.1.1.1', '1.1.1.1']);
+
+    await service.clearFailedAttempts({
+      scope: 'web_login',
+      ipAddress: '1.1.1.1',
+      identifier: 'A@B.C',
+    });
+    expect(fakeDb.attempts).toHaveLength(0);
+  });
+
+  it('writes audit rows with nulls for missing fields and no metadata', async () => {
+    await service.recordAuditEvent({ appScope: 'admin', eventType: 'logout' });
+    expect(fakeDb.auditLogs[0]).toMatchObject({
+      userId: null,
+      sessionId: null,
+      ipAddress: null,
+      userAgent: null,
+      metadataJson: null,
+    });
+  });
 });
 
 describe('AuthMailerService (Transactional Email Adapter & Safe Dev Fallback)', () => {

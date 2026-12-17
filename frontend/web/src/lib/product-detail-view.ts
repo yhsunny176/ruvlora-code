@@ -33,7 +33,10 @@ function toVariant(variant: CatalogVariant): ProductVariant {
   return {
     id: variant.id,
     sizeMl: variant.sizeMl,
+    variantType: variant.variantType,
     formatLabel: variant.formatLabel,
+    note: variant.note,
+    isMain: variant.isMain,
     sku: '',
     priceBdt: variant.priceBdt,
     ...(variant.compareAtPriceBdt !== undefined
@@ -54,6 +57,7 @@ export function toProductDetailView(product: CatalogProductDetail): ProductDetai
             src: product.imageSrc,
             alt: product.imageAlt,
             caption: product.imageAlt,
+            variantId: null,
           },
         ];
 

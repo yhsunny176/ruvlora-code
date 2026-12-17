@@ -64,6 +64,21 @@ describe('evaluateCoupon', () => {
     expect(evaluateCoupon(coupon, 1000, now).ok).toBe(true);
   });
 
+  it('accepts at the exact first and last instant of the window', () => {
+    expect(evaluateCoupon({ ...base, validFrom: now }, 1000, now).ok).toBe(true);
+    expect(evaluateCoupon({ ...base, validUntil: now }, 1000, now).ok).toBe(true);
+  });
+
+  it('ignores maxDiscountAmount on a fixed coupon', () => {
+    const coupon = {
+      ...base,
+      discountType: 'fixed_amount' as const,
+      discountValue: 400,
+      maxDiscountAmount: 100,
+    };
+    expect(evaluateCoupon(coupon, 2000, now)).toEqual({ ok: true, discount: 400 });
+  });
+
   it('rejects when the usage limit is reached', () => {
     expect(evaluateCoupon({ ...base, usageLimit: 5, usageCount: 5 }, 1000, now)).toEqual({
       ok: false,

@@ -25,10 +25,9 @@ import {
   updateAdminCustomerPhone,
 } from '@/lib/admin-customers-client';
 import { formatListDate } from '@/lib/product-list-format';
+import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
+import { errorMessage } from '@/lib/error-message';
 
 const pill = 'inline-flex items-center rounded-sm px-1.5 py-0.5 text-xs font-medium';
 
@@ -251,6 +250,7 @@ export function CustomerPhonesCard({
 }: {
   customer: AdminCustomerDetail;
 }): React.JSX.Element {
+  const canEdit = useCan('customers.edit');
   const [adding, setAdding] = React.useState(false);
   const [editing, setEditing] = React.useState<AdminCustomerPhone | null>(null);
   const [removing, setRemoving] = React.useState<AdminCustomerPhone | null>(null);
@@ -270,7 +270,7 @@ export function CustomerPhonesCard({
     <section className="border-strong bg-paper rounded-lg border p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-espresso text-base font-semibold">Phone numbers</h2>
-        {!adding ? (
+        {canEdit && !adding ? (
           <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             Add
@@ -297,39 +297,45 @@ export function CustomerPhonesCard({
                 ) : null}
               </span>
             </div>
-            {!p.isPrimary ? (
-              <button
-                type="button"
-                className={iconButton}
-                onClick={() => makePrimary.mutate(p)}
-                disabled={makePrimary.isPending}
-                aria-label={`Make ${p.phone} the main number`}
-                title="Make main number"
-              >
-                <Star className="h-4 w-4" aria-hidden="true" />
-              </button>
+            {canEdit ? (
+              <>
+                {!p.isPrimary ? (
+                  <button
+                    type="button"
+                    className={iconButton}
+                    onClick={() => makePrimary.mutate(p)}
+                    disabled={makePrimary.isPending}
+                    aria-label={`Make ${p.phone} the main number`}
+                    title="Make main number"
+                  >
+                    <Star className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className={iconButton}
+                  onClick={() => setEditing(p)}
+                  aria-label={`Edit the label of ${p.phone}`}
+                  title="Edit label"
+                >
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className={iconButton}
+                  onClick={() => setRemoving(p)}
+                  disabled={only}
+                  aria-label={
+                    only
+                      ? `${p.phone} is the only number and can’t be removed`
+                      : `Remove ${p.phone}`
+                  }
+                  title={only ? 'A customer needs at least one number' : 'Remove number'}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </>
             ) : null}
-            <button
-              type="button"
-              className={iconButton}
-              onClick={() => setEditing(p)}
-              aria-label={`Edit the label of ${p.phone}`}
-              title="Edit label"
-            >
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={iconButton}
-              onClick={() => setRemoving(p)}
-              disabled={only}
-              aria-label={
-                only ? `${p.phone} is the only number and can’t be removed` : `Remove ${p.phone}`
-              }
-              title={only ? 'A customer needs at least one number' : 'Remove number'}
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </button>
           </li>
         ))}
       </ul>
@@ -374,6 +380,7 @@ export function CustomerAddressesCard({
 }: {
   customer: AdminCustomerDetail;
 }): React.JSX.Element {
+  const canEdit = useCan('customers.edit');
   const [dialog, setDialog] = React.useState<{ address?: AdminCustomerAddress } | null>(null);
   const [removing, setRemoving] = React.useState<AdminCustomerAddress | null>(null);
   const makeDefault = useCustomerChange(
@@ -397,10 +404,12 @@ export function CustomerAddressesCard({
     <section className="border-strong bg-paper rounded-lg border p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-espresso text-base font-semibold">Addresses</h2>
-        <Button variant="outline" size="sm" onClick={() => setDialog({})}>
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          Add
-        </Button>
+        {canEdit ? (
+          <Button variant="outline" size="sm" onClick={() => setDialog({})}>
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            Add
+          </Button>
+        ) : null}
       </div>
       {customer.addresses.length === 0 ? (
         <p className="text-walnut text-sm">
@@ -431,36 +440,40 @@ export function CustomerAddressesCard({
                   </span>
                 ) : null}
               </div>
-              {!a.isDefault ? (
-                <button
-                  type="button"
-                  className={iconButton}
-                  onClick={() => makeDefault.mutate(a)}
-                  disabled={makeDefault.isPending}
-                  aria-label={`Make ${formatCustomerAddress(a)} the default address`}
-                  title="Make default"
-                >
-                  <Star className="h-4 w-4" aria-hidden="true" />
-                </button>
+              {canEdit ? (
+                <>
+                  {!a.isDefault ? (
+                    <button
+                      type="button"
+                      className={iconButton}
+                      onClick={() => makeDefault.mutate(a)}
+                      disabled={makeDefault.isPending}
+                      aria-label={`Make ${formatCustomerAddress(a)} the default address`}
+                      title="Make default"
+                    >
+                      <Star className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className={iconButton}
+                    onClick={() => setDialog({ address: a })}
+                    aria-label={`Edit ${formatCustomerAddress(a)}`}
+                    title="Edit address"
+                  >
+                    <Pencil className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className={iconButton}
+                    onClick={() => setRemoving(a)}
+                    aria-label={`Remove ${formatCustomerAddress(a)}`}
+                    title="Remove address"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </>
               ) : null}
-              <button
-                type="button"
-                className={iconButton}
-                onClick={() => setDialog({ address: a })}
-                aria-label={`Edit ${formatCustomerAddress(a)}`}
-                title="Edit address"
-              >
-                <Pencil className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className={iconButton}
-                onClick={() => setRemoving(a)}
-                aria-label={`Remove ${formatCustomerAddress(a)}`}
-                title="Remove address"
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-              </button>
             </li>
           ))}
         </ul>

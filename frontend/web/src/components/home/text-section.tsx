@@ -11,7 +11,7 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 export const EDITORIAL_STATEMENT =
   'Bringing together Middle Eastern, niche and designer fragrances under RUVLORA, with every bottle 100% authentic and a collection curated for those who want to smell as premium as they look.';
 
-export const EDITORIAL_INK_MUTED = '#9E9D99';
+export const EDITORIAL_INK_MUTED = '#949391';
 export const EDITORIAL_INK_ACTIVE = '#26150E';
 
 export interface TextSectionProps {

@@ -22,7 +22,7 @@ describe('StorefrontHeader (menu.jpg reference)', () => {
     expect(html).toContain('aria-label="Customer account"');
     expect(html).toContain('px-3 sm:h-[72px] sm:gap-4 sm:px-6');
     expect(html).toContain('lg:px-12 xl:px-20');
-    expect(html).toContain('w-[260px] items-center lg:w-[360px] xl:w-[384px]');
+    expect(html).toContain('w-[260px] lg:w-[360px] xl:w-[384px]');
     expect(html).toContain('min-[380px]:inline');
     expect(html).toContain('min-[380px]:hidden');
     expect(html).toContain('id="storefront-mobile-search"');

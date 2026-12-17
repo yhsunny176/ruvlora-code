@@ -28,9 +28,7 @@ import {
 } from '@/lib/admin-reports-client';
 import { ORDER_SOURCE_LABELS } from '@/lib/order-list-format';
 import { cn } from '@/lib/utils';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
+import { errorMessage } from '@/lib/error-message';
 
 function emptyTitle(period: SalesPeriod): string {
   const label = salesPeriodLabel(period);

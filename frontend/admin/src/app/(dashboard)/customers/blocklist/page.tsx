@@ -5,8 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   AlertCircle,
-  ChevronLeft,
-  ChevronRight,
   Globe,
   Phone,
   Plus,
@@ -17,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { AdminBlockedEntity, BlockedEntityType } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
+import { TablePagination, useClampPage } from '@/components/ui/table-pagination';
 import {
   BlocklistAddDialog,
   BlocklistRemoveDialog,
@@ -32,11 +31,9 @@ import {
   type BlocklistParams,
 } from '@/lib/admin-blocklist-client';
 import { cn } from '@/lib/utils';
+import { errorMessage } from '@/lib/error-message';
 
 const PAGE_SIZE = 20;
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
 
 const COUNT_CARDS: ReadonlyArray<{
   type: BlockedEntityType;
@@ -121,6 +118,9 @@ function BlocklistListing(): React.JSX.Element {
   const data = listQuery.data;
   const items = data?.items ?? [];
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
+  useClampPage(data?.page ?? 1, data ? totalPages : undefined, (p) =>
+    navigate({ ...filters, page: p }),
+  );
   const isIp = filters.type === 'ip';
   const what = isIp ? 'IP addresses' : 'phone numbers';
 
@@ -241,36 +241,15 @@ function BlocklistListing(): React.JSX.Element {
         ) : (
           <>
             <BlocklistTable items={items} onRemove={setRemoving} />
-            {data && totalPages > 1 ? (
-              <div className="border-ledger flex items-center justify-between gap-3 border-t px-4 py-3 text-sm">
-                <span className="text-walnut tabular-nums">
-                  {(data.page - 1) * data.limit + 1}–{Math.min(data.page * data.limit, data.total)}{' '}
-                  of {data.total}
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={data.page <= 1 || listQuery.isFetching}
-                    onClick={() => navigate({ ...filters, page: data.page - 1 })}
-                    aria-label="Previous page"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <span className="text-walnut tabular-nums">
-                    Page {data.page} of {totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={data.page >= totalPages || listQuery.isFetching}
-                    onClick={() => navigate({ ...filters, page: data.page + 1 })}
-                    aria-label="Next page"
-                  >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
+            {data ? (
+              <TablePagination
+                page={data.page}
+                limit={data.limit}
+                total={data.total}
+                totalPages={totalPages}
+                busy={listQuery.isFetching}
+                onPageChange={(p) => navigate({ ...filters, page: p })}
+              />
             ) : null}
           </>
         )}

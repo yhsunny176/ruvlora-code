@@ -21,9 +21,7 @@ import {
   type CustomerFormField,
   type CustomerFormValues,
 } from '@/lib/admin-customers-client';
-
-const errorMessage = (error: unknown): string =>
-  error instanceof Error && error.message ? error.message : 'Couldn’t add the customer.';
+import { errorMessage } from '@/lib/error-message';
 
 /** Add a customer by hand (e.g. a regular who orders by phone). Opens their page when saved. */
 export function CustomerFormDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
@@ -42,7 +40,7 @@ export function CustomerFormDialog({ onClose }: { onClose: () => void }): React.
       onClose();
       router.push(`/customers/${id}`);
     },
-    onError: (error) => setServerError(errorMessage(error)),
+    onError: (error) => setServerError(errorMessage(error, 'Couldn’t add the customer.')),
   });
 
   const set = (field: CustomerFormField, value: string): void => {

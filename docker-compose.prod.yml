@@ -1,75 +1,182 @@
-version: '3.8'
+# Production stack for Dokploy. Values come from the Dokploy environment (its .env next to this file).
+# No host ports: Traefik reaches the containers over dokploy-network, and the server firewall only
+# lets Cloudflare in on 80/443. Assign the domains to api:4000, web:3000 and admin:3001 in Dokploy.
+
+x-defaults: &defaults
+  restart: unless-stopped
+  networks:
+    - dokploy-network
+  logging:
+    driver: json-file
+    options:
+      max-size: '10m'
+      max-file: '3'
+
+# Baked into the Next.js bundles at build time. API_PROXY_TARGET is the in-network API address
+# the /api/v1 rewrite forwards to.
+x-next-build-args: &next-build-args
+  API_PROXY_TARGET: http://api:4000
+  NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+  NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+  NEXT_PUBLIC_STOREFRONT_URL: ${NEXT_PUBLIC_SITE_URL}
+  NEXT_PUBLIC_MEDIA_URL: ${NEXT_PUBLIC_MEDIA_URL}
+  NEXT_PUBLIC_STORE_EMAIL: ${NEXT_PUBLIC_STORE_EMAIL}
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+  NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+  # GlitchTip (self-hosted error tracking, service below): each app has its own DSN/project.
+  # Source maps upload only with the glitchtip_auth_token build secret; without it the build
+  # skips the upload. GLITCHTIP_URL must be the public GlitchTip URL (the build reaches it there).
+  NEXT_PUBLIC_GLITCHTIP_ENVIRONMENT: ${GLITCHTIP_ENVIRONMENT:-production}
+  GLITCHTIP_URL: ${GLITCHTIP_URL:-}
+  GLITCHTIP_ORG: ${GLITCHTIP_ORG:-}
+  GLITCHTIP_RELEASE: ${GLITCHTIP_RELEASE:-}
+
+# Build-time only (BuildKit secret): never stored in an image layer.
+secrets:
+  glitchtip_auth_token:
+    environment: GLITCHTIP_AUTH_TOKEN
 
 networks:
   dokploy-network:
     external: true
+  # GlitchTip's database is reachable only from GlitchTip.
+  glitchtip-internal:
+    internal: true
+
+volumes:
+  glitchtip-pg-data:
+  glitchtip-uploads:
 
 services:
   api:
+    <<: *defaults
     build:
       context: .
       dockerfile: backend/api/Dockerfile
-    container_name: perfume-api
-    restart: unless-stopped
+    mem_limit: 1g
+    expose:
+      - '4000'
     environment:
-      - NODE_ENV=production
-      - PORT=4000
-      - DATABASE_URL=${DATABASE_URL}
-      - SUPABASE_URL=${SUPABASE_URL}
-      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
-      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
-      - CLOUDFLARE_R2_ACCOUNT_ID=${CLOUDFLARE_R2_ACCOUNT_ID}
-      - CLOUDFLARE_R2_ACCESS_KEY_ID=${CLOUDFLARE_R2_ACCESS_KEY_ID}
-      - CLOUDFLARE_R2_SECRET_ACCESS_KEY=${CLOUDFLARE_R2_SECRET_ACCESS_KEY}
-      - CLOUDFLARE_R2_BUCKET_NAME=${CLOUDFLARE_R2_BUCKET_NAME}
-      - CLOUDFLARE_R2_PUBLIC_DOMAIN=${CLOUDFLARE_R2_PUBLIC_DOMAIN}
-      - CLOUDFLARE_TURNSTILE_SECRET_KEY=${CLOUDFLARE_TURNSTILE_SECRET_KEY}
-      - ADMIN_FRONTEND_URL=${ADMIN_FRONTEND_URL}
-      - STOREFRONT_URL=${STOREFRONT_URL}
-    networks:
-      - dokploy-network
-    ports:
-      - '4000:4000'
+      NODE_ENV: production
+      PORT: 4000
+      TRUST_CF_CONNECTING_IP: ${TRUST_CF_CONNECTING_IP:-false}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      STOREFRONT_URL: ${STOREFRONT_URL}
+      ADMIN_URL: ${ADMIN_URL}
+      DATABASE_URL: ${DATABASE_URL}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET}
+      AUTH_TOTP_ENCRYPTION_KEY: ${AUTH_TOTP_ENCRYPTION_KEY}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-}
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET}
+      CLOUDFLARE_TURNSTILE_SECRET_KEY: ${CLOUDFLARE_TURNSTILE_SECRET_KEY}
+      CLOUDFLARE_R2_ACCOUNT_ID: ${CLOUDFLARE_R2_ACCOUNT_ID}
+      CLOUDFLARE_R2_ACCESS_KEY_ID: ${CLOUDFLARE_R2_ACCESS_KEY_ID}
+      CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${CLOUDFLARE_R2_SECRET_ACCESS_KEY}
+      CLOUDFLARE_R2_BUCKET_NAME: ${CLOUDFLARE_R2_BUCKET_NAME}
+      CLOUDFLARE_R2_PUBLIC_DOMAIN: ${CLOUDFLARE_R2_PUBLIC_DOMAIN}
+      FRAUD_CHECK_SMARTPOS_API_KEY: ${FRAUD_CHECK_SMARTPOS_API_KEY:-}
+      FRAUD_CHECK_SMARTPOS_DOMAIN: ${FRAUD_CHECK_SMARTPOS_DOMAIN:-}
+      META_TRACKING_ENABLED: ${META_TRACKING_ENABLED:-false}
+      META_PIXEL_ID: ${META_PIXEL_ID:-}
+      META_CAPI_ACCESS_TOKEN: ${META_CAPI_ACCESS_TOKEN:-}
+      META_GRAPH_API_VERSION: ${META_GRAPH_API_VERSION:-}
+      GLITCHTIP_DSN: ${GLITCHTIP_DSN_API:-}
+      GLITCHTIP_ENVIRONMENT: ${GLITCHTIP_ENVIRONMENT:-production}
+      GLITCHTIP_RELEASE: ${GLITCHTIP_RELEASE:-}
 
   web:
+    <<: *defaults
     build:
       context: .
       dockerfile: frontend/web/Dockerfile
+      secrets: [glitchtip_auth_token]
       args:
-        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
-        - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
-        - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
-        - NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
-        - NEXT_PUBLIC_IMAGE_DOMAIN=${CLOUDFLARE_R2_PUBLIC_DOMAIN}
-    container_name: perfume-web
-    restart: unless-stopped
+        <<: *next-build-args
+        NEXT_PUBLIC_GLITCHTIP_DSN: ${GLITCHTIP_DSN_WEB:-}
+        GLITCHTIP_PROJECT: ${GLITCHTIP_PROJECT_WEB:-}
+        NEXT_PUBLIC_META_PIXEL_ID: ${META_PIXEL_ID:-}
+        NEXT_PUBLIC_META_TRACKING_ENABLED: ${META_TRACKING_ENABLED:-false}
+    mem_limit: 768m
+    expose:
+      - '3000'
     environment:
-      - NODE_ENV=production
-      - PORT=3000
+      # Server-side fetches go straight to the API container, not out through Cloudflare.
+      API_PROXY_TARGET: http://api:4000
+      TRUST_CF_CONNECTING_IP: ${TRUST_CF_CONNECTING_IP:-false}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET}
+      META_CAPI_ACCESS_TOKEN: ${META_CAPI_ACCESS_TOKEN:-}
+      META_GRAPH_API_VERSION: ${META_GRAPH_API_VERSION:-}
     depends_on:
-      - api
-    networks:
-      - dokploy-network
-    ports:
-      - '3000:3000'
+      api:
+        condition: service_healthy
 
   admin:
+    <<: *defaults
     build:
       context: .
       dockerfile: frontend/admin/Dockerfile
+      secrets: [glitchtip_auth_token]
       args:
-        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
-        - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
-        - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
-        - NEXT_PUBLIC_IMAGE_DOMAIN=${CLOUDFLARE_R2_PUBLIC_DOMAIN}
-    container_name: perfume-admin
-    restart: unless-stopped
-    environment:
-      - NODE_ENV=production
-      - PORT=3001
+        <<: *next-build-args
+        NEXT_PUBLIC_GLITCHTIP_DSN: ${GLITCHTIP_DSN_ADMIN:-}
+        GLITCHTIP_PROJECT: ${GLITCHTIP_PROJECT_ADMIN:-}
+    mem_limit: 512m
+    expose:
+      - '3001'
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+
+  # Self-hosted error tracking (MIT, Sentry-protocol compatible). Assign its domain (GLITCHTIP_URL,
+  # e.g. https://errors.example.com) to glitchtip:8000 in Dokploy. One container runs web + worker;
+  # with VALKEY_URL empty, Postgres also carries the task queue and cache (~250 MB RAM measured).
+  glitchtip-postgres:
+    <<: *defaults
+    image: postgres:18.7
+    command: -c max_locks_per_transaction=512
+    networks:
+      - glitchtip-internal
+    mem_limit: 512m
+    environment:
+      POSTGRES_DB: glitchtip
+      POSTGRES_USER: glitchtip
+      POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD}
+    volumes:
+      - glitchtip-pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U glitchtip -d glitchtip']
+      interval: 10s
+      retries: 10
+
+  glitchtip:
+    <<: *defaults
+    image: glitchtip/glitchtip:7.0.1
     networks:
       - dokploy-network
-    ports:
-      - '3001:3001'
+      - glitchtip-internal
+    mem_limit: 768m
+    expose:
+      - '8000'
+    environment:
+      DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD}@glitchtip-postgres:5432/glitchtip
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY}
+      GLITCHTIP_DOMAIN: ${GLITCHTIP_URL}
+      DEFAULT_FROM_EMAIL: ${GLITCHTIP_FROM_EMAIL:-${AUTH_EMAIL_FROM}}
+      EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
+      VALKEY_URL: ''
+      # Only the owner's account (created with createsuperuser); nobody can sign up.
+      ENABLE_USER_REGISTRATION: 'false'
+      ENABLE_ORGANIZATION_CREATION: 'false'
+      GLITCHTIP_RETENTION_DAYS: ${GLITCHTIP_RETENTION_DAYS:-30}
+    volumes:
+      - glitchtip-uploads:/code/uploads
+    depends_on:
+      glitchtip-postgres:
+        condition: service_healthy

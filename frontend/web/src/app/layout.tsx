@@ -9,6 +9,7 @@ import { PopupLoader } from '@/components/popup/popup-loader';
 import { AuthProvider } from '@/components/providers/auth-provider';
 import { SmoothScrollProvider } from '@/components/providers/smooth-scroll-provider';
 import { Toaster } from '@/components/providers/toaster';
+import { WishlistSessionSync } from '@/lib/use-wishlist';
 import { googleTagScripts, rootMetadata } from '@/lib/seo-settings';
 import { fetchSiteContent } from '@/lib/site-content';
 import './globals.css';
@@ -65,6 +66,7 @@ export default async function RootLayout({
             {popups.length > 0 ? <PopupLoader popups={popups} /> : null}
           </SmoothScrollProvider>
           <Toaster />
+          <WishlistSessionSync />
           <MetaPixelProvider />
         </AuthProvider>
         {tagScripts.map((tag) =>

@@ -1,10 +1,12 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Award,
+  Layers,
   Boxes,
   FileText,
   FilePen,
   FilePlus2,
+  Heart,
   KeyRound,
   Images,
   LayoutGrid,
@@ -113,6 +115,13 @@ export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
         icon: RotateCcw,
       },
       {
+        id: 'wishlists',
+        label: 'Wishlists',
+        href: '/orders/wishlists',
+        permission: 'reports.view',
+        icon: Heart,
+      },
+      {
         id: 'coupons',
         label: 'Coupons',
         href: '/sales/coupons',
@@ -204,6 +213,7 @@ export const SIDEBAR_NAV_SECTIONS: readonly SidebarNavSection[] = [
       cms('homepage', 'Homepage', LayoutTemplate),
       cms('banners', 'Banners', SlidersVertical, 'banners.manage'),
       cms('hero-badges', 'Hero Badges', Award),
+      cms('variant-types', 'Variant Types', Layers),
       cms('footer-contact', 'Footer & Contact', FileText),
       cms('reviews', 'Reviews', Star, 'reviews.manage'),
       cms('menu-manager', 'Menu Manager', Menu),
@@ -274,6 +284,8 @@ export function getVisibleSidebarSections(
 export function requiredPermission(pathname: string): PermissionKey | null {
   // The order edit page has no nav item of its own.
   if (/^\/orders\/[^/]+\/edit$/.test(pathname)) return 'orders.edit';
+  // Product editor tabs (/products/:id/*) have no nav item either; saving is gated inside.
+  if (/^\/products\/(?!new$)[^/]+(\/|$)/.test(pathname)) return 'products.view';
   for (const section of SIDEBAR_NAV_SECTIONS) {
     for (const item of section.items) {
       if (isNavHrefActive(item.href, pathname, null)) return item.permission;
@@ -283,7 +295,7 @@ export function requiredPermission(pathname: string): PermissionKey | null {
 }
 
 /** Order routes that are their own nav items (not an order detail page). */
-const ORDER_SUBPAGES = new Set(['new', 'returns', 'invoices', 'trash']);
+const ORDER_SUBPAGES = new Set(['new', 'returns', 'invoices', 'trash', 'wishlists']);
 
 /** Whether a nav link is the current page. `searchStatus` is the `?status=` value. */
 export function isNavHrefActive(

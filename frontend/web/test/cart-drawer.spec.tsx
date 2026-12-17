@@ -76,6 +76,7 @@ describe('CartDrawerPanel (cart-sidebar.jpg fragrance adaptation)', () => {
     expect(html).toContain('French Avenue Liquid Brun');
     expect(html).toContain('French Avenue · Eau de Parfum');
     expect(html).toContain('Size: 100 ml');
+    expect(html).toMatch(/Size: 100 ml(<!-- -->)? · Full Bottle/);
     expect(html).toContain('Qty 2');
     expect(html).toContain('৳ 5,500');
     expect(html).toContain('Rayhaan Lion');

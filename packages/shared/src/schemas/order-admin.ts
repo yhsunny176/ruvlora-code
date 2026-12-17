@@ -8,6 +8,7 @@ import {
   statusNoteField,
 } from './order';
 import { AdminFraudCheckSchema, FraudRiskEnum } from './fraud-check';
+import { VARIANT_TYPE_LABELS } from './catalog';
 
 type OrderStatus = z.infer<typeof OrderStatusEnum>;
 
@@ -181,6 +182,8 @@ export const AdminOrderDetailItemSchema = z.object({
   originalUnitPrice: money.nullable(),
   quantity: z.number().int(),
   totalPrice: money,
+  /** Free gift line (unitPrice 0, originalUnitPrice = its worth). */
+  isGift: z.boolean(),
   /** The product's primary image URL (current, not a snapshot); null when it has none. */
   image: z.string().nullable(),
 });
@@ -240,22 +243,21 @@ export const AdminOrderNotesSchema = z
     ) as typeof notes;
   });
 
-const VARIANT_FORMAT_LABELS: Readonly<Record<string, string>> = {
-  tester_unit: 'Tester',
-  decant: 'Travel Decant',
-};
-
 /**
- * Label snapshotted on an order item and shown in admin/invoices, e.g. "100 ml · Tester".
- * The default full bottle shows just the volume.
+ * Label snapshotted on an order item and shown in admin/invoices, e.g. "100 ml · Tester Unit".
+ * The default full bottle shows just the volume. Stored labels are never rebuilt, so old orders
+ * keep their old names ("10 ml · Travel Decant").
  */
 export function buildOrderVariantLabel(variant: {
   volumeMl: number;
   variantType: string | null | undefined;
 }): string {
   const volume = `${variant.volumeMl} ml`;
-  const format = variant.variantType ? VARIANT_FORMAT_LABELS[variant.variantType] : undefined;
-  return format ? `${volume} · ${format}` : volume;
+  const type = variant.variantType;
+  if (type === 'full_presentation' || !type || !Object.hasOwn(VARIANT_TYPE_LABELS, type)) {
+    return volume;
+  }
+  return `${volume} · ${VARIANT_TYPE_LABELS[type as keyof typeof VARIANT_TYPE_LABELS]}`;
 }
 
 /** "+8801712345678" / "8801712345678" / "017 1234-5678" -> "01712345678", the local form orders store. (Auth uses `normalizeBdPhone`, which returns +880….) */
@@ -310,11 +312,23 @@ export const AdminManualOrderSchema = z.object({
   deliveryCity: z.string().trim().min(2, 'Area / thana is required').max(100),
   deliveryZoneId: z.string().uuid('Choose a delivery zone'),
   items: z
-    .array(OrderItemDtoSchema.extend({ quantity: z.number().int().min(1).max(50) }))
-    .min(1, 'Add at least one product')
+    .array(
+      OrderItemDtoSchema.extend({
+        quantity: z.number().int().min(1).max(50),
+        /** Gift line (admin orders only, never checkout): free unless `giftPrice` is set. */
+        isGift: z.boolean().default(false),
+        /** Special price per unit for a gift (a discount for this customer); omit = free. */
+        giftPrice: z.number().min(0, 'Gift price cannot be negative').max(100000).optional(),
+      }).refine((item) => item.giftPrice === undefined || item.isGift, {
+        message: 'Only a gift can have a gift price',
+        path: ['giftPrice'],
+      }),
+    )
+    .min(1, 'Add at least one product or gift')
     .max(30, 'At most 30 different products per order')
     .refine(
-      (items) => new Set(items.map((item) => item.variantId)).size === items.length,
+      (items) =>
+        new Set(items.map((item) => `${item.variantId}:${item.isGift}`)).size === items.length,
       'Each product variant can be added only once; change its quantity instead',
     ),
   source: ManualOrderSourceEnum,

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// A site path (not protocol-relative) or an https:// link, so stored links can never run javascript:.
-export const isSafeLink = (v: string): boolean => /^\/(?!\/)/.test(v) || /^https:\/\//.test(v);
+// A site path (not protocol-relative; browsers read `/\` as `//`) or an https:// link, so stored links can never run javascript:.
+export const isSafeLink = (v: string): boolean => /^\/(?![/\\])/.test(v) || /^https:\/\//.test(v);
 
 export const safeLinkSchema = z
   .string()
@@ -166,6 +166,14 @@ export const FeaturedReviewsSettingsSchema = z.object({
   reviewIds: z.array(z.uuid()).max(6).refine(isUnique, { message: 'Each review once' }),
 });
 
+// Empty text hides that type's block on the product page.
+const typeText = z.string().trim().max(400, 'At most 400 characters');
+export const VariantTypesSettingsSchema = z.object({
+  full_presentation: typeText,
+  tester_unit: typeText,
+  decant: typeText,
+});
+
 export const SITE_CONTENT_SCHEMAS = {
   general: GeneralSettingsSchema,
   seo: SeoSettingsSchema,
@@ -175,6 +183,7 @@ export const SITE_CONTENT_SCHEMAS = {
   homepage: HomepageSettingsSchema,
   popups: PopupsSettingsSchema,
   featured_reviews: FeaturedReviewsSettingsSchema,
+  variant_types: VariantTypesSettingsSchema,
 } as const;
 
 export type SiteContentKey = keyof typeof SITE_CONTENT_SCHEMAS;
@@ -194,6 +203,7 @@ export type HeroBadgesSettings = SiteContent['hero_badges'];
 export type HomepageSettings = SiteContent['homepage'];
 export type PopupsSettings = SiteContent['popups'];
 export type FeaturedReviewsSettings = SiteContent['featured_reviews'];
+export type VariantTypesSettings = SiteContent['variant_types'];
 
 /** Built-in footer: the storefront's fallback when none is saved, and the admin form's starting values. */
 export const DEFAULT_FOOTER_SETTINGS: FooterSettings = {
@@ -260,4 +270,12 @@ export const DEFAULT_HERO_BADGES_SETTINGS: HeroBadgesSettings = {
 /** Built-in home order (after the hero): the storefront's fallback and the admin form's starting values. */
 export const DEFAULT_HOMEPAGE_SETTINGS: HomepageSettings = {
   sections: HomepageSectionIdEnum.options.map((id) => ({ id, title: null, visible: true })),
+};
+
+/** Owner-confirmed standard type texts (2026-12-15): the storefront's fallback and the admin form's starting values. */
+export const DEFAULT_VARIANT_TYPE_COPY: VariantTypesSettings = {
+  full_presentation: 'Original sealed retail bottle in its box.',
+  tester_unit:
+    'The same original fragrance as the retail bottle, in a plain tester box. May come without a cap.',
+  decant: 'Original fragrance hand-decanted from an authentic bottle into a travel atomizer.',
 };

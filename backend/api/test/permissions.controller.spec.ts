@@ -90,6 +90,7 @@ describe('GET/PUT /admin/permissions', () => {
       { ...body, people: { [PERSON]: { allow: [OWNER_ONLY_PERMISSIONS[0]], deny: [] } } },
     ],
     ['missing role list', { manager: [], people: {} }],
+    ['products.publish for staff', { ...body, staff: ['products.publish'] }],
   ])('rejects %s with 400', async (_name, payload) => {
     expect((await put('owner', payload)).status).toBe(400);
     expect(save).not.toHaveBeenCalled();

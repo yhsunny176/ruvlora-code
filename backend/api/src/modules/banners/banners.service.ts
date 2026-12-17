@@ -11,6 +11,7 @@ import {
   type BannerStatus,
   type PublicBanner,
 } from '@ruvlora/shared';
+import { revalidateStorefront } from '../../common/revalidate';
 import { db } from '../../database';
 import { banners, mediaAssets } from '../../database/schema';
 
@@ -181,13 +182,7 @@ export class BannersService {
 
   /** Fire-and-forget, like brands/products: the storefront refetches on its next request. */
   private revalidateStorefront(): void {
-    const storefrontUrl = process.env.STOREFRONT_URL || 'http://localhost:3000';
-    const secret = process.env.REVALIDATE_SECRET || '';
-    if (!secret) return;
-    void fetch(`${storefrontUrl}/api/revalidate?tag=banners`, {
-      method: 'POST',
-      headers: { 'x-revalidate-secret': secret },
-    }).catch(() => this.logger.warn('Failed to dispatch storefront revalidation for tag: banners'));
+    void revalidateStorefront('banners', this.logger);
   }
 
   private async nextSortOrder(reader: Reader, location: string): Promise<number> {

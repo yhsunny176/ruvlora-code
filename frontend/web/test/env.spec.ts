@@ -72,4 +72,35 @@ describe('getWebEnv', () => {
       }).NEXT_PUBLIC_API_URL,
     ).toBe('http://localhost:4000');
   });
+
+  it('rejects localhost in a production build for a public site even off Vercel (Docker VPS)', () => {
+    expect(() =>
+      getWebEnv({
+        NEXT_PUBLIC_API_URL: 'http://localhost:4000',
+        NEXT_PUBLIC_SITE_URL: 'https://ruvlora.com',
+        VERCEL_ENV: undefined,
+        NODE_ENV: 'production',
+      }),
+    ).toThrow(/NEXT_PUBLIC_API_URL/);
+
+    // Local prod builds (E2E) serve the site itself from localhost.
+    expect(
+      getWebEnv({
+        NEXT_PUBLIC_API_URL: 'http://localhost:4000',
+        NEXT_PUBLIC_SITE_URL: 'http://localhost:3000',
+        VERCEL_ENV: undefined,
+        NODE_ENV: 'production',
+      }).NEXT_PUBLIC_API_URL,
+    ).toBe('http://localhost:4000');
+
+    // next dev with a real site URL keeps working.
+    expect(
+      getWebEnv({
+        NEXT_PUBLIC_API_URL: 'http://localhost:4000',
+        NEXT_PUBLIC_SITE_URL: 'https://ruvlora.com',
+        VERCEL_ENV: undefined,
+        NODE_ENV: 'development',
+      }).NEXT_PUBLIC_API_URL,
+    ).toBe('http://localhost:4000');
+  });
 });

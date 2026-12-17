@@ -8,6 +8,7 @@ export * from './schemas/order';
 export * from './schemas/order-admin';
 export * from './schemas/customer-orders';
 export * from './schemas/customer-addresses';
+export * from './schemas/wishlist';
 export * from './schemas/admin-users';
 export * from './schemas/permissions';
 export * from './schemas/coupon-admin';
@@ -64,8 +65,6 @@ import type {
   AdminProductListQuerySchema,
   AdminStockStateEnum,
   ProductDiscountTypeEnum,
-  ProductSchema,
-  ProductVariantSchema,
   ProductVariantTypeEnum,
   ScentFamilyEnum,
   SeasonEnum,
@@ -122,9 +121,7 @@ export type ResetPasswordInput = z.infer<typeof ResetPasswordSchema>;
 export type AdminResetPasswordInput = z.infer<typeof AdminResetPasswordSchema>;
 export type Brand = z.infer<typeof BrandSchema>;
 export type FragranceNote = z.infer<typeof FragranceNoteSchema>;
-export type ProductVariant = z.infer<typeof ProductVariantSchema>;
 export type ProductVariantType = z.infer<typeof ProductVariantTypeEnum>;
-export type Product = z.infer<typeof ProductSchema>;
 export type ProductInformationCreate = z.infer<typeof ProductInformationCreateSchema>;
 export type ProductInformationUpdate = z.infer<typeof ProductInformationUpdateSchema>;
 export type ProductWorkspaceDraft = z.infer<typeof ProductWorkspaceDraftSchema>;
@@ -189,3 +186,4 @@ export type AdminReturnReason = z.infer<typeof AdminReturnReasonSchema>;
 export type AdminReturnsSummary = z.infer<typeof AdminReturnsSummarySchema>;
 export type AdminNewOrdersQuery = z.infer<typeof AdminNewOrdersQuerySchema>;
 export type AdminNewOrders = z.infer<typeof AdminNewOrdersSchema>;
+export * from './error-event-scrub';

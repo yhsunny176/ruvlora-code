@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { sanitizeRedirectPath } from '@ruvlora/shared';
+import { buildAdminCsp, createNonce } from '@/lib/csp';
 
 const PUBLIC_ADMIN_PATHS = new Set([
   '/login',
@@ -12,6 +13,8 @@ const PUBLIC_ADMIN_PATHS = new Set([
 export interface AdminProxyEnvOptions {
   apiUrlConfigured?: boolean | undefined;
   nodeEnv?: string | undefined;
+  /** Request headers to forward to rendering (carries the nonce CSP). */
+  requestHeaders?: Headers | undefined;
 }
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
@@ -48,6 +51,7 @@ function isPublicAssetOrApiProxy(pathname: string): boolean {
     pathname.startsWith('/api/') ||
     pathname.startsWith('/logo/') ||
     pathname === '/favicon.ico' ||
+    pathname === '/favicon.svg' ||
     pathname === '/robots.txt'
   );
 }
@@ -61,6 +65,10 @@ export function evaluateAdminProxy(
     options?.apiUrlConfigured ??
     Boolean(process.env.NEXT_PUBLIC_API_URL?.trim() || process.env.API_PROXY_TARGET?.trim());
   const nodeEnv = options?.nodeEnv ?? (process.env.NODE_ENV || 'development');
+  const pass = (): NextResponse =>
+    options?.requestHeaders
+      ? NextResponse.next({ request: { headers: options.requestHeaders } })
+      : NextResponse.next();
 
   // Admin never allows public registration — always redirect /register to /login
   if (pathname === '/register' || pathname.startsWith('/register/')) {
@@ -84,7 +92,7 @@ export function evaluateAdminProxy(
   }
 
   if (!apiUrlConfigured || isPublicAssetOrApiProxy(pathname)) {
-    return NextResponse.next();
+    return pass();
   }
 
   const safeTarget = sanitizeRedirectPath(`${pathname}${search}`, '/');
@@ -112,13 +120,13 @@ export function evaluateAdminProxy(
     }
 
     if (isUnexpired && isAdminScope && isStaffRole && isAal2) {
-      return NextResponse.next();
+      return pass();
     }
   }
 
   // Allow page load when persistent/session refresh cookie exists so silent 401 refresh can rotate
   if (refreshToken) {
-    return NextResponse.next();
+    return pass();
   }
 
   // Pending Step-1 MFA challenge routes straight to Step-2 /login/mfa
@@ -138,7 +146,13 @@ export function evaluateAdminProxy(
 }
 
 export function proxy(request: NextRequest): NextResponse {
-  return evaluateAdminProxy(request);
+  // Next reads the nonce from the request CSP header and stamps it on its scripts.
+  const csp = buildAdminCsp(createNonce());
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('Content-Security-Policy', csp);
+  const response = evaluateAdminProxy(request, { requestHeaders });
+  response.headers.set('Content-Security-Policy', csp);
+  return response;
 }
 
 export default proxy;

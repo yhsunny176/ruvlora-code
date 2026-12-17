@@ -7,6 +7,9 @@ import {
   AdminReturnsSummaryQuerySchema,
   OrderSourceEnum,
   buildOrderVariantLabel,
+  ProductVariantTypeEnum,
+  VARIANT_TYPE_LABELS,
+  VARIANT_TYPE_SHORT_LABELS,
   AdminOrderBulkStatusSchema,
   UpdateOrderStatusDtoSchema,
   defaultOrderStatusNote,
@@ -231,6 +234,7 @@ describe('AdminOrderDetailSchema', () => {
           originalUnitPrice: 2500,
           quantity: 2,
           totalPrice: 4750,
+          isGift: false,
           image: null,
         },
       ],
@@ -264,17 +268,34 @@ describe('AdminOrderNotesSchema', () => {
   });
 });
 
+describe('VARIANT_TYPE_LABELS', () => {
+  it('names every variant type, in full and short form', () => {
+    for (const type of ProductVariantTypeEnum.options) {
+      expect(VARIANT_TYPE_LABELS[type]).toBeTruthy();
+      expect(VARIANT_TYPE_SHORT_LABELS[type]).toBeTruthy();
+    }
+    expect(VARIANT_TYPE_LABELS).toEqual({
+      full_presentation: 'Full Presentation',
+      tester_unit: 'Tester Unit',
+      decant: 'Decant',
+    });
+    expect(VARIANT_TYPE_SHORT_LABELS).toEqual({
+      full_presentation: 'Full Box',
+      tester_unit: 'Tester',
+      decant: 'Decant',
+    });
+  });
+});
+
 describe('buildOrderVariantLabel', () => {
   it('names the volume and the format, leaving out the default full bottle', () => {
     expect(buildOrderVariantLabel({ volumeMl: 100, variantType: 'full_presentation' })).toBe(
       '100 ml',
     );
     expect(buildOrderVariantLabel({ volumeMl: 100, variantType: 'tester_unit' })).toBe(
-      '100 ml · Tester',
+      '100 ml · Tester Unit',
     );
-    expect(buildOrderVariantLabel({ volumeMl: 10, variantType: 'decant' })).toBe(
-      '10 ml · Travel Decant',
-    );
+    expect(buildOrderVariantLabel({ volumeMl: 10, variantType: 'decant' })).toBe('10 ml · Decant');
   });
 
   it('falls back to the volume for an unknown or missing type', () => {

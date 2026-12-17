@@ -83,6 +83,7 @@ export function PermissionsMatrix({
             </tr>
             {PERMISSIONS.filter((p) => p.group === group).map((p) => {
               const ownerOnly = 'ownerOnly' in p;
+              const staffNever = 'staffNever' in p;
               const needs = p.requires.map(permissionLabel).join(', ');
               const roleHas = fromRole.includes(p.key);
               const personHas = personKeys.includes(p.key);
@@ -97,6 +98,11 @@ export function PermissionsMatrix({
                     {ownerOnly ? (
                       <span className="text-walnut block text-xs">
                         Owner only: this can’t be given to anyone else.
+                      </span>
+                    ) : null}
+                    {staffNever ? (
+                      <span className="text-walnut block text-xs">
+                        Owners and managers only: staff can never publish.
                       </span>
                     ) : null}
                     {person && roleHas !== personHas ? (
@@ -130,11 +136,11 @@ export function PermissionsMatrix({
                         )}
                       </td>
                       <td className="px-3 py-3 text-center">
-                        {ownerOnly ? (
+                        {ownerOnly || (staffNever && person.role === 'staff') ? (
                           <Lock
                             role="img"
                             className="text-muted mx-auto h-4 w-4"
-                            aria-label={`${person.fullName}: ${p.label} (owner only)`}
+                            aria-label={`${person.fullName}: ${p.label} (${ownerOnly ? 'owner only' : 'not for staff'})`}
                           />
                         ) : (
                           <input
@@ -153,11 +159,11 @@ export function PermissionsMatrix({
                     ? null
                     : ROLES.map(({ role, label }) => (
                         <td key={role} className="px-3 py-3 text-center">
-                          {ownerOnly ? (
+                          {ownerOnly || (staffNever && role === 'staff') ? (
                             <Lock
                               role="img"
                               className="text-muted mx-auto h-4 w-4"
-                              aria-label={`${label}: ${p.label} (owner only)`}
+                              aria-label={`${label}: ${p.label} (${ownerOnly ? 'owner only' : 'not for staff'})`}
                             />
                           ) : (
                             <input

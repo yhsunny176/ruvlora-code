@@ -1,6 +1,7 @@
 import {
   DEFAULT_HERO_BADGES_SETTINGS,
   DEFAULT_MENU_SETTINGS,
+  DEFAULT_VARIANT_TYPE_COPY,
   type HeroBadgesSettings,
   PUBLIC_SITE_CONTENT_KEYS,
   PublicReviewSchema,
@@ -8,9 +9,10 @@ import {
   SITE_CONTENT_SCHEMAS,
   type MenuSettings,
   type PublicSiteContent,
+  type VariantTypesSettings,
 } from '@ruvlora/shared';
 import { cache } from 'react';
-import { resolveServerApiBaseUrl } from '@/lib/catalog-api';
+import { internalApiHeaders, resolveServerApiBaseUrl } from '@/lib/catalog-api';
 
 /**
  * Admin-edited site content (footer, menu, popups, ...) from `GET /settings/public`, once per
@@ -24,6 +26,7 @@ export const fetchSiteContent = cache(async (): Promise<PublicSiteContent | null
   try {
     const response = await fetch(`${apiUrl}/settings/public`, {
       next: { revalidate: 300, tags: ['site-settings'] },
+      headers: internalApiHeaders(),
       signal: AbortSignal.timeout(3500),
     });
     if (!response.ok) return null;
@@ -53,6 +56,11 @@ export async function fetchHeroBadges(): Promise<HeroBadgesSettings['items']> {
   return ((await fetchSiteContent())?.hero_badges ?? DEFAULT_HERO_BADGES_SETTINGS).items;
 }
 
+/** PDP "What you get" texts per type: saved copy wins whole; none saved or API down -> defaults. */
+export async function fetchVariantTypeCopy(): Promise<VariantTypesSettings> {
+  return (await fetchSiteContent())?.variant_types ?? DEFAULT_VARIANT_TYPE_COPY;
+}
+
 /** Homepage testimonials: approved picks in the admin's order. API down or bad data -> none. */
 export async function fetchFeaturedReviews(): Promise<PublicReview[]> {
   const apiUrl = resolveServerApiBaseUrl();
@@ -61,6 +69,7 @@ export async function fetchFeaturedReviews(): Promise<PublicReview[]> {
     const response = await fetch(`${apiUrl}/reviews/featured`, {
       // Picks change via site-settings; approve/reject/delete revalidate `reviews`.
       next: { revalidate: 300, tags: ['reviews', 'site-settings'] },
+      headers: internalApiHeaders(),
       signal: AbortSignal.timeout(3500),
     });
     if (!response.ok) return [];

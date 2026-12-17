@@ -12,6 +12,7 @@ import { MOTION_CONFIG } from '@/components/providers/smooth-scroll-provider';
 import { cn } from '@/lib/utils';
 import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 import { trackAddToCart } from '@/lib/meta/funnel-events';
+import { useWishlist } from '@/lib/use-wishlist';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -192,7 +193,7 @@ export function BestSellingSection({
 }: BestSellingSectionProps): React.JSX.Element {
   const productCount = products.length;
   const [activeIndex, setActiveIndex] = React.useState(0);
-  const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
+  const wishlist = useWishlist();
   const [addedProductId, setAddedProductId] = React.useState<string | null>(null);
   const [isHovered, setIsHovered] = React.useState(false);
   const [isFocused, setIsFocused] = React.useState(false);
@@ -219,24 +220,10 @@ export function BestSellingSection({
 
   const handleToggleFavorite = React.useCallback(
     (product: BestSellingProduct) => {
-      const wasFavorite = favoriteIds.has(product.id);
-      setFavoriteIds((prev) => {
-        const next = new Set(prev);
-        if (wasFavorite) {
-          next.delete(product.id);
-        } else {
-          next.add(product.id);
-        }
-        return next;
-      });
-      toast.success(
-        wasFavorite
-          ? `Removed ${product.name} from favourites`
-          : `Added ${product.name} to favourites`,
-      );
+      void wishlist.toggle(product);
       onToggleFavorite?.(product);
     },
-    [favoriteIds, onToggleFavorite],
+    [wishlist, onToggleFavorite],
   );
 
   const handleAddToCart = React.useCallback(
@@ -684,7 +671,7 @@ export function BestSellingSection({
                 >
                   <ProductCard
                     product={product}
-                    isFavorite={favoriteIds.has(product.id)}
+                    isFavorite={wishlist.has(product.id)}
                     isAdded={addedProductId === product.id}
                     onToggleFavorite={handleToggleFavorite}
                     onAddToCart={handleAddToCart}
@@ -779,7 +766,7 @@ export function BestSellingSection({
           <ProductCard
             key={`reduced-${product.id}`}
             product={product}
-            isFavorite={favoriteIds.has(product.id)}
+            isFavorite={wishlist.has(product.id)}
             isAdded={addedProductId === product.id}
             onToggleFavorite={handleToggleFavorite}
             onAddToCart={handleAddToCart}

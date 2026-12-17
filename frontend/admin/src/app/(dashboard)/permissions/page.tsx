@@ -21,9 +21,7 @@ import {
   type GrantableRoleName,
 } from '@/lib/permissions-client';
 import { useAdminSession } from '@/lib/use-admin-session';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
+import { errorMessage } from '@/lib/error-message';
 
 const ROLE_LABEL: Record<GrantableRoleName, string> = { manager: 'Manager', staff: 'Staff' };
 

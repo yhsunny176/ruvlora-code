@@ -202,7 +202,7 @@ export const CustomerProfileUpdateSchema = z.object({
     .string()
     .trim()
     .min(2, 'Full name must be at least 2 characters')
-    .max(100, 'Full name must not exceed 100 characters'),
+    .max(120, 'Full name must not exceed 120 characters'),
   phone: z
     .string()
     .trim()

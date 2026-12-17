@@ -59,6 +59,11 @@ describe('requiredPermission', () => {
       'orders.edit',
     );
     expect(requiredPermission('/products/new')).toBe('products.edit');
+    expect(requiredPermission('/products/123e4567-e89b-12d3-a456-426614174000/pricing')).toBe(
+      'products.view',
+    );
+    expect(requiredPermission('/sales/reports')).toBe('reports.view');
+    expect(requiredPermission('/sales/coupons')).toBe('coupons.view');
     expect(requiredPermission('/customers/blocklist')).toBe('blocklist.manage');
     expect(requiredPermission('/content/banners')).toBe('banners.manage');
     expect(requiredPermission('/permissions')).toBe('permissions.manage');

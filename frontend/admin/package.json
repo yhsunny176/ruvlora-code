@@ -17,6 +17,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@ruvlora/shared": "workspace:*",
+    "@sentry/nextjs": "11.27.0",
     "@tanstack/react-query": "5.108.4",
     "@tiptap/pm": "^3.35.0",
     "@tiptap/react": "^3.35.0",

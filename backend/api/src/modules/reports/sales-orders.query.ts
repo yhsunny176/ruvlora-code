@@ -7,7 +7,7 @@ import {
   type SalesOrdersReport,
 } from '@ruvlora/shared';
 import { coupons, deliveryZones, orderItems, orders } from '../../database/schema';
-import { dhakaDayRange, phoneSearchDigits } from '../orders/orders-admin.mappers';
+import { dhakaDayRange, phoneSearchDigits } from '../../common/search-filters';
 
 type Num = number | string | null;
 
@@ -36,6 +36,8 @@ export interface SalesOrderRawRow {
     unitPrice: Num;
     originalUnitPrice: Num;
     lineTotal: Num;
+    /** Free gift: its worth is not a markdown. */
+    isGift?: boolean;
   }> | null;
 }
 
@@ -111,7 +113,8 @@ export function salesOrdersRowsSql(
           'quantity', oi.quantity,
           'unitPrice', oi.unit_price,
           'originalUnitPrice', oi.original_unit_price,
-          'lineTotal', oi.total_price
+          'lineTotal', oi.total_price,
+          'isGift', oi.is_gift
         ) order by oi.product_name, oi.variant_volume_ml)
         from ${orderItems} oi where oi.order_id = ${orders.id}
       ), '[]'::json) as "items"
@@ -137,7 +140,7 @@ export function salesOrdersTotalsSql(base: SQL, statuses: readonly OrderStatus[]
     ),
     picked as (select * from base where picked),
     lines as (
-      select oi.quantity, oi.unit_price, oi.original_unit_price
+      select oi.quantity, oi.unit_price, oi.original_unit_price, oi.is_gift
       from ${orderItems} oi join picked p on p.id = oi.order_id
     )
     select
@@ -146,7 +149,7 @@ export function salesOrdersTotalsSql(base: SQL, statuses: readonly OrderStatus[]
       (select coalesce(sum(subtotal), 0)::text from picked) as "subtotal",
       (select coalesce(sum(order_discount), 0)::text from picked) as "orderDiscount",
       (select coalesce(sum(greatest(coalesce(original_unit_price, unit_price) - unit_price, 0) * quantity), 0)::text
-         from lines) as "markdownDiscount",
+         from lines where not is_gift) as "markdownDiscount",
       (select coalesce(sum(delivery_charge), 0)::text from picked) as "deliveryCharge",
       (select coalesce(sum(total), 0)::text from picked) as "total",
       (select coalesce(json_object_agg(status, n), '{}'::json)
@@ -169,9 +172,11 @@ export function toSalesOrderRow(raw: SalesOrderRawRow): SalesOrderRow {
     lineTotal: toNumber(item.lineTotal),
   }));
   const markdown = items.reduce(
-    (sum, item) =>
-      sum +
-      Math.max((item.originalUnitPrice ?? item.unitPrice) - item.unitPrice, 0) * item.quantity,
+    (sum, item, i) =>
+      raw.items?.[i]?.isGift
+        ? sum
+        : sum +
+          Math.max((item.originalUnitPrice ?? item.unitPrice) - item.unitPrice, 0) * item.quantity,
     0,
   );
   return {

@@ -1,4 +1,7 @@
+import type { ProductVariantType, VARIANT_TYPE_LABELS } from '@ruvlora/shared';
 import type { ShopCategory, ShopConcentration } from '@/lib/shop-constants';
+
+export type VariantTypeLabel = (typeof VARIANT_TYPE_LABELS)[ProductVariantType];
 
 // View-model types for the product detail page. Data comes from the live API via
 // `lib/product-detail-view.ts`; no product records live in the storefront.
@@ -41,7 +44,11 @@ export interface FragrancePerformance {
 export interface ProductVariant {
   readonly id: string;
   readonly sizeMl: number;
-  readonly formatLabel: 'Travel Decant' | 'Full Bottle' | 'Tester';
+  readonly variantType: ProductVariantType;
+  readonly formatLabel: VariantTypeLabel;
+  /** Plain-text shopper note for this variant, or null. */
+  readonly note: string | null;
+  readonly isMain: boolean;
   /** Empty when unknown (the public API does not expose SKUs); the picker then hides it. */
   readonly sku: string;
   readonly priceBdt: number;
@@ -54,6 +61,8 @@ export interface ProductGalleryImage {
   readonly src: string;
   readonly alt: string;
   readonly caption: string;
+  /** Variant this image belongs to; null = a main image (shown for every variant without its own). */
+  readonly variantId: string | null;
 }
 
 export interface ProductDetail {

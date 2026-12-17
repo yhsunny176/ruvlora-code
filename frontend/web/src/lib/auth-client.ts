@@ -2,6 +2,7 @@ import {
   CustomerAddressSchema,
   CustomerOrderDetailSchema,
   CustomerOrderSummarySchema,
+  WishlistResponseSchema,
   type CustomerAddress,
   type CustomerAddressInput,
   type CustomerOrderDetail,
@@ -85,7 +86,7 @@ export function resolveAuthApiUrl(path: string, explicitBaseUrl?: string): strin
 async function requestAuthJson<T>(
   path: string,
   init: {
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     body?: unknown;
   },
   options?: AuthRequestOptions,
@@ -280,6 +281,20 @@ export async function updateCustomerProfile(
 export async function fetchCurrentCustomer(
   options?: AuthRequestOptions,
 ): Promise<CustomerSessionUser | null> {
+  // The cookies are HttpOnly, so ask which exist: a guest then makes no 401 request at all.
+  const hint = await requestAuthJson<{ access: boolean; refresh: boolean }>(
+    '/auth/session',
+    { method: 'GET' },
+    options,
+  ).catch(() => null);
+  if (hint && !hint.access) {
+    if (!hint.refresh) return null;
+    try {
+      await refreshCustomerSession(options);
+    } catch {
+      return null;
+    }
+  }
   try {
     const res = await requestAuthJson<{ user: CustomerSessionUser }>(
       '/auth/me',
@@ -440,4 +455,54 @@ export async function setMyDefaultAddress(
   );
   const addresses = (payload as { addresses?: unknown } | null)?.addresses;
   return parseOrResponseError(CustomerAddressSchema.array(), addresses);
+}
+
+const wishlistIds = (payload: unknown): string[] =>
+  parseOrResponseError(WishlistResponseSchema, payload).productIds;
+
+/** Saved product ids of this account, newest first. */
+export async function fetchMyWishlist(options?: AuthRequestOptions): Promise<string[]> {
+  return wishlistIds(
+    await withSessionRetry(
+      () => requestAuthJson<unknown>('/account/wishlist', { method: 'GET' }, options),
+      options,
+    ),
+  );
+}
+
+/** Saves (`add`) or removes a product; returns the account's whole list. */
+export async function setMyWishlistItem(
+  productId: string,
+  add: boolean,
+  options?: AuthRequestOptions,
+): Promise<string[]> {
+  return wishlistIds(
+    await withSessionRetry(
+      () =>
+        requestAuthJson<unknown>(
+          `/account/wishlist/${encodeURIComponent(productId)}`,
+          { method: add ? 'PUT' : 'DELETE' },
+          options,
+        ),
+      options,
+    ),
+  );
+}
+
+/** Adds the guest list to the account on sign-in (no duplicates); returns the merged list. */
+export async function mergeMyWishlist(
+  productIds: readonly string[],
+  options?: AuthRequestOptions,
+): Promise<string[]> {
+  return wishlistIds(
+    await withSessionRetry(
+      () =>
+        requestAuthJson<unknown>(
+          '/account/wishlist/merge',
+          { method: 'POST', body: { productIds } },
+          options,
+        ),
+      options,
+    ),
+  );
 }

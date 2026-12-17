@@ -26,176 +26,51 @@ External managed services:
 
 ---
 
-## 3. Production Docker Compose Configuration
+## 3. Files (the source of truth: read these, not old copies in docs)
 
-The following `docker-compose.prod.yml` defines the services for Dokploy or direct Docker deployment:
+| File                                                                   | What it does                                                                                                        |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `backend/api/Dockerfile`                                               | Builds the API, then `pnpm deploy --prod` gives a self-contained `dist` + `node_modules`. Runs `node dist/main.js`. |
+| `frontend/web/Dockerfile`, `frontend/admin/Dockerfile`                 | Next.js `output: 'standalone'` build; runs `node frontend/<app>/server.js`.                                         |
+| `.dockerignore`                                                        | Keeps every `.env` file (all folders: `**/.env`), build output and docs out of the build.                           |
+| `docker-compose.prod.yml`                                              | The 3 services on `dokploy-network`, no host ports, memory limits, log rotation, health checks.                     |
+| `.env.example` (root, `backend/api`, `frontend/web`, `frontend/admin`) | Every variable name with a dummy value.                                                                             |
 
-```yaml
-version: '3.8'
+All images: `node:26.13.1-slim`, run as the non-root `node` user, `HEALTHCHECK` on `/health` (api) and `/api/health` (web, admin). Measured sizes: api 513 MB, web 420 MB, admin 429 MB.
 
-networks:
-  dokploy-network:
-    external: true
+**Build-time vs runtime values.** `NEXT_PUBLIC_*` and `API_PROXY_TARGET` are baked into the web/admin images (compose passes them as build args). Changing a domain or the Pixel ID means rebuilding, not restarting. Secrets (`DATABASE_URL`, `AUTH_JWT_SECRET`, `REVALIDATE_SECRET`, `INTERNAL_API_KEY`, `META_CAPI_ACCESS_TOKEN`, ...) are runtime env only and never enter an image.
 
-services:
-  api:
-    build:
-      context: .
-      dockerfile: backend/api/Dockerfile
-    container_name: perfume-api
-    restart: unless-stopped
-    environment:
-      - NODE_ENV=production
-      - PORT=4000
-      - DATABASE_URL=${DATABASE_URL}
-      - SUPABASE_URL=${SUPABASE_URL}
-      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
-      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
-      - CLOUDFLARE_R2_ACCOUNT_ID=${CLOUDFLARE_R2_ACCOUNT_ID}
-      - CLOUDFLARE_R2_ACCESS_KEY_ID=${CLOUDFLARE_R2_ACCESS_KEY_ID}
-      - CLOUDFLARE_R2_SECRET_ACCESS_KEY=${CLOUDFLARE_R2_SECRET_ACCESS_KEY}
-      - CLOUDFLARE_R2_BUCKET_NAME=${CLOUDFLARE_R2_BUCKET_NAME}
-      - CLOUDFLARE_R2_PUBLIC_DOMAIN=${CLOUDFLARE_R2_PUBLIC_DOMAIN}
-      - CLOUDFLARE_TURNSTILE_SECRET_KEY=${CLOUDFLARE_TURNSTILE_SECRET_KEY}
-      - ADMIN_FRONTEND_URL=https://admin.yourperfume.com
-      - STOREFRONT_URL=https://yourperfume.com
-    networks:
-      - dokploy-network
-    ports:
-      - '4000:4000'
+**Error tracking: self-hosted GlitchTip (MIT, free; optional, all off when unset).** The `glitchtip` + `glitchtip-postgres` services in the compose file run it (~250 MB RAM; no Valkey). The apps use the open-source `@sentry/*` SDKs as GlitchTip's client; nothing goes to sentry.io. Compose vars: `GLITCHTIP_URL` (its public URL, e.g. `https://errors.example.com`), `GLITCHTIP_SECRET_KEY` and `GLITCHTIP_DB_PASSWORD` (random 64 hex each), optional `GLITCHTIP_EMAIL_URL` (SMTP for alert emails; default prints to the log), `GLITCHTIP_RETENTION_DAYS` (default 30); app side `GLITCHTIP_DSN_API`, `GLITCHTIP_DSN_WEB`, `GLITCHTIP_DSN_ADMIN`, `GLITCHTIP_ENVIRONMENT` (default `production`), `GLITCHTIP_RELEASE` (git sha). Source maps: `GLITCHTIP_AUTH_TOKEN` (BuildKit secret, never in an image layer), `GLITCHTIP_ORG`, `GLITCHTIP_PROJECT_WEB`, `GLITCHTIP_PROJECT_ADMIN`; web/admin builds upload their maps to GlitchTip and delete the client maps.
 
-  web:
-    build:
-      context: .
-      dockerfile: frontend/web/Dockerfile
-      args:
-        - NEXT_PUBLIC_API_URL=https://api.yourperfume.com
-        - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
-        - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
-        - NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
-        - NEXT_PUBLIC_IMAGE_DOMAIN=${CLOUDFLARE_R2_PUBLIC_DOMAIN}
-    container_name: perfume-web
-    restart: unless-stopped
-    environment:
-      - NODE_ENV=production
-      - PORT=3000
-    depends_on:
-      - api
-    networks:
-      - dokploy-network
-    ports:
-      - '3000:3000'
+First-time setup (order matters, DSNs are baked into the web/admin builds):
 
-  admin:
-    build:
-      context: .
-      dockerfile: frontend/admin/Dockerfile
-      args:
-        - NEXT_PUBLIC_API_URL=https://api.yourperfume.com
-        - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
-        - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
-        - NEXT_PUBLIC_IMAGE_DOMAIN=${CLOUDFLARE_R2_PUBLIC_DOMAIN}
-    container_name: perfume-admin
-    restart: unless-stopped
-    environment:
-      - NODE_ENV=production
-      - PORT=3001
-    depends_on:
-      - api
-    networks:
-      - dokploy-network
-    ports:
-      - '3001:3001'
+1. Deploy with only the GlitchTip vars set, assign its domain to `glitchtip:8000` in Dokploy.
+2. Create the owner account (sign-up is disabled): `docker compose exec glitchtip ./manage.py createsuperuser`.
+3. Log in at `GLITCHTIP_URL`, create an organization and three projects (`api`, `web`, `admin`); copy each project's DSN (Settings -> Client Keys).
+4. Profile -> Auth Tokens: create a token with `project:releases` and `org:read` -> `GLITCHTIP_AUTH_TOKEN`.
+5. Set the DSN/org/project vars and redeploy (rebuilds web/admin with the DSNs).
+   Checked locally 2026-12-16 against GlitchTip 7.0.1: api/web/admin events arrive, web/admin stack traces resolve to source files, no tokens/phones/emails/cookies in events.
+
+**Migrations are not in the image.** Run `pnpm db:migrate` in `backend/api` against the production `DATABASE_URL` before deploying an image that needs a new migration.
+
+## 4. Building and testing the images locally
+
+Build **one image at a time**. Two Next.js builds in parallel need more than Docker Desktop's default 4 GB and stall the engine. To give Docker more room, set `memory=8GB` in `%UserProfile%\.wslconfig` (`[wsl2]` section) and restart Docker Desktop.
+
+```bash
+scripts/docker-local.sh        # builds api, web, admin one by one, then starts them
+scripts/docker-local.sh logs   # follow the logs
+scripts/docker-local.sh down   # stop everything
 ```
 
----
+Open web on http://localhost:3300, admin on http://localhost:3301, API health on http://localhost:4300/health.
+`compose.local.yml` (committed, local only) publishes those ports; the VPS uses `docker-compose.prod.yml` alone.
 
-## 4. Multi-Stage Dockerfile Templates
+`compose.env` (gitignored, never commit) holds the values: every `${VAR}` in `docker-compose.prod.yml`. Fill it from your local `.env` files with these local-only values: `STOREFRONT_URL`/`NEXT_PUBLIC_SITE_URL=http://localhost:3300`, `ADMIN_URL=http://localhost:3301`, `NEXT_PUBLIC_API_URL=http://localhost:4300`, `META_TRACKING_ENABLED=false`, `TRUST_CF_CONNECTING_IP=false`, Cloudflare's test Turnstile keys (site `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`) and any random 64-hex `INTERNAL_API_KEY`. The API refuses to start if `AUTH_JWT_SECRET` is under 32 characters.
 
-### A. Next.js 16 Standalone Dockerfile (`frontend/web/Dockerfile` & `frontend/admin/Dockerfile`)
+**Why rebuilds are fast.** The Dockerfiles use BuildKit cache mounts: the pnpm package store (`id=pnpm-store`) and each app's Next.js build cache (`id=web-next-cache`, `id=admin-next-cache`) survive between builds. Measured: web's Next build 174 s cold (in parallel) → 25 s rebuilt alone; API image 50 s. The lockfile is copied before the source, so packages are downloaded again only when `pnpm-lock.yaml` changes. Reset the caches with `docker builder prune`.
 
-Using Next.js `output: 'standalone'` creates a minimal production image (~120MB instead of 1.5GB):
-
-```dockerfile
-# Stage 1: Pruning monorepo with turbo
-FROM node:26-alpine AS pruner
-RUN apk add --no-cache libc6-compat
-WORKDIR /app
-RUN npm install -g turbo
-COPY . .
-# Prune for specific app (e.g., frontend/web or frontend/admin)
-RUN turbo prune web --docker
-
-# Stage 2: Install dependencies
-FROM node:26-alpine AS installer
-RUN apk add --no-cache libc6-compat
-WORKDIR /app
-RUN corepack enable && corepack prepare pnpm@12.21.0 --activate
-COPY --from=pruner /app/out/json/ .
-COPY --from=pruner /app/out/pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
-
-# Stage 3: Build application
-COPY --from=pruner /app/out/full/ .
-ARG NEXT_PUBLIC_API_URL
-ARG NEXT_PUBLIC_SUPABASE_URL
-ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
-ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
-ARG NEXT_PUBLIC_IMAGE_DOMAIN
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
-ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
-ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
-ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
-ENV NEXT_PUBLIC_IMAGE_DOMAIN=$NEXT_PUBLIC_IMAGE_DOMAIN
-RUN pnpm turbo run build --filter=web...
-
-# Stage 4: Production runner
-FROM node:26-alpine AS runner
-WORKDIR /app
-ENV NODE_ENV=production
-RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
-COPY --from=installer /app/frontend/web/public ./frontend/web/public
-COPY --from=installer --chown=nextjs:nodejs /app/frontend/web/.next/standalone ./
-COPY --from=installer --chown=nextjs:nodejs /app/frontend/web/.next/static ./frontend/web/.next/static
-USER nextjs
-EXPOSE 3000
-ENV PORT=3000
-ENV HOSTNAME="0.0.0.0"
-CMD ["node", "frontend/web/server.js"]
-```
-
-### B. NestJS Fastify API Dockerfile (`backend/api/Dockerfile`)
-
-```dockerfile
-FROM node:26-alpine AS pruner
-RUN apk add --no-cache libc6-compat
-WORKDIR /app
-RUN npm install -g turbo
-COPY . .
-RUN turbo prune api --docker
-
-FROM node:26-alpine AS installer
-RUN apk add --no-cache libc6-compat
-WORKDIR /app
-RUN corepack enable && corepack prepare pnpm@12.21.0 --activate
-COPY --from=pruner /app/out/json/ .
-COPY --from=pruner /app/out/pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
-COPY --from=pruner /app/out/full/ .
-RUN pnpm turbo run build --filter=api...
-
-FROM node:26-alpine AS runner
-WORKDIR /app
-ENV NODE_ENV=production
-RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nestjs
-COPY --from=installer --chown=nestjs:nodejs /app/backend/api/dist ./backend/api/dist
-COPY --from=installer --chown=nestjs:nodejs /app/node_modules ./node_modules
-COPY --from=installer --chown=nestjs:nodejs /app/backend/api/package.json ./backend/api/package.json
-USER nestjs
-EXPOSE 4000
-ENV PORT=4000
-CMD ["node", "backend/api/dist/main.js"]
-```
+**Check an image has no secrets:** `docker run --rm --entrypoint sh <image> -c 'find / -xdev -name ".env*" ! -name ".env.example"'` must print nothing.
 
 ---
 
@@ -203,7 +78,7 @@ CMD ["node", "backend/api/dist/main.js"]
 
 ### Step 1: Get a VPS
 
-1. Rent a VPS with Ubuntu 24.04 LTS (recommended: 4GB RAM, 2 vCPUs, e.g., Hetzner CPX21 or DigitalOcean 4GB).
+1. Rent a VPS with Ubuntu 24.04 LTS. Plan recommendation: Singapore region, 4 vCPU / 8 GB RAM (4 GB is the floor), IPv6 on.
 2. Point your domain names in Cloudflare DNS (A records to VPS IP):
    - `yourperfume.com` (Storefront)
    - `admin.yourperfume.com` (Admin panel)
@@ -225,22 +100,36 @@ curl -sSL https://dokploy.com/install.sh | sh
 
 Once installed, open `http://YOUR_SERVER_IP:3000` in your browser and create your admin account.
 
+### Step 2b: Firewall (before any real traffic)
+
+Only Cloudflare may reach ports 80/443; the Dokploy dashboard (3000) and SSH only from your own IP. Allow each range from https://www.cloudflare.com/ips/ :
+
+```bash
+ufw default deny incoming
+ufw allow from YOUR_IP to any port 22,3000 proto tcp
+for ip in $(curl -s https://www.cloudflare.com/ips-v4) $(curl -s https://www.cloudflare.com/ips-v6); do
+  ufw allow from $ip to any port 80,443 proto tcp
+done
+ufw enable
+```
+
+Docker can bypass ufw for **published** ports; the compose file publishes none, so Traefik's 80/443 are the only way in. Only after this, set `TRUST_CF_CONNECTING_IP=true` (see `tasks/plan-production-readiness.md`, "VPS go-live reminders").
+
 ### Step 3: Add the Project in Dokploy
 
 1. In Dokploy, click **Projects** → **Create Project** (`perfume-ecommerce`).
 2. You can either deploy using:
-   - **Method A (Compose):** Click **Create Service** → **Compose**. Paste the `docker-compose.prod.yml` content and connect your GitHub repo.
-   - **Method B (Separate Services):** Add 3 Application services: `web`, `admin`, and `api`, each pointing to their respective Dockerfile (`frontend/web/Dockerfile`, `frontend/admin/Dockerfile`, `backend/api/Dockerfile`).
-3. Fill in Environment Variables in Dokploy UI under the **Environment** tab.
+   - **Compose (use this):** **Create Service** → **Compose**, connect the GitHub repo, compose path `docker-compose.prod.yml`.
+3. Fill in the variables in the **Environment** tab; names and dummy values are in the `.env.example` files. Generate `INTERNAL_API_KEY` with `openssl rand -hex 32` (one value, used by api and web).
 
 ### Step 4: Configure Domains & SSL (Traefik does this automatically)
 
 In Dokploy:
 
-1. For `web`: Set Domain to `yourperfume.com`, container port `3000`, enable HTTPS (Let's Encrypt).
+1. For `web`: Set Domain to `yourperfume.com`, container port `3000`, enable HTTPS.
 2. For `admin`: Set Domain to `admin.yourperfume.com`, container port `3001`, enable HTTPS.
 3. For `api`: Set Domain to `api.yourperfume.com`, container port `4000`, enable HTTPS.
 
 ### Step 5: Deploy
 
-Click **Deploy**! Dokploy will clone the GitHub repository, build the Docker images using the multi-stage caching, start the containers, and issue free SSL certificates automatically.
+Run `pnpm db:migrate` against the production DB if the release has a migration, then click **Deploy**. Dokploy clones the repo, builds the images, starts the containers and issues the certificates. In Cloudflare use SSL mode **Full (strict)**.

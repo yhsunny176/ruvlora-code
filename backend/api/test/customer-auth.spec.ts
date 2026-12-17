@@ -532,6 +532,20 @@ describe('CustomerAuthController & Cookie AuthGuard (Task A4c Supertest Flow)', 
     expect(meRes.status).toBe(200);
     expect(meRes.body.user.email).toBe('nusrat@ruvlora.com');
 
+    // 6b. GET /auth/session only reports which session cookies exist, so guests skip the 401 probe
+    const guestSession = await request(server).get('/auth/session');
+    expect(guestSession.status).toBe(200);
+    expect(guestSession.body).toEqual({ access: false, refresh: false });
+    const refreshOnly = await request(server)
+      .get('/auth/session')
+      .set('Cookie', `ruvlora_web_rt=${refresh1}; ruvlora_admin_at=other-app`);
+    expect(refreshOnly.body).toEqual({ access: false, refresh: true });
+    const bothCookies = await request(server)
+      .get('/auth/session')
+      .set('Cookie', `ruvlora_web_at=${access1}; ruvlora_web_rt=${refresh1}`);
+    expect(bothCookies.body).toEqual({ access: true, refresh: true });
+    expect(bothCookies.headers['cache-control']).toBe('no-store');
+
     // 7. Cross-app isolation: web cookie AND web Bearer JWT are strictly rejected on /admin/* routes
     const crossCookieAdmin = await request(server)
       .get('/admin/probe')

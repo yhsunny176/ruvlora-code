@@ -4,16 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import {
-  AlertCircle,
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardList,
-  RefreshCw,
-  Search,
-  X,
-} from 'lucide-react';
+import { AlertCircle, ArrowLeft, ClipboardList, RefreshCw, Search, X } from 'lucide-react';
 import {
   INVENTORY_CHANGE_LABELS,
   InventoryChangeTypeEnum,
@@ -25,6 +16,7 @@ import {
   InventoryLogTotals,
 } from '@/components/inventory/inventory-log-table';
 import { Button } from '@/components/ui/button';
+import { TablePagination, useClampPage } from '@/components/ui/table-pagination';
 import { Select } from '@/components/ui/select';
 import {
   inventoryLogHref,
@@ -32,14 +24,12 @@ import {
   parseInventoryLogUrl,
   type InventoryLogFilters,
 } from '@/lib/admin-inventory-client';
+import { errorMessage } from '@/lib/error-message';
 
 const PAGE_SIZE = 30;
 
 const fieldClass =
   'border-strong bg-paper text-espresso focus-visible:ring-focus-ring h-10 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
 
 function InventoryLogsContent(): React.JSX.Element {
   const router = useRouter();
@@ -77,6 +67,7 @@ function InventoryLogsContent(): React.JSX.Element {
 
   const items = logsQuery.data?.items ?? [];
   const meta = logsQuery.data?.meta;
+  useClampPage(page, meta?.totalPages, setPage);
   const hasFilters = Boolean(
     filters.variantId || filters.changeType || filters.search || filters.from || filters.to,
   );
@@ -235,36 +226,15 @@ function InventoryLogsContent(): React.JSX.Element {
             <div className="md:hidden">
               <InventoryLogCards items={items} />
             </div>
-            {meta && meta.totalPages > 1 ? (
-              <div className="border-ledger text-walnut flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
-                <span className="tabular-nums">
-                  {(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)}{' '}
-                  of {meta.total}
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page <= 1 || logsQuery.isFetching}
-                    onClick={() => setPage((p) => p - 1)}
-                    aria-label="Previous page"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <span className="tabular-nums">
-                    Page {meta.page} of {meta.totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= meta.totalPages || logsQuery.isFetching}
-                    onClick={() => setPage((p) => p + 1)}
-                    aria-label="Next page"
-                  >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
+            {meta ? (
+              <TablePagination
+                page={meta.page}
+                limit={meta.limit}
+                total={meta.total}
+                totalPages={meta.totalPages}
+                busy={logsQuery.isFetching}
+                onPageChange={setPage}
+              />
             ) : null}
           </>
         )}

@@ -296,3 +296,22 @@ export async function discardMediaBatch(
     body: JSON.stringify(assetIds && assetIds.length > 0 ? { ids: assetIds } : {}),
   });
 }
+
+/** Uploads one file at a time; a failed file does not discard the ones already uploaded. */
+export async function uploadEach<F, R>(
+  files: readonly F[],
+  upload: (file: F) => Promise<R>,
+): Promise<{ uploaded: R[]; failed: number; firstError: unknown }> {
+  const uploaded: R[] = [];
+  let failed = 0;
+  let firstError: unknown;
+  for (const file of files) {
+    try {
+      uploaded.push(await upload(file));
+    } catch (err) {
+      failed += 1;
+      firstError ??= err;
+    }
+  }
+  return { uploaded, failed, firstError };
+}

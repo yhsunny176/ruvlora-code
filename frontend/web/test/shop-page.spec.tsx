@@ -56,7 +56,7 @@ const item = (overrides: Partial<CatalogListItem> = {}): CatalogListItem => ({
   sizesMl: [100],
   defaultSizeMl: 100,
   defaultVariantId: '10010010-0100-4100-8100-100100100100',
-  defaultFormatLabel: 'Full Bottle',
+  defaultFormatLabel: 'Full Presentation',
   stockState: 'in_stock',
   inStock: true,
   discountPercent: 25,

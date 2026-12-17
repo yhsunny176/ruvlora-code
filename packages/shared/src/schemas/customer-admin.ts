@@ -11,14 +11,22 @@ export const AdminCustomerSortEnum = z.enum(['recent', 'orders', 'spent']);
  */
 export const AdminCustomerSegmentEnum = z.enum(['all', 'repeat', 'risky', 'blocked']);
 
-export const AdminCustomerListQuerySchema = z.object({
-  /** Part of the phone (3+ digits) or the name. */
-  q: z.string().trim().min(1).max(100).optional(),
-  sort: AdminCustomerSortEnum.default('recent'),
-  segment: AdminCustomerSegmentEnum.default('all'),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-});
+export const AdminCustomerListQuerySchema = z
+  .object({
+    /** Part of the phone (3+ digits) or the name. */
+    q: z.string().trim().min(1).max(100).optional(),
+    sort: AdminCustomerSortEnum.default('recent'),
+    segment: AdminCustomerSegmentEnum.default('all'),
+    /** Joined between these Asia/Dhaka calendar days, inclusive. */
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .refine((query) => !query.from || !query.to || query.from <= query.to, {
+    message: 'Start date must be on or before the end date',
+    path: ['from'],
+  });
 
 /** Order outcomes for one customer (orders in Trash are left out). */
 export const AdminCustomerOrderStatsSchema = z.object({

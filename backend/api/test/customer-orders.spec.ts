@@ -198,6 +198,19 @@ describe('customer order list and detail (service)', () => {
                   },
                   productId: id(30),
                 },
+                {
+                  // Saved before the type rename: shown as stored, never rebuilt
+                  item: {
+                    productName: 'Oud Noir',
+                    variantLabel: '10 ml · Travel Decant',
+                    variantVolumeMl: 10,
+                    quantity: 1,
+                    unitPrice: '0.00',
+                    totalPrice: '0.00',
+                    isGift: true,
+                  },
+                  productId: id(30),
+                },
               ]),
           }) as never,
       )
@@ -228,8 +241,16 @@ describe('customer order list and detail (service)', () => {
     expect(detail).toMatchObject({
       canCancel: true,
       totalAmount: 2570,
-      itemCount: 1,
-      items: [{ variantLabel: '100 ml', quantity: 1, image: 'products/oud.webp' }],
+      items: [
+        { variantLabel: '100 ml', quantity: 1, image: 'products/oud.webp', isGift: false },
+        {
+          variantLabel: '10 ml · Travel Decant',
+          quantity: 1,
+          image: 'products/oud.webp',
+          unitPrice: 0,
+          isGift: true,
+        },
+      ],
     });
     // Same data as the admin invoice, minus the staff-editable order note
     expect(getInvoiceData).toHaveBeenCalledWith(id(1));
@@ -362,6 +383,45 @@ describe('storefront tracker status', () => {
   });
 });
 
+describe('customer order edge cases (service)', () => {
+  it('shows an order that is not theirs as not found and loads nothing else', async () => {
+    const select = jest
+      .spyOn(db, 'select')
+      .mockImplementationOnce(profileSelect())
+      .mockImplementationOnce(() => ({ from: () => chain([]) }) as never);
+    const getInvoiceData = jest.fn();
+
+    await expect(
+      new CustomerOrdersService({ getInvoiceData } as unknown as OrdersRepository).detail(
+        profileId,
+        'RL-20261209-ZZ99',
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(select).toHaveBeenCalledTimes(2);
+    expect(getInvoiceData).not.toHaveBeenCalled();
+  });
+
+  it('returns an empty list without loading items for an account with no orders', async () => {
+    const select = jest
+      .spyOn(db, 'select')
+      .mockImplementationOnce(profileSelect())
+      .mockImplementationOnce(() => ({ from: () => chain([]) }) as never);
+
+    expect(await new CustomerOrdersService({} as OrdersRepository).list(profileId)).toEqual([]);
+    expect(select).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends a blank cancel reason as no reason', async () => {
+    const cancelOrderPlacedBy = jest.fn().mockResolvedValue({ status: 'cancelled' });
+    const service = new CustomerOrdersService({
+      cancelOrderPlacedBy,
+    } as unknown as OrdersRepository);
+
+    await service.cancel(profileId, 'RL-20261209-AB12', '');
+    expect(cancelOrderPlacedBy).toHaveBeenCalledWith(profileId, 'RL-20261209-AB12', undefined);
+  });
+});
+
 describe('customer orders controller', () => {
   const user = { id: profileId } as AuthenticatedUser;
   const reply = { header: jest.fn() } as never;
@@ -369,13 +429,45 @@ describe('customer orders controller', () => {
 
   const build = () => {
     const customerAuth = { requireActiveProfileId: jest.fn().mockResolvedValue(profileId) };
-    const customerOrders = { cancel: jest.fn().mockResolvedValue({ status: 'cancelled' }) };
+    const customerOrders = {
+      cancel: jest.fn().mockResolvedValue({ status: 'cancelled' }),
+      list: jest.fn().mockResolvedValue([]),
+      detail: jest.fn().mockResolvedValue({ orderNumber: 'RL-20261209-AB12' }),
+    };
     const controller = new CustomerOrdersController(
       customerAuth as unknown as CustomerAuthService,
       customerOrders as unknown as CustomerOrdersService,
     );
     return { controller, customerAuth, customerOrders };
   };
+
+  it('lists and shows orders for the active account, never cached', async () => {
+    const { controller, customerAuth, customerOrders } = build();
+    const header = jest.fn();
+    const replyMock = { header } as never;
+
+    expect(await controller.list(user, replyMock)).toEqual({ orders: [] });
+    expect(await controller.detail(user, 'RL-20261209-AB12', replyMock)).toEqual({
+      orderNumber: 'RL-20261209-AB12',
+    });
+    expect(customerAuth.requireActiveProfileId).toHaveBeenCalledWith(user);
+    expect(customerOrders.list).toHaveBeenCalledWith(profileId);
+    expect(customerOrders.detail).toHaveBeenCalledWith(profileId, 'RL-20261209-AB12');
+    expect(header).toHaveBeenCalledWith('Cache-Control', 'no-store');
+    expect(header).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads no orders for a locked or revoked account', async () => {
+    const { controller, customerAuth, customerOrders } = build();
+    customerAuth.requireActiveProfileId.mockRejectedValue(new ForbiddenException('locked'));
+
+    await expect(controller.list(user, reply)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(controller.detail(user, 'RL-20261209-AB12', reply)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(customerOrders.list).not.toHaveBeenCalled();
+    expect(customerOrders.detail).not.toHaveBeenCalled();
+  });
 
   it('blocks a cross-site cancel before touching the account or the order', async () => {
     const { controller, customerAuth, customerOrders } = build();

@@ -44,6 +44,7 @@ const order: AdminOrderDetail = {
       originalUnitPrice: 4500,
       quantity: 2,
       totalPrice: 8400,
+      isGift: false,
       image: 'https://media.example.com/khamrah-qahwa.webp',
     },
     {
@@ -57,6 +58,7 @@ const order: AdminOrderDetail = {
       originalUnitPrice: 4500,
       quantity: 1,
       totalPrice: 4500,
+      isGift: false,
       image: null,
     },
   ],
@@ -92,6 +94,7 @@ describe('buildInvoiceView', () => {
         originalUnitPrice: '৳4,500',
         amount: '৳8,400',
         image: 'https://media.example.com/khamrah-qahwa.webp',
+        isGift: false,
       },
       {
         index: 2,
@@ -102,6 +105,7 @@ describe('buildInvoiceView', () => {
         originalUnitPrice: null,
         amount: '৳4,500',
         image: null,
+        isGift: false,
       },
     ]);
   });

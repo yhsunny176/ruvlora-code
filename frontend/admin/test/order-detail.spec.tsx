@@ -47,6 +47,7 @@ const order: AdminOrderDetail = {
       originalUnitPrice: 4500,
       quantity: 2,
       totalPrice: 8400,
+      isGift: false,
       image: null,
     },
   ],
@@ -82,6 +83,31 @@ describe('OrderDetail', () => {
     expect(t).toContain('− ৳600');
     expect(t).toContain('Delivery (Inside Dhaka) ৳80');
     expect(t).toContain('Cash on Delivery: collect ৳8,480');
+  });
+
+  it('marks gift lines with a Gift badge and Free instead of ৳0', () => {
+    const gift = {
+      ...order.items[0]!,
+      id: id(6),
+      productName: 'Hawas Decant',
+      quantity: 1,
+      unitPrice: 0,
+      originalUnitPrice: 350,
+      totalPrice: 0,
+      isGift: true,
+    };
+    const g = text(render({ ...order, items: [...order.items, gift] }));
+    expect(g).toContain('Hawas Decant Gift');
+    expect(g).toContain('৳350 Free Free');
+    expect(g).not.toContain('৳0 each');
+    expect(t).not.toContain('Gift');
+
+    const priced = text(
+      render({ ...order, items: [{ ...gift, unitPrice: 200, totalPrice: 200 }] }),
+    );
+    expect(priced).toContain('Hawas Decant Gift');
+    expect(priced).toContain('৳350 ৳200 ৳200');
+    expect(priced).not.toContain('Free');
   });
 
   it('gives call and WhatsApp links and the phone history with a caution', () => {

@@ -18,20 +18,12 @@ import {
   type ReviewFormField,
 } from '@/lib/admin-reviews-client';
 import { cn } from '@/lib/utils';
+import { useDebounced } from '@/lib/use-debounced';
 
 interface PickOption {
   id: string;
   title: string;
   detail?: string;
-}
-
-function useDebounced(value: string, ms = 250): string {
-  const [debounced, setDebounced] = React.useState(value);
-  React.useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value.trim()), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return debounced;
 }
 
 /**

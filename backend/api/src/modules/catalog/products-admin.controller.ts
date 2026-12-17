@@ -9,6 +9,7 @@ import {
   Body,
   UseGuards,
   ParseUUIDPipe,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ProductsService, withoutCost } from './products.service';
 import { AuthGuard } from '../auth/auth.guard';
@@ -31,6 +32,7 @@ import {
   type ProductInformationCreate,
   type ProductInformationUpdate,
   type ProductWorkspaceSave,
+  type PermissionKey,
 } from '@ruvlora/shared';
 
 @Controller('admin/products')
@@ -44,11 +46,32 @@ export class ProductsAdminController {
     private readonly permissions: PermissionsService,
   ) {}
 
-  private async seesCost(user: AuthenticatedUser): Promise<boolean> {
+  private async has(user: AuthenticatedUser, key: PermissionKey): Promise<boolean> {
     if (user.role === 'owner') return true;
     if (user.role !== 'manager' && user.role !== 'staff') return false;
-    return (await this.permissions.forAdmin({ id: user.id, role: user.role })).includes(
-      'products.costPrice',
+    return (await this.permissions.forAdmin({ id: user.id, role: user.role })).includes(key);
+  }
+
+  private seesCost(user: AuthenticatedUser): Promise<boolean> {
+    return this.has(user, 'products.costPrice');
+  }
+
+  /**
+   * Moving a product between draft and live needs `products.publish` (never staff, owner rule
+   * 2026-12-15). Editing a live product and keeping it live does not. `id` absent = new product.
+   */
+  private async assertCanSetLive(
+    user: AuthenticatedUser,
+    live: boolean | undefined,
+    id?: string,
+  ): Promise<void> {
+    if (live === undefined || (await this.has(user, 'products.publish'))) return;
+    const liveNow = id ? await this.productsService.getAdminProductIsActive(id) : false;
+    if (liveNow === null || liveNow === live) return; // missing product: the save answers 404
+    throw new ForbiddenException(
+      live
+        ? "You don't have permission to publish products. Ask an owner or manager."
+        : "You don't have permission to unpublish products. Ask an owner or manager.",
     );
   }
 
@@ -72,7 +95,7 @@ export class ProductsAdminController {
   }
 
   @Patch('bulk-status')
-  @Can('products.edit')
+  @Can('products.publish')
   async bulkSetStatus(
     @Body(new ZodValidationPipe(AdminProductBulkStatusSchema)) dto: AdminProductBulkStatus,
   ) {
@@ -118,6 +141,7 @@ export class ProductsAdminController {
   }
 
   private async saveWorkspace(user: AuthenticatedUser, dto: ProductWorkspaceSave, id?: string) {
+    await this.assertCanSetLive(user, dto.saveMode === 'publish', id);
     const sees = await this.seesCost(user);
     const saved = await this.productsService.saveAdminProductWorkspace(dto, id, {
       keepCost: !sees,
@@ -131,6 +155,7 @@ export class ProductsAdminController {
     @Body(new ZodValidationPipe(ProductInformationCreateSchema)) dto: ProductInformationCreate,
     @CurrentUser() user: AuthenticatedUser,
   ) {
+    await this.assertCanSetLive(user, dto.isActive);
     return this.scoped(user, this.productsService.createAdminProductInformation(dto));
   }
 
@@ -141,6 +166,7 @@ export class ProductsAdminController {
     @Body(new ZodValidationPipe(ProductInformationUpdateSchema)) dto: ProductInformationUpdate,
     @CurrentUser() user: AuthenticatedUser,
   ) {
+    await this.assertCanSetLive(user, dto.isActive, id);
     return this.scoped(user, this.productsService.updateAdminProductInformation(id, dto));
   }
 

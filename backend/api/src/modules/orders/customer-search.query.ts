@@ -5,7 +5,7 @@ import {
   type AdminCustomerSuggestion,
 } from '@ruvlora/shared';
 import { db } from '../../database';
-import { phoneSearchDigits } from './orders-admin.mappers';
+import { phoneSearchDigits } from '../../common/search-filters';
 
 export const CUSTOMER_SEARCH_LIMIT = 8;
 

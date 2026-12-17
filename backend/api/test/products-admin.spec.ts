@@ -39,7 +39,7 @@ describe('ProductsService (Admin Product Information)', () => {
     perfumer: 'Hamid Merati-Kashani',
     releaseYear: 2024,
     stockStatus: 'in_stock',
-    isActive: true,
+    isActive: false,
     isFeatured: true,
     isNewArrival: false,
     basePrice: 0,
@@ -167,6 +167,11 @@ describe('ProductsService (Admin Product Information)', () => {
     });
 
     expect(updated.name).toBe('Updated Fragrance');
+    // Notes are a link table, never a products column; unsent fields stay out of the write.
+    const written = txUpdateChain.set.mock.calls[0][0];
+    expect(written).not.toHaveProperty('notes');
+    expect(written.name).toBe('Updated Fragrance');
+    expect(written.slug).toBeUndefined();
     expect(mockTx.delete).toHaveBeenCalledTimes(1);
     expect(txInsertNotesChain.values).toHaveBeenCalledWith([
       {
@@ -232,6 +237,169 @@ describe('ProductsService (Admin Product Information)', () => {
 
     expect(saved.id).toBe('draft-uuid-1');
     expect(saved.isActive).toBe(false);
+  });
+
+  it('answers 409 naming the SKU when a variant SKU is taken by another product (F-30)', async () => {
+    (db.select as jest.Mock).mockReturnValueOnce({
+      from: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockResolvedValue([]),
+    });
+    // Drizzle wraps the pg error in `cause`.
+    const clash = Object.assign(new Error('Failed query'), {
+      cause: {
+        code: '23505',
+        constraint: 'product_variants_sku_unique',
+        detail: 'Key (sku)=(A-100) already exists.',
+      },
+    });
+    (db.transaction as jest.Mock).mockRejectedValue(clash);
+
+    const save = service.saveAdminProductWorkspace({
+      saveMode: 'draft',
+      name: 'Oud A',
+      variants: [{ sku: 'A-100', volumeMl: 100, price: 4500 }],
+    } as never);
+
+    await expect(save).rejects.toThrow(new ConflictException('SKU already exists: A-100'));
+  });
+
+  it('keeps other database errors as they are', async () => {
+    (db.select as jest.Mock).mockReturnValueOnce({
+      from: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockResolvedValue([]),
+    });
+    const boom = new Error('connection reset');
+    (db.transaction as jest.Mock).mockRejectedValue(boom);
+
+    await expect(
+      service.saveAdminProductWorkspace({ saveMode: 'draft', name: 'Oud A' } as never),
+    ).rejects.toBe(boom);
+  });
+
+  it('stores sillage from the workspace and leaves it untouched when omitted', async () => {
+    const run = async (extra: { sillage?: 'strong' | null }) => {
+      (db.select as jest.Mock).mockReturnValueOnce({
+        from: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        limit: jest.fn().mockResolvedValue([]),
+      });
+      const insertChain: any = {
+        values: jest.fn().mockReturnThis(),
+        returning: jest.fn().mockResolvedValue([{ id: 'p1' }]),
+      };
+      const mockTx = {
+        insert: jest.fn().mockReturnValue(insertChain),
+        delete: jest.fn().mockReturnValue({ where: jest.fn().mockResolvedValue(undefined) }),
+      };
+      (db.transaction as jest.Mock).mockImplementation(async (cb) => cb(mockTx));
+      jest.spyOn(service, 'getAdminProductById').mockResolvedValue({ id: 'p1' } as never);
+      await service.saveAdminProductWorkspace({
+        saveMode: 'draft',
+        name: 'Draft Fragrance',
+        concentration: 'EDP',
+        gender: 'unisex',
+        seasons: [],
+        features: [],
+        tags: [],
+        stockStatus: 'in_stock',
+        isFeatured: false,
+        isNewArrival: false,
+        basePrice: 0,
+        notes: [],
+        ...extra,
+      });
+      return insertChain.values.mock.calls[0][0];
+    };
+
+    expect((await run({ sillage: 'strong' })).sillage).toBe('strong');
+    expect((await run({ sillage: null })).sillage).toBeNull();
+    expect(await run({})).not.toHaveProperty('sillage');
+  });
+
+  it('stores a variant note on insert and leaves it untouched when a writer omits it', async () => {
+    const chain = (result: unknown): any => {
+      const c: any = {};
+      for (const m of ['from', 'where', 'values', 'set', 'returning', 'limit', 'orderBy']) {
+        c[m] = jest.fn(() => c);
+      }
+      c.then = (ok: any, fail: any) => Promise.resolve(result).then(ok, fail);
+      return c;
+    };
+    (db.select as jest.Mock).mockReturnValueOnce(chain([]));
+    const mockTx = {
+      insert: jest.fn(() => chain([{ id: 'p-1', sku: 'NEW-10' }])),
+      select: jest.fn(() => chain([{ id: 'v-old' }])),
+      update: jest.fn(() => chain(undefined)),
+      delete: jest.fn(() => chain(undefined)),
+    };
+    (db.transaction as jest.Mock).mockImplementation(async (cb) => cb(mockTx));
+    jest.spyOn(service, 'getAdminProductById').mockResolvedValue({ id: 'p-1' } as never);
+
+    const base = { volumeMl: 50, price: 1000, stockQuantity: 1, lowStockThreshold: 5 };
+    await service.saveAdminProductWorkspace({
+      saveMode: 'draft',
+      name: 'Note Fragrance',
+      notes: [],
+      variants: [
+        { ...base, id: 'v-old', sku: 'OLD-50' },
+        { ...base, sku: 'NEW-10', volumeMl: 10, note: 'Fresh 2026 batch' },
+      ],
+    } as never);
+
+    const { productVariants } = await import('../src/database/schema');
+    const variantInserts = mockTx.insert.mock.results
+      .filter((_, i) => (mockTx.insert.mock.calls[i] as unknown[])[0] === productVariants)
+      .map((r) => r.value.values.mock.calls[0][0]);
+    expect(variantInserts).toEqual([expect.objectContaining({ note: 'Fresh 2026 batch' })]);
+
+    const variantUpdate = mockTx.update.mock.results.find(
+      (_, i) => (mockTx.update.mock.calls[i] as unknown[])[0] === productVariants,
+    );
+    expect(variantUpdate?.value.set.mock.calls[0][0].note).toBeUndefined();
+  });
+
+  it('sets stock only on new variants; existing stock changes go through inventory (F-21)', async () => {
+    const chain = (result: unknown): any => {
+      const c: any = {};
+      for (const m of ['from', 'where', 'values', 'set', 'returning', 'limit', 'orderBy']) {
+        c[m] = jest.fn(() => c);
+      }
+      c.then = (ok: any, fail: any) => Promise.resolve(result).then(ok, fail);
+      return c;
+    };
+    (db.select as jest.Mock).mockReturnValueOnce(chain([]));
+    const mockTx = {
+      insert: jest.fn(() => chain([{ id: 'p-1', sku: 'NEW-10' }])),
+      select: jest.fn(() => chain([{ id: 'v-old' }])),
+      update: jest.fn(() => chain(undefined)),
+      delete: jest.fn(() => chain(undefined)),
+    };
+    (db.transaction as jest.Mock).mockImplementation(async (cb) => cb(mockTx));
+    jest.spyOn(service, 'getAdminProductById').mockResolvedValue({ id: 'p-1' } as never);
+
+    const base = { volumeMl: 50, price: 1000, lowStockThreshold: 5 };
+    await service.saveAdminProductWorkspace({
+      saveMode: 'draft',
+      name: 'Stock Fragrance',
+      notes: [],
+      variants: [
+        { ...base, id: 'v-old', sku: 'OLD-50', stockQuantity: 9 },
+        { ...base, sku: 'NEW-10', volumeMl: 10, stockQuantity: 4 },
+      ],
+    } as never);
+
+    const { productVariants } = await import('../src/database/schema');
+    const variantInserts = mockTx.insert.mock.results
+      .filter((_, i) => (mockTx.insert.mock.calls[i] as unknown[])[0] === productVariants)
+      .map((r) => r.value.values.mock.calls[0][0]);
+    expect(variantInserts).toEqual([expect.objectContaining({ stockQuantity: 4 })]);
+
+    const variantUpdate = mockTx.update.mock.results.find(
+      (_, i) => (mockTx.update.mock.calls[i] as unknown[])[0] === productVariants,
+    );
+    expect(variantUpdate?.value.set.mock.calls[0][0].stockQuantity).toBeUndefined();
   });
 
   describe('resolveProductNotes (comma-entered note names)', () => {
@@ -337,5 +505,104 @@ describe('ProductsService (Admin Product Information)', () => {
       expect(result.updated).toEqual([]);
       expect(db.update).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('ProductsService: PATCH/POST cannot put an incomplete product live', () => {
+  let service: ProductsService;
+
+  const productRow = (isActive: boolean): any => ({
+    from: jest.fn().mockReturnThis(),
+    where: jest.fn().mockReturnThis(),
+    limit: jest.fn().mockResolvedValue([{ id: 'prod-uuid-1', slug: 'p', isActive }]),
+  });
+
+  beforeEach(() => {
+    service = new ProductsService();
+    jest.restoreAllMocks();
+    jest.clearAllMocks();
+  });
+
+  it('refuses to publish a draft that fails the publish check, and writes nothing', async () => {
+    (db.select as jest.Mock).mockReturnValueOnce(productRow(false));
+    jest
+      .spyOn(service, 'getAdminProductById')
+      .mockResolvedValue({ id: 'prod-uuid-1', name: 'Draft', notes: [] } as never);
+    const blockers = jest
+      .spyOn(readiness, 'getPublishBlockers')
+      .mockReturnValue(['Add at least one variant']);
+
+    await expect(
+      service.updateAdminProductInformation('prod-uuid-1', { isActive: true, name: 'Renamed' }),
+    ).rejects.toMatchObject({
+      status: 400,
+      response: { reasons: ['Add at least one variant'] },
+    });
+    // The check sees the PATCH merged over the stored product.
+    expect(blockers).toHaveBeenCalledWith(expect.objectContaining({ name: 'Renamed' }));
+    expect(db.transaction).not.toHaveBeenCalled();
+  });
+
+  it('publishes a draft that passes the publish check', async () => {
+    (db.select as jest.Mock).mockReturnValueOnce(productRow(false));
+    jest
+      .spyOn(service, 'getAdminProductById')
+      .mockResolvedValue({ id: 'prod-uuid-1', notes: [] } as never);
+    jest.spyOn(readiness, 'getPublishBlockers').mockReturnValue([]);
+    const txUpdate: any = { set: jest.fn().mockReturnThis(), where: jest.fn() };
+    (db.transaction as jest.Mock).mockImplementation(async (cb) =>
+      cb({ update: jest.fn().mockReturnValue(txUpdate) }),
+    );
+
+    await service.updateAdminProductInformation('prod-uuid-1', { isActive: true });
+
+    expect(txUpdate.set).toHaveBeenCalledWith(expect.objectContaining({ isActive: true }));
+  });
+
+  it('skips the check when the product is already live (editing a live product stays allowed)', async () => {
+    (db.select as jest.Mock).mockReturnValueOnce(productRow(true));
+    jest.spyOn(service, 'getAdminProductById').mockResolvedValue({ id: 'prod-uuid-1' } as never);
+    const blockers = jest.spyOn(readiness, 'getPublishBlockers');
+    const txUpdate: any = { set: jest.fn().mockReturnThis(), where: jest.fn() };
+    (db.transaction as jest.Mock).mockImplementation(async (cb) =>
+      cb({ update: jest.fn().mockReturnValue(txUpdate) }),
+    );
+
+    await service.updateAdminProductInformation('prod-uuid-1', { isActive: true, name: 'X' });
+
+    expect(blockers).not.toHaveBeenCalled();
+  });
+
+  it('keeps stored fields the PATCH leaves undefined when running the publish check', async () => {
+    (db.select as jest.Mock).mockReturnValueOnce(productRow(false));
+    jest
+      .spyOn(service, 'getAdminProductById')
+      .mockResolvedValue({ id: 'prod-uuid-1', name: 'Stored', notes: [] } as never);
+    const blockers = jest.spyOn(readiness, 'getPublishBlockers').mockReturnValue(['x']);
+
+    await expect(
+      service.updateAdminProductInformation('prod-uuid-1', { isActive: true, name: undefined }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(blockers).toHaveBeenCalledWith(expect.objectContaining({ name: 'Stored' }));
+  });
+
+  it('writes an empty occasions list when the PATCH clears it with null (column is NOT NULL)', async () => {
+    (db.select as jest.Mock).mockReturnValueOnce(productRow(true));
+    jest.spyOn(service, 'getAdminProductById').mockResolvedValue({ id: 'prod-uuid-1' } as never);
+    const txUpdate: any = { set: jest.fn().mockReturnThis(), where: jest.fn() };
+    (db.transaction as jest.Mock).mockImplementation(async (cb) =>
+      cb({ update: jest.fn().mockReturnValue(txUpdate) }),
+    );
+
+    await service.updateAdminProductInformation('prod-uuid-1', { occasions: null });
+
+    expect(txUpdate.set).toHaveBeenCalledWith(expect.objectContaining({ occasions: [] }));
+  });
+
+  it('refuses to create a product live, since it has no variants or images yet', async () => {
+    await expect(
+      service.createAdminProductInformation({ isActive: true } as never),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(db.select).not.toHaveBeenCalled();
   });
 });

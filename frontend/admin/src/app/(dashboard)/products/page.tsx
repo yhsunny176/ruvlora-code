@@ -7,8 +7,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   AlertCircle,
-  ChevronLeft,
-  ChevronRight,
   Download,
   ListFilter,
   Loader2,
@@ -19,6 +17,7 @@ import {
 } from 'lucide-react';
 import type { AdminStockState } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
+import { TablePagination, useClampPage } from '@/components/ui/table-pagination';
 import { BulkActionBar } from '@/components/products/list/bulk-action-bar';
 import {
   countActiveFilters,
@@ -43,6 +42,8 @@ import {
 } from '@/lib/product-export';
 import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
+import { useDebounced } from '@/lib/use-debounced';
+import { errorMessage } from '@/lib/error-message';
 
 type StatusTab = 'all' | 'draft' | 'active';
 
@@ -54,9 +55,6 @@ const STATUS_TABS: ReadonlyArray<{ id: StatusTab; label: string }> = [
 
 const PAGE_SIZE = 20;
 const FILTER_PANEL_ID = 'product-filters';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
 
 /** Loads every product matching the current filters (100 per request) for export. */
 async function fetchAllMatching(params: AdminProductListParams): Promise<AdminProductListItem[]> {
@@ -73,12 +71,12 @@ function ProductsPageContent(): React.JSX.Element {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const isReadOnly = !useCan('products.edit');
+  const canPublish = useCan('products.publish');
 
   const urlStatus = searchParams?.get('status');
   const statusFilter: StatusTab =
     urlStatus === 'active' || urlStatus === 'draft' ? urlStatus : 'all';
   const [search, setSearch] = React.useState('');
-  const [debouncedSearch, setDebouncedSearch] = React.useState('');
   const [stockState, setStockState] = React.useState<AdminStockState | undefined>();
   const [filters, setFilters] = React.useState<ProductListFilters>({});
   const [filtersOpen, setFiltersOpen] = React.useState(false);
@@ -89,10 +87,7 @@ function ProductsPageContent(): React.JSX.Element {
   const [viewing, setViewing] = React.useState<AdminProductListItem | null>(null);
   const [pendingIds, setPendingIds] = React.useState<ReadonlySet<string>>(new Set());
 
-  React.useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
-    return () => clearTimeout(timer);
-  }, [search]);
+  const debouncedSearch = useDebounced(search);
 
   const listParams: AdminProductListParams = {
     status: statusFilter,
@@ -120,6 +115,7 @@ function ProductsPageContent(): React.JSX.Element {
 
   const items = productsQuery.data?.data ?? [];
   const meta = productsQuery.data?.meta;
+  useClampPage(page, meta?.totalPages, setPage);
   const activeFilterCount = countActiveFilters(filters);
   const hasNarrowing = Boolean(debouncedSearch || stockState || activeFilterCount);
 
@@ -430,39 +426,17 @@ function ProductsPageContent(): React.JSX.Element {
               selectable
               onTogglePublish={(item) => void handleTogglePublish(item)}
               pendingIds={pendingIds}
-              canManage={!isReadOnly}
               onView={setViewing}
             />
-            {meta && meta.totalPages > 1 ? (
-              <div className="border-ledger text-walnut flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
-                <span className="tabular-nums">
-                  {(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)}{' '}
-                  of {meta.total}
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page <= 1 || productsQuery.isFetching}
-                    onClick={() => setPage((p) => p - 1)}
-                    aria-label="Previous page"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <span className="tabular-nums">
-                    Page {meta.page} of {meta.totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= meta.totalPages || productsQuery.isFetching}
-                    onClick={() => setPage((p) => p + 1)}
-                    aria-label="Next page"
-                  >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
+            {meta ? (
+              <TablePagination
+                page={meta.page}
+                limit={meta.limit}
+                total={meta.total}
+                totalPages={meta.totalPages}
+                busy={productsQuery.isFetching}
+                onPageChange={setPage}
+              />
             ) : null}
           </>
         )}
@@ -476,7 +450,7 @@ function ProductsPageContent(): React.JSX.Element {
           busy={busy || exporting !== null}
           canManage={!isReadOnly}
           onExport={(format) => void runExport(format, async () => [...selected.values()])}
-          onSetStatus={(isActive) => void handleBulkStatus(isActive)}
+          onSetStatus={canPublish ? (isActive) => void handleBulkStatus(isActive) : undefined}
           onDelete={() => void handleBulkDelete()}
           onClear={() => setSelected(new Map())}
         />

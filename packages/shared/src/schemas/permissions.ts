@@ -106,10 +106,19 @@ export const PERMISSIONS = [
   {
     key: 'products.edit',
     group: 'Catalog',
-    label: 'Create, edit, publish and delete products',
-    help: '',
+    label: 'Create, edit and delete products',
+    help: 'Changes to a live product go live at once.',
     requires: ['products.view'],
     defaultRoles: M,
+  },
+  {
+    key: 'products.publish',
+    group: 'Catalog',
+    label: 'Publish and unpublish products',
+    help: 'Includes bulk publish from the list.',
+    requires: ['products.edit'],
+    defaultRoles: M,
+    staffNever: true, // owner rule 2026-12-15
   },
   {
     key: 'products.import',
@@ -344,6 +353,8 @@ export const PERMISSIONS = [
   requires: readonly string[];
   defaultRoles: readonly GrantableRole[];
   ownerOnly?: true;
+  /** Can be granted to managers, never to staff (role list or person allow). */
+  staffNever?: true;
 }[];
 
 export type PermissionKey = (typeof PERMISSIONS)[number]['key'];
@@ -370,10 +381,16 @@ export const GrantablePermissionKeySchema = z.enum(
 );
 const KeyList = z.array(GrantablePermissionKeySchema).max(ALL_KEYS.length);
 
+export const STAFF_NEVER_PERMISSIONS = PERMISSIONS.filter((p) => 'staffNever' in p).map(
+  (p) => p.key,
+) as PermissionKey[];
+
 /** Stored in site_settings `admin_role_permissions`. Owner is not in here: owner always has every key. */
 export const RolePermissionsSchema = z.object({
   manager: KeyList,
-  staff: KeyList,
+  staff: KeyList.refine((keys) => !keys.some((k) => STAFF_NEVER_PERMISSIONS.includes(k)), {
+    message: 'Staff can never publish or unpublish products.',
+  }),
   people: z.record(z.string().uuid(), z.object({ allow: KeyList, deny: KeyList })),
 });
 export type RolePermissions = z.infer<typeof RolePermissionsSchema>;
@@ -412,6 +429,7 @@ export function effectivePermissions(
     ]),
   );
   for (const k of person?.deny ?? []) granted.delete(k);
+  if (role === 'staff') for (const k of STAFF_NEVER_PERMISSIONS) granted.delete(k);
   let changed = true;
   while (changed) {
     changed = false;

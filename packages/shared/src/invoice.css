@@ -289,6 +289,17 @@
   font-weight: 500;
 }
 
+.invoice-gift {
+  margin-left: 1.5mm;
+  padding: 0 1.2mm;
+  border: 0.25mm solid #26150e;
+  border-radius: 0.8mm;
+  font-size: 7pt;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  vertical-align: 0.2mm;
+}
+
 .invoice-sub {
   margin-top: 0.5mm;
   color: #86837c;

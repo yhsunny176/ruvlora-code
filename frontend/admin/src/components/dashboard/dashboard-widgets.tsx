@@ -26,6 +26,7 @@ import {
 } from '@ruvlora/shared';
 import { dashboardKeys, formatPendingAge, getDashboardSummary } from '@/lib/dashboard';
 import { formatBdt, cn } from '@/lib/utils';
+import { useCan } from '@/lib/use-admin-session';
 
 /** Summary for one range; cards and panels that pick the same range share the request. */
 export function useDashboardSummary(range: DashboardRange) {
@@ -199,9 +200,7 @@ function KpiCard({ config }: { config: KpiConfig }): React.JSX.Element {
               {value}
             </span>
           )}
-          {hint && value !== null ? (
-            <span className="block text-xs text-white/85">{hint}</span>
-          ) : null}
+          {hint && value !== null ? <span className="block text-xs text-white">{hint}</span> : null}
         </div>
         <Icon className="h-6 w-6 shrink-0" aria-hidden="true" strokeWidth={1.75} />
       </div>
@@ -446,6 +445,7 @@ export function ProductStockPanel(): React.JSX.Element {
 
 export function ActionStrip(): React.JSX.Element | null {
   const today = useDashboardSummary('today');
+  const canCreateOrder = useCan('orders.create');
   const actions = today.data?.actions;
   if (!actions) return null;
 
@@ -461,11 +461,17 @@ export function ActionStrip(): React.JSX.Element | null {
           New storefront orders arrive as <strong>Pending</strong>. Call the customer to confirm,
           mark it <strong>Confirmed</strong>, print the invoice and hand it to the courier (
           <strong>Shipped</strong>), then mark it <strong>Delivered</strong> once the cash is
-          collected. Phone or WhatsApp orders can be added from{' '}
-          <Link href="/orders/new" className="text-kpi-blue underline">
-            Add Manual Order
-          </Link>
-          .
+          collected.
+          {canCreateOrder ? (
+            <>
+              {' '}
+              Phone or WhatsApp orders can be added from{' '}
+              <Link href="/orders/new" className="text-kpi-blue underline">
+                Add Manual Order
+              </Link>
+              .
+            </>
+          ) : null}
         </p>
       </section>
     );

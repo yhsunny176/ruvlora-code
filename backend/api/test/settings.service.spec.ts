@@ -142,6 +142,75 @@ describe('Settings Module (Delivery Zones, Site Settings & 301 Redirects)', () =
       );
     });
 
+    it('creates a zone active with no coverage text when those are left out', async () => {
+      const returningMock = jest.fn().mockResolvedValue([{ id: 'z1' }]);
+      const valuesMock = jest.fn().mockReturnValue({ returning: returningMock });
+      mockedDb.insert.mockReturnValue({ values: valuesMock });
+
+      await expect(
+        service.createZone({
+          name: 'Outside Dhaka',
+          charge: 150,
+          estimatedDeliveryDays: '3-5 Days',
+        }),
+      ).resolves.toEqual({ id: 'z1' });
+      expect(valuesMock).toHaveBeenCalledWith({
+        name: 'Outside Dhaka',
+        charge: '150.00',
+        coverageAreas: null,
+        estimatedDeliveryDays: '3-5 Days',
+        isActive: true,
+      });
+    });
+
+    it('creates an inactive zone with coverage text when they are sent', async () => {
+      const valuesMock = jest
+        .fn()
+        .mockReturnValue({ returning: jest.fn().mockResolvedValue([{ id: 'z2' }]) });
+      mockedDb.insert.mockReturnValue({ values: valuesMock });
+
+      await service.createZone({
+        name: 'Hill Tracts',
+        charge: 200.5,
+        coverageAreas: 'Rangamati, Bandarban',
+        estimatedDeliveryDays: '5-7 Days',
+        isActive: false,
+      });
+      expect(valuesMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          charge: '200.50',
+          coverageAreas: 'Rangamati, Bandarban',
+          isActive: false,
+        }),
+      );
+    });
+
+    it('lists inactive zones too for admin, cheapest first', async () => {
+      const zones = [
+        { id: 'a', isActive: false },
+        { id: 'b', isActive: true },
+      ];
+      const orderByMock = jest.fn().mockResolvedValue(zones);
+      const fromMock = jest.fn().mockReturnValue({ orderBy: orderByMock });
+      mockedDb.select.mockReturnValue({ from: fromMock });
+
+      await expect(service.listAllZones()).resolves.toEqual(zones);
+      expect(fromMock.mock.results[0]?.value).not.toHaveProperty('where');
+    });
+
+    it('renames a zone and changes its days without the last-active check', async () => {
+      const setMock = jest.fn().mockReturnValue({
+        where: jest
+          .fn()
+          .mockReturnValue({ returning: jest.fn().mockResolvedValue([{ id: 'z1' }]) }),
+      });
+      mockedDb.update.mockReturnValue({ set: setMock });
+
+      await service.updateZone('z1', { name: 'Dhaka City', estimatedDeliveryDays: '1 Day' });
+      expect(setMock).toHaveBeenCalledWith({ name: 'Dhaka City', estimatedDeliveryDays: '1 Day' });
+      expect(mockedDb.select).not.toHaveBeenCalled();
+    });
+
     it('throws NotFoundException when updating a non-existent delivery zone', async () => {
       const returningMock = jest.fn().mockResolvedValue([]);
       const whereMock = jest.fn().mockReturnValue({ returning: returningMock });

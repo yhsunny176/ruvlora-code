@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { AdminOrderEditDetailsSchema, AdminOrderEditItemsSchema } from '@ruvlora/shared';
 import { OrdersRepository } from '../src/modules/orders/orders.repository';
 import { db } from '../src/database';
@@ -14,6 +14,10 @@ import {
 
 // Customer numbers/addresses are covered by customers-edit.spec; here they are stubs.
 jest.mock('../src/modules/customers/customer-contacts');
+import {
+  addCustomerPhone,
+  findCustomerIdByPhone,
+} from '../src/modules/customers/customer-contacts';
 
 const id = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStart(2, '0')}`;
 const adminId = id(90);
@@ -36,6 +40,23 @@ describe('order editing', () => {
   let order: Row;
   let stock: Record<string, number>;
   let existingCustomer: Row | null;
+  let oldLines: Row[];
+  /** Lets a test hide or deactivate variant rows. */
+  let variantRows: (rows: Row[]) => Row[];
+  let zoneRows: Row[] | null;
+  let orderRows: Row[] | null;
+  const paidLine = (quantity: number) => ({ variantId: A, quantity });
+  const paidA: Row = {
+    variantId: A,
+    quantity: 2,
+    unitPrice: '2250.00',
+    originalUnitPrice: '2500.00',
+    productName: 'Rayhaan Lion',
+    variantVolumeMl: 100,
+    variantLabel: '100 ml',
+    sku: 'RL-100',
+    isGift: false,
+  };
   const inserted: Array<{ table: unknown; values: Row }> = [];
   const updated: Array<{ table: unknown; values: Row }> = [];
   const deleted: unknown[] = [];
@@ -63,61 +84,56 @@ describe('order editing', () => {
     };
     stock = { [A]: 5, [B]: 10 };
     existingCustomer = null;
+    oldLines = [paidA];
+    variantRows = (rows) => rows;
+    zoneRows = null;
+    orderRows = null;
     inserted.length = 0;
     updated.length = 0;
     deleted.length = 0;
     const tx = {
       select: jest.fn(() => ({
         from: (table: unknown) => {
-          if (table === orders) return chain([order]);
-          if (table === orderItems) {
-            return chain([
-              {
-                variantId: A,
-                quantity: 2,
-                unitPrice: '2250.00',
-                originalUnitPrice: '2500.00',
-                productName: 'Rayhaan Lion',
-                variantVolumeMl: 100,
-                variantLabel: '100 ml',
-                sku: 'RL-100',
-              },
-            ]);
-          }
+          if (table === orders) return chain(orderRows ?? [order]);
+          if (table === orderItems) return chain(oldLines);
           if (table === productVariants) {
-            return chain([
-              {
-                id: A,
-                sku: 'RL-100',
-                volumeMl: 100,
-                variantType: 'full_presentation',
-                price: '2600.00', // price went up since the order
-                discountType: null,
-                discountValue: null,
-                stockQuantity: stock[A],
-                isActive: true,
-                productName: 'Rayhaan Lion',
-              },
-              {
-                id: B,
-                sku: 'KQ-100',
-                volumeMl: 100,
-                variantType: 'tester_unit',
-                price: '4500.00',
-                discountType: 'flat',
-                discountValue: '300',
-                stockQuantity: stock[B],
-                isActive: true,
-                productName: 'Khamrah Qahwa',
-              },
-            ]);
+            return chain(
+              variantRows([
+                {
+                  id: A,
+                  sku: 'RL-100',
+                  volumeMl: 100,
+                  variantType: 'full_presentation',
+                  price: '2600.00', // price went up since the order
+                  discountType: null,
+                  discountValue: null,
+                  stockQuantity: stock[A],
+                  isActive: true,
+                  productName: 'Rayhaan Lion',
+                },
+                {
+                  id: B,
+                  sku: 'KQ-100',
+                  volumeMl: 100,
+                  variantType: 'tester_unit',
+                  price: '4500.00',
+                  discountType: 'flat',
+                  discountValue: '300',
+                  stockQuantity: stock[B],
+                  isActive: true,
+                  productName: 'Khamrah Qahwa',
+                },
+              ]),
+            );
           }
           if (table === deliveryZones) {
-            return chain([
-              { id: id(30), name: 'Inside Dhaka', charge: '80.00', isActive: true },
-              { id: id(31), name: 'Outside Dhaka', charge: '150.00', isActive: true },
-              { id: id(32), name: 'Sub Dhaka', charge: '100.00', isActive: true },
-            ]);
+            return chain(
+              zoneRows ?? [
+                { id: id(30), name: 'Inside Dhaka', charge: '80.00', isActive: true },
+                { id: id(31), name: 'Outside Dhaka', charge: '150.00', isActive: true },
+                { id: id(32), name: 'Sub Dhaka', charge: '100.00', isActive: true },
+              ],
+            );
           }
           if (table === customers) return chain(existingCustomer ? [existingCustomer] : []);
           return chain([]);
@@ -151,6 +167,11 @@ describe('order editing', () => {
 
   const orderUpdate = () => updated.find((u) => u.table === orders)?.values;
   const history = () => inserted.find((i) => i.table === orderStatusHistory)?.values;
+  const expectNothingWritten = () => {
+    expect(inserted).toEqual([]);
+    expect(updated).toEqual([]);
+    expect(deleted).toEqual([]);
+  };
 
   describe('details', () => {
     const edit = (input: Record<string, unknown>) =>
@@ -241,9 +262,45 @@ describe('order editing', () => {
       expect(orderUpdate()).toMatchObject({ customerPhone: '01812345678', customerId: id(40) });
     });
 
+    it('re-links the order to the existing owner of a new phone without creating a customer', async () => {
+      setup();
+      jest.mocked(addCustomerPhone).mockClear();
+      jest.mocked(findCustomerIdByPhone).mockResolvedValueOnce(id(41));
+      await edit({ customerPhone: '01812345678' });
+      expect(inserted.find((i) => i.table === customers)).toBeUndefined();
+      expect(addCustomerPhone).not.toHaveBeenCalled();
+      expect(orderUpdate()).toMatchObject({ customerPhone: '01812345678', customerId: id(41) });
+      expect(history()?.note).toBe('Edited: phone');
+    });
+
     it('refuses edits while the order is in the trash', async () => {
       setup({ deletedAt: new Date() });
       await expect(edit({ customerName: 'X Y' })).rejects.toThrow(ConflictException);
+    });
+
+    it('returns 404 for an unknown order', async () => {
+      setup();
+      orderRows = [];
+      await expect(edit({ customerName: 'X Y' })).rejects.toThrow(NotFoundException);
+      expectNothingWritten();
+    });
+
+    it('refuses a district with no active zone and changes nothing', async () => {
+      setup();
+      zoneRows = [{ id: id(30), name: 'Inside Dhaka', charge: '80.00', isActive: true }];
+      await expect(edit({ deliveryDistrict: 'Chattogram' })).rejects.toThrow(
+        new BadRequestException('No active delivery zone for the district "Chattogram".'),
+      );
+      expectNothingWritten();
+    });
+
+    it('keeps zone and charge when the new area is still in the same zone', async () => {
+      setup();
+      await edit({ deliveryCity: 'Gulshan' });
+      expect(orderUpdate()).toEqual(expect.objectContaining({ deliveryCity: 'Gulshan' }));
+      expect(orderUpdate()).not.toHaveProperty('deliveryZoneId');
+      expect(orderUpdate()).not.toHaveProperty('deliveryCharge');
+      expect(history()?.note).toBe('Edited: area');
     });
   });
 
@@ -283,7 +340,7 @@ describe('order editing', () => {
         variantId: B,
         unitPrice: '4200.00',
         originalUnitPrice: '4500.00',
-        variantLabel: '100 ml · Tester',
+        variantLabel: '100 ml · Tester Unit',
       });
       expect(orderUpdate()).toMatchObject({
         subtotalAmount: '10950.00',
@@ -316,11 +373,163 @@ describe('order editing', () => {
       expect(deleted).toHaveLength(0);
     });
 
+    it('keeps gifts free, prices a new gift at 0 and moves stock by paid + gift together', async () => {
+      setup();
+      oldLines = [
+        paidA,
+        { ...paidA, quantity: 1, unitPrice: '0.00', originalUnitPrice: '2500.00', isGift: true },
+      ];
+      await edit({
+        items: [
+          { variantId: A, quantity: 2 },
+          { variantId: A, quantity: 1, isGift: true },
+          { variantId: B, quantity: 1, isGift: true },
+        ],
+        discount: null,
+      });
+
+      // A: 3 before, 3 after -> untouched; B: new gift takes 1.
+      const stockUpdates = updated
+        .filter((u) => u.table === productVariants)
+        .map((u) => u.values.stockQuantity);
+      expect(stockUpdates).toEqual([9]);
+      const lines = inserted.filter((i) => i.table === orderItems).map((i) => i.values);
+      expect(lines).toEqual([
+        expect.objectContaining({
+          variantId: A,
+          isGift: false,
+          unitPrice: '2250.00',
+          totalPrice: '4500.00',
+        }),
+        expect.objectContaining({
+          variantId: A,
+          isGift: true,
+          unitPrice: '0.00',
+          originalUnitPrice: '2500.00',
+          totalPrice: '0.00',
+        }),
+        expect.objectContaining({
+          variantId: B,
+          isGift: true,
+          unitPrice: '0.00',
+          originalUnitPrice: '4500.00',
+          totalPrice: '0.00',
+        }),
+      ]);
+      expect(orderUpdate()).toMatchObject({ subtotalAmount: '4500.00', totalAmount: '4580.00' });
+      expect(String(history()?.note)).toContain(
+        'Gift: 1 × Rayhaan Lion (100 ml), 1 × Khamrah Qahwa',
+      );
+    });
+
+    it('checks stock for paid and gift lines of one variant as a sum', async () => {
+      setup();
+      // A held 2; 4 paid + 4 gift needs 6 more, only 5 in stock.
+      await expect(
+        edit({
+          items: [
+            { variantId: A, quantity: 4 },
+            { variantId: A, quantity: 4, isGift: true },
+          ],
+          discount: null,
+        }),
+      ).rejects.toThrow(/only 5 more available/);
+      expect(updated).toHaveLength(0);
+    });
+
+    it('charges a gift its special price and refuses one above its worth', async () => {
+      setup();
+      await edit({
+        items: [paidLine(2), { variantId: B, quantity: 1, isGift: true, giftPrice: 300 }],
+        discount: null,
+      });
+      const lines = inserted.filter((i) => i.table === orderItems).map((i) => i.values);
+      expect(lines[1]).toMatchObject({
+        isGift: true,
+        unitPrice: '300.00',
+        originalUnitPrice: '4500.00',
+        totalPrice: '300.00',
+      });
+      expect(orderUpdate()).toMatchObject({ subtotalAmount: '4800.00' });
+      expect(String(history()?.note)).toContain(
+        'Khamrah Qahwa (100 ml · Tester Unit) at 300.00 BDT each',
+      );
+
+      setup();
+      await expect(
+        edit({
+          items: [{ variantId: A, quantity: 2, isGift: true, giftPrice: 2501 }],
+          discount: null,
+        }),
+      ).rejects.toThrow(/more than its price/);
+      expect(updated).toHaveLength(0);
+    });
+
+    it('turns a paid line into a free gift', async () => {
+      setup();
+      await edit({ items: [{ variantId: A, quantity: 2, isGift: true }], discount: null });
+      expect(updated.filter((u) => u.table === productVariants)).toHaveLength(0);
+      expect(inserted.find((i) => i.table === orderItems)?.values).toMatchObject({
+        isGift: true,
+        unitPrice: '0.00',
+        originalUnitPrice: '2500.00',
+      });
+      expect(orderUpdate()).toMatchObject({ subtotalAmount: '0.00', totalAmount: '80.00' });
+    });
+
     it('refuses product changes once shipped', async () => {
       setup({ status: 'shipped' });
       await expect(
         edit({ items: [{ variantId: A, quantity: 1 }], discount: null }),
       ).rejects.toThrow(ConflictException);
+    });
+
+    it('returns 404 for an unknown order and refuses one in the trash', async () => {
+      setup();
+      orderRows = [];
+      await expect(edit({ items: [paidLine(1)], discount: null })).rejects.toThrow(
+        NotFoundException,
+      );
+      setup({ deletedAt: new Date() });
+      await expect(edit({ items: [paidLine(1)], discount: null })).rejects.toThrow(/in the trash/);
+      expectNothingWritten();
+    });
+
+    it('refuses adding a variant that was deleted, changing nothing', async () => {
+      setup();
+      variantRows = (rows) => rows.filter((r) => r.id !== B);
+      await expect(
+        edit({ items: [paidLine(2), { variantId: B, quantity: 1 }], discount: null }),
+      ).rejects.toThrow(new NotFoundException('A selected product variant no longer exists'));
+      expectNothingWritten();
+    });
+
+    it('refuses adding an inactive variant but keeps one already on the order', async () => {
+      setup();
+      variantRows = (rows) => rows.map((r) => ({ ...r, isActive: false }));
+      await expect(
+        edit({ items: [paidLine(2), { variantId: B, quantity: 1 }], discount: null }),
+      ).rejects.toThrow(new NotFoundException('"Khamrah Qahwa" is no longer available'));
+      expectNothingWritten();
+
+      // A is inactive too, but it is already on the order, so its quantity can still change.
+      await edit({ items: [paidLine(3)], discount: null });
+      expect(updated.find((u) => u.table === productVariants)?.values).toMatchObject({
+        stockQuantity: 4,
+      });
+    });
+
+    it('applies a percentage discount to the new subtotal', async () => {
+      setup();
+      await edit({ items: [paidLine(2)], discount: { type: 'percentage', value: 10 } });
+      expect(orderUpdate()).toMatchObject({
+        subtotalAmount: '4500.00',
+        discountAmount: '450.00',
+        totalAmount: '4130.00',
+      });
+      // Same quantity: no stock moves and the note says so only through the totals.
+      expect(updated.filter((u) => u.table === productVariants)).toEqual([]);
+      expect(history()?.note).toBe('Products edited (total 4580.00 -> 4130.00 BDT)');
     });
   });
 });

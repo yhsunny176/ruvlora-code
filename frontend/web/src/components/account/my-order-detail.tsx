@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, FileText } from 'lucide-react';
 import { toast } from 'sonner';
-import type { CustomerOrderDetail } from '@ruvlora/shared';
+import type { CustomerOrderDetail, CustomerOrderItem } from '@ruvlora/shared';
 import { useStorefrontAuth } from '@/components/providers/auth-provider';
 import { Skeleton, SkeletonRegion } from '@/components/ui/skeleton';
 import { formatOrderDate } from '@/components/checkout/order-confirmation-view';
@@ -33,6 +33,35 @@ function BackLink(): React.JSX.Element {
       <ArrowLeft className="h-4 w-4" aria-hidden="true" />
       All orders
     </Link>
+  );
+}
+
+/** One product of the order; a gift shows a "Gift" pill, and "Free" instead of ৳0. */
+export function MyOrderItemRow({ item }: { item: CustomerOrderItem }): React.JSX.Element {
+  const free = item.isGift === true && item.unitPrice === 0;
+  return (
+    <li className="flex items-center gap-4 py-4">
+      <OrderItemThumb image={item.image} alt={item.productName} className="h-[86px] w-[72px]" />
+      <div className="min-w-0 flex-1">
+        <p className="text-brand line-clamp-2 text-sm font-semibold">{item.productName}</p>
+        <p className="text-secondary mt-0.5 flex flex-wrap items-center gap-2 text-xs">
+          {item.variantLabel}
+          {item.isGift ? (
+            <span className="border-brand/30 text-brand rounded-full border px-2 py-0.5 text-[11px] font-medium">
+              Gift
+            </span>
+          ) : null}
+        </p>
+        <p className="text-secondary mt-1 text-xs tabular-nums">
+          {free
+            ? `Qty ${item.quantity} · Free gift`
+            : `Qty ${item.quantity} × ${formatBdt(item.unitPrice)}`}
+        </p>
+      </div>
+      <span className="text-brand text-sm font-medium whitespace-nowrap tabular-nums">
+        {free ? 'Free' : formatBdt(item.totalPrice)}
+      </span>
+    </li>
   );
 }
 
@@ -182,25 +211,7 @@ export function MyOrderDetail({ orderNumber }: { orderNumber: string }): React.J
 
           <ul role="list" className="divide-hairline divide-y">
             {order.items.map((item, index) => (
-              <li key={`${item.productName}-${index}`} className="flex items-center gap-4 py-4">
-                <OrderItemThumb
-                  image={item.image}
-                  alt={item.productName}
-                  className="h-[86px] w-[72px]"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-brand line-clamp-2 text-sm font-semibold">
-                    {item.productName}
-                  </p>
-                  <p className="text-secondary mt-0.5 text-xs">{item.variantLabel}</p>
-                  <p className="text-secondary mt-1 text-xs tabular-nums">
-                    Qty {item.quantity} × {formatBdt(item.unitPrice)}
-                  </p>
-                </div>
-                <span className="text-brand text-sm font-medium whitespace-nowrap tabular-nums">
-                  {formatBdt(item.totalPrice)}
-                </span>
-              </li>
+              <MyOrderItemRow key={`${item.productName}-${index}`} item={item} />
             ))}
           </ul>
 

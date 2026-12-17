@@ -3,8 +3,9 @@
 import * as React from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Loader2, Mail, MessageCircle, Phone } from 'lucide-react';
+import { Gift, Loader2, Mail, MessageCircle, Phone } from 'lucide-react';
 import type { AdminOrderDetail } from '@ruvlora/shared';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -62,10 +63,20 @@ function ItemsCard({ order }: { order: AdminOrderDetail }) {
             {order.items.map((item) => {
               const discounted =
                 item.originalUnitPrice !== null && item.originalUnitPrice > item.unitPrice;
+              const free = item.isGift && item.unitPrice === 0;
+              const price = free ? 'Free' : formatBdt(item.unitPrice);
               return (
                 <tr key={item.id}>
                   <td className="px-4 py-3 sm:px-5">
-                    <p className="text-espresso font-medium">{item.productName}</p>
+                    <p className="text-espresso flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+                      {item.productName}
+                      {item.isGift ? (
+                        <Badge variant="confirmed">
+                          <Gift className="h-3 w-3" aria-hidden="true" />
+                          Gift
+                        </Badge>
+                      ) : null}
+                    </p>
                     <p className="text-walnut text-xs">
                       {item.variantLabel} · SKU {item.sku}
                     </p>
@@ -75,7 +86,7 @@ function ItemsCard({ order }: { order: AdminOrderDetail }) {
                           {formatBdt(item.originalUnitPrice ?? 0)}
                         </span>
                       ) : null}
-                      {formatBdt(item.unitPrice)} each
+                      {free ? price : `${price} each`}
                     </p>
                   </td>
                   <td className="text-espresso px-3 py-3 text-right tabular-nums">
@@ -87,10 +98,10 @@ function ItemsCard({ order }: { order: AdminOrderDetail }) {
                         {formatBdt(item.originalUnitPrice ?? 0)}
                       </span>
                     ) : null}
-                    <span className="text-espresso">{formatBdt(item.unitPrice)}</span>
+                    <span className="text-espresso">{price}</span>
                   </td>
                   <td className="text-espresso px-4 py-3 text-right font-medium tabular-nums sm:px-5">
-                    {formatBdt(item.totalPrice)}
+                    {free ? 'Free' : formatBdt(item.totalPrice)}
                   </td>
                 </tr>
               );
@@ -98,7 +109,7 @@ function ItemsCard({ order }: { order: AdminOrderDetail }) {
           </tbody>
         </table>
       </div>
-      <dl className="border-ledger ml-auto max-w-sm border-t px-5 py-3">
+      <dl className="border-ledger ml-auto max-w-sm border-t px-5 pt-3 pb-2">
         <InfoRow label="Subtotal">{formatBdt(order.subtotalAmount)}</InfoRow>
         {order.discountTotal > 0 ? (
           <InfoRow label="Discount">
@@ -109,13 +120,15 @@ function ItemsCard({ order }: { order: AdminOrderDetail }) {
           {formatBdt(order.deliveryCharge)}
         </InfoRow>
         <div className="border-ledger mt-1 flex justify-between border-t pt-2.5 text-base font-semibold">
-          <span className="text-espresso">Total</span>
-          <span className="text-espresso tabular-nums">{formatBdt(order.totalAmount)}</span>
+          <dt className="text-espresso">Total</dt>
+          <dd className="text-espresso tabular-nums">{formatBdt(order.totalAmount)}</dd>
         </div>
-        <p className="bg-amber-wash text-amber-deep mt-2 rounded-md px-3 py-2 text-sm font-medium">
+      </dl>
+      <div className="ml-auto max-w-sm px-5 pb-3">
+        <p className="bg-amber-wash text-amber-deep rounded-md px-3 py-2 text-sm font-medium">
           Cash on Delivery: collect {formatBdt(order.totalAmount)}
         </p>
-      </dl>
+      </div>
       {order.discountTotal > 0 ? (
         <p className="text-muted px-5 pb-3 text-xs">
           Discount includes product discounts (struck-through prices) and any coupon.

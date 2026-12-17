@@ -1,6 +1,6 @@
 # Ruvlora — Claude Code Guide
 
-Multi-brand fragrance e-commerce for Bangladesh. **BDT only, Cash on Delivery only.** Read `tasks/HANDOFF.md` first every session, then `PRODUCT.md`, `DESIGN.md`, `spec/SPEC-architecture.md` as needed.
+Multi-brand fragrance e-commerce for Bangladesh. **BDT only, Cash on Delivery only.** Read `tasks/HANDOFF.md` first every session and `CONSTRAINTS.md` before writing code (do not weaken it to make a change pass), then `PRODUCT.md`, `DESIGN.md`, `spec/SPEC-architecture.md` as needed.
 
 ## Layout (pnpm + Turbo monorepo)
 

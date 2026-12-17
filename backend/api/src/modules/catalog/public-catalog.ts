@@ -22,7 +22,7 @@ import {
 /** A product counts as a best seller once it has sold at least this many units. */
 export const BEST_SELLER_MIN_UNITS = 1;
 
-/** Units sold for the outer `products` row, excluding cancelled and returned orders. */
+/** Units sold for the outer `products` row, excluding cancelled and returned orders and free gifts. */
 export const soldQuantitySql = sql<number>`(
   select coalesce(sum(${orderItems.quantity}), 0)::int
   from ${orderItems}
@@ -30,6 +30,7 @@ export const soldQuantitySql = sql<number>`(
   inner join ${orders} on ${orders.id} = ${orderItems.orderId}
   where ${productVariants.productId} = ${products.id}
     and ${orders.status} not in ('cancelled', 'returned')
+    and not ${orderItems.isGift}
 )`;
 
 /**
@@ -50,15 +51,23 @@ export const variantNetPriceSql = sql<string>`greatest(0, ${productVariants.pric
 /** The struck-through price: a manual compare-at price or the pre-discount selling price. */
 const variantWasPriceSql = sql<string>`greatest(coalesce(${productVariants.compareAtPrice}, 0), ${productVariants.price})`;
 
-/** Lowest active variant net price for the outer `products` row, falling back to base price. */
+/** The card's price pool: Full Presentation variants when the product has any active one, else all. */
+const cardPricedVariantSql = sql`${productVariants.productId} = ${products.id} and ${productVariants.isActive} = true
+  and (${productVariants.variantType} = 'full_presentation' or not exists (
+    select 1 from ${productVariants} fp
+    where fp.product_id = ${products.id} and fp.is_active = true
+      and fp.variant_type = 'full_presentation'
+  ))`;
+
+/** Lowest net price in the card's price pool for the outer `products` row, else base price. */
 export const effectivePriceSql = sql<string>`coalesce((
   select min(${variantNetPriceSql})
   from ${productVariants}
-  where ${productVariants.productId} = ${products.id} and ${productVariants.isActive} = true
+  where ${cardPricedVariantSql}
 ), ${products.basePrice})`;
 
 /**
- * Fractional discount (0..1) of the cheapest active variant of the outer `products` row,
+ * Fractional discount (0..1) of the cheapest variant in the card's price pool,
  * the same variant whose price the storefront card shows.
  */
 export const discountRatioSql = sql<string>`coalesce((
@@ -67,13 +76,15 @@ export const discountRatioSql = sql<string>`coalesce((
       then (${variantWasPriceSql} - ${variantNetPriceSql}) / ${variantWasPriceSql}
     else 0 end
   from ${productVariants}
-  where ${productVariants.productId} = ${products.id} and ${productVariants.isActive} = true
+  where ${cardPricedVariantSql}
   order by ${variantNetPriceSql} asc
   limit 1
 ), 0)`;
 
 export function buildPublicListWhere(query: PublicProductListQuery): SQL | undefined {
   const conditions: SQL[] = [eq(products.isActive, true)];
+
+  if (query.ids) conditions.push(inArray(products.id, query.ids));
 
   if (query.gender) {
     // Shop behaviour: Men / Women also list unisex scents; Unisex lists only unisex.
@@ -147,18 +158,53 @@ export function buildPublicListWhere(query: PublicProductListQuery): SQL | undef
   }
 
   if (query.search) {
-    const like = `%${query.search}%`;
-    conditions.push(sql`(
-      ${products.name} ILIKE ${like}
-      OR ${products.name} % ${query.search}
-      OR ${products.brandId} in (select ${brands.id} from ${brands} where ${brands.name} ILIKE ${like})
-    )`);
+    // Every word must match ("hawas ice" lists only Hawas Ice), in the name or the brand name.
+    const words = query.search.split(/\s+/).filter(Boolean).slice(0, MAX_SEARCH_WORDS);
+    for (const word of words) conditions.push(searchWordClause(word));
   }
 
   return and(...conditions);
 }
 
-export function buildPublicListOrderBy(sort: PublicProductSort): SQL[] {
+const MAX_SEARCH_WORDS = 8;
+
+/** One search word: in the product name, a typo of a name word (4+ chars), or in the brand name. */
+function searchWordClause(word: string): SQL {
+  const like = `%${escapeLike(word)}%`;
+  // Short words skip typo matching: they match too loosely.
+  // shortcut: word_similarity() >= 0.5 is not index-backed, fine for a few hundred products; switch to `<%` with a tuned threshold if the catalog grows large.
+  const typo = word.length >= 4 ? sql`OR word_similarity(${word}, ${products.name}) >= 0.5` : sql``;
+  return sql`(
+    ${products.name} ILIKE ${like}
+    ${typo}
+    OR ${products.brandId} in (select ${brands.id} from ${brands} where ${brands.name} ILIKE ${like})
+  )`;
+}
+
+/** Escapes `\`, `%` and `_` so a search term is matched literally by (I)LIKE. */
+export function escapeLike(term: string): string {
+  return term.replace(/[\\%_]/g, '\\$&');
+}
+
+/** Name starts with the term > a word starts with it > contains it > brand/typo match. */
+function searchRelevanceOrder(search: string): SQL[] {
+  const term = escapeLike(search);
+  return [
+    sql`case
+      when ${products.name} ILIKE ${`${term}%`} then 0
+      when ' ' || ${products.name} ILIKE ${`% ${term}%`} then 1
+      when ${products.name} ILIKE ${`%${term}%`} then 2
+      else 3
+    end asc`,
+    sql`word_similarity(${search}, ${products.name}) desc`,
+  ];
+}
+
+/** With a search term, the default `popular` sort ranks by relevance first. */
+export function buildPublicListOrderBy(sort: PublicProductSort, search?: string): SQL[] {
+  if (sort === 'popular' && search) {
+    return [...searchRelevanceOrder(search), ...buildPublicListOrderBy(sort)];
+  }
   switch (sort) {
     case 'newest':
       return [desc(products.createdAt), asc(products.id)];
@@ -201,6 +247,7 @@ export interface PublicVariantRow {
   stockQuantity: number;
   lowStockThreshold: number;
   isMain: boolean;
+  note: string | null;
 }
 
 export interface PublicSummaryRow {
@@ -258,7 +305,18 @@ export function toPublicVariant(variant: PublicVariantRow): PublicVariant {
     ...variantPricing(variant),
     isMain: variant.isMain,
     stockState: variantStockState(variant),
+    note: variant.note,
   };
+}
+
+/** Storefront only gets active variants, so a link to an archived one would dangle: show it as unlinked. */
+export function withActiveVariantId<T extends { variantId: string | null }>(
+  image: T,
+  activeVariantIds: ReadonlySet<string>,
+): T {
+  return image.variantId && !activeVariantIds.has(image.variantId)
+    ? { ...image, variantId: null }
+    : image;
 }
 
 export function toPublicSummary(
@@ -266,18 +324,21 @@ export function toPublicSummary(
   variants: readonly PublicVariantRow[],
   primaryImage: PublicImage | null,
 ): PublicProductSummary {
-  const cheapest = variants
+  // Cards price and sell the Full Presentation, sold out or not (owner); other types only when there is none.
+  const fullPresentation = variants.filter((v) => v.variantType === 'full_presentation');
+  const pool = fullPresentation.length > 0 ? fullPresentation : variants;
+  const cheapest = pool
     .map(variantPricing)
     .reduce<ReturnType<typeof variantPricing> | null>(
       (best, v) => (best === null || v.price < best.price ? v : best),
       null,
     );
   const sizesMl = [...new Set(variants.map((v) => v.volumeMl))].sort((a, b) => a - b);
-  const byNetPrice = variants
-    .map(toPublicVariant)
-    .sort((a, b) => a.price - b.price || a.volumeMl - b.volumeMl);
-  const defaultVariant =
-    byNetPrice.find((v) => v.stockState !== 'out_of_stock') ?? byNetPrice[0] ?? null;
+  const byNetPrice = (list: readonly PublicVariantRow[]) =>
+    list.map(toPublicVariant).sort((a, b) => a.price - b.price || a.volumeMl - b.volumeMl);
+  const inStock = (list: readonly PublicVariant[]) =>
+    list.find((v) => v.stockState !== 'out_of_stock');
+  const defaultVariant = inStock(byNetPrice(pool)) ?? byNetPrice(pool)[0] ?? null;
 
   return {
     id: row.id,

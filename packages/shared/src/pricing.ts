@@ -23,6 +23,22 @@ export function computeNetVariantPrice(
   return Math.max(0, sellingPrice - Math.min(sellingPrice, reduction));
 }
 
+/** A discount must leave something to pay (a ৳0 sale is a gift line); null when it does. */
+export function discountError(
+  sellingPrice: number | null | undefined,
+  discountType: DiscountKind | string | null | undefined,
+  discountValue: number | null | undefined,
+): string | null {
+  if (!discountType || !discountValue || !sellingPrice) return null;
+  if (discountType === 'percentage' && discountValue >= 100) {
+    return 'Percentage discount must be below 100%';
+  }
+  if (discountType === 'flat' && discountValue >= sellingPrice) {
+    return 'Flat discount must be below the selling price';
+  }
+  return null;
+}
+
 export interface VariantPricingInput {
   readonly price: number;
   readonly compareAtPrice: number | null;

@@ -1,4 +1,9 @@
+import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
+import { parseWebEnv } from '@ruvlora/shared';
+
+// Fail the build on a bad or localhost URL in a production deployment (F-32).
+parseWebEnv(process.env);
 
 interface ImageRemotePattern {
   protocol: 'http' | 'https';
@@ -50,7 +55,13 @@ function parseRemotePattern(rawUrl: string | undefined): ImageRemotePattern | nu
 function buildContentSecurityPolicy(): string {
   const apiOrigin = parseOrigin(process.env.NEXT_PUBLIC_API_URL);
   const mediaOrigin = parseOrigin(process.env.NEXT_PUBLIC_MEDIA_URL);
-  const isVercelRuntime = process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
+  // URL.origin drops the DSN's public key: https://errors.example.com.
+  const errorTrackingOrigin = parseOrigin(process.env.NEXT_PUBLIC_GLITCHTIP_DSN);
+  // Vercel, or the VPS build whose public site URL is https (localhost prod builds stay http).
+  const isHttpsSite =
+    process.env.VERCEL === '1' ||
+    Boolean(process.env.VERCEL_ENV) ||
+    Boolean(process.env.NEXT_PUBLIC_SITE_URL?.trim().startsWith('https://'));
   // GA4/GTM IDs are runtime settings, so their hosts are always allowed; no other tag hosts are.
   const googleTagHost = 'https://www.googletagmanager.com';
   const googleAnalyticsHosts = ['https://*.google-analytics.com', 'https://*.analytics.google.com'];
@@ -76,6 +87,7 @@ function buildContentSecurityPolicy(): string {
     metaBeaconHost,
     ...(apiOrigin ? [apiOrigin] : []),
     ...(mediaOrigin ? [mediaOrigin] : []),
+    ...(errorTrackingOrigin ? [errorTrackingOrigin] : []),
   ].join(' ');
 
   const isDev = process.env.NODE_ENV !== 'production';
@@ -102,7 +114,7 @@ function buildContentSecurityPolicy(): string {
     'frame-src https://challenges.cloudflare.com',
   ];
 
-  if (isVercelRuntime) {
+  if (isHttpsSite) {
     directives.push('upgrade-insecure-requests');
   }
 
@@ -112,6 +124,8 @@ function buildContentSecurityPolicy(): string {
 const mediaRemotePattern = parseRemotePattern(process.env.NEXT_PUBLIC_MEDIA_URL);
 
 const nextConfig: NextConfig = {
+  // Docker image ships only .next/standalone (PR-25).
+  output: 'standalone',
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ['@ruvlora/shared'],
@@ -155,7 +169,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+            value: 'camera=(), microphone=(), geolocation=()',
           },
           {
             key: 'Cross-Origin-Opener-Policy',
@@ -171,4 +185,20 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Source maps go to our self-hosted GlitchTip (Sentry-compatible upload API) only when
+// GLITCHTIP_URL/AUTH_TOKEN/ORG/PROJECT are set (prod image build); client maps are then deleted so
+// they are never served. No token = no upload, and nothing ever goes to sentry.io.
+const glitchtipUpload = Boolean(process.env.GLITCHTIP_URL && process.env.GLITCHTIP_AUTH_TOKEN);
+export default withSentryConfig(nextConfig, {
+  ...(glitchtipUpload && {
+    sentryUrl: process.env.GLITCHTIP_URL,
+    authToken: process.env.GLITCHTIP_AUTH_TOKEN,
+    org: process.env.GLITCHTIP_ORG,
+    project: process.env.GLITCHTIP_PROJECT,
+    release: { name: process.env.GLITCHTIP_RELEASE, finalize: false },
+  }),
+  silent: !process.env.CI,
+  telemetry: false,
+  widenClientFileUpload: true,
+  sourcemaps: { delete: true },
+});

@@ -1,4 +1,5 @@
 import {
+  CodCheckoutResponseSchema,
   CouponPreviewResponseSchema,
   CreateOrderDtoSchema,
   InvoiceDataSchema,
@@ -9,7 +10,7 @@ import {
   zoneKindForZoneName,
 } from '@ruvlora/shared';
 import { isAuthApiConfigured, resolveAuthApiUrl, type ApiFieldIssue } from '@/lib/auth-client';
-import { normalizeBangladeshPhone } from '@/lib/bangladesh-locations';
+import { isValidBangladeshPhone, normalizeBangladeshPhone } from '@/lib/bangladesh-locations';
 import type { CartItem } from '@/stores/cart-store';
 
 export type DeliveryZoneSlug = 'inside-dhaka' | 'sub-dhaka' | 'outside-dhaka';
@@ -45,6 +46,95 @@ export interface CheckoutOrderSubmission {
   readonly orderNotes?: string | undefined;
   readonly items: readonly CartItem[];
   readonly turnstileToken?: string | undefined;
+}
+
+export type CheckoutFieldKey =
+  | 'customerName'
+  | 'customerPhone'
+  | 'customerEmail'
+  | 'deliveryDistrict'
+  | 'deliveryCity'
+  | 'deliveryAddress'
+  | 'orderNotes'
+  | 'turnstile';
+
+export type CheckoutFieldErrors = Partial<Record<CheckoutFieldKey, string>>;
+
+export interface CheckoutFormValues {
+  readonly customerName: string;
+  readonly customerPhone: string;
+  readonly customerEmail: string;
+  readonly deliveryDistrict: string;
+  readonly deliveryThana: string;
+  readonly deliveryAddress: string;
+  readonly orderNotes: string;
+}
+
+const CHECKOUT_FIELD_KEYS: ReadonlySet<string> = new Set<CheckoutFieldKey>([
+  'customerName',
+  'customerPhone',
+  'customerEmail',
+  'deliveryDistrict',
+  'deliveryCity',
+  'deliveryAddress',
+  'orderNotes',
+  'turnstile',
+]);
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** The API gets one address line: the street address, thana and district joined. */
+function combineDeliveryAddress(address: string, thana: string, district: string): string {
+  return `${address.trim()}, ${thana.trim()}, ${district}`;
+}
+
+/** Client-side checks with the same limits as `CreateOrderDtoSchema` (F-29). */
+export function validateCheckoutForm(values: CheckoutFormValues): CheckoutFieldErrors {
+  const errors: CheckoutFieldErrors = {};
+  const name = values.customerName.trim();
+  const email = values.customerEmail.trim();
+  const thana = values.deliveryThana.trim();
+  const address = values.deliveryAddress.trim();
+
+  if (name.length < 2) {
+    errors.customerName = 'Please enter your full name (at least 2 characters).';
+  } else if (name.length > 150) {
+    errors.customerName = 'Name cannot exceed 150 characters.';
+  }
+  if (!isValidBangladeshPhone(values.customerPhone)) {
+    errors.customerPhone = 'Enter a valid 11-digit Bangladesh mobile number (e.g. 017XXXXXXXX).';
+  }
+  if (email && !EMAIL_PATTERN.test(email)) {
+    errors.customerEmail = 'Enter a valid email address or leave this field blank.';
+  }
+  if (!values.deliveryDistrict.trim()) {
+    errors.deliveryDistrict = 'Select your delivery district.';
+  }
+  if (!thana) {
+    errors.deliveryCity = 'Select your Thana or Upazila.';
+  }
+  if (address.length < 5) {
+    errors.deliveryAddress = 'Enter your detailed street address (road, house number, and flat).';
+  } else if (combineDeliveryAddress(address, thana, values.deliveryDistrict).length > 500) {
+    errors.deliveryAddress = 'Street address is too long. Please shorten it.';
+  }
+  if (values.orderNotes.trim().length > 500) {
+    errors.orderNotes = 'Delivery instructions cannot exceed 500 characters.';
+  }
+  return errors;
+}
+
+/** API field issues the checkout form can show next to an input; the rest only toast. */
+export function checkoutFieldErrorsFromApi(
+  issues: readonly ApiFieldIssue[] | undefined,
+): CheckoutFieldErrors {
+  const errors: CheckoutFieldErrors = {};
+  for (const issue of issues ?? []) {
+    if (CHECKOUT_FIELD_KEYS.has(issue.field)) {
+      errors[issue.field as CheckoutFieldKey] = issue.message;
+    }
+  }
+  return errors;
 }
 
 export interface CheckoutOrderReceiptItem {
@@ -241,15 +331,6 @@ export async function fetchCheckoutDeliveryZones(
   }
 }
 
-function generatePreviewOrderNumber(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  const suffix = String(Math.floor(1000 + Math.random() * 9000));
-  return `RUV-${y}${m}${d}-${suffix}`;
-}
-
 function buildReceiptItems(items: readonly CartItem[]): CheckoutOrderReceiptItem[] {
   return items.map((item) => ({
     id: item.id,
@@ -265,58 +346,26 @@ function buildReceiptItems(items: readonly CartItem[]): CheckoutOrderReceiptItem
   }));
 }
 
-function buildPreviewReceipt(submission: CheckoutOrderSubmission): CheckoutOrderReceipt {
-  const normalizedPhone = normalizeBangladeshPhone(submission.customerPhone);
-  const receiptItems = buildReceiptItems(submission.items);
-  const itemCount = receiptItems.reduce((sum, item) => sum + item.quantity, 0);
-  const subtotal = receiptItems.reduce((sum, item) => sum + item.lineTotalBdt, 0);
-  const deliveryCharge = submission.deliveryZone.charge;
-  const total = subtotal + deliveryCharge;
-
-  return {
-    orderNumber: generatePreviewOrderNumber(),
-    status: 'pending',
-    createdAt: new Date().toISOString(),
-    isPreviewMode: true,
-    currency: 'BDT',
-    paymentMethod: 'COD',
-    customerName: submission.customerName.trim(),
-    customerPhone: normalizedPhone,
-    customerEmail: submission.customerEmail?.trim() || undefined,
-    deliveryDistrict: submission.deliveryDistrict,
-    deliveryCity: submission.deliveryCity.trim(),
-    deliveryAddress: submission.deliveryAddress.trim(),
-    deliveryZoneName: submission.deliveryZone.name,
-    estimatedDeliveryDays: submission.deliveryZone.estimatedDeliveryDays,
-    couponCode: submission.couponCode?.trim().toUpperCase() || undefined,
-    orderNotes: submission.orderNotes?.trim() || undefined,
-    items: receiptItems,
-    invoice: null,
-    breakdown: {
-      itemCount,
-      subtotal,
-      discount: 0,
-      deliveryCharge,
-      total,
-    },
-    message:
-      'Order placed successfully. Our team will call your mobile number shortly to verify your Cash on Delivery order before dispatch.',
-  };
-}
-
 /**
- * Submits a Cash on Delivery order to `POST /api/v1/checkout/cod`. A preview receipt is
- * only built when no API is configured (local UI work); with an API, an item without a
- * live variant ID is an error, never a receipt for an order that was not created.
+ * Submits a Cash on Delivery order to `POST /api/v1/checkout/cod`. Every receipt comes from
+ * a created order: no API, a stale item or a success response without an order number is an
+ * error, never a made-up receipt (F-23, F-35).
  */
 export async function submitCodCheckout(
   submission: CheckoutOrderSubmission,
 ): Promise<CheckoutOrderReceipt> {
   const normalizedPhone = normalizeBangladeshPhone(submission.customerPhone);
-  const combinedAddress = `${submission.deliveryAddress.trim()}, ${submission.deliveryCity.trim()}, ${submission.deliveryDistrict}`;
+  const combinedAddress = combineDeliveryAddress(
+    submission.deliveryAddress,
+    submission.deliveryCity,
+    submission.deliveryDistrict,
+  );
 
   if (!isAuthApiConfigured()) {
-    return buildPreviewReceipt(submission);
+    throw new CheckoutApiError({
+      statusCode: 503,
+      message: "Orders can't be placed right now. Please try again later.",
+    });
   }
 
   const staleItems = submission.items.filter((item) => !UUID_REGEX.test(item.variantId));
@@ -403,17 +452,23 @@ export async function submitCodCheckout(
     });
   }
 
-  const breakdown = (payload['breakdown'] as Record<string, unknown> | undefined) ?? {};
+  const placed = CodCheckoutResponseSchema.safeParse(payload);
+  if (!placed.success) {
+    // The API said 2xx, so the order may exist: keep the bag and point the shopper to it.
+    throw new CheckoutApiError({
+      statusCode: 502,
+      message:
+        "Your order may have been placed, but we couldn't confirm it. Please check My Orders or call us before ordering again.",
+    });
+  }
+  const breakdown = placed.data.breakdown ?? {};
   const receiptItems = buildReceiptItems(submission.items);
   const itemCount = receiptItems.reduce((sum, item) => sum + item.quantity, 0);
   const fallbackSubtotal = receiptItems.reduce((sum, item) => sum + item.lineTotalBdt, 0);
 
   return {
-    orderNumber:
-      typeof payload['orderNumber'] === 'string'
-        ? payload['orderNumber']
-        : generatePreviewOrderNumber(),
-    status: typeof payload['status'] === 'string' ? payload['status'] : 'pending',
+    orderNumber: placed.data.orderNumber,
+    status: placed.data.status ?? 'pending',
     createdAt: new Date().toISOString(),
     isPreviewMode: false,
     currency: 'BDT',
@@ -429,8 +484,8 @@ export async function submitCodCheckout(
     couponCode: submission.couponCode?.trim().toUpperCase() || undefined,
     orderNotes: submission.orderNotes?.trim() || undefined,
     items: receiptItems,
-    invoice: InvoiceDataSchema.safeParse(payload['invoice']).data ?? null,
-    trackingToken: typeof payload['trackingToken'] === 'string' ? payload['trackingToken'] : null,
+    invoice: InvoiceDataSchema.safeParse(placed.data.invoice).data ?? null,
+    trackingToken: placed.data.trackingToken ?? null,
     breakdown: {
       itemCount,
       subtotal: toPositiveNumber(breakdown['subtotal'] as number | string, fallbackSubtotal),

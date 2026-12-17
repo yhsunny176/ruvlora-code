@@ -18,6 +18,7 @@ import {
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useClampPage } from '@/components/ui/table-pagination';
 import { Input } from '@/components/ui/input';
 import { MediaDetailModal } from '@/components/media/media-detail-modal';
 import { MediaUploaderPanel } from '@/components/media/media-uploader-panel';
@@ -31,7 +32,7 @@ import {
   type AdminMediaFolder,
 } from '@/lib/admin-media-client';
 import { ApiError } from '@/lib/query-client';
-import { useAdminSession } from '@/lib/use-admin-session';
+import { useCan } from '@/lib/use-admin-session';
 
 type GalleryViewId = 'all' | 'thumbnails' | 'details' | 'brands' | 'banners';
 
@@ -55,7 +56,7 @@ const GALLERY_VIEWS: ReadonlyArray<{
 
 export default function MediaGalleryPage(): React.JSX.Element {
   const queryClient = useQueryClient();
-  const { isReadOnly } = useAdminSession();
+  const isReadOnly = !useCan('media.edit');
 
   const [search, setSearch] = React.useState('');
   const [debouncedSearch, setDebouncedSearch] = React.useState('');
@@ -182,6 +183,7 @@ export default function MediaGalleryPage(): React.JSX.Element {
 
   const items = mediaQuery.data?.data ?? [];
   const meta = mediaQuery.data?.meta ?? { page: 1, limit: 24, total: 0, totalPages: 1 };
+  useClampPage(page, mediaQuery.data?.meta.totalPages, setPage);
 
   return (
     <div className="mx-auto w-full max-w-[1360px] flex-1 space-y-6 px-4 py-6 sm:px-8 sm:py-7">

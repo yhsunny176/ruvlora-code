@@ -31,3 +31,20 @@ describe('requestMeta', () => {
     });
   });
 });
+
+describe('clientIp with TRUST_CF_CONNECTING_IP=true (VPS: Cloudflare -> Traefik)', () => {
+  beforeEach(() => (process.env['TRUST_CF_CONNECTING_IP'] = 'true'));
+  afterEach(() => delete process.env['TRUST_CF_CONNECTING_IP']);
+
+  it('uses the IP Cloudflare sets; a forged x-forwarded-for changes nothing', () => {
+    expect(clientIp(req({ 'cf-connecting-ip': '1.2.3.4', 'x-forwarded-for': '5.6.7.8' }))).toBe(
+      '1.2.3.4',
+    );
+    expect(clientIp(req({ 'cf-connecting-ip': ['1.2.3.4'] }))).toBe('1.2.3.4');
+  });
+
+  it('without the header (in-network call) uses the socket ip, never x-forwarded-for', () => {
+    expect(clientIp(req({ 'x-forwarded-for': '5.6.7.8' }))).toBe('10.0.0.9');
+    expect(clientIp(req({}, ''))).toBe('127.0.0.1');
+  });
+});

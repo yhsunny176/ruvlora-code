@@ -108,10 +108,33 @@ describe('submitCodCheckout', () => {
     expect((await submitCodCheckout(live)).invoice).toBeNull();
   });
 
-  it('still returns a local preview receipt when no API is configured', async () => {
+  it('never fakes a receipt when no API is configured (F-23)', async () => {
     vi.stubEnv('NEXT_PUBLIC_API_URL', '');
-    const receipt = await submitCodCheckout(submission);
-    expect(receipt.items).toHaveLength(1);
+    const error = await submitCodCheckout(submission).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(CheckoutApiError);
+    expect((error as CheckoutApiError).statusCode).toBe(503);
+  });
+
+  it('never makes up an order number when the success response has none (F-35)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ status: 'pending', breakdown: {} }), {
+            status: 201,
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
+    );
+
+    const error = await submitCodCheckout({
+      ...submission,
+      deliveryZone: { ...FALLBACK_CHECKOUT_ZONES[0]!, id: '123e4567-e89b-12d3-a456-426614174000' },
+      items: [{ ...dummyItem, variantId: '123e4567-e89b-12d3-a456-426614174001' }],
+    }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(CheckoutApiError);
+    expect((error as CheckoutApiError).message).toMatch(/My Orders/);
   });
 });
 

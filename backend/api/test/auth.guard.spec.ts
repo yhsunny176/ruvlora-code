@@ -2,19 +2,22 @@ import { Reflector } from '@nestjs/core';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { AuthGuard } from '../src/modules/auth/auth.guard';
 import { AuthService } from '../src/modules/auth/auth.service';
+import type { AdminAuthRepositoryPort } from '../src/modules/auth/admin-auth.service';
 import { AUTH_SCOPE_KEY, IS_PUBLIC_KEY, ROLES_KEY } from '../src/modules/auth/roles.decorator';
 
 describe('AuthGuard', () => {
   let guard: AuthGuard;
   let reflector: Reflector;
   let authService: AuthService;
+  let adminRepo: { findAdminById: jest.Mock };
 
   beforeEach(() => {
+    adminRepo = { findAdminById: jest.fn().mockResolvedValue({ id: 'x', isActive: true }) };
     reflector = new Reflector();
     authService = {
       verifyToken: jest.fn(),
     } as unknown as AuthService;
-    guard = new AuthGuard(reflector, authService);
+    guard = new AuthGuard(reflector, authService, adminRepo as unknown as AdminAuthRepositoryPort);
   });
 
   it('should allow access to public routes', async () => {
@@ -141,5 +144,43 @@ describe('AuthGuard', () => {
     } as any;
 
     await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
+  });
+
+  describe('disabled admins lose access at once (F-18)', () => {
+    const bearer = (role: string) => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      (authService.verifyToken as jest.Mock).mockResolvedValue({
+        id: 'admin-7',
+        role,
+        rawClaims: {},
+      });
+      return {
+        getHandler: () => {},
+        getClass: () => {},
+        switchToHttp: () => ({
+          getRequest: () => ({ headers: { authorization: 'Bearer still.valid.jwt' } }),
+        }),
+      } as any;
+    };
+
+    it('rejects a still-valid token of a deactivated admin', async () => {
+      adminRepo.findAdminById.mockResolvedValue({ id: 'admin-7', isActive: false });
+      await expect(guard.canActivate(bearer('staff'))).rejects.toThrow(UnauthorizedException);
+      expect(adminRepo.findAdminById).toHaveBeenCalledWith('admin-7');
+    });
+
+    it('rejects a still-valid token of a deleted admin', async () => {
+      adminRepo.findAdminById.mockResolvedValue(null);
+      await expect(guard.canActivate(bearer('manager'))).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('lets an active admin through', async () => {
+      await expect(guard.canActivate(bearer('owner'))).resolves.toBe(true);
+    });
+
+    it('does not look up customers', async () => {
+      await expect(guard.canActivate(bearer('customer'))).resolves.toBe(true);
+      expect(adminRepo.findAdminById).not.toHaveBeenCalled();
+    });
   });
 });

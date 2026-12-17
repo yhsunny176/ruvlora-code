@@ -9,6 +9,7 @@ import {
   formatCouponValidity,
   formatCouponValue,
 } from '@/lib/admin-coupons-client';
+import { useCan } from '@/lib/use-admin-session';
 import { cn, formatBdt } from '@/lib/utils';
 
 const STATUS_TONES: Record<AdminCouponStatus, { chip: string; dot: string }> = {
@@ -54,6 +55,7 @@ export function CouponsTable({
   onToggleActive,
   pendingIds,
 }: CouponsTableProps): React.JSX.Element {
+  const canEdit = useCan('coupons.edit');
   return (
     <div className="relative overflow-x-auto">
       <table className="w-full min-w-[960px] border-collapse text-left text-sm">
@@ -91,13 +93,17 @@ export function CouponsTable({
             return (
               <tr key={coupon.id} className="hover:bg-linen/60 transition-colors duration-150">
                 <td className="py-3 pr-3 pl-4">
-                  <button
-                    type="button"
-                    onClick={() => onEdit(coupon)}
-                    className="text-espresso focus-visible:ring-focus-ring cursor-pointer rounded-sm font-mono font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
-                  >
-                    {coupon.code}
-                  </button>
+                  {canEdit ? (
+                    <button
+                      type="button"
+                      onClick={() => onEdit(coupon)}
+                      className="text-espresso focus-visible:ring-focus-ring cursor-pointer rounded-sm font-mono font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+                    >
+                      {coupon.code}
+                    </button>
+                  ) : (
+                    <span className="text-espresso font-mono font-medium">{coupon.code}</span>
+                  )}
                 </td>
                 <td className="px-3 py-3">
                   <span className="bg-linen text-espresso rounded-sm px-2 py-0.5 whitespace-nowrap tabular-nums">
@@ -120,38 +126,40 @@ export function CouponsTable({
                 <td className="px-3 py-3">
                   <Switch
                     checked={coupon.isActive}
-                    disabled={pendingIds.has(coupon.id)}
+                    disabled={!canEdit || pendingIds.has(coupon.id)}
                     onCheckedChange={(next) => onToggleActive(coupon, next)}
                     ariaLabel={`${coupon.isActive ? 'Deactivate' : 'Activate'} ${coupon.code}`}
                   />
                 </td>
                 <td className="py-3 pr-4 pl-3">
-                  <div className="flex items-center justify-end gap-1">
-                    <button
-                      type="button"
-                      className={iconButtonClass}
-                      onClick={() => onEdit(coupon)}
-                      aria-label={`Edit ${coupon.code}`}
-                    >
-                      <Pencil className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className={iconButtonClass}
-                      disabled={used}
-                      onClick={() => onDelete(coupon)}
-                      aria-label={
-                        used
-                          ? `${coupon.code} has been used and can't be deleted; deactivate it instead`
-                          : `Delete ${coupon.code}`
-                      }
-                      title={
-                        used ? 'Used coupons can’t be deleted. Deactivate it instead.' : undefined
-                      }
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
+                  {canEdit ? (
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        className={iconButtonClass}
+                        onClick={() => onEdit(coupon)}
+                        aria-label={`Edit ${coupon.code}`}
+                      >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className={iconButtonClass}
+                        disabled={used}
+                        onClick={() => onDelete(coupon)}
+                        aria-label={
+                          used
+                            ? `${coupon.code} has been used and can't be deleted; deactivate it instead`
+                            : `Delete ${coupon.code}`
+                        }
+                        title={
+                          used ? 'Used coupons can’t be deleted. Deactivate it instead.' : undefined
+                        }
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : null}
                 </td>
               </tr>
             );

@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import { discountError } from '../pricing';
+
+/** Largest amount a `numeric(10,2)` price column holds. */
+export const MAX_PRICE_BDT = 99_999_999.99;
+const PRICE_TOO_LARGE = 'Amount is too large';
 
 export const FragranceConcentrationEnum = z.enum([
   'EDT',
@@ -86,18 +91,19 @@ export const FragranceNoteSchema = z.object({
 
 export const ProductVariantTypeEnum = z.enum(['full_presentation', 'tester_unit', 'decant']);
 
-export const ProductVariantSchema = z.object({
-  id: z.string().uuid().optional(),
-  productId: z.string().uuid().optional(),
-  variantType: ProductVariantTypeEnum.default('full_presentation'),
-  sku: z.string().min(3).max(100),
-  volumeMl: z.number().int().positive('Volume in ml must be positive'),
-  price: z.number().positive('Price in BDT must be positive'),
-  compareAtPrice: z.number().positive().optional().nullable(),
-  stockQuantity: z.number().int().min(0, 'Stock cannot be negative'),
-  lowStockThreshold: z.number().int().min(1).default(5),
-  isActive: z.boolean().default(true),
-});
+/** One name per variant type for the storefront, cart, new orders and admin. */
+export const VARIANT_TYPE_LABELS = {
+  full_presentation: 'Full Presentation',
+  tester_unit: 'Tester Unit',
+  decant: 'Decant',
+} as const satisfies Record<z.infer<typeof ProductVariantTypeEnum>, string>;
+
+/** For tight spaces such as the type tabs under 360 px. */
+export const VARIANT_TYPE_SHORT_LABELS = {
+  full_presentation: 'Full Box',
+  tester_unit: 'Tester',
+  decant: 'Decant',
+} as const satisfies Record<z.infer<typeof ProductVariantTypeEnum>, string>;
 
 export const MAX_NOTES_PER_TIER = 15;
 
@@ -106,32 +112,8 @@ export const ProductNoteItemSchema = z.object({
   noteType: NoteTierEnum,
 });
 
-export const ProductSchema = z.object({
-  id: z.string().uuid().optional(),
-  brandId: z.string().uuid('Valid Brand ID required'),
-  name: z.string().min(2).max(255),
-  slug: z
-    .string()
-    .min(2)
-    .max(255)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be kebab-case'),
-  descriptionJson: z.record(z.string(), z.any()),
-  concentration: FragranceConcentrationEnum,
-  gender: GenderEnum.default('unisex'),
-  isActive: z.boolean().default(true),
-  isFeatured: z.boolean().default(false),
-  basePrice: z.number().positive('Base price in BDT must be positive'),
-  sortOrder: z.number().int().default(0),
-  metaTitle: z.string().max(255).optional().nullable(),
-  metaDescription: z.string().optional().nullable(),
-  ogImageUrl: z.string().url().optional().nullable(),
-  canonicalUrl: z.string().url().optional().nullable(),
-  noindex: z.boolean().default(false),
-  notes: z.array(ProductNoteItemSchema).default([]),
-  variants: z.array(ProductVariantSchema).min(1, 'Product must have at least one variant'),
-});
-
-export const ProductInformationCreateSchema = z.object({
+/** No defaults, so an update never resets fields it did not send. */
+const productInformationFields = z.object({
   brandId: z.string().uuid('Valid Brand ID required'),
   name: z
     .string()
@@ -145,7 +127,7 @@ export const ProductInformationCreateSchema = z.object({
     .max(255)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be kebab-case'),
   concentration: FragranceConcentrationEnum,
-  gender: GenderEnum.default('unisex'),
+  gender: GenderEnum,
   scentFamily: ScentFamilyEnum,
   skuPrefix: z
     .string()
@@ -172,17 +154,36 @@ export const ProductInformationCreateSchema = z.object({
   sillage: SillageEnum.optional().nullable(),
   perfumer: z.string().trim().max(150).optional().nullable(),
   releaseYear: z.number().int().min(1900).max(2100).optional().nullable(),
-  stockStatus: StockStatusEnum.default('in_stock'),
-  isActive: z.boolean().default(true),
-  isFeatured: z.boolean().default(false),
-  isNewArrival: z.boolean().default(false),
-  basePrice: z.number().min(0, 'Base price cannot be negative').default(0),
+  stockStatus: StockStatusEnum,
+  isActive: z.boolean(),
+  isFeatured: z.boolean(),
+  isNewArrival: z.boolean(),
+  basePrice: z.number().min(0, 'Base price cannot be negative').max(MAX_PRICE_BDT, PRICE_TOO_LARGE),
   notes: z.array(ProductNoteItemSchema).min(1, 'Assign at least one fragrance note'),
 });
 
-export const ProductInformationUpdateSchema = ProductInformationCreateSchema.partial();
+export const ProductInformationCreateSchema = productInformationFields.extend({
+  gender: productInformationFields.shape.gender.default('unisex'),
+  stockStatus: productInformationFields.shape.stockStatus.default('in_stock'),
+  // A new product has no variants or images yet, so it starts as a draft.
+  isActive: productInformationFields.shape.isActive.default(false),
+  isFeatured: productInformationFields.shape.isFeatured.default(false),
+  isNewArrival: productInformationFields.shape.isNewArrival.default(false),
+  basePrice: productInformationFields.shape.basePrice.default(0),
+});
+
+export const ProductInformationUpdateSchema = productInformationFields.partial();
 
 export const ProductDiscountTypeEnum = z.enum(['percentage', 'flat']);
+
+function discountLeavesPrice(
+  ctx: z.RefinementCtx,
+  path: (string | number)[],
+  ...args: Parameters<typeof discountError>
+): void {
+  const message = discountError(...args);
+  if (message) ctx.addIssue({ code: 'custom', path, message });
+}
 
 export const AdminVariantInputSchema = z.object({
   id: z.string().uuid().optional(),
@@ -190,15 +191,23 @@ export const AdminVariantInputSchema = z.object({
   variantName: z.string().trim().max(120).optional().nullable(),
   sku: z.string().trim().min(2, 'SKU must be at least 2 characters').max(100),
   volumeMl: z.number().int().positive('Bottle size (ml) must be positive'),
-  purchasePrice: z.number().min(0).optional().nullable(),
-  price: z.number().min(0, 'Selling price cannot be negative'),
-  compareAtPrice: z.number().min(0).optional().nullable(),
+  purchasePrice: z.number().min(0).max(MAX_PRICE_BDT, PRICE_TOO_LARGE).optional().nullable(),
+  price: z.number().min(0, 'Selling price cannot be negative').max(MAX_PRICE_BDT, PRICE_TOO_LARGE),
+  compareAtPrice: z.number().min(0).max(MAX_PRICE_BDT, PRICE_TOO_LARGE).optional().nullable(),
   discountType: ProductDiscountTypeEnum.optional().nullable(),
-  discountValue: z.number().min(0).optional().nullable(),
+  discountValue: z.number().min(0).max(MAX_PRICE_BDT, PRICE_TOO_LARGE).optional().nullable(),
   stockQuantity: z.number().int().min(0, 'Stock cannot be negative').default(0),
   lowStockThreshold: z.number().int().min(1).default(5),
   isActive: z.boolean().default(true),
   isMain: z.boolean().default(false),
+  /** Plain text shown to shoppers under the type text; '' clears it. */
+  note: z
+    .string()
+    .trim()
+    .max(280, 'Note must be at most 280 characters')
+    .transform((v) => (v === '' ? null : v))
+    .nullable()
+    .optional(),
 });
 
 export const AdminImageInputSchema = z.object({
@@ -233,6 +242,7 @@ const WorkspaceBaseFields = {
   gender: GenderEnum.optional().default('unisex'),
   scentFamily: ScentFamilyEnum.optional().nullable(),
   longevity: LongevityEnum.optional().nullable(),
+  sillage: SillageEnum.optional().nullable(),
   seasons: z.array(SeasonEnum).optional().default([]),
   occasions: z.array(OccasionEnum).optional().nullable(),
   skuPrefix: z.string().trim().max(60).optional().nullable(),
@@ -244,10 +254,10 @@ const WorkspaceBaseFields = {
   isFeatured: z.boolean().optional().default(false),
   isNewArrival: z.boolean().optional().default(false),
   notes: z.array(ProductNoteItemSchema).optional().default([]),
-  basePurchasePrice: z.number().min(0).optional().nullable(),
-  basePrice: z.number().min(0).optional().default(0),
+  basePurchasePrice: z.number().min(0).max(MAX_PRICE_BDT, PRICE_TOO_LARGE).optional().nullable(),
+  basePrice: z.number().min(0).max(MAX_PRICE_BDT, PRICE_TOO_LARGE).optional().default(0),
   discountType: ProductDiscountTypeEnum.optional().nullable(),
-  discountValue: z.number().min(0).optional().nullable(),
+  discountValue: z.number().min(0).max(MAX_PRICE_BDT, PRICE_TOO_LARGE).optional().nullable(),
   metaTitle: z.string().trim().max(255).optional().nullable(),
   metaDescription: z.string().trim().optional().nullable(),
   variants: z.array(AdminVariantInputSchema).optional(),
@@ -286,14 +296,23 @@ export const ProductWorkspacePublishSchema = z.object({
     .min(1, 'Add at least one tag')
     .max(10, 'Maximum 10 tags allowed'),
   notes: z.array(ProductNoteItemSchema).min(1, 'Assign at least one fragrance note'),
-  basePurchasePrice: z.number().positive('Base purchase price must be greater than 0'),
-  basePrice: z.number().positive('Base selling price must be greater than 0'),
+  basePurchasePrice: z
+    .number()
+    .positive('Base purchase price must be greater than 0')
+    .max(MAX_PRICE_BDT, PRICE_TOO_LARGE),
+  basePrice: z
+    .number()
+    .positive('Base selling price must be greater than 0')
+    .max(MAX_PRICE_BDT, PRICE_TOO_LARGE),
   metaTitle: z.string().trim().min(2, 'Meta title is required').max(255),
   metaDescription: z.string().trim().min(10, 'Meta description must be at least 10 characters'),
   variants: z
     .array(
       AdminVariantInputSchema.extend({
-        price: z.number().positive('Variant selling price must be greater than 0'),
+        price: z
+          .number()
+          .positive('Variant selling price must be greater than 0')
+          .max(MAX_PRICE_BDT, PRICE_TOO_LARGE),
       }),
     )
     .min(
@@ -312,10 +331,20 @@ export const ProductWorkspacePublishSchema = z.object({
     }),
 });
 
-export const ProductWorkspaceSaveSchema = z.discriminatedUnion('saveMode', [
-  ProductWorkspaceDraftSchema,
-  ProductWorkspacePublishSchema,
-]);
+export const ProductWorkspaceSaveSchema = z
+  .discriminatedUnion('saveMode', [ProductWorkspaceDraftSchema, ProductWorkspacePublishSchema])
+  .superRefine((p, ctx) => {
+    discountLeavesPrice(ctx, ['discountValue'], p.basePrice, p.discountType, p.discountValue);
+    p.variants?.forEach((v, i) =>
+      discountLeavesPrice(
+        ctx,
+        ['variants', i, 'discountValue'],
+        v.price,
+        v.discountType,
+        v.discountValue,
+      ),
+    );
+  });
 
 // ---------------------------------------------------------------------------
 // ADMIN PRODUCT LIST
@@ -456,6 +485,8 @@ const QuerySeason = z
 export const PublicProductListQuerySchema = z
   .object({
     search: QueryText(120),
+    /** Only these products (wishlist page); inactive ones simply drop out. */
+    ids: queryList(z.string().uuid(), 50),
     brand: queryList(slugItem, MAX_PUBLIC_LIST_FILTERS, lower),
     notes: queryList(slugItem, MAX_PUBLIC_NOTE_FILTERS, lower),
     category: BrandCategoryEnum.optional(),
@@ -493,11 +524,15 @@ export const PublicVariantSchema = z.object({
   compareAtPrice: z.number().nullable(),
   isMain: z.boolean(),
   stockState: PublicStockStateEnum,
+  // Defaults keep older API responses parseable.
+  note: z.string().nullable().default(null),
 });
 
 export const PublicImageSchema = z.object({
   url: z.string(),
   alt: z.string().nullable(),
+  /** Linked variant; null = shown for every variant. */
+  variantId: z.string().uuid().nullable().default(null),
 });
 
 export const PublicBrandRefSchema = z.object({

@@ -18,6 +18,7 @@ import {
   type PublicReviewsResponse,
   type ReviewSubmit,
 } from '@ruvlora/shared';
+import { revalidateStorefront } from '../../common/revalidate';
 import { db } from '../../database';
 import {
   adminUsers,
@@ -333,12 +334,6 @@ export class ReviewsService {
 
   /** Product pages cache reviews under the `reviews` tag; refresh them after moderation. */
   private revalidateStorefront(): void {
-    const storefrontUrl = process.env.STOREFRONT_URL || 'http://localhost:3000';
-    const secret = process.env.REVALIDATE_SECRET || '';
-    if (!secret) return;
-    void fetch(`${storefrontUrl}/api/revalidate?tag=reviews`, {
-      method: 'POST',
-      headers: { 'x-revalidate-secret': secret },
-    }).catch(() => this.logger.warn('Failed to dispatch storefront revalidation for tag: reviews'));
+    void revalidateStorefront('reviews', this.logger);
   }
 }

@@ -6,6 +6,7 @@ import {
   GrantablePermissionKeySchema,
   PERMISSIONS,
   RolePermissionsSchema,
+  STAFF_NEVER_PERMISSIONS,
   withRequires,
   type AdminRoleValue,
   type GrantablePermissionKey,
@@ -23,7 +24,7 @@ const knownKeys = (value: unknown) =>
     ? value.filter((k) => GrantablePermissionKeySchema.safeParse(k).success)
     : value;
 
-/** Drops unknown/owner-only keys (e.g. a key removed in a later release) so one stale key doesn't reset the whole row to defaults. */
+/** Drops unknown/owner-only keys (and staff-never keys from the staff list) (e.g. a key removed in a later release) so one stale key doesn't reset the whole row to defaults. */
 function sanitize(value: unknown): unknown {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
   const v = value as Record<string, unknown>;
@@ -45,7 +46,14 @@ function sanitize(value: unknown): unknown {
           ),
         )
       : v.people;
-  return { manager: knownKeys(v.manager), staff: knownKeys(v.staff), people };
+  const staff = knownKeys(v.staff);
+  return {
+    manager: knownKeys(v.manager),
+    staff: Array.isArray(staff)
+      ? staff.filter((k) => !STAFF_NEVER_PERMISSIONS.includes(k as PermissionKey))
+      : staff,
+    people,
+  };
 }
 
 // Grantable keys only require grantable keys, so the cast is safe.
@@ -141,13 +149,22 @@ export class PermissionsService {
       const ids = Object.keys(after.people);
       if (ids.length > 0) {
         const found = await tx
-          .select({ id: adminUsers.id })
+          .select({ id: adminUsers.id, role: adminUsers.role })
           .from(adminUsers)
           .where(and(inArray(adminUsers.id, ids), ne(adminUsers.role, 'owner')));
         if (found.length !== ids.length) {
           throw new BadRequestException(
             'Exceptions can only be set for existing managers and staff.',
           );
+        }
+        if (
+          found.some(
+            (a) =>
+              a.role === 'staff' &&
+              after.people[a.id]?.allow.some((k) => STAFF_NEVER_PERMISSIONS.includes(k)),
+          )
+        ) {
+          throw new BadRequestException('Staff can never publish or unpublish products.');
         }
       }
       const [before] = await tx

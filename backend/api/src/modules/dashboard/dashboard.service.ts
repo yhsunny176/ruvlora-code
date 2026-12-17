@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { dashboardRangeDates, type DashboardRange, type DashboardSummary } from '@ruvlora/shared';
 import { db } from '../../database';
 import { brands, orderItems, orders, products, productVariants } from '../../database/schema';
-import { dhakaDayRange } from '../orders/orders-admin.mappers';
+import { dhakaDayRange } from '../../common/search-filters';
 import { buildDashboardSummary, type DashboardRawData } from './dashboard.mappers';
 
 const TOP_LIMIT = 5;
@@ -51,7 +51,7 @@ export class DashboardService {
         join ${productVariants} v on v.id = oi.variant_id
         join ${products} p on p.id = v.product_id
         left join ${brands} b on b.id = p.brand_id
-        where ro.status not in ('cancelled', 'returned')
+        where ro.status not in ('cancelled', 'returned') and not oi.is_gift
       )
       select
         (select coalesce(json_agg(s), '[]'::json) from (

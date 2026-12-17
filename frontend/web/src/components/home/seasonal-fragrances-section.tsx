@@ -11,6 +11,7 @@ import { MOTION_CONFIG } from '@/components/providers/smooth-scroll-provider';
 import { cn } from '@/lib/utils';
 import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 import { trackAddToCart } from '@/lib/meta/funnel-events';
+import { useWishlist } from '@/lib/use-wishlist';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -41,7 +42,7 @@ export function SeasonalFragrancesSection({
   onToggleFavorite,
   className,
 }: SeasonalFragrancesSectionProps): React.JSX.Element {
-  const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
+  const wishlist = useWishlist();
   const [addedProductId, setAddedProductId] = React.useState<string | null>(null);
 
   const sectionRef = React.useRef<HTMLElement>(null);
@@ -57,24 +58,10 @@ export function SeasonalFragrancesSection({
 
   const handleToggleFavorite = React.useCallback(
     (product: StorefrontProduct) => {
-      const wasFavorite = favoriteIds.has(product.id);
-      setFavoriteIds((prev) => {
-        const next = new Set(prev);
-        if (wasFavorite) {
-          next.delete(product.id);
-        } else {
-          next.add(product.id);
-        }
-        return next;
-      });
-      toast.success(
-        wasFavorite
-          ? `Removed ${product.name} from favourites`
-          : `Added ${product.name} to favourites`,
-      );
+      void wishlist.toggle(product);
       onToggleFavorite?.(product);
     },
-    [favoriteIds, onToggleFavorite],
+    [wishlist, onToggleFavorite],
   );
 
   const handleAddToCart = React.useCallback(
@@ -204,7 +191,7 @@ export function SeasonalFragrancesSection({
             >
               <ProductCard
                 product={product}
-                isFavorite={favoriteIds.has(product.id)}
+                isFavorite={wishlist.has(product.id)}
                 isAdded={addedProductId === product.id}
                 onToggleFavorite={handleToggleFavorite}
                 onAddToCart={handleAddToCart}

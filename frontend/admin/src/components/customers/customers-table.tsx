@@ -84,22 +84,69 @@ function ReturnRateFlag({
   ) : null;
 }
 
+const checkboxClass =
+  'accent-btn-blue border-strong h-4 w-4 cursor-pointer rounded-sm align-middle';
+
+export interface CustomerSelection {
+  selectedIds: ReadonlySet<string>;
+  onToggle: (id: string) => void;
+  onTogglePage: (selectAll: boolean) => void;
+}
+
 const nameLink =
   'text-espresso focus-visible:ring-focus-ring rounded-sm font-medium underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none';
 
 /** Customers directory: table from `md`, cards below. */
 export function CustomersTable({
   items,
+  selection,
 }: {
   items: readonly AdminCustomerListItem[];
+  /** Row checkboxes; omit to hide them. */
+  selection?: CustomerSelection | undefined;
 }): React.JSX.Element {
+  const headerRef = React.useRef<HTMLInputElement>(null);
+  const selectedOnPage = selection
+    ? items.filter((c) => selection.selectedIds.has(c.id)).length
+    : 0;
+  const allSelected = items.length > 0 && selectedOnPage === items.length;
+
+  React.useEffect(() => {
+    if (headerRef.current) headerRef.current.indeterminate = selectedOnPage > 0 && !allSelected;
+  }, [selectedOnPage, allSelected]);
+
+  const rowCheckbox = (c: AdminCustomerListItem) =>
+    selection ? (
+      <input
+        type="checkbox"
+        className={checkboxClass}
+        checked={selection.selectedIds.has(c.id)}
+        onChange={() => selection.onToggle(c.id)}
+        aria-label={`Select ${c.name}`}
+      />
+    ) : null;
+
   return (
     <>
       <div className="relative hidden overflow-x-auto md:block">
         <table className="w-full min-w-[900px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-ledger text-espresso border-b text-sm font-semibold">
-              <th scope="col" className="py-3.5 pr-3 pl-4">
+              {selection ? (
+                <th scope="col" className="w-12 py-3.5 pr-2 pl-4">
+                  <input
+                    ref={headerRef}
+                    type="checkbox"
+                    className={checkboxClass}
+                    checked={allSelected}
+                    onChange={() => selection.onTogglePage(!allSelected)}
+                    aria-label={
+                      allSelected ? 'Deselect all on this page' : 'Select all on this page'
+                    }
+                  />
+                </th>
+              ) : null}
+              <th scope="col" className={cn('py-3.5 pr-3', selection ? 'pl-2' : 'pl-4')}>
                 Customer
               </th>
               <th scope="col" className="px-3 py-3.5">
@@ -125,7 +172,8 @@ export function CustomersTable({
           <tbody className="divide-ledger divide-y">
             {items.map((c) => (
               <tr key={c.id} className="hover:bg-linen/60 transition-colors duration-150">
-                <td className="py-3 pr-3 pl-4">
+                {selection ? <td className="w-12 py-3 pr-2 pl-4">{rowCheckbox(c)}</td> : null}
+                <td className={cn('py-3 pr-3', selection ? 'pl-2' : 'pl-4')}>
                   <Link href={`/customers/${c.id}`} className={nameLink}>
                     {c.name}
                   </Link>
@@ -158,7 +206,12 @@ export function CustomersTable({
         {items.map((c) => (
           <li key={c.id} className="space-y-2 p-4">
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
+              {selection ? (
+                <label className="-m-3 flex h-11 w-11 shrink-0 items-center justify-center">
+                  {rowCheckbox(c)}
+                </label>
+              ) : null}
+              <div className="min-w-0 flex-1">
                 <Link href={`/customers/${c.id}`} className={nameLink}>
                   {c.name}
                 </Link>

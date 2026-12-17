@@ -10,6 +10,7 @@ import {
   type AdminVariantSearchItem,
   type ManualOrderSource,
 } from '@ruvlora/shared';
+import { formatBdt } from './utils';
 
 export interface ManualOrderZone {
   id: string;
@@ -21,6 +22,29 @@ export interface ManualOrderZone {
 export interface ManualOrderLine {
   variant: AdminVariantSearchItem;
   quantity: number;
+  /** Gift line; a variant may have one paid and one gift line. */
+  isGift?: boolean | undefined;
+  /** Gift at a special price (as typed); undefined = free. Ignored on paid lines. */
+  giftPrice?: string | undefined;
+}
+
+/** A gift's price per unit: 0 when free, the typed price, or null when that is not valid. */
+export function giftUnitPrice(line: ManualOrderLine): number | null {
+  if (line.giftPrice === undefined) return 0;
+  const text = line.giftPrice.trim();
+  const price = Number(text);
+  if (!text || !Number.isFinite(price) || price < 0 || price > line.variant.originalUnitPrice) {
+    return null;
+  }
+  return price;
+}
+
+/** Most this line can take: the variant's stock less its other line in the order, max 50. */
+export function lineMaxQuantity(items: readonly ManualOrderLine[], line: ManualOrderLine): number {
+  const other = items
+    .filter((l) => l !== line && l.variant.variantId === line.variant.variantId)
+    .reduce((sum, l) => sum + l.quantity, 0);
+  return Math.max(0, Math.min(line.variant.stock - other, 50));
 }
 
 /** Form state for /orders/new (strings where the admin types numbers). */
@@ -97,6 +121,11 @@ export interface ManualOrderSummary {
   /** Null until a district (zone) is chosen and no override is set. */
   delivery: number | null;
   total: number;
+  /** Gift units (inside `units`) and their catalog worth (never a discount). */
+  giftUnits: number;
+  giftWorth: number;
+  /** What the gifts are charged (special prices); already inside `subtotal`. */
+  giftTotal: number;
 }
 
 /** Live totals using the same rules as the API's order placement. */
@@ -107,12 +136,22 @@ export function computeManualOrderSummary(
   let subtotal = 0;
   let productDiscount = 0;
   let units = 0;
-  for (const { variant, quantity } of draft.items) {
+  let giftUnits = 0;
+  let giftWorth = 0;
+  let giftTotal = 0;
+  for (const line of draft.items) {
+    const { variant, quantity, isGift } = line;
+    units += quantity;
+    if (isGift) {
+      giftUnits += quantity;
+      giftWorth += variant.originalUnitPrice * quantity;
+      giftTotal += (giftUnitPrice(line) ?? 0) * quantity;
+      continue;
+    }
     subtotal += variant.unitPrice * quantity;
     productDiscount += Math.max(0, variant.originalUnitPrice - variant.unitPrice) * quantity;
-    units += quantity;
   }
-  subtotal = round2(subtotal);
+  subtotal = round2(subtotal + giftTotal);
 
   const discountValue = parseAmount(draft.discountValue) ?? 0;
   let extraDiscount = 0;
@@ -134,6 +173,9 @@ export function computeManualOrderSummary(
     extraDiscount,
     delivery,
     total: round2(Math.max(0, subtotal - extraDiscount + (delivery ?? 0))),
+    giftUnits,
+    giftWorth: round2(giftWorth),
+    giftTotal: round2(giftTotal),
   };
 }
 
@@ -160,11 +202,10 @@ export function buildManualOrderPayload(
   }
 
   let orderDate: string | null = null;
-  if (draft.orderDate.trim()) {
-    const parsedDate = new Date(draft.orderDate);
-    if (Number.isNaN(parsedDate.getTime())) errors.orderDate = 'Enter a valid date and time';
-    else orderDate = parsedDate.toISOString();
-  }
+  const parsedDate = new Date(draft.orderDate);
+  if (!draft.orderDate.trim()) errors.orderDate = 'Pick the order date and time';
+  else if (Number.isNaN(parsedDate.getTime())) errors.orderDate = 'Enter a valid date and time';
+  else orderDate = parsedDate.toISOString();
 
   const raw = {
     customerName: draft.customerName,
@@ -174,7 +215,7 @@ export function buildManualOrderPayload(
     deliveryDistrict: draft.deliveryDistrict,
     deliveryCity: draft.deliveryCity,
     deliveryZoneId: zone?.id ?? '',
-    items: draft.items.map(({ variant, quantity }) => ({ variantId: variant.variantId, quantity })),
+    items: draft.items.map(giftAwareItem),
     source: draft.source,
     initialStatus: draft.initialStatus,
     discount:
@@ -200,9 +241,15 @@ export function buildManualOrderPayload(
     delete errors.deliveryZoneId; // the district error already says it
   }
 
-  const overStock = draft.items.find(({ variant, quantity }) => quantity > variant.stock);
+  const badGift = draft.items.find((line) => line.isGift && giftUnitPrice(line) === null);
+  if (badGift && !errors.items) errors.items = giftPriceError(badGift);
+  const overStock = draft.items.find((line) => line.quantity > lineMaxQuantity(draft.items, line));
   if (overStock && !errors.items) {
-    errors.items = `${overStock.variant.productName} (${overStock.variant.variantLabel}): only ${overStock.variant.stock} in stock`;
+    const { variant } = overStock;
+    const shared = draft.items.some(
+      (l) => l !== overStock && l.variant.variantId === variant.variantId,
+    );
+    errors.items = `${variant.productName} (${variant.variantLabel}): only ${variant.stock} in stock${shared ? ' (paid and gift together)' : ''}`;
   }
 
   if (Object.keys(errors).length > 0 || !parsed.success) {
@@ -277,4 +324,25 @@ export function savedAddressPatch(
     patch.deliveryCity = saved.city ?? '';
   }
   return patch;
+}
+
+/** Request line: gifts carry their special price when one is set. */
+export function giftAwareItem(line: ManualOrderLine): {
+  variantId: string;
+  quantity: number;
+  isGift: boolean;
+  giftPrice?: number;
+} {
+  const item = {
+    variantId: line.variant.variantId,
+    quantity: line.quantity,
+    isGift: line.isGift ?? false,
+  };
+  const price = line.isGift && line.giftPrice !== undefined ? giftUnitPrice(line) : null;
+  return price === null ? item : { ...item, giftPrice: price };
+}
+
+export function giftPriceError(line: ManualOrderLine): string {
+  const { variant } = line;
+  return `Gift price for ${variant.productName} (${variant.variantLabel}): enter 0 to ${formatBdt(variant.originalUnitPrice)}, or choose Free`;
 }

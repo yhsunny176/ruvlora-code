@@ -6,6 +6,7 @@ import {
   customerSearchText,
   customerSuggestionPatch,
   emptyManualOrderDraft,
+  lineMaxQuantity,
   zoneForDistrict,
   type ManualOrderDraft,
   savedAddressPatch,
@@ -43,6 +44,7 @@ const draft = (overrides: Partial<ManualOrderDraft> = {}): ManualOrderDraft => (
   deliveryDistrict: 'Chattogram',
   deliveryCity: 'Agrabad',
   items: [{ variant: variant(), quantity: 2 }],
+  orderDate: '2026-12-01T10:30',
   ...overrides,
 });
 
@@ -68,6 +70,60 @@ describe('computeManualOrderSummary', () => {
       extraDiscount: 0,
       delivery: 150,
       total: 8550,
+      giftUnits: 0,
+      giftWorth: 0,
+      giftTotal: 0,
+    });
+  });
+
+  it('counts gifts as units at ৳0, with their worth shown apart from the discount', () => {
+    const summary = computeManualOrderSummary(
+      draft({
+        items: [
+          { variant: variant(), quantity: 2 },
+          {
+            variant: variant({ variantId: id(12), unitPrice: 350, originalUnitPrice: 400 }),
+            quantity: 2,
+            isGift: true,
+          },
+        ],
+        discountType: 'percentage',
+        discountValue: '10',
+      }),
+      zones,
+    );
+    expect(summary).toEqual({
+      units: 4,
+      subtotal: 8400,
+      productDiscount: 600,
+      extraDiscount: 840,
+      delivery: 150,
+      total: 7710,
+      giftUnits: 2,
+      giftWorth: 800,
+      giftTotal: 0,
+    });
+  });
+
+  it('charges a gift at a special price inside the subtotal (the extra discount applies to it too)', () => {
+    const summary = computeManualOrderSummary(
+      draft({
+        items: [
+          { variant: variant(), quantity: 2 },
+          { variant: variant({ variantId: id(12) }), quantity: 2, isGift: true, giftPrice: '200' },
+        ],
+        discountType: 'fixed_amount',
+        discountValue: '100',
+      }),
+      zones,
+    );
+    expect(summary).toMatchObject({
+      subtotal: 8800,
+      giftUnits: 2,
+      giftWorth: 9000,
+      giftTotal: 400,
+      extraDiscount: 100,
+      total: 8850,
     });
   });
 
@@ -88,7 +144,74 @@ describe('computeManualOrderSummary', () => {
   });
 });
 
+describe('lineMaxQuantity', () => {
+  it('shares stock between the paid and gift line of one variant (max 50)', () => {
+    const paid = { variant: variant({ stock: 5 }), quantity: 3 };
+    const gift = { variant: variant({ stock: 5 }), quantity: 1, isGift: true };
+    expect(lineMaxQuantity([paid, gift], paid)).toBe(4);
+    expect(lineMaxQuantity([paid, gift], gift)).toBe(2);
+    const big = { variant: variant({ stock: 99 }), quantity: 1 };
+    expect(lineMaxQuantity([big], big)).toBe(50);
+  });
+});
+
 describe('buildManualOrderPayload', () => {
+  it('sends gift lines with isGift and allows a gift-only order', () => {
+    const both = buildManualOrderPayload(
+      draft({
+        items: [
+          { variant: variant(), quantity: 1 },
+          { variant: variant(), quantity: 1, isGift: true },
+        ],
+      }),
+      zones,
+    );
+    expect(both.ok && both.payload.items).toEqual([
+      { variantId: id(10), quantity: 1, isGift: false },
+      { variantId: id(10), quantity: 1, isGift: true },
+    ]);
+    const giftOnly = buildManualOrderPayload(
+      draft({ items: [{ variant: variant(), quantity: 1, isGift: true }] }),
+      zones,
+    );
+    expect(giftOnly.ok).toBe(true);
+  });
+
+  it('sends a special gift price, and asks for a valid one (0 up to the product price)', () => {
+    const priced = buildManualOrderPayload(
+      draft({ items: [{ variant: variant(), quantity: 1, isGift: true, giftPrice: '250' }] }),
+      zones,
+    );
+    expect(priced.ok && priced.payload.items).toEqual([
+      { variantId: id(10), quantity: 1, isGift: true, giftPrice: 250 },
+    ]);
+    for (const giftPrice of ['', 'abc', '-5', '4501']) {
+      const bad = buildManualOrderPayload(
+        draft({ items: [{ variant: variant(), quantity: 1, isGift: true, giftPrice }] }),
+        zones,
+      );
+      expect(bad.ok === false && bad.errors.items).toMatch(
+        /Gift price for Lattafa Khamrah Qahwa \(100 ml\): enter 0 to ৳4,500/,
+      );
+    }
+  });
+
+  it('refuses a paid + gift quantity above the stock of the variant', () => {
+    const result = buildManualOrderPayload(
+      draft({
+        items: [
+          { variant: variant({ stock: 2 }), quantity: 2 },
+          { variant: variant({ stock: 2 }), quantity: 1, isGift: true },
+        ],
+      }),
+      zones,
+    );
+    expect(result).toEqual({
+      ok: false,
+      errors: { items: 'Lattafa Khamrah Qahwa (100 ml): only 2 in stock (paid and gift together)' },
+    });
+  });
+
   it('builds the API payload with the zone from the district', () => {
     const result = buildManualOrderPayload(
       draft({ discountType: 'fixed_amount', discountValue: '100', note: ' Call first ' }),
@@ -104,14 +227,14 @@ describe('buildManualOrderPayload', () => {
         deliveryDistrict: 'Chattogram',
         deliveryCity: 'Agrabad',
         deliveryZoneId: id(2),
-        items: [{ variantId: id(10), quantity: 2 }],
+        items: [{ variantId: id(10), quantity: 2, isGift: false }],
         source: 'phone',
         initialStatus: 'confirmed',
         discount: { type: 'fixed_amount', value: 100 },
         deliveryChargeOverride: null,
         note: 'Call first',
         blocklistOverrideReason: null,
-        orderDate: null,
+        orderDate: new Date('2026-12-01T10:30').toISOString(),
       },
     });
   });
@@ -151,9 +274,9 @@ describe('buildManualOrderPayload', () => {
 });
 
 describe('buildManualOrderPayload orderDate', () => {
-  it('sends null when the order date is left empty', () => {
-    const result = buildManualOrderPayload(draft(), zones);
-    expect(result.ok && result.payload.orderDate).toBeNull();
+  it('asks for a date when the field was cleared', () => {
+    const result = buildManualOrderPayload(draft({ orderDate: '' }), zones);
+    expect(result.ok === false && result.errors.orderDate).toMatch(/Pick the order date/);
   });
 
   it('sends a custom local date and time as an ISO timestamp', () => {

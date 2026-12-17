@@ -12,6 +12,20 @@ import {
   verifyCustomerEmail,
 } from '@/lib/auth-client';
 
+const SAMPLE_USER = {
+  id: 'cust-1',
+  email: 'nusrat@ruvlora.com',
+  phone: null,
+  fullName: 'Nusrat Jahan',
+  role: 'customer',
+  emailVerified: true,
+  phoneVerified: false,
+};
+
+function sessionHint(access: boolean, refresh: boolean) {
+  return { ok: true, status: 200, json: async () => ({ access, refresh }) };
+}
+
 describe('Storefront auth-client (Task A5a)', () => {
   const originalFetch = global.fetch;
 
@@ -122,6 +136,8 @@ describe('Storefront auth-client (Task A5a)', () => {
   it('automatically performs a single silent /auth/refresh retry when GET /auth/me returns 401', async () => {
     const fetchMock = vi
       .fn()
+      // GET /auth/session -> both cookies present
+      .mockResolvedValueOnce(sessionHint(true, true))
       // 1st call: GET /auth/me -> 401 expired access cookie
       .mockResolvedValueOnce({
         ok: false,
@@ -154,10 +170,58 @@ describe('Storefront auth-client (Task A5a)', () => {
 
     const user = await fetchCurrentCustomer({ baseUrl: '/api/v1' });
     expect(user?.email).toBe('nusrat@ruvlora.com');
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/auth/me');
-    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/auth/refresh');
-    expect(fetchMock.mock.calls[2]?.[0]).toBe('/api/v1/auth/me');
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+      '/api/v1/auth/session',
+      '/api/v1/auth/me',
+      '/api/v1/auth/refresh',
+      '/api/v1/auth/me',
+    ]);
+  });
+
+  it('a guest with no session cookies gets null from /auth/session alone (no 401 probe)', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(sessionHint(false, false));
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    expect(await fetchCurrentCustomer({ baseUrl: '/api/v1' })).toBeNull();
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(['/api/v1/auth/session']);
+  });
+
+  it('refreshes first when only the refresh cookie is left, so /auth/me never 401s', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(sessionHint(false, true))
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ authenticated: true }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ user: SAMPLE_USER }) });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    expect((await fetchCurrentCustomer({ baseUrl: '/api/v1' }))?.id).toBe('cust-1');
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+      '/api/v1/auth/session',
+      '/api/v1/auth/refresh',
+      '/api/v1/auth/me',
+    ]);
+  });
+
+  it('returns null when only the refresh cookie is left and the refresh is rejected', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(sessionHint(false, true))
+      .mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({ statusCode: 401 }) });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    expect(await fetchCurrentCustomer({ baseUrl: '/api/v1' })).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('falls back to /auth/me when /auth/session is unavailable (older API)', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({ statusCode: 404 }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ user: SAMPLE_USER }) });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    expect((await fetchCurrentCustomer({ baseUrl: '/api/v1' }))?.id).toBe('cust-1');
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/auth/me');
   });
 
   it('sends PATCH /auth/profile with credentials and retries once after a silent refresh on 401', async () => {

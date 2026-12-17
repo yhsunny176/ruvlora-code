@@ -9,6 +9,10 @@ import {
 } from '@ruvlora/shared';
 import {
   emptyManualOrderDraft,
+  giftAwareItem,
+  giftPriceError,
+  giftUnitPrice,
+  lineMaxQuantity,
   type ManualOrderDraft,
   type ManualOrderFieldErrors,
   type ManualOrderZone,
@@ -38,9 +42,14 @@ export function draftFromOrder(
   currentVariants: readonly AdminVariantSearchItem[],
 ): OrderEditDraft {
   const byId = new Map(currentVariants.map((v) => [v.variantId, v]));
+  // Paid and gift lines of one variant share stock: each may use what both hold.
+  const heldByVariant = new Map<string, number>();
+  for (const item of order.items) {
+    heldByVariant.set(item.variantId, (heldByVariant.get(item.variantId) ?? 0) + item.quantity);
+  }
   const productDiscount = order.items.reduce(
     (sum, item) =>
-      item.originalUnitPrice === null
+      item.originalUnitPrice === null || item.isGift
         ? sum
         : sum + Math.max(0, item.originalUnitPrice - item.unitPrice) * item.quantity,
     0,
@@ -59,6 +68,9 @@ export function draftFromOrder(
       const now = byId.get(item.variantId);
       return {
         quantity: item.quantity,
+        isGift: item.isGift,
+        // A gift sold at a special price keeps it; ৳0 = free.
+        giftPrice: item.isGift && item.unitPrice > 0 ? String(item.unitPrice) : undefined,
         variant: {
           variantId: item.variantId,
           productId: now?.productId ?? item.variantId,
@@ -68,7 +80,7 @@ export function draftFromOrder(
           sku: item.sku,
           unitPrice: item.unitPrice,
           originalUnitPrice: item.originalUnitPrice ?? item.unitPrice,
-          stock: (now?.stock ?? 0) + item.quantity,
+          stock: (now?.stock ?? 0) + (heldByVariant.get(item.variantId) ?? item.quantity),
           productPublished: now?.productPublished ?? false,
           image: now?.image ?? null,
         },
@@ -99,7 +111,10 @@ const sameItems = (a: OrderEditDraft['items'], b: OrderEditDraft['items']): bool
   a.length === b.length &&
   a.every(
     (line, i) =>
-      line.variant.variantId === b[i]?.variant.variantId && line.quantity === b[i]?.quantity,
+      line.variant.variantId === b[i]?.variant.variantId &&
+      line.quantity === b[i]?.quantity &&
+      Boolean(line.isGift) === Boolean(b[i]?.isGift) &&
+      (line.giftPrice?.trim() ?? null) === (b[i]?.giftPrice?.trim() ?? null),
   );
 
 const parseAmount = (value: string): number | null => {
@@ -180,10 +195,7 @@ export function buildOrderEditRequests(
         errors.deliveryChargeOverride = 'Enter 0 or more';
       }
       const candidate: AdminOrderEditItemsInput = {
-        items: draft.items.map(({ variant, quantity }) => ({
-          variantId: variant.variantId,
-          quantity,
-        })),
+        items: draft.items.map(giftAwareItem),
         discount:
           draft.discountType === 'none' || discountValue === null
             ? null
@@ -197,9 +209,17 @@ export function buildOrderEditRequests(
           if (key && !errors[key]) errors[key] = issue.message;
         }
       }
-      const overStock = draft.items.find(({ variant, quantity }) => quantity > variant.stock);
+      const badGift = draft.items.find((line) => line.isGift && giftUnitPrice(line) === null);
+      if (badGift && !errors.items) errors.items = giftPriceError(badGift);
+      const overStock = draft.items.find(
+        (line) => line.quantity > lineMaxQuantity(draft.items, line),
+      );
       if (overStock && !errors.items) {
-        errors.items = `${overStock.variant.productName} (${overStock.variant.variantLabel}): only ${overStock.variant.stock} in stock`;
+        const { variant } = overStock;
+        const shared = draft.items.some(
+          (l) => l !== overStock && l.variant.variantId === variant.variantId,
+        );
+        errors.items = `${variant.productName} (${variant.variantLabel}): only ${variant.stock} in stock${shared ? ' (paid and gift together)' : ''}`;
       }
       itemsPayload = candidate;
     }
@@ -211,4 +231,31 @@ export function buildOrderEditRequests(
     ...(detailsPayload ? { details: detailsPayload } : {}),
     ...(itemsPayload ? { items: itemsPayload } : {}),
   };
+}
+
+/**
+ * Sends an edit as its two API calls, details first. `saved` remembers details already
+ * stored, so a retry after a products failure sends only what is left. An items error
+ * after stored details gets `detailsSaved: true` so the form can say what was kept.
+ */
+export async function sendOrderEdit(
+  requests: { details?: AdminOrderEditDetailsInput; items?: AdminOrderEditItemsInput },
+  send: {
+    details: (details: AdminOrderEditDetailsInput) => Promise<unknown>;
+    items: (items: AdminOrderEditItemsInput) => Promise<unknown>;
+  },
+  saved: { details: string | null },
+): Promise<void> {
+  const key = requests.details ? JSON.stringify(requests.details) : null;
+  if (requests.details && key !== saved.details) {
+    await send.details(requests.details);
+    saved.details = key;
+  }
+  if (!requests.items) return;
+  try {
+    await send.items(requests.items);
+  } catch (error) {
+    if (key !== null && error instanceof Error) Object.assign(error, { detailsSaved: true });
+    throw error;
+  }
 }

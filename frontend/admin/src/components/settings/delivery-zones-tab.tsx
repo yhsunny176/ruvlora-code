@@ -24,9 +24,7 @@ import {
   type ZoneFormValues,
 } from '@/lib/admin-settings-client';
 import { formatBdt } from '@/lib/utils';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
+import { errorMessage } from '@/lib/error-message';
 
 function useZoneMutation(onSaved?: () => void) {
   const queryClient = useQueryClient();

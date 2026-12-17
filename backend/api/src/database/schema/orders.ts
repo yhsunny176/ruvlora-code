@@ -12,7 +12,7 @@ import {
   jsonb,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-import { productVariants } from './catalog';
+import { productVariants, products } from './catalog';
 import { customerProfiles } from './auth';
 
 // Customers Table
@@ -224,6 +224,8 @@ export const orderItems = pgTable(
     originalUnitPrice: numeric('original_unit_price', { precision: 10, scale: 2 }),
     quantity: integer('quantity').notNull(),
     totalPrice: numeric('total_price', { precision: 10, scale: 2 }).notNull(),
+    // Free gift added by staff: unit/total price 0, original_unit_price = its worth
+    isGift: boolean('is_gift').notNull().default(false),
   },
   (table) => [
     index('idx_order_items_order_id').on(table.orderId),
@@ -301,5 +303,24 @@ export const inventoryLogs = pgTable(
   (table) => [
     index('idx_inv_logs_variant_id').on(table.variantId),
     index('idx_inv_logs_created').on(table.createdAt),
+  ],
+);
+
+// Wishlist: products a signed-in storefront account saved (guests keep theirs in localStorage).
+export const wishlistItems = pgTable(
+  'wishlist_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => customerProfiles.id, { onDelete: 'cascade' }),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_wishlist_items_profile_product').on(table.profileId, table.productId),
+    index('idx_wishlist_items_product').on(table.productId),
   ],
 );

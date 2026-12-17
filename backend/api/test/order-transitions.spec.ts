@@ -137,6 +137,24 @@ describe('toAdminOrderDetail', () => {
     expect(detail.statusHistory[0]?.changedByName).toBe('Sani');
   });
 
+  it('marks gift lines, lists them last and keeps their worth out of the discount', () => {
+    const gift = {
+      ...rows.items[0]!,
+      id: id(8),
+      unitPrice: '0.00',
+      totalPrice: '0.00',
+      quantity: 1,
+      isGift: true,
+    };
+    const detail = AdminOrderDetailSchema.parse(
+      toAdminOrderDetail({ ...rows, items: [gift, ...rows.items] }),
+    );
+    expect(detail.items.map((i) => i.isGift)).toEqual([false, false, true]);
+    expect(detail.items[2]).toMatchObject({ unitPrice: 0, originalUnitPrice: 2500 });
+    expect(detail.discountTotal).toBe(600);
+    expect(detail.totalQuantity).toBe(4);
+  });
+
   it('falls back to the volume when an old item has no label, and handles no zone/creator', () => {
     const detail = toAdminOrderDetail({
       ...rows,
@@ -149,6 +167,14 @@ describe('toAdminOrderDetail', () => {
     expect(detail.zone).toBeNull();
     expect(detail.shippingMethod).toBeNull();
     expect(detail.createdBy).toBeNull();
+  });
+
+  it('returns a stored old label unchanged (labels are never rebuilt)', () => {
+    const detail = toAdminOrderDetail({
+      ...rows,
+      items: [{ ...rows.items[0]!, variantLabel: '10 ml · Travel Decant', variantVolumeMl: 10 }],
+    });
+    expect(detail.items[0]?.variantLabel).toBe('10 ml · Travel Decant');
   });
 
   it('labels a customer self-cancel as "Customer" and leaves other no-admin entries alone', () => {

@@ -21,7 +21,7 @@ const money = z.number().nonnegative().max(10_000_000);
 export const MetaCustomDataSchema = z
   .object({
     currency: z.literal('BDT'),
-    value: money,
+    value: money.positive(),
     content_type: z.literal('product'),
     content_ids: z.array(contentId).max(50),
     contents: z

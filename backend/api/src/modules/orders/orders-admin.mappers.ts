@@ -188,32 +188,6 @@ export function buildReturnsSummary(
   };
 }
 
-/**
- * If the search looks like (part of) a Bangladesh phone number, return it in the stored
- * local form (01…): "+8801712" -> "01712". Needs at least 3 digits; otherwise null.
- */
-export function phoneSearchDigits(search: string): string | null {
-  const compact = search.replace(/[\s-]/g, '');
-  if (!/^\+?\d{3,}$/.test(compact)) return null;
-  return compact.replace(/^\+?880/, '0');
-}
-
-const DHAKA_OFFSET = '+06:00'; // Bangladesh has no daylight saving time.
-
-/** Inclusive calendar days in Asia/Dhaka -> [start, endExclusive) instants. */
-export function dhakaDayRange(
-  from: string | undefined,
-  to: string | undefined,
-): { start: Date | null; endExclusive: Date | null } {
-  const start = from ? new Date(`${from}T00:00:00${DHAKA_OFFSET}`) : null;
-  let endExclusive: Date | null = null;
-  if (to) {
-    endExclusive = new Date(`${to}T00:00:00${DHAKA_OFFSET}`);
-    endExclusive.setUTCDate(endExclusive.getUTCDate() + 1);
-  }
-  return { start, endExclusive };
-}
-
 /** Raw rows that make up one admin order detail. */
 export interface AdminOrderDetailRows {
   order: {
@@ -258,6 +232,8 @@ export interface AdminOrderDetailRows {
     originalUnitPrice: string | null;
     quantity: number;
     totalPrice: string;
+    /** Missing on fixtures written before gift lines; read as false. */
+    isGift?: boolean;
     /** Primary product image; looked up separately, null when the product has none. */
     image: string | null;
   }>;
@@ -281,7 +257,11 @@ export function toAdminOrderDetail(
   fraudSettings: FraudCheckSettings = DEFAULT_FRAUD_CHECK_SETTINGS,
 ): AdminOrderDetail {
   const { order } = rows;
-  const items = rows.items.map((item) => ({
+  // Gifts after paid lines (stable sort keeps the query's order within each group).
+  const sorted = [...rows.items].sort(
+    (a, b) => Number(a.isGift ?? false) - Number(b.isGift ?? false),
+  );
+  const items = sorted.map((item) => ({
     id: item.id,
     variantId: item.variantId,
     productName: item.productName,
@@ -292,11 +272,13 @@ export function toAdminOrderDetail(
     originalUnitPrice: item.originalUnitPrice === null ? null : toMoney(item.originalUnitPrice),
     quantity: item.quantity,
     totalPrice: toMoney(item.totalPrice),
+    isGift: item.isGift ?? false,
     image: item.image,
   }));
+  // A gift's worth is not a discount.
   const itemDiscount = items.reduce(
     (sum, item) =>
-      item.originalUnitPrice === null
+      item.originalUnitPrice === null || item.isGift
         ? sum
         : sum + Math.max(0, item.originalUnitPrice - item.unitPrice) * item.quantity,
     0,

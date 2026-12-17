@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { DEFAULT_VARIANT_TYPE_COPY } from '@ruvlora/shared';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -46,7 +47,7 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
   it('renders unobstructed ImageGallery with eager LCP bottle image, favourite toggle, and thumbnails', () => {
     const product = AFNAN_SUPREMACY_DETAIL;
     const html = renderToStaticMarkup(
-      <ImageGallery images={product.images} productName={product.name} />,
+      <ImageGallery images={product.images} productId={product.id} productName={product.name} />,
     );
 
     expect(html).toContain('data-product-gallery="true"');
@@ -59,7 +60,14 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
 
   it('renders sales-focused VariantPicker with high-contrast offer, savings, price, size chips, and CTAs', () => {
     const product = LIQUID_BRUN_DETAIL;
-    const html = renderToStaticMarkup(<VariantPicker product={product} />);
+    const html = renderToStaticMarkup(
+      <VariantPicker
+        product={product}
+        typeCopy={DEFAULT_VARIANT_TYPE_COPY}
+        selectedVariantId={null}
+        onSelectVariant={() => {}}
+      />,
+    );
 
     expect(html).toContain('data-variant-picker="true"');
     expect(html).toContain('data-pdp-offer="true"');
@@ -68,7 +76,8 @@ describe('Task 4.3a & 4.3b — /product/[slug] Fragrance Product Detail Page', (
     expect(html).toContain('৳ 2,750');
     expect(html).toContain('৳ 3,300');
     expect(html).toContain('role="radiogroup"');
-    expect(html).toContain('10 ml');
+    // Default 100 ml is Full Presentation: the 10 ml decant sits behind the Decant tab.
+    expect(html).not.toContain('data-variant-option="10"');
     expect(html).toContain('50 ml');
     expect(html).toContain('100 ml');
     expect(html).toContain('In Stock');

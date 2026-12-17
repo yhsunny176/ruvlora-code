@@ -8,6 +8,7 @@ import {
   derivePublicStockState,
   toPublicSummary,
   toPublicVariant,
+  withActiveVariantId,
   type PublicVariantRow,
 } from '../src/modules/catalog/public-catalog';
 import { ProductsService } from '../src/modules/catalog/products.service';
@@ -36,6 +37,7 @@ const variant = (overrides: Partial<PublicVariantRow> = {}): PublicVariantRow =>
   stockQuantity: 20,
   lowStockThreshold: 5,
   isMain: true,
+  note: null,
   ...overrides,
 });
 
@@ -157,6 +159,14 @@ describe('buildPublicListWhere', () => {
     );
   });
 
+  it('limits the list to given product ids (wishlist page), still active only', () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const { sql, params } = render(buildPublicListWhere(parse({ ids: id })));
+    expect(sql).toContain('"products"."is_active" = $1');
+    expect(sql).toContain('"products"."id" in ($2)');
+    expect(params).toContain(id);
+  });
+
   it('keeps unisex gender exact', () => {
     const { sql, params } = render(buildPublicListWhere(parse({ gender: 'unisex' })));
     expect(sql).toMatch(/"products"."gender" in \(\$\d+\)/);
@@ -196,19 +206,63 @@ describe('buildPublicListWhere', () => {
     expect(params).toEqual(expect.arrayContaining([1000, 5000]));
   });
 
+  it('prices a product by its Full Presentation variants when it has any', () => {
+    const { sql } = render(buildPublicListWhere(parse({ minPrice: '1000' })));
+    expect(sql).toContain(`"product_variants"."variant_type" = 'full_presentation'`);
+    expect(sql).toContain('or not exists (');
+    expect(sql).toContain(`select 1 from "product_variants" fp`);
+    expect(sql).toContain(`fp.variant_type = 'full_presentation'`);
+  });
+
   it('searches product and brand names with a parameterised term', () => {
     const { sql, params } = render(buildPublicListWhere(parse({ search: 'oud wood' })));
     expect(sql).toContain('"products"."name" ILIKE');
     expect(sql).toContain('"brands"."name" ILIKE');
-    expect(params).toContain('%oud wood%');
+    expect(params).toEqual(expect.arrayContaining(['%oud%', '%wood%']));
+  });
+
+  it('requires every word to match, so "hawas ice" does not list every Hawas', () => {
+    const { sql, params } = render(buildPublicListWhere(parse({ search: 'Hawas  ice' })));
+    expect(sql).toMatch(/\)\s+and\s+\(/);
+    expect(params).toEqual(expect.arrayContaining(['%Hawas%', '%ice%', 'Hawas']));
+    // Typo matching only for words of 4+ characters.
+    expect(params).not.toContain('ice');
+  });
+
+  it('tolerates typos per word for terms of 4+ characters only', () => {
+    expect(render(buildPublicListWhere(parse({ search: 'haramian' }))).sql).toContain(
+      'word_similarity(',
+    );
+    expect(render(buildPublicListWhere(parse({ search: 'abc' }))).sql).not.toContain(
+      'word_similarity(',
+    );
+  });
+
+  it('escapes LIKE wildcards so "50%" does not match every name', () => {
+    const { params } = render(buildPublicListWhere(parse({ search: '50%_x\\' })));
+    expect(params).toContain('%50\\%\\_x\\\\%');
   });
 });
 
 describe('buildPublicListOrderBy', () => {
-  const orderSql = (sort: string) =>
-    buildPublicListOrderBy(parse({ sort }).sort)
+  const orderSql = (sort: string, search?: string) =>
+    buildPublicListOrderBy(parse({ sort }).sort, search)
       .map((part) => render(part).sql)
       .join(', ');
+
+  it('ranks search matches by relevance before popularity on the default sort', () => {
+    const parts = buildPublicListOrderBy('popular', 'dior');
+    const { sql, params } = render(parts[0]);
+    expect(sql).toMatch(/^case/);
+    expect(params).toEqual(expect.arrayContaining(['dior%', '% dior%', '%dior%']));
+    expect(render(parts[1]).sql).toContain('word_similarity(');
+    expect(orderSql('popular', 'dior')).toContain('"products"."sort_order" desc');
+  });
+
+  it('keeps explicit sorts and empty searches unchanged', () => {
+    expect(orderSql('price_asc', 'dior')).toBe(orderSql('price_asc'));
+    expect(orderSql('popular', '')).toBe(orderSql('popular'));
+  });
 
   it('sorts popular by units sold, then featured, then manual order', () => {
     const sql = orderSql('popular');
@@ -260,7 +314,27 @@ describe('stock state', () => {
       compareAtPrice: 1800,
       isMain: true,
       stockState: 'low_stock',
+      note: null,
     });
+  });
+
+  it('passes the stored shopper note through', () => {
+    expect(toPublicVariant(variant({ note: 'Fresh 2026 batch' })).note).toBe('Fresh 2026 batch');
+  });
+});
+
+describe('withActiveVariantId', () => {
+  const active = new Set(['v-active']);
+  it('keeps links to active variants and unlinked images', () => {
+    const linked = { url: 'a.webp', alt: 'a', variantId: 'v-active' };
+    const unlinked = { url: 'b.webp', alt: 'b', variantId: null };
+    expect(withActiveVariantId(linked, active)).toEqual(linked);
+    expect(withActiveVariantId(unlinked, active)).toEqual(unlinked);
+  });
+  it('drops a link to an inactive or deleted variant instead of exposing a dangling id', () => {
+    expect(
+      withActiveVariantId({ url: 'c.webp', alt: 'c', variantId: 'v-archived' }, active),
+    ).toEqual({ url: 'c.webp', alt: 'c', variantId: null });
   });
 });
 
@@ -390,6 +464,58 @@ describe('toPublicSummary', () => {
       null,
     );
     expect(summary.defaultVariant).toMatchObject({ id: V_30, stockState: 'out_of_stock' });
+  });
+
+  it('shows the Full Presentation price and variant, never a cheaper tester or decant', () => {
+    const summary = toPublicSummary(
+      row,
+      [
+        variant({ id: V_100, volumeMl: 100, price: '2700.00', compareAtPrice: null }),
+        variant({ id: V_30, variantType: 'tester_unit', isMain: false, price: '2300.00' }),
+        variant({ id: V_50, variantType: 'decant', isMain: false, volumeMl: 5, price: '350.00' }),
+      ],
+      null,
+    );
+    expect(summary).toMatchObject({ price: 2700, compareAtPrice: null, sizesMl: [5, 100] });
+    expect(summary.defaultVariant).toMatchObject({ id: V_100, variantType: 'full_presentation' });
+  });
+
+  it('keeps a sold-out Full Presentation on the card even when a decant is in stock', () => {
+    const summary = toPublicSummary(
+      row,
+      [
+        variant({ id: V_100, volumeMl: 100, price: '2700.00', stockQuantity: 0 }),
+        variant({ id: V_50, variantType: 'decant', isMain: false, volumeMl: 5, price: '350.00' }),
+      ],
+      null,
+    );
+    expect(summary).toMatchObject({ price: 2700 });
+    expect(summary.defaultVariant).toMatchObject({ id: V_100, stockState: 'out_of_stock' });
+  });
+
+  it('uses the cheapest variant when the product has no Full Presentation', () => {
+    const summary = toPublicSummary(
+      row,
+      [
+        variant({
+          id: V_30,
+          variantType: 'decant',
+          volumeMl: 10,
+          price: '600.00',
+          compareAtPrice: null,
+        }),
+        variant({
+          id: V_50,
+          variantType: 'decant',
+          volumeMl: 5,
+          price: '350.00',
+          compareAtPrice: null,
+        }),
+      ],
+      null,
+    );
+    expect(summary).toMatchObject({ price: 350 });
+    expect(summary.defaultVariant).toMatchObject({ id: V_50 });
   });
 
   it('falls back to base price and out of stock when there are no active variants', () => {

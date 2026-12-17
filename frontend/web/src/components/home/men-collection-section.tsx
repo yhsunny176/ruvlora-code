@@ -10,6 +10,7 @@ import { ProductCard, type StorefrontProduct } from '@/components/product/produc
 import { cn } from '@/lib/utils';
 import { buildCardCartItemInput, useCartStore } from '@/stores/cart-store';
 import { trackAddToCart } from '@/lib/meta/funnel-events';
+import { useWishlist } from '@/lib/use-wishlist';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -60,7 +61,7 @@ export function MenCollectionSection({
   className,
 }: MenCollectionSectionProps): React.JSX.Element {
   const [activeFamily, setActiveFamily] = React.useState<MenScentFamily>('all');
-  const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
+  const wishlist = useWishlist();
   const [addedProductId, setAddedProductId] = React.useState<string | null>(null);
   const [actionStatusMessage, setActionStatusMessage] = React.useState('');
 
@@ -100,27 +101,13 @@ export function MenCollectionSection({
 
   const handleToggleFavorite = React.useCallback(
     (product: StorefrontProduct) => {
-      const wasFavorite = favoriteIds.has(product.id);
-      setFavoriteIds((prev) => {
-        const next = new Set(prev);
-        if (wasFavorite) {
-          next.delete(product.id);
-        } else {
-          next.add(product.id);
-        }
-        return next;
-      });
-      toast.success(
-        wasFavorite
-          ? `Removed ${product.name} from favourites`
-          : `Added ${product.name} to favourites`,
-      );
+      void wishlist.toggle(product);
       const menProduct = resolveMenProduct(product);
       if (menProduct) {
         onToggleFavorite?.(menProduct);
       }
     },
-    [favoriteIds, onToggleFavorite, resolveMenProduct],
+    [wishlist, onToggleFavorite, resolveMenProduct],
   );
 
   const handleAddToCart = React.useCallback(
@@ -348,7 +335,7 @@ export function MenCollectionSection({
                 product={product}
                 mobileLayout="horizontal"
                 noteSummary={product.noteSummary}
-                isFavorite={favoriteIds.has(product.id)}
+                isFavorite={wishlist.has(product.id)}
                 isAdded={addedProductId === product.id}
                 onToggleFavorite={handleToggleFavorite}
                 onAddToCart={handleAddToCart}

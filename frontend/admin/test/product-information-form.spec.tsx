@@ -40,8 +40,9 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+let canPublish = true;
 vi.mock('@/lib/use-admin-session', () => ({
-  useCan: () => true,
+  useCan: (key: string) => key !== 'products.publish' || canPublish,
   useAdminSession: () => mockUseAdminSession(),
 }));
 
@@ -68,6 +69,20 @@ describe('Full 6-Tab Product Workspace (Draft Anywhere & Strict Publish)', () =>
     expect(createHtml).toContain('FAQ');
     expect(createHtml).toContain('Related Products');
     expect(createHtml).not.toContain('aria-disabled="true"');
+  });
+
+  it('hides Save & Publish without products.publish but keeps Save Draft', () => {
+    canPublish = false;
+    const html = renderToStaticMarkup(
+      <AdminQueryProvider>
+        <ProductWorkspaceProvider activeTab="related">
+          <TabRelatedProducts />
+        </ProductWorkspaceProvider>
+      </AdminQueryProvider>,
+    );
+    canPublish = true;
+    expect(html).toContain('Save Draft');
+    expect(html).not.toContain('Save &amp; Publish');
   });
 
   it('renders live editable forms on every single one of the 6 tabs', () => {
@@ -116,6 +131,26 @@ describe('Full 6-Tab Product Workspace (Draft Anywhere & Strict Publish)', () =>
     expect(html).not.toContain('Perfumer');
     expect(html).not.toContain('Release Year');
     expect(html).not.toContain('Occasions');
+  });
+
+  it('round-trips projection (sillage): loads a stored value and sends empty as null', () => {
+    const loaded = createInitialWorkspaceState({
+      id: 'p1',
+      name: 'Test',
+      slug: 'test',
+      sillage: 'strong',
+    } as never);
+    expect(loaded.sillage).toBe('strong');
+    expect(buildWorkspacePayload(loaded, 'draft').sillage).toBe('strong');
+
+    const unset = createInitialWorkspaceState({
+      id: 'p1',
+      name: 'Test',
+      slug: 'test',
+      sillage: 'bogus',
+    } as never);
+    expect(unset.sillage).toBe('');
+    expect(buildWorkspacePayload(unset, 'draft').sillage).toBeNull();
   });
 
   it('blocks final publish and groups missing required fields by tab', () => {

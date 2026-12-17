@@ -93,6 +93,8 @@ export interface InventoryStatsCardsProps {
   isLoading: boolean;
   active: InventoryCardKey | null;
   onSelect: (key: InventoryCardKey) => void;
+  /** Card titles for other stock lists (e.g. the wishlist report counts products, not sizes). */
+  labels?: Partial<Record<InventoryCardKey, string>>;
 }
 
 export function InventoryStatsCards({
@@ -100,6 +102,7 @@ export function InventoryStatsCards({
   isLoading,
   active,
   onSelect,
+  labels,
 }: InventoryStatsCardsProps): React.JSX.Element {
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
@@ -124,7 +127,7 @@ export function InventoryStatsCards({
               )}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {card.label}
+              {labels?.[card.key] ?? card.label}
             </span>
             <span className="bg-linen flex min-h-16 items-end rounded-md px-3 pt-5 pb-2.5">
               {isLoading || !counts ? (

@@ -26,6 +26,7 @@ import {
   useCartStore,
   type CartItem,
 } from '@/stores/cart-store';
+import { useWishlist } from '@/lib/use-wishlist';
 
 const EMPTY_DISCOVERY_LINKS = [
   { label: 'Best Sellers', href: '/shop?sort=best-selling' },
@@ -77,7 +78,7 @@ export function CartPageClient({ recommendationPool }: CartPageClientProps): Rea
     React.useState<readonly CheckoutDeliveryZone[]>(FALLBACK_CHECKOUT_ZONES);
   const [selectedZoneSlug, setSelectedZoneSlug] = React.useState<DeliveryZoneSlug>('inside-dhaka');
   const [confirmClearOpen, setConfirmClearOpen] = React.useState(false);
-  const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
+  const wishlist = useWishlist();
 
   React.useEffect(() => {
     setHasMounted(true);
@@ -87,7 +88,7 @@ export function CartPageClient({ recommendationPool }: CartPageClientProps): Rea
   React.useEffect(() => {
     const controller = new AbortController();
     void fetchCheckoutDeliveryZones(controller.signal).then((fetchedZones) => {
-      if (!controller.signal.aborted && fetchedZones.length >= 2) {
+      if (!controller.signal.aborted) {
         setZones(fetchedZones);
       }
     });
@@ -110,26 +111,7 @@ export function CartPageClient({ recommendationPool }: CartPageClientProps): Rea
   );
 
   const handleUndoRemove = (restored: CartItem): void => {
-    addItem(
-      {
-        id: restored.id,
-        productId: restored.productId,
-        variantId: restored.variantId,
-        slug: restored.slug,
-        name: restored.name,
-        brand: restored.brand,
-        concentration: restored.concentration,
-        sizeMl: restored.sizeMl,
-        formatLabel: restored.formatLabel,
-        priceBdt: restored.priceBdt,
-        compareAtPriceBdt: restored.compareAtPriceBdt,
-        imageSrc: restored.imageSrc,
-        imageAlt: restored.imageAlt,
-        quantity: restored.quantity,
-        maxStock: restored.maxStock,
-      },
-      { openSidebar: false },
-    );
+    addItem(restored, { openSidebar: false });
     toast.success(`Restored ${restored.name} (${restored.sizeMl} ml) to your bag.`);
   };
 
@@ -148,15 +130,7 @@ export function CartPageClient({ recommendationPool }: CartPageClientProps): Rea
   };
 
   const handleToggleFavorite = (product: CatalogListItem): void => {
-    setFavoriteIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(product.id)) {
-        next.delete(product.id);
-      } else {
-        next.add(product.id);
-      }
-      return next;
-    });
+    void wishlist.toggle(product);
   };
 
   const handleAddRecommendationToCart = (product: CatalogListItem): void => {
@@ -370,7 +344,7 @@ export function CartPageClient({ recommendationPool }: CartPageClientProps): Rea
               <div key={product.id} data-cart-recommendation-card="true">
                 <ShopProductCard
                   product={product}
-                  isFavorite={favoriteIds.has(product.id)}
+                  isFavorite={wishlist.has(product.id)}
                   onToggleFavorite={handleToggleFavorite}
                   onAddToCart={handleAddRecommendationToCart}
                 />

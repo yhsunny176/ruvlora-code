@@ -6,8 +6,9 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import * as Sentry from '@sentry/node';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { clientIp } from '../client-ip';
+import { redactSqlParams } from '../redact';
 
 @Catch()
 export class GlobalHttpExceptionFilter implements ExceptionFilter {
@@ -47,37 +48,37 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
           : typeof nestedError?.['retryAfterSeconds'] === 'number'
             ? nestedError['retryAfterSeconds']
             : undefined;
-    } else if (!isHttpException && exception instanceof Error) {
-      message = exception.message;
     }
 
     const isProduction = process.env.NODE_ENV === 'production';
+    // F-13: unexpected errors (DB, crashes) can carry SQL and customer values; production logs them only.
+    const internalDetail =
+      !isHttpException && exception instanceof Error ? exception.message : null;
+    if (internalDetail && !isProduction) message = internalDetail;
 
-    const logPayload = {
-      statusCode: status,
-      timestamp: new Date().toISOString(),
-      path: request.url,
-      method: request.method,
-      ip: clientIp(request),
-      message,
-      ...(isProduction ? {} : { stack: exception instanceof Error ? exception.stack : undefined }),
-    };
-
-    if (status >= 500) {
+    const isServerError = status >= 500;
+    const logPath = request.url.replace(/\?.*$/s, ''); // query strings can carry phones and tokens
+    if (isServerError) {
+      const detail = redactSqlParams(internalDetail ?? message);
+      // No-op until GLITCHTIP_DSN is set (src/instrument.ts).
+      Sentry.captureException(exception, { tags: { requestId: String(request.id) } });
       this.logger.error(
-        `[${request.method}] ${request.url} - ${message}`,
+        `[${request.method}] ${logPath} reqId=${request.id} - ${detail}`,
         exception instanceof Error ? exception.stack : '',
       );
     } else {
-      this.logger.warn(`[${request.method}] ${request.url} - Status ${status} - ${message}`);
+      this.logger.warn(
+        `[${request.method}] ${logPath} - Status ${status} - ${message.replaceAll(request.url, logPath)}`,
+      );
     }
 
     response.status(status).send({
       statusCode: status,
-      timestamp: logPayload.timestamp,
+      timestamp: new Date().toISOString(),
       path: request.url,
       method: request.method,
       message,
+      ...(isServerError ? { requestId: request.id } : {}),
       ...(code ? { code } : {}),
       ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
       ...(errors ? { errors } : {}),

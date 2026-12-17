@@ -1,4 +1,8 @@
-import type { ProductVariantType } from '@ruvlora/shared';
+import {
+  VARIANT_TYPE_LABELS,
+  VARIANT_TYPE_SHORT_LABELS,
+  type ProductVariantType,
+} from '@ruvlora/shared';
 import { slugifyText } from '@/lib/admin-products-client';
 
 export interface VariantTypeMeta {
@@ -11,6 +15,9 @@ export interface VariantTypeMeta {
   defaultSize: number;
 }
 
+/** Same limit as `AdminVariantInputSchema.note`. */
+export const VARIANT_NOTE_MAX = 280;
+
 export const VARIANT_TYPES_ORDER: readonly ProductVariantType[] = [
   'full_presentation',
   'tester_unit',
@@ -20,8 +27,8 @@ export const VARIANT_TYPES_ORDER: readonly ProductVariantType[] = [
 export const VARIANT_TYPE_CONFIG: Record<ProductVariantType, VariantTypeMeta> = {
   full_presentation: {
     type: 'full_presentation',
-    label: 'Full Presentation',
-    shortLabel: 'Full Box',
+    label: VARIANT_TYPE_LABELS.full_presentation,
+    shortLabel: VARIANT_TYPE_SHORT_LABELS.full_presentation,
     skuCode: 'FP',
     description: 'Sealed retail box & original bottle',
     sizes: [30, 50, 75, 100, 125, 150, 200],
@@ -29,8 +36,8 @@ export const VARIANT_TYPE_CONFIG: Record<ProductVariantType, VariantTypeMeta> = 
   },
   tester_unit: {
     type: 'tester_unit',
-    label: 'Tester Unit',
-    shortLabel: 'Tester',
+    label: VARIANT_TYPE_LABELS.tester_unit,
+    shortLabel: VARIANT_TYPE_SHORT_LABELS.tester_unit,
     skuCode: 'TU',
     description: 'Authentic full-size bottle, plain/tester box',
     sizes: [50, 75, 100, 125, 200],
@@ -38,12 +45,12 @@ export const VARIANT_TYPE_CONFIG: Record<ProductVariantType, VariantTypeMeta> = 
   },
   decant: {
     type: 'decant',
-    label: 'Decant',
-    shortLabel: 'Decant',
+    label: VARIANT_TYPE_LABELS.decant,
+    shortLabel: VARIANT_TYPE_SHORT_LABELS.decant,
     skuCode: 'DC',
     description: 'Hand-decanted travel atomizer vial',
-    sizes: [2, 3, 5, 10, 15, 30],
-    defaultSize: 10,
+    sizes: [15, 20, 25, 30],
+    defaultSize: 15,
   },
 };
 

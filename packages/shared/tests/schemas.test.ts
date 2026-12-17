@@ -91,6 +91,51 @@ describe('Shared Zod Contracts & Validation', () => {
       const result = CreateOrderDtoSchema.safeParse(payload);
       expect(result.success).toBe(false);
     });
+
+    const checkoutWithItems = (items: Array<{ variantId: string; quantity: number }>) => ({
+      customerName: 'Tanvir Ahmed',
+      customerPhone: '01712345678',
+      deliveryAddress: 'House 12, Road 4, Sector 7, Uttara',
+      deliveryDistrict: 'Dhaka',
+      deliveryCity: 'Dhaka',
+      deliveryZoneId: '123e4567-e89b-12d3-a456-426614174000',
+      items,
+      turnstileToken: 'test-turnstile-token-1234567890',
+    });
+    const variantId = (n: number) => `123e4567-e89b-12d3-a456-${String(n).padStart(12, '0')}`;
+
+    it('accepts 20 different products and rejects a 21st (F-16)', () => {
+      const twenty = Array.from({ length: 20 }, (_, i) => ({
+        variantId: variantId(i),
+        quantity: 1,
+      }));
+      expect(CreateOrderDtoSchema.safeParse(checkoutWithItems(twenty)).success).toBe(true);
+
+      const result = CreateOrderDtoSchema.safeParse(
+        checkoutWithItems([...twenty, { variantId: variantId(20), quantity: 1 }]),
+      );
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]?.message).toBe(
+        'An order can have at most 20 different products',
+      );
+    });
+
+    it('rejects the same variant on two lines with a clear message (F-16)', () => {
+      const result = CreateOrderDtoSchema.safeParse(
+        checkoutWithItems([
+          { variantId: variantId(1), quantity: 10 },
+          { variantId: variantId(2), quantity: 1 },
+          { variantId: variantId(1), quantity: 10 },
+        ]),
+      );
+      expect(result.success).toBe(false);
+      expect(result.error?.issues).toEqual([
+        expect.objectContaining({
+          path: ['items', 2, 'variantId'],
+          message: 'This product is in your bag twice. Combine it into one line.',
+        }),
+      ]);
+    });
   });
 
   describe('ProductInformationCreateSchema & ProductInformationUpdateSchema', () => {
@@ -148,6 +193,17 @@ describe('Shared Zod Contracts & Validation', () => {
         isFeatured: false,
       });
       expect(partial.success).toBe(true);
+    });
+
+    it('never fills defaults on update, so a PATCH cannot publish or reset fields it did not send', () => {
+      expect(ProductInformationUpdateSchema.parse({ name: 'Liquid Brun Reserve' })).toEqual({
+        name: 'Liquid Brun Reserve',
+      });
+    });
+
+    it('creates a draft when isActive is not sent (a new product has no variants yet)', () => {
+      const { isActive: _omitted, ...withoutStatus } = validCreatePayload;
+      expect(ProductInformationCreateSchema.parse(withoutStatus).isActive).toBe(false);
     });
   });
 

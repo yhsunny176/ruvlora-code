@@ -9,7 +9,10 @@ function variant(overrides: Partial<ProductVariant>): ProductVariant {
   return {
     id: V100,
     sizeMl: 100,
-    formatLabel: 'Full Bottle',
+    variantType: 'full_presentation',
+    formatLabel: 'Full Presentation',
+    note: null,
+    isMain: true,
     sku: '',
     priceBdt: 4200,
     stockQuantity: 10,

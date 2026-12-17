@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AdminOrderDetail, AdminVariantSearchItem } from '@ruvlora/shared';
-import { buildOrderEditRequests, draftFromOrder } from '@/lib/order-edit';
+import { buildOrderEditRequests, draftFromOrder, sendOrderEdit } from '@/lib/order-edit';
 import { toDateTimeLocal } from '@/lib/order-date';
 
 const id = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStart(2, '0')}`;
@@ -49,6 +49,7 @@ const order: AdminOrderDetail = {
       originalUnitPrice: 4500,
       quantity: 2,
       totalPrice: 8400,
+      isGift: false,
       image: null,
     },
   ],
@@ -95,8 +96,129 @@ describe('draftFromOrder', () => {
     expect(draft.items[0]?.quantity).toBe(2);
   });
 
+  it('keeps gift lines marked as gifts', () => {
+    const gift = { ...order.items[0]!, id: id(3), unitPrice: 0, totalPrice: 0, isGift: true };
+    const withGift = draftFromOrder({ ...order, items: [...order.items, gift] }, [current]);
+    expect(withGift.items.map((line) => line.isGift)).toEqual([false, true]);
+  });
+
   it('separates the extra discount from product discounts', () => {
     expect(draft).toMatchObject({ discountType: 'fixed_amount', discountValue: '200' });
+  });
+
+  it('gives paid and gift lines of one variant the stock both hold, and ignores gift worth in the discount', () => {
+    const gift = {
+      ...order.items[0]!,
+      id: id(3),
+      quantity: 1,
+      unitPrice: 0,
+      totalPrice: 0,
+      isGift: true,
+    };
+    const withGift = draftFromOrder({ ...order, items: [...order.items, gift] }, [current]);
+    expect(withGift.items.map((line) => line.variant.stock)).toEqual([8, 8]); // 5 + 2 + 1
+    expect(withGift.items[1]?.variant).toMatchObject({ unitPrice: 0, originalUnitPrice: 4500 });
+    expect(withGift).toMatchObject({ discountType: 'fixed_amount', discountValue: '200' });
+  });
+});
+
+describe('buildOrderEditRequests with gifts', () => {
+  const gift = {
+    ...order.items[0]!,
+    id: id(3),
+    quantity: 1,
+    unitPrice: 0,
+    totalPrice: 0,
+    isGift: true,
+  };
+  const withGift = { ...order, items: [...order.items, gift] };
+  const initial = draftFromOrder(withGift, [current]);
+
+  it('sends nothing for an untouched order with a gift', () => {
+    expect(buildOrderEditRequests(initial, initial, withGift, zones)).toEqual({ ok: true });
+  });
+
+  it('sends gift lines marked as gifts when products change', () => {
+    const result = buildOrderEditRequests(
+      { ...initial, items: [initial.items[0]!, { ...initial.items[1]!, quantity: 2 }] },
+      initial,
+      withGift,
+      zones,
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      items: {
+        items: [
+          { variantId: id(10), quantity: 2, isGift: false },
+          { variantId: id(10), quantity: 2, isGift: true },
+        ],
+      },
+    });
+  });
+
+  it('notices a paid line turned into a gift', () => {
+    const result = buildOrderEditRequests(
+      { ...initial, items: [{ ...initial.items[0]!, isGift: true }] },
+      { ...initial, items: [initial.items[0]!] },
+      order,
+      zones,
+    );
+    expect(result).toMatchObject({ ok: true, items: { items: [{ isGift: true }] } });
+  });
+
+  it('loads a gift at a special price and sends that price back on save', () => {
+    const priced = { ...gift, unitPrice: 300, totalPrice: 300 };
+    const pricedOrder = { ...order, items: [...order.items, priced] };
+    const start = draftFromOrder(pricedOrder, [current]);
+    expect(start.items[1]).toMatchObject({ isGift: true, giftPrice: '300' });
+    expect(buildOrderEditRequests(start, start, pricedOrder, zones)).toEqual({ ok: true });
+
+    const cheaper = buildOrderEditRequests(
+      { ...start, items: [start.items[0]!, { ...start.items[1]!, giftPrice: '150' }] },
+      start,
+      pricedOrder,
+      zones,
+    );
+    expect(cheaper).toMatchObject({
+      ok: true,
+      items: { items: [{ isGift: false }, { isGift: true, giftPrice: 150 }] },
+    });
+    const free = buildOrderEditRequests(
+      { ...start, items: [start.items[0]!, { ...start.items[1]!, giftPrice: undefined }] },
+      start,
+      pricedOrder,
+      zones,
+    );
+    expect(free.ok && free.items?.items[1]).toEqual({
+      variantId: id(10),
+      quantity: 1,
+      isGift: true,
+    });
+    const tooHigh = buildOrderEditRequests(
+      { ...start, items: [start.items[0]!, { ...start.items[1]!, giftPrice: '9999' }] },
+      start,
+      pricedOrder,
+      zones,
+    );
+    expect(tooHigh.ok === false && tooHigh.errors.items).toMatch(/Gift price/);
+  });
+
+  it('checks paid and gift quantities of one variant against stock together', () => {
+    const result = buildOrderEditRequests(
+      {
+        ...initial,
+        items: [
+          { ...initial.items[0]!, quantity: 5 },
+          { ...initial.items[1]!, quantity: 4 },
+        ],
+      },
+      initial,
+      withGift,
+      zones,
+    );
+    expect(result.ok === false && result.errors.items).toMatch(
+      /only 8 in stock \(paid and gift together\)/,
+    );
   });
 });
 
@@ -163,7 +285,7 @@ describe('buildOrderEditRequests', () => {
     expect(result).toEqual({
       ok: true,
       items: {
-        items: [{ variantId: id(10), quantity: 3 }],
+        items: [{ variantId: id(10), quantity: 3, isGift: false }],
         discount: { type: 'fixed_amount', value: 200 },
       },
     });
@@ -208,5 +330,42 @@ describe('buildOrderEditRequests', () => {
       expect(bad.errors.customerPhone).toMatch(/Bangladesh mobile/);
       expect(bad.errors.items).toMatch(/only 7 in stock/);
     }
+  });
+});
+
+describe('sendOrderEdit (F-39)', () => {
+  const details = { customerName: 'Karim' } as never;
+  const items = { items: [], discount: null } as never;
+
+  it('reports a partial save when items fail after details were stored', async () => {
+    const send = {
+      details: vi.fn().mockResolvedValue({}),
+      items: vi.fn().mockRejectedValue(new Error('Out of stock')),
+    };
+    const saved = { details: null as string | null };
+    await expect(sendOrderEdit({ details, items }, send, saved)).rejects.toMatchObject({
+      message: 'Out of stock',
+      detailsSaved: true,
+    });
+    // Retry: details are not sent again, only the items.
+    send.items.mockResolvedValueOnce({});
+    await sendOrderEdit({ details, items }, send, saved);
+    expect(send.details).toHaveBeenCalledTimes(1);
+    expect(send.items).toHaveBeenCalledTimes(2);
+  });
+
+  it('re-sends details that changed after a partial save', async () => {
+    const send = { details: vi.fn().mockResolvedValue({}), items: vi.fn() };
+    const saved = { details: JSON.stringify(details) };
+    await sendOrderEdit({ details: { customerName: 'Other' } as never }, send, saved);
+    expect(send.details).toHaveBeenCalledTimes(1);
+  });
+
+  it('a details failure is not a partial save', async () => {
+    const send = { details: vi.fn().mockRejectedValue(new Error('bad')), items: vi.fn() };
+    await expect(
+      sendOrderEdit({ details, items }, send, { details: null }),
+    ).rejects.not.toHaveProperty('detailsSaved');
+    expect(send.items).not.toHaveBeenCalled();
   });
 });

@@ -31,10 +31,9 @@ import {
   type CouponStats,
   type CouponTab,
 } from '@/lib/admin-coupons-client';
+import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
+import { errorMessage } from '@/lib/error-message';
 
 const STAT_CARDS: ReadonlyArray<{
   label: string;
@@ -97,6 +96,7 @@ export default function CouponsPage(): React.JSX.Element {
   const [search, setSearch] = React.useState('');
   const [tab, setTab] = React.useState<CouponTab>('all');
   const [dialog, setDialog] = React.useState<DialogState | null>(null);
+  const canEdit = useCan('coupons.edit');
   const [pendingIds, setPendingIds] = React.useState<ReadonlySet<string>>(new Set());
 
   const couponsQuery = useQuery({ queryKey: adminCouponKeys.all, queryFn: listAdminCoupons });
@@ -148,15 +148,17 @@ export default function CouponsPage(): React.JSX.Element {
           <h1 className="text-espresso text-2xl font-bold tracking-tight">Coupons</h1>
           <p className="text-walnut mt-1 text-sm">Sales / Coupons</p>
         </div>
-        <Button
-          variant="save"
-          size="lg"
-          className="h-11"
-          onClick={() => setDialog({ kind: 'form' })}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Add Coupon
-        </Button>
+        {canEdit ? (
+          <Button
+            variant="save"
+            size="lg"
+            className="h-11"
+            onClick={() => setDialog({ kind: 'form' })}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add Coupon
+          </Button>
+        ) : null}
       </div>
 
       <CouponStatsCards stats={stats} />
@@ -251,12 +253,12 @@ export default function CouponsPage(): React.JSX.Element {
               >
                 Clear search
               </Button>
-            ) : (
+            ) : canEdit ? (
               <Button variant="save" size="md" onClick={() => setDialog({ kind: 'form' })}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Add Coupon
               </Button>
-            )}
+            ) : null}
           </div>
         ) : (
           <CouponsTable

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   buildCardCartItemInput,
-  buildCartItemId,
   CART_STORE_VERSION,
   migrateCartState,
   selectCartItemCount,
@@ -54,7 +53,7 @@ describe('useCartStore', () => {
 
     expect(state.isOpen).toBe(true);
     expect(state.items).toHaveLength(1);
-    expect(state.items[0]?.id).toBe(buildCartItemId('french-avenue-liquid-brun', 100));
+    expect(state.items[0]?.id).toBe(LIQUID_BRUN_100ML.variantId);
     expect(state.items[0]?.quantity).toBe(1);
     expect(state.lastAddedId).toBe(state.items[0]?.id);
   });
@@ -116,13 +115,31 @@ describe('useCartStore', () => {
     expect(useCartStore.getState().items[0]?.quantity).toBe(1);
   });
 
+  it('keeps two variants of the same size as separate lines (F-25)', () => {
+    const store = useCartStore.getState();
+    store.addItem(LIQUID_BRUN_100ML);
+    store.addItem({
+      ...LIQUID_BRUN_100ML,
+      variantId: 'french-avenue-liquid-brun-100-tester',
+      formatLabel: 'Tester',
+      priceBdt: 2200,
+    });
+
+    const items = useCartStore.getState().items;
+    expect(items).toHaveLength(2);
+    expect(items.map((i) => [i.variantId, i.priceBdt])).toEqual([
+      ['french-avenue-liquid-brun-100', 2750],
+      ['french-avenue-liquid-brun-100-tester', 2200],
+    ]);
+  });
+
   it('updates quantity with cap and removes item when updated to <= 0', () => {
     const store = useCartStore.getState();
     store.addItem(LIQUID_BRUN_100ML);
     store.addItem(RAYHAAN_LION_100ML);
 
-    const brunId = buildCartItemId('french-avenue-liquid-brun', 100);
-    const lionId = buildCartItemId('rayhaan-lion', 100);
+    const brunId = LIQUID_BRUN_100ML.variantId;
+    const lionId = RAYHAAN_LION_100ML.variantId;
 
     store.updateQuantity(lionId, 12);
     expect(useCartStore.getState().items.find((i) => i.id === lionId)?.quantity).toBe(5);
@@ -142,7 +159,7 @@ describe('useCartStore', () => {
     store.openCart();
     expect(useCartStore.getState().isOpen).toBe(true);
 
-    store.removeItem(buildCartItemId('french-avenue-liquid-brun', 100));
+    store.removeItem(LIQUID_BRUN_100ML.variantId);
     expect(useCartStore.getState().items).toHaveLength(1);
 
     store.clearCart();
@@ -200,7 +217,16 @@ describe('migrateCartState', () => {
   const dummy = { ...RAYHAAN_LION_100ML, id: 'rayhaan-lion:100', quantity: 2 };
 
   it(`drops saved dummy items from carts older than version ${CART_STORE_VERSION}`, () => {
-    expect(migrateCartState({ items: [live, dummy] }, 0)).toEqual({ items: [live] });
+    expect(migrateCartState({ items: [live, dummy] }, 0)).toEqual({
+      items: [{ ...live, id: live.variantId }],
+    });
+  });
+
+  it('re-keys saved lines by variant and merges duplicates within stock', () => {
+    const again = { ...live, id: 'other:100', quantity: 3 };
+    expect(migrateCartState({ items: [live, again] }, 1)).toEqual({
+      items: [{ ...live, id: live.variantId, quantity: 3 }],
+    });
   });
 
   it('survives missing or malformed saved state without crashing', () => {

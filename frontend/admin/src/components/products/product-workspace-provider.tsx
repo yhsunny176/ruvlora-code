@@ -8,6 +8,7 @@ import {
   FragranceConcentrationEnum,
   GenderEnum,
   LongevityEnum,
+  SillageEnum,
   ProductDiscountTypeEnum,
   ProductVariantTypeEnum,
   ProductWorkspacePublishSchema,
@@ -17,6 +18,7 @@ import {
   type FragranceConcentration,
   type Gender,
   type Longevity,
+  type Sillage,
   type ProductDiscountType,
   type ProductVariantType,
   type ProductWorkspaceSave,
@@ -54,6 +56,8 @@ export interface WorkspaceVariantItem {
   lowStockThreshold: string;
   isActive: boolean;
   isMain?: boolean;
+  /** Plain text shown to shoppers; undefined on the main variant so saving never touches its note. */
+  note?: string;
 }
 
 export interface WorkspaceImageItem {
@@ -93,6 +97,7 @@ export interface ProductWorkspaceState {
   gender: Gender;
   scentFamily: ScentFamily | '';
   longevity: Longevity | '';
+  sillage: Sillage | '';
   seasons: Season[];
   skuPrefix: string;
   tags: string[];
@@ -147,6 +152,7 @@ export function createInitialWorkspaceState(product?: AdminProductRecord): Produ
       gender: 'unisex',
       scentFamily: '',
       longevity: '',
+      sillage: '',
       seasons: [],
       skuPrefix: '',
       tags: [],
@@ -186,6 +192,7 @@ export function createInitialWorkspaceState(product?: AdminProductRecord): Produ
     gender: (GenderEnum.safeParse(product.gender).data ?? 'unisex') as Gender,
     scentFamily: (ScentFamilyEnum.safeParse(product.scentFamily).data ?? '') as ScentFamily | '',
     longevity: (LongevityEnum.safeParse(product.longevity).data ?? '') as Longevity | '',
+    sillage: (SillageEnum.safeParse(product.sillage).data ?? '') as Sillage | '',
     seasons: (Array.isArray(product.seasons)
       ? product.seasons.filter((s) => SeasonEnum.safeParse(s).success)
       : []) as Season[],
@@ -237,6 +244,7 @@ export function createInitialWorkspaceState(product?: AdminProductRecord): Produ
             stockQuantity: String(v.stockQuantity),
             lowStockThreshold: String(v.lowStockThreshold),
             isActive: v.isActive,
+            note: v.note ?? '',
           }))
       : [],
     images: Array.isArray(product.images)
@@ -355,6 +363,7 @@ export function buildWorkspacePayload(
     gender: state.gender,
     scentFamily: state.scentFamily || null,
     longevity: state.longevity || null,
+    sillage: state.sillage || null,
     seasons: state.seasons,
     skuPrefix: state.skuPrefix.trim() || null,
     shortDescription: state.shortDescription.trim() || null,
@@ -385,6 +394,7 @@ export function buildWorkspacePayload(
       lowStockThreshold: Math.max(1, Number.parseInt(v.lowStockThreshold || '5', 10) || 5),
       isActive: v.isActive,
       isMain: v.isMain ?? false,
+      ...(v.note !== undefined ? { note: v.note } : {}),
     })),
     images: state.images.map((img, idx) => {
       const matchedPersistedVariant = img.variantId
@@ -547,6 +557,43 @@ export interface ProductWorkspaceContextValue {
   goToTab: (tabId: ProductEditorTabId) => void;
 }
 
+/** True when a same-site link would take the user out of this product's editor. */
+export function leavesEditor(href: string, origin: string, productId: string | undefined): boolean {
+  const url = new URL(href, origin);
+  if (url.origin !== origin) return false;
+  return productId
+    ? !url.pathname.startsWith(`/products/${productId}/`)
+    : url.pathname !== '/products/new';
+}
+
+const LEAVE_PROMPT = 'You have unsaved changes to this product. Leave without saving?';
+
+// shortcut: the browser back button is not guarded (App Router has no route-change hook); add one if Next ships it.
+function useLeaveGuard(isDirty: boolean, productId: string | undefined): void {
+  React.useEffect(() => {
+    if (!isDirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent): void => event.preventDefault();
+    const onClick = (event: MouseEvent): void => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element | null)?.closest?.('a[href]');
+      if (!(link instanceof HTMLAnchorElement) || link.target === '_blank' || link.download) return;
+      if (!leavesEditor(link.href, window.location.origin, productId)) return;
+      if (!window.confirm(LEAVE_PROMPT)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    // Capture phase so the confirm runs before next/link starts a client-side navigation.
+    document.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('click', onClick, true);
+    };
+  }, [isDirty, productId]);
+}
+
 const ProductWorkspaceContext = React.createContext<ProductWorkspaceContextValue | null>(null);
 
 export interface ProductWorkspaceProviderProps {
@@ -577,6 +624,7 @@ export function ProductWorkspaceProvider({
     JSON.stringify(createInitialWorkspaceState(initialProduct)),
   );
   const isDirty = React.useMemo(() => JSON.stringify(state) !== baseline, [state, baseline]);
+  useLeaveGuard(isDirty, productId);
   const [savingIntent, setSavingIntent] = React.useState<'draft' | 'publish' | null>(null);
   const [publishErrors, setPublishErrors] = React.useState<PublishTabErrorGroup[]>([]);
 

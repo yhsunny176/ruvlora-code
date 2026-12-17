@@ -6,12 +6,14 @@ import {
   FragranceConcentrationEnum,
   GenderEnum,
   LongevityEnum,
+  SillageEnum,
   ScentFamilyEnum,
   SeasonEnum,
   StockStatusEnum,
   type FragranceConcentration,
   type Gender,
   type Longevity,
+  type Sillage,
   type ScentFamily,
   type Season,
   type StockStatus,
@@ -27,6 +29,7 @@ import { NoteTierInputs } from '@/components/products/note-tier-inputs';
 import { QuickBrandDialog } from '@/components/products/quick-brand-dialog';
 import { TagChipInput } from '@/components/products/tag-chip-input';
 import { HighlightsEditor } from '@/components/products/highlights-editor';
+import { StockInInventoryHint } from '@/components/products/variants/variant-builder-form';
 import { useProductWorkspace } from '@/components/products/product-workspace-provider';
 import { listBrands, slugifyText, type AdminBrandRecord } from '@/lib/admin-products-client';
 import { cn } from '@/lib/utils';
@@ -46,8 +49,15 @@ const STOCK_STATUS_LABELS: Record<StockStatus, string> = {
 
 const LONGEVITY_LABELS: Record<Longevity, string> = {
   moderate: 'Moderate (4–6 hrs)',
-  long_lasting: 'Long-Lasting (7–10 hrs)',
+  long_lasting: 'Long-Lasting (6–10 hrs)',
   eternal: 'Eternal (12+ hrs)',
+};
+
+const SILLAGE_LABELS: Record<Sillage, string> = {
+  intimate: 'Intimate (close to skin)',
+  moderate: "Moderate (arm's length)",
+  strong: 'Strong (fills a room)',
+  enormous: 'Enormous (whole room)',
 };
 
 export function TabProductInformation(): React.JSX.Element {
@@ -112,6 +122,7 @@ export function TabProductInformation(): React.JSX.Element {
       gender: 'unisex',
       scentFamily: '',
       longevity: '',
+      sillage: '',
       seasons: [],
       skuPrefix: '',
       mainVolumeMl: '',
@@ -313,6 +324,28 @@ export function TabProductInformation(): React.JSX.Element {
                   ))}
                 </Select>
               </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="product-sillage">Projection</Label>
+                <Select
+                  id="product-sillage"
+                  value={state.sillage}
+                  disabled={isReadOnly}
+                  onChange={(e) =>
+                    updateState((prev) => ({
+                      ...prev,
+                      sillage: e.target.value as Sillage | '',
+                    }))
+                  }
+                >
+                  <option value="">Not set (hidden on product page)</option>
+                  {SillageEnum.options.map((item) => (
+                    <option key={item} value={item}>
+                      {SILLAGE_LABELS[item]}
+                    </option>
+                  ))}
+                </Select>
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -423,12 +456,16 @@ export function TabProductInformation(): React.JSX.Element {
                     min={0}
                     step="1"
                     value={state.mainStockQuantity}
-                    disabled={isReadOnly}
+                    disabled={isReadOnly || Boolean(state.mainVariantId)}
+                    aria-describedby={state.mainVariantId ? 'main-variant-stock-hint' : undefined}
                     onChange={(e) =>
                       updateState((prev) => ({ ...prev, mainStockQuantity: e.target.value }))
                     }
                     placeholder="0"
                   />
+                  {state.mainVariantId ? (
+                    <StockInInventoryHint id="main-variant-stock-hint" />
+                  ) : null}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="main-variant-sku">SKU (Optional)</Label>
@@ -506,7 +543,7 @@ export function TabProductInformation(): React.JSX.Element {
               <TiptapEditor
                 id="product-long-description"
                 value={state.descriptionJson}
-                disabled={isReadOnly}
+                disabled={isReadOnly || isSaving}
                 onChange={(nextJson) =>
                   updateState((prev) => ({ ...prev, descriptionJson: nextJson }))
                 }

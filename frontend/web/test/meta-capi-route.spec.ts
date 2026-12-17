@@ -141,4 +141,18 @@ describe('requestUserData', () => {
       client_ip_address: '198.51.100.4',
     });
   });
+
+  describe('TRUST_CF_CONNECTING_IP=true (VPS behind Cloudflare)', () => {
+    beforeEach(() => vi.stubEnv('TRUST_CF_CONNECTING_IP', 'true'));
+    afterEach(() => vi.unstubAllEnvs());
+
+    it('uses cf-connecting-ip and ignores a forged X-Forwarded-For', () => {
+      const headers = { 'x-forwarded-for': '1.2.3.4', 'cf-connecting-ip': '198.51.100.9' };
+      expect(requestUserData(req(headers))).toEqual({ client_ip_address: '198.51.100.9' });
+    });
+
+    it('sends no IP when Cloudflare did not set one', () => {
+      expect(requestUserData(req({ 'x-forwarded-for': '1.2.3.4' }))).toEqual({});
+    });
+  });
 });

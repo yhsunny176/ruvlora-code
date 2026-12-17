@@ -30,7 +30,7 @@ const summary = (overrides: Partial<PublicProductSummary> = {}): PublicProductSu
   compareAtPrice: 2400,
   sizesMl: [30, 100],
   defaultVariant: null,
-  primaryImage: { url: 'products/khamrah.webp', alt: 'Khamrah bottle' },
+  primaryImage: { url: 'products/khamrah.webp', alt: 'Khamrah bottle', variantId: null },
   stockState: 'in_stock',
   isFeatured: false,
   isNewArrival: true,
@@ -91,6 +91,7 @@ const detail = (overrides: Partial<PublicProductDetail> = {}): PublicProductDeta
       compareAtPrice: 2400,
       isMain: false,
       stockState: 'out_of_stock',
+      note: null,
     },
     {
       id: '44444444-4444-4444-8444-444444444444',
@@ -101,11 +102,12 @@ const detail = (overrides: Partial<PublicProductDetail> = {}): PublicProductDeta
       compareAtPrice: null,
       isMain: true,
       stockState: 'low_stock',
+      note: null,
     },
   ],
   images: [
-    { url: 'products/khamrah.webp', alt: 'Khamrah bottle' },
-    { url: 'https://cdn.other.com/k2.webp', alt: null },
+    { url: 'products/khamrah.webp', alt: 'Khamrah bottle', variantId: null },
+    { url: 'https://cdn.other.com/k2.webp', alt: null, variantId: null },
   ],
   notePyramid: {
     top: [{ name: 'Cinnamon', slug: 'cinnamon', category: 'Spicy', iconUrl: null }],
@@ -188,14 +190,26 @@ describe('toCatalogListItem default variant', () => {
     compareAtPrice: 4500,
     isMain: true,
     stockState: 'in_stock' as const,
+    note: null,
   };
+
+  it('shows the card sold out when the variant it sells is sold out', () => {
+    const item = toCatalogListItem(
+      summary({
+        stockState: 'in_stock',
+        defaultVariant: { ...defaultVariant, stockState: 'out_of_stock' },
+      }),
+      MEDIA,
+    );
+    expect(item).toMatchObject({ inStock: false, stockState: 'out_of_stock', priceBdt: 4200 });
+  });
 
   it('sells and prices the API default variant, with its real variant ID', () => {
     const item = toCatalogListItem(summary({ defaultVariant }), MEDIA);
     expect(item).toMatchObject({
       defaultVariantId: V100,
       defaultSizeMl: 100,
-      defaultFormatLabel: 'Full Bottle',
+      defaultFormatLabel: 'Full Presentation',
       priceBdt: 4200,
       compareAtPriceBdt: 4500,
       discountPercent: 7,
@@ -225,14 +239,16 @@ describe('toCatalogProductDetail', () => {
     expect(view.variants).toEqual([
       expect.objectContaining({
         sizeMl: 30,
-        formatLabel: 'Travel Decant',
+        variantType: 'decant',
+        formatLabel: 'Decant',
+        note: null,
         priceBdt: 1800,
         compareAtPriceBdt: 2400,
         inStock: false,
       }),
       expect.objectContaining({
         sizeMl: 100,
-        formatLabel: 'Full Bottle',
+        formatLabel: 'Full Presentation',
         priceBdt: 4200,
         inStock: true,
         stockState: 'low_stock',
@@ -244,6 +260,12 @@ describe('toCatalogProductDetail', () => {
       'https://cdn.other.com/k2.webp',
     ]);
     expect(view.images[1]!.alt).toBe('Khamrah');
+    expect(view.images.map((i) => i.variantId)).toEqual([null, null]);
+    const linked = toCatalogProductDetail(
+      detail({ images: [{ url: 'products/d.webp', alt: null, variantId: 'v-decant' }] }),
+      MEDIA,
+    );
+    expect(linked.images[0]!.variantId).toBe('v-decant');
     expect(view.notes).toEqual(['Cinnamon', 'Praline', 'Vanilla']);
     expect(view.notePyramid.top).toEqual([{ name: 'Cinnamon', category: 'Spicy' }]);
     expect(view.performance).toMatchObject({
@@ -341,6 +363,23 @@ describe('catalog fetchers', () => {
         total: 1,
       },
     });
+  });
+
+  it('sends INTERNAL_API_KEY so server fetches skip the per-IP limit, and nothing when unset', async () => {
+    const list = jsonResponse({ data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 0 } });
+    const fetchImpl = vi.fn().mockImplementation(async () => list.clone());
+    const opts = { apiBaseUrl: API, mediaBaseUrl: MEDIA, fetchImpl };
+
+    vi.stubEnv('INTERNAL_API_KEY', 'k'.repeat(32));
+    await fetchCatalogProducts({}, opts);
+    expect(fetchImpl.mock.calls[0]?.[1]).toMatchObject({
+      headers: { 'x-internal-key': 'k'.repeat(32) },
+    });
+
+    vi.stubEnv('INTERNAL_API_KEY', '');
+    await fetchCatalogProducts({}, opts);
+    expect(fetchImpl.mock.calls[1]?.[1]).toMatchObject({ headers: {} });
+    vi.unstubAllEnvs();
   });
 
   it('returns typed errors instead of dummy data', async () => {

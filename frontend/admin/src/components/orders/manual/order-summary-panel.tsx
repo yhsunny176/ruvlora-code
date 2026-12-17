@@ -120,6 +120,20 @@ export function OrderSummaryPanel({
 
         <dl className="border-ledger border-t pt-3">
           <Row label="Subtotal">{formatBdt(summary.subtotal)}</Row>
+          {summary.giftUnits > 0 ? (
+            <div className="flex justify-between gap-4 py-1 text-sm">
+              <dt className="text-walnut">
+                Gifts · {summary.giftUnits} {summary.giftUnits === 1 ? 'item' : 'items'}
+                {summary.giftTotal > 0 ? ' (included)' : ''}
+                <span className="text-muted block text-xs">
+                  worth {formatBdt(summary.giftWorth)}
+                </span>
+              </dt>
+              <dd className="text-espresso text-right tabular-nums">
+                {summary.giftTotal > 0 ? formatBdt(summary.giftTotal) : 'Free'}
+              </dd>
+            </div>
+          ) : null}
           {summary.productDiscount > 0 ? (
             <Row label="Product discounts (included)">− {formatBdt(summary.productDiscount)}</Row>
           ) : null}
@@ -130,8 +144,8 @@ export function OrderSummaryPanel({
             {summary.delivery === null ? '—' : formatBdt(summary.delivery)}
           </Row>
           <div className="border-ledger mt-1 flex justify-between border-t pt-2.5 text-base font-semibold">
-            <span className="text-espresso">Total (COD)</span>
-            <span className="text-espresso tabular-nums">{formatBdt(summary.total)}</span>
+            <dt className="text-espresso">Total (COD)</dt>
+            <dd className="text-espresso tabular-nums">{formatBdt(summary.total)}</dd>
           </div>
         </dl>
 

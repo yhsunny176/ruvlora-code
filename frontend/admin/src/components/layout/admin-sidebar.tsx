@@ -235,7 +235,10 @@ export function AdminDashboardShell({
   return (
     <div className="bg-canvas text-espresso min-h-screen">
       {/* Desktop Fixed Left Sidebar (240px matching screen-1.jpg) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 lg:block">
+      <aside
+        aria-label="Admin navigation"
+        className="fixed inset-y-0 left-0 z-30 hidden w-60 lg:block"
+      >
         <React.Suspense fallback={<div className="bg-sidebar h-full w-full" />}>
           <SidebarContent />
         </React.Suspense>
@@ -305,9 +308,9 @@ export function AdminDashboardShell({
       ) : null}
 
       {/* Main Workspace */}
-      <div className="flex min-h-screen flex-col pb-16 lg:pb-0 lg:pl-60">
+      <main className="flex min-h-screen flex-col pb-16 lg:pb-0 lg:pl-60">
         {blocked ? <NoAccess /> : children}
-      </div>
+      </main>
 
       {/* Mobile Persistent Bottom Bar */}
       <nav

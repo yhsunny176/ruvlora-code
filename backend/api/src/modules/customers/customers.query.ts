@@ -8,7 +8,7 @@ import {
   type AdminCustomerListQuery,
   type AdminCustomerOrder,
 } from '@ruvlora/shared';
-import { phoneSearchDigits } from '../orders/orders-admin.mappers';
+import { dhakaDayRange, phoneSearchDigits } from '../../common/search-filters';
 
 type Num = number | string;
 type When = Date | string;
@@ -230,6 +230,9 @@ export function customerListSql(query: AdminCustomerListQuery): SQL {
   if (query.q) filters.push(searchSql(query.q));
   const segment = SEGMENT_FILTER[query.segment];
   if (segment) filters.push(segment);
+  const { start, endExclusive } = dhakaDayRange(query.from, query.to);
+  if (start) filters.push(sql`c.created_at >= ${start.toISOString()}::timestamptz`);
+  if (endExclusive) filters.push(sql`c.created_at < ${endExclusive.toISOString()}::timestamptz`);
   const where = filters.length ? sql`where ${sql.join(filters, sql` and `)}` : sql``;
   return sql`
     select ${customerColumns}, count(*) over () as "totalRows"

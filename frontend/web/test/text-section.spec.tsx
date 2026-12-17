@@ -13,7 +13,7 @@ describe('TextSection (Section 9 — ruvlora-design/text-section.jpg)', () => {
     expect(EDITORIAL_STATEMENT).toBe(
       'Bringing together Middle Eastern, niche and designer fragrances under RUVLORA, with every bottle 100% authentic and a collection curated for those who want to smell as premium as they look.',
     );
-    expect(EDITORIAL_INK_MUTED).toBe('#9E9D99');
+    expect(EDITORIAL_INK_MUTED).toBe('#949391');
     expect(EDITORIAL_INK_ACTIVE).toBe('#26150E');
   });
 

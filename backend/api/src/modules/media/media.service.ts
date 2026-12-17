@@ -11,8 +11,9 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, ilike, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
+import { isUniqueViolation } from '../../common/pg-errors';
 import { db } from '../../database';
-import { mediaAssets, productImages } from '../../database/schema';
+import { banners, brands, mediaAssets, productImages } from '../../database/schema';
 import { R2StorageClient } from './r2-storage.client';
 import { loadSharp } from './sharp-loader';
 import { MAX_INPUT_PIXELS, encodeImage, type EncodeResult } from './image-encoder';
@@ -65,18 +66,6 @@ export interface UploadMediaMetadata {
 export interface DraftTarget {
   batchId: string;
   clientId: string;
-}
-
-/** Postgres unique violation, raw or wrapped by drizzle (`cause`). */
-function isUniqueViolation(error: unknown): boolean {
-  const code = (value: unknown): unknown =>
-    typeof value === 'object' && value !== null ? (value as { code?: unknown }).code : undefined;
-  return (
-    code(error) === '23505' ||
-    code(
-      typeof error === 'object' && error !== null ? (error as { cause?: unknown }).cause : null,
-    ) === '23505'
-  );
 }
 
 /** Drafts older than this are deleted by the sweep (abandoned converter sessions). */
@@ -527,9 +516,7 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
     const usageCounts = await this.getUsageCounts(rows);
 
     return {
-      data: rows.map((row) =>
-        mapMediaRow(row, (usageCounts.get(row.fullUrl) ?? 0) + (usageCounts.get(row.cardUrl) ?? 0)),
-      ),
+      data: rows.map((row) => mapMediaRow(row, assetUsage(row, usageCounts))),
       meta: {
         page,
         limit,
@@ -580,10 +567,7 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
 
     const record = updated ?? existing;
     const usageCounts = await this.getUsageCounts([record]);
-    return mapMediaRow(
-      record,
-      (usageCounts.get(record.fullUrl) ?? 0) + (usageCounts.get(record.cardUrl) ?? 0),
-    );
+    return mapMediaRow(record, assetUsage(record, usageCounts));
   }
 
   async deleteMedia(id: string): Promise<{ deleted: boolean; id: string }> {
@@ -697,21 +681,36 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
     const counts = new Map<string, number>();
     if (rows.length === 0) return counts;
 
-    const urls = Array.from(new Set(rows.flatMap((r) => [r.fullUrl, r.cardUrl])));
+    const urls = Array.from(new Set(rows.flatMap(assetUrls)));
     if (urls.length === 0) return counts;
 
-    const matches = await db
-      .select({
-        imageUrl: productImages.imageUrl,
-        count: sql<number>`count(*)::int`,
-      })
-      .from(productImages)
-      .where(inArray(productImages.imageUrl, urls))
-      .groupBy(productImages.imageUrl);
+    // Every table that stores a media URL: product photos, banners (desktop + mobile), brand logos.
+    const result = await db.execute<{ url: string; count: number }>(sql`
+      select u.url, count(*)::int as count from (
+        select ${productImages.imageUrl} as url from ${productImages}
+        union all select ${banners.desktopImageUrl} from ${banners}
+        union all select ${banners.mobileImageUrl} from ${banners}
+        union all select ${brands.logoUrl} from ${brands}
+      ) u
+      where u.url in (${sql.join(
+        urls.map((url) => sql`${url}`),
+        sql`, `,
+      )})
+      group by u.url`);
 
-    for (const row of matches) {
-      counts.set(row.imageUrl, row.count);
+    for (const row of result.rows) {
+      counts.set(row.url, Number(row.count));
     }
     return counts;
   }
+}
+
+function assetUrls(row: typeof mediaAssets.$inferSelect): string[] {
+  return [row.fullUrl, row.cardUrl, row.thumbnailUrl, row.masterUrl].filter((url): url is string =>
+    Boolean(url),
+  );
+}
+
+function assetUsage(row: typeof mediaAssets.$inferSelect, counts: Map<string, number>): number {
+  return assetUrls(row).reduce((sum, url) => sum + (counts.get(url) ?? 0), 0);
 }

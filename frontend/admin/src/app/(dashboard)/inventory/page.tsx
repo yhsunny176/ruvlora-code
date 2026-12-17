@@ -4,15 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import {
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight,
-  History,
-  PackageCheck,
-  RefreshCw,
-  Search,
-} from 'lucide-react';
+import { AlertCircle, History, PackageCheck, RefreshCw, Search } from 'lucide-react';
 import {
   InventoryStockFilterEnum,
   type AdminInventoryItem,
@@ -26,9 +18,12 @@ import {
   type InventoryCardKey,
 } from '@/components/inventory/inventory-table';
 import { Button } from '@/components/ui/button';
+import { TablePagination, useClampPage } from '@/components/ui/table-pagination';
 import { listInventory, type InventoryListParams } from '@/lib/admin-inventory-client';
 import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
+import { useDebounced } from '@/lib/use-debounced';
+import { errorMessage } from '@/lib/error-message';
 
 const PAGE_SIZE = 20;
 
@@ -45,9 +40,6 @@ const SUBTITLES: Record<InventoryStockFilter, string> = {
   all: 'All variants',
 };
 
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
-
 function InventoryPageContent(): React.JSX.Element {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -56,14 +48,10 @@ function InventoryPageContent(): React.JSX.Element {
   const parsedStock = InventoryStockFilterEnum.safeParse(searchParams?.get('stock'));
   const stock: InventoryStockFilter = parsedStock.success ? parsedStock.data : 'attention';
   const [search, setSearch] = React.useState('');
-  const [debouncedSearch, setDebouncedSearch] = React.useState('');
   const [page, setPage] = React.useState(1);
   const [adjusting, setAdjusting] = React.useState<AdminInventoryItem | null>(null);
 
-  React.useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
-    return () => clearTimeout(timer);
-  }, [search]);
+  const debouncedSearch = useDebounced(search);
 
   React.useEffect(() => setPage(1), [stock, debouncedSearch]);
 
@@ -80,6 +68,7 @@ function InventoryPageContent(): React.JSX.Element {
 
   const items = listQuery.data?.items ?? [];
   const meta = listQuery.data?.meta;
+  useClampPage(page, meta?.totalPages, setPage);
   const activeCard: InventoryCardKey | null =
     stock === 'all' || stock === 'in' || stock === 'low' || stock === 'out' ? stock : null;
 
@@ -201,36 +190,15 @@ function InventoryPageContent(): React.JSX.Element {
             <div className="md:hidden">
               <InventoryCardList items={items} canAdjust={!isReadOnly} onAdjust={setAdjusting} />
             </div>
-            {meta && meta.totalPages > 1 ? (
-              <div className="border-ledger text-walnut flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
-                <span className="tabular-nums">
-                  {(meta.page - 1) * meta.limit + 1}–{Math.min(meta.page * meta.limit, meta.total)}{' '}
-                  of {meta.total}
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page <= 1 || listQuery.isFetching}
-                    onClick={() => setPage((p) => p - 1)}
-                    aria-label="Previous page"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <span className="tabular-nums">
-                    Page {meta.page} of {meta.totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= meta.totalPages || listQuery.isFetching}
-                    onClick={() => setPage((p) => p + 1)}
-                    aria-label="Next page"
-                  >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
+            {meta ? (
+              <TablePagination
+                page={meta.page}
+                limit={meta.limit}
+                total={meta.total}
+                totalPages={meta.totalPages}
+                busy={listQuery.isFetching}
+                onPageChange={setPage}
+              />
             ) : null}
           </>
         )}

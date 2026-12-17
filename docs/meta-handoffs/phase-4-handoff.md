@@ -24,9 +24,9 @@ Date: 2026-12-15 · on `dev`. Owner decisions: Purchase counts **at order placem
 - Live (test API :4100 with Meta on + test event code, storefront :3000, real dev DB): 5 guest orders; each logged `Meta Purchase sent for RL-…` (Graph API 2xx). Browser: exactly one `fbq('track','Purchase', {value: 4270, content_ids:[variant uuid], order_id}, {eventID:'purchase_RL-20261215-7SK9'})`, zero after reload; DB total 4270 matched. Test orders, customers and inventory logs purged and stock restored.
 - Gotchas: Playwright never shows `/tr` beacons (fbevents.js stays silent under automation; Edge's tracking prevention also blocks it), so check `fbq` calls or use Chrome DevTools MCP. Checkout throttle is 3 orders / 15 min per IP: restart the test API to reset it.
 
-## 4. Owner to do
+## 4. Production
 
-- Add the five API `META_*` vars to the **API** Vercel project (Production: `META_TEST_EVENT_CODE` empty), then confirm one real order shows as a deduplicated Purchase (Browser + Server) in Events Manager.
+- 2026-12-15: released via PR #31 (Actions run 49363015551). Owner added the API `META_*` vars in Vercel and confirmed a live order shows Purchase from both Browser and Server in Events Manager.
 
 ## 5. Next session starter
 

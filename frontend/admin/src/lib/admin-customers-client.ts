@@ -20,15 +20,47 @@ import {
   type AdminCustomerUpdate,
 } from '@ruvlora/shared';
 import { adminApiFetch } from './query-client';
+import { formatListDate, type ProductExportRow } from './product-list-format';
 
 // ---------------------------------------------------------------------------
 // URL <-> filters
 // ---------------------------------------------------------------------------
 
+export type JoinedPeriod = 'day' | 'month' | 'year';
+
+export const JOINED_PERIODS: ReadonlyArray<{ id: JoinedPeriod; label: string }> = [
+  { id: 'day', label: 'Day' },
+  { id: 'month', label: 'Month' },
+  { id: 'year', label: 'Year' },
+];
+
+const JOINED_PATTERN: Record<JoinedPeriod, RegExp> = {
+  day: /^\d{4}-\d{2}-\d{2}$/,
+  month: /^\d{4}-\d{2}$/,
+  year: /^\d{4}$/,
+};
+
+/** Inclusive calendar days for a joined day (`YYYY-MM-DD`), month (`YYYY-MM`) or year (`YYYY`). */
+export function joinedRange(period: JoinedPeriod, on: string): { from: string; to: string } | null {
+  if (!JOINED_PATTERN[period].test(on)) return null;
+  const [y = 0, m = 1, d = 1] = on.split('-').map(Number);
+  const real = new Date(Date.UTC(y, m - 1, d));
+  if (real.getUTCFullYear() !== y || real.getUTCMonth() !== m - 1 || real.getUTCDate() !== d) {
+    return null;
+  }
+  const day = (date: Date) => date.toISOString().slice(0, 10);
+  if (period === 'day') return { from: on, to: on };
+  if (period === 'month') return { from: `${on}-01`, to: day(new Date(Date.UTC(y, m, 0))) };
+  return { from: `${on}-01-01`, to: `${on}-12-31` };
+}
+
 export interface AdminCustomerListParams {
   q?: string | undefined;
   segment?: AdminCustomerSegment | undefined;
   sort?: AdminCustomerSort | undefined;
+  /** Joined-date filter; both or neither. */
+  period?: JoinedPeriod | undefined;
+  on?: string | undefined;
   page?: number | undefined;
   limit?: number | undefined;
 }
@@ -54,6 +86,12 @@ export function parseCustomerListUrl(search: URLSearchParams): AdminCustomerList
   if (segment.success && segment.data !== 'all') result.segment = segment.data;
   const sort = AdminCustomerSortEnum.safeParse(search.get('sort'));
   if (sort.success && sort.data !== 'recent') result.sort = sort.data;
+  const period = search.get('period') as JoinedPeriod | null;
+  const on = search.get('on') ?? '';
+  if (period && period in JOINED_PATTERN && joinedRange(period, on)) {
+    result.period = period;
+    result.on = on;
+  }
   const page = Number(search.get('page'));
   if (Number.isInteger(page) && page > 1) result.page = page;
   return result;
@@ -64,6 +102,10 @@ export function buildCustomerListSearch(params: AdminCustomerListParams): string
   if (params.q) qs.set('q', params.q);
   if (params.segment && params.segment !== 'all') qs.set('segment', params.segment);
   if (params.sort && params.sort !== 'recent') qs.set('sort', params.sort);
+  if (params.period && params.on) {
+    qs.set('period', params.period);
+    qs.set('on', params.on);
+  }
   if (params.page && params.page > 1) qs.set('page', String(params.page));
   if (params.limit) qs.set('limit', String(params.limit));
   const search = qs.toString();
@@ -97,11 +139,54 @@ function parseOrThrow<T>(
   throw new Error(`The server sent ${what} in an unexpected format.`);
 }
 
+/** API query: the joined period goes out as an inclusive `from`/`to` day range. */
+export function customerApiSearch(params: AdminCustomerListParams): string {
+  const { period, on, ...rest } = params;
+  const qs = new URLSearchParams(buildCustomerListSearch(rest));
+  const range = period && on ? joinedRange(period, on) : null;
+  if (range) {
+    qs.set('from', range.from);
+    qs.set('to', range.to);
+  }
+  const search = qs.toString();
+  return search ? `?${search}` : '';
+}
+
 export async function listAdminCustomers(
   params: AdminCustomerListParams = {},
 ): Promise<AdminCustomerListResponse> {
-  const data = await adminApiFetch<unknown>(`/admin/customers${buildCustomerListSearch(params)}`);
+  const data = await adminApiFetch<unknown>(`/admin/customers${customerApiSearch(params)}`);
   return parseOrThrow(AdminCustomerListResponseSchema, data, 'the customer list');
+}
+
+/** Every customer matching the filters (100 per request), for export. */
+export async function listAllAdminCustomers(
+  params: AdminCustomerListParams,
+): Promise<AdminCustomerListItem[]> {
+  const all: AdminCustomerListItem[] = [];
+  for (let page = 1; ; page += 1) {
+    const res = await listAdminCustomers({ ...params, page, limit: 100 });
+    all.push(...res.items);
+    if (res.items.length === 0 || page * res.limit >= res.total) return all;
+  }
+}
+
+export function toCustomerExportRows(items: readonly AdminCustomerListItem[]): ProductExportRow[] {
+  return items.map((c) => ({
+    Name: c.name,
+    Phone: c.phone,
+    Email: c.email ?? '',
+    District: c.district ?? '',
+    Orders: c.orders.total,
+    Delivered: c.orders.delivered,
+    Open: c.orders.open,
+    Cancelled: c.orders.cancelled,
+    Returned: c.orders.returned,
+    'Total Spent (BDT)': c.totalSpent,
+    'Last Order': c.lastOrderAt ? formatListDate(c.lastOrderAt) : '',
+    Joined: formatListDate(c.createdAt),
+    Status: c.isBlocked ? 'Blocked' : 'Active',
+  }));
 }
 
 export async function getAdminCustomerStats(): Promise<AdminCustomerStats> {

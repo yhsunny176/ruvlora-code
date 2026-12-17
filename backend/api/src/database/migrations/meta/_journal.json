@@ -141,6 +141,34 @@
       "when": 1796892819295,
       "tag": "0019_profile_addresses",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797325828913,
+      "tag": "0020_product_variants_note",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797339355313,
+      "tag": "0021_enable_rls_public_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797343659534,
+      "tag": "0022_order_items_is_gift",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797431989027,
+      "tag": "0023_wishlist_items",
+      "breakpoints": true
     }
   ]
 }

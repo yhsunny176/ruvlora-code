@@ -1,0 +1,40 @@
+# Build context for backend/api, frontend/web and frontend/admin Dockerfiles.
+# Secrets never enter an image: env comes from the runtime (Dokploy / compose).
+# `**/` matters: a bare `.env` only matches the repo root, not frontend/web/.env.
+**/.env
+**/.env.*
+**/*.env
+!**/.env.example
+**/*.pem
+**/*.key
+
+# Installed or built output (rebuilt inside the image)
+**/node_modules
+**/.next
+**/dist
+**/dist-vercel
+**/.turbo
+**/coverage
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+
+# Not needed to build or run the apps
+.git
+.github
+.husky
+.claude
+.agent
+.agents
+.impeccable
+.vercel
+agent-skills
+ruvlora-design
+unslop
+assets
+docs
+spec
+tasks
+scripts
+**/e2e
+*.md
