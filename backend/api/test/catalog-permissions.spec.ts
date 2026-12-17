@@ -7,6 +7,7 @@ import { GlobalHttpExceptionFilter } from '../src/common/filters/http-exception.
 import { AuthGuard } from '../src/modules/auth/auth.guard';
 import { RolesGuard } from '../src/modules/auth/roles.guard';
 import { BrandsController } from '../src/modules/catalog/brands.controller';
+import { BrandsService } from '../src/modules/catalog/brands.service';
 import { ProductsAdminController } from '../src/modules/catalog/products-admin.controller';
 import { ProductsController } from '../src/modules/catalog/products.controller';
 import { ProductsService } from '../src/modules/catalog/products.service';
@@ -15,7 +16,7 @@ import { InventoryService } from '../src/modules/inventory/inventory.service';
 import { PermissionsGuard } from '../src/modules/permissions/permissions.guard';
 import { PermissionsService } from '../src/modules/permissions/permissions.service';
 
-// BrandsController queries the db directly; any use throws (a 500), so the real database is never hit.
+// Services are stubbed; any stray db use throws (a 500), so the real database is never hit.
 jest.mock('../src/database', () => ({
   db: new Proxy(
     {},
@@ -66,6 +67,7 @@ describe('catalog + inventory permission gates', () => {
         PermissionsGuard,
         { provide: PermissionsService, useValue: { forAdmin } },
         { provide: ProductsService, useValue: anyService() },
+        { provide: BrandsService, useValue: anyService() },
         { provide: InventoryService, useValue: anyService() },
         { provide: APP_FILTER, useClass: GlobalHttpExceptionFilter },
       ],
