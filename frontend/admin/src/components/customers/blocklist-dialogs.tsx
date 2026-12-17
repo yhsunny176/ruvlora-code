@@ -19,9 +19,7 @@ import {
 } from '@/lib/admin-blocklist-client';
 import { BLOCK_REASON_MAX, adminCustomerKeys } from '@/lib/admin-customers-client';
 import { cn } from '@/lib/utils';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
+import { errorMessage } from '@/lib/error-message';
 
 const typeName = (type: BlockedEntityType) => (type === 'ip' ? 'IP address' : 'phone number');
 

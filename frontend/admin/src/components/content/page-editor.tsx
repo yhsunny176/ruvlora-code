@@ -26,9 +26,7 @@ import {
   type PageFormValues,
 } from '@/lib/admin-pages-client';
 import { cn } from '@/lib/utils';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
+import { errorMessage } from '@/lib/error-message';
 
 function Counter({ value, target }: { value: string; target: number }): React.JSX.Element {
   return (

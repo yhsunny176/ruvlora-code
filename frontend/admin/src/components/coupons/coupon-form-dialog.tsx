@@ -21,15 +21,13 @@ import {
   type CouponFormField,
   type CouponFormValues,
 } from '@/lib/admin-coupons-client';
+import { errorMessage } from '@/lib/error-message';
 
 export interface CouponFormDialogProps {
   /** Coupon being edited; omit to create one. */
   coupon?: AdminCoupon | undefined;
   onClose: () => void;
 }
-
-const errorMessage = (error: unknown): string =>
-  error instanceof Error && error.message ? error.message : 'Couldn’t save the coupon.';
 
 export function CouponFormDialog({ coupon, onClose }: CouponFormDialogProps): React.JSX.Element {
   const formId = React.useId();
@@ -48,7 +46,7 @@ export function CouponFormDialog({ coupon, onClose }: CouponFormDialogProps): Re
       await queryClient.invalidateQueries({ queryKey: adminCouponKeys.all });
       onClose();
     },
-    onError: (error) => setServerError(errorMessage(error)),
+    onError: (error) => setServerError(errorMessage(error, 'Couldn’t save the coupon.')),
   });
 
   const set = <K extends CouponFormField>(field: K, value: CouponFormValues[K]): void => {

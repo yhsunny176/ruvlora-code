@@ -30,6 +30,7 @@ import {
   type PopupFormValues,
 } from '@/lib/admin-popups-client';
 import { cn } from '@/lib/utils';
+import { errorMessage } from '@/lib/error-message';
 
 export interface PopupEditorProps {
   /** Every saved popup, in priority order. */
@@ -38,9 +39,6 @@ export interface PopupEditorProps {
   popup?: Popup | undefined;
   onClose: () => void;
 }
-
-const errorMessage = (error: unknown): string =>
-  error instanceof Error && error.message ? error.message : 'Couldn’t save the popup.';
 
 export function PopupEditor({ items, popup, onClose }: PopupEditorProps): React.JSX.Element {
   const formId = React.useId();
@@ -68,7 +66,8 @@ export function PopupEditor({ items, popup, onClose }: PopupEditorProps): React.
         next.findIndex((p) => p.id === id),
       );
       setErrors(fieldErrors);
-      if (Object.keys(fieldErrors).length === 0) setServerError(errorMessage(error));
+      if (Object.keys(fieldErrors).length === 0)
+        setServerError(errorMessage(error, 'Couldn’t save the popup.'));
     },
   });
 
