@@ -24,13 +24,10 @@ import { CheckoutItemCard } from '@/components/checkout/checkout-item-card';
 import { CheckoutSelect } from '@/components/checkout/checkout-select';
 import { OrderConfirmModal } from '@/components/checkout/order-confirm-modal';
 import { useStorefrontAuth } from '@/components/providers/auth-provider';
-import {
-  BANGLADESH_DISTRICTS,
-  getUpazilasForDistrict,
-  isValidBangladeshPhone,
-} from '@/lib/bangladesh-locations';
+import { BANGLADESH_DISTRICTS, getUpazilasForDistrict } from '@/lib/bangladesh-locations';
 import {
   CheckoutApiError,
+  checkoutFieldErrorsFromApi,
   FALLBACK_CHECKOUT_ZONES,
   fetchCheckoutDeliveryZones,
   previewCheckoutCoupon,
@@ -38,6 +35,9 @@ import {
   submitCodCheckout,
   type CheckoutCouponPreview,
   type CheckoutDeliveryZone,
+  type CheckoutFieldErrors,
+  type CheckoutFieldKey,
+  validateCheckoutForm,
   zoneSlugForDistrict,
 } from '@/lib/checkout-client';
 import { metaCartData } from '@/lib/meta/funnel-events';
@@ -59,19 +59,8 @@ export interface CheckoutFormClientProps {
   buyNow?: BuyNowHandoff | null | undefined;
 }
 
-type FieldErrorKey =
-  | 'customerName'
-  | 'customerPhone'
-  | 'customerEmail'
-  | 'deliveryDistrict'
-  | 'deliveryCity'
-  | 'deliveryAddress'
-  | 'orderNotes'
-  | 'turnstile';
-
-type FieldErrors = Partial<Record<FieldErrorKey, string>>;
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+type FieldErrorKey = CheckoutFieldKey;
+type FieldErrors = CheckoutFieldErrors;
 
 function CheckoutSkeleton(): React.JSX.Element {
   return (
@@ -382,45 +371,16 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
     }
   };
 
-  const validateForm = (): FieldErrors => {
-    const errors: FieldErrors = {};
-    const trimmedName = customerName.trim();
-    const trimmedEmail = customerEmail.trim();
-    const trimmedThana = deliveryThana.trim();
-    const trimmedAddress = deliveryAddress.trim();
-
-    if (trimmedName.length < 2) {
-      errors.customerName = 'Please enter your full name (at least 2 characters).';
-    } else if (trimmedName.length > 100) {
-      errors.customerName = 'Name cannot exceed 100 characters.';
-    }
-
-    if (!isValidBangladeshPhone(customerPhone)) {
-      errors.customerPhone = 'Enter a valid 11-digit Bangladesh mobile number (e.g. 017XXXXXXXX).';
-    }
-
-    if (trimmedEmail && !EMAIL_PATTERN.test(trimmedEmail)) {
-      errors.customerEmail = 'Enter a valid email address or leave this field blank.';
-    }
-
-    if (!deliveryDistrict.trim()) {
-      errors.deliveryDistrict = 'Select your delivery district.';
-    }
-
-    if (!trimmedThana) {
-      errors.deliveryCity = 'Select your Thana or Upazila.';
-    }
-
-    if (trimmedAddress.length < 5) {
-      errors.deliveryAddress = 'Enter your detailed street address (road, house number, and flat).';
-    }
-
-    if (orderNotes.trim().length > 500) {
-      errors.orderNotes = 'Delivery instructions cannot exceed 500 characters.';
-    }
-
-    return errors;
-  };
+  const validateForm = (): FieldErrors =>
+    validateCheckoutForm({
+      customerName,
+      customerPhone,
+      customerEmail,
+      deliveryDistrict,
+      deliveryThana,
+      deliveryAddress,
+      orderNotes,
+    });
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -482,23 +442,7 @@ export function CheckoutFormClient({ buyNow = null }: CheckoutFormClientProps): 
         if (error.liveZones) {
           setZones(error.liveZones);
         }
-        const apiFieldErrors: FieldErrors = {};
-        if (error.errors) {
-          for (const issue of error.errors) {
-            const field = issue.field as FieldErrorKey;
-            if (
-              field === 'customerName' ||
-              field === 'customerPhone' ||
-              field === 'customerEmail' ||
-              field === 'deliveryCity' ||
-              field === 'deliveryAddress' ||
-              field === 'orderNotes' ||
-              field === 'turnstile'
-            ) {
-              apiFieldErrors[field] = issue.message;
-            }
-          }
-        }
+        const apiFieldErrors = checkoutFieldErrorsFromApi(error.errors);
         if (Object.keys(apiFieldErrors).length > 0) {
           setFieldErrors(apiFieldErrors);
           focusFirstError(apiFieldErrors);

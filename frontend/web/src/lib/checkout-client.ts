@@ -10,7 +10,7 @@ import {
   zoneKindForZoneName,
 } from '@ruvlora/shared';
 import { isAuthApiConfigured, resolveAuthApiUrl, type ApiFieldIssue } from '@/lib/auth-client';
-import { normalizeBangladeshPhone } from '@/lib/bangladesh-locations';
+import { isValidBangladeshPhone, normalizeBangladeshPhone } from '@/lib/bangladesh-locations';
 import type { CartItem } from '@/stores/cart-store';
 
 export type DeliveryZoneSlug = 'inside-dhaka' | 'sub-dhaka' | 'outside-dhaka';
@@ -46,6 +46,95 @@ export interface CheckoutOrderSubmission {
   readonly orderNotes?: string | undefined;
   readonly items: readonly CartItem[];
   readonly turnstileToken?: string | undefined;
+}
+
+export type CheckoutFieldKey =
+  | 'customerName'
+  | 'customerPhone'
+  | 'customerEmail'
+  | 'deliveryDistrict'
+  | 'deliveryCity'
+  | 'deliveryAddress'
+  | 'orderNotes'
+  | 'turnstile';
+
+export type CheckoutFieldErrors = Partial<Record<CheckoutFieldKey, string>>;
+
+export interface CheckoutFormValues {
+  readonly customerName: string;
+  readonly customerPhone: string;
+  readonly customerEmail: string;
+  readonly deliveryDistrict: string;
+  readonly deliveryThana: string;
+  readonly deliveryAddress: string;
+  readonly orderNotes: string;
+}
+
+const CHECKOUT_FIELD_KEYS: ReadonlySet<string> = new Set<CheckoutFieldKey>([
+  'customerName',
+  'customerPhone',
+  'customerEmail',
+  'deliveryDistrict',
+  'deliveryCity',
+  'deliveryAddress',
+  'orderNotes',
+  'turnstile',
+]);
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** The API gets one address line: the street address, thana and district joined. */
+function combineDeliveryAddress(address: string, thana: string, district: string): string {
+  return `${address.trim()}, ${thana.trim()}, ${district}`;
+}
+
+/** Client-side checks with the same limits as `CreateOrderDtoSchema` (F-29). */
+export function validateCheckoutForm(values: CheckoutFormValues): CheckoutFieldErrors {
+  const errors: CheckoutFieldErrors = {};
+  const name = values.customerName.trim();
+  const email = values.customerEmail.trim();
+  const thana = values.deliveryThana.trim();
+  const address = values.deliveryAddress.trim();
+
+  if (name.length < 2) {
+    errors.customerName = 'Please enter your full name (at least 2 characters).';
+  } else if (name.length > 150) {
+    errors.customerName = 'Name cannot exceed 150 characters.';
+  }
+  if (!isValidBangladeshPhone(values.customerPhone)) {
+    errors.customerPhone = 'Enter a valid 11-digit Bangladesh mobile number (e.g. 017XXXXXXXX).';
+  }
+  if (email && !EMAIL_PATTERN.test(email)) {
+    errors.customerEmail = 'Enter a valid email address or leave this field blank.';
+  }
+  if (!values.deliveryDistrict.trim()) {
+    errors.deliveryDistrict = 'Select your delivery district.';
+  }
+  if (!thana) {
+    errors.deliveryCity = 'Select your Thana or Upazila.';
+  }
+  if (address.length < 5) {
+    errors.deliveryAddress = 'Enter your detailed street address (road, house number, and flat).';
+  } else if (combineDeliveryAddress(address, thana, values.deliveryDistrict).length > 500) {
+    errors.deliveryAddress = 'Street address is too long. Please shorten it.';
+  }
+  if (values.orderNotes.trim().length > 500) {
+    errors.orderNotes = 'Delivery instructions cannot exceed 500 characters.';
+  }
+  return errors;
+}
+
+/** API field issues the checkout form can show next to an input; the rest only toast. */
+export function checkoutFieldErrorsFromApi(
+  issues: readonly ApiFieldIssue[] | undefined,
+): CheckoutFieldErrors {
+  const errors: CheckoutFieldErrors = {};
+  for (const issue of issues ?? []) {
+    if (CHECKOUT_FIELD_KEYS.has(issue.field)) {
+      errors[issue.field as CheckoutFieldKey] = issue.message;
+    }
+  }
+  return errors;
 }
 
 export interface CheckoutOrderReceiptItem {
@@ -266,7 +355,11 @@ export async function submitCodCheckout(
   submission: CheckoutOrderSubmission,
 ): Promise<CheckoutOrderReceipt> {
   const normalizedPhone = normalizeBangladeshPhone(submission.customerPhone);
-  const combinedAddress = `${submission.deliveryAddress.trim()}, ${submission.deliveryCity.trim()}, ${submission.deliveryDistrict}`;
+  const combinedAddress = combineDeliveryAddress(
+    submission.deliveryAddress,
+    submission.deliveryCity,
+    submission.deliveryDistrict,
+  );
 
   if (!isAuthApiConfigured()) {
     throw new CheckoutApiError({
