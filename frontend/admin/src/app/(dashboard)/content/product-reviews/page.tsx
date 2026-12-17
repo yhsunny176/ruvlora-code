@@ -6,8 +6,6 @@ import {
   AlertCircle,
   Check,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Loader2,
   MessageSquareText,
@@ -22,6 +20,7 @@ import type { AdminReview, ReviewStatus } from '@ruvlora/shared';
 import { AddReviewDialog } from '@/components/reviews/add-review-dialog';
 import { ReviewsTable } from '@/components/reviews/reviews-table';
 import { Button } from '@/components/ui/button';
+import { TablePagination, useClampPage } from '@/components/ui/table-pagination';
 import { Modal } from '@/components/ui/modal';
 import {
   REVIEW_TABS,
@@ -72,6 +71,7 @@ export default function ProductReviewsPage(): React.JSX.Element {
   const data = listQuery.data;
   const items = data?.items ?? [];
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
+  useClampPage(page, data ? totalPages : undefined, setPage);
 
   const switchTab = (next: ReviewStatus) => {
     setStatus(next);
@@ -236,36 +236,15 @@ export default function ProductReviewsPage(): React.JSX.Element {
               onSetStatus={(r, next) => void setStatusFor([r.id], next)}
               onDelete={setDeleting}
             />
-            {data && totalPages > 1 ? (
-              <div className="border-ledger flex items-center justify-between gap-3 border-t px-4 py-3 text-sm">
-                <span className="text-walnut tabular-nums">
-                  {(data.page - 1) * data.limit + 1}–{Math.min(data.page * data.limit, data.total)}{' '}
-                  of {data.total}
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={data.page <= 1 || listQuery.isFetching}
-                    onClick={() => setPage(data.page - 1)}
-                    aria-label="Previous page"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <span className="text-walnut tabular-nums">
-                    Page {data.page} of {totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={data.page >= totalPages || listQuery.isFetching}
-                    onClick={() => setPage(data.page + 1)}
-                    aria-label="Next page"
-                  >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
+            {data ? (
+              <TablePagination
+                page={data.page}
+                limit={data.limit}
+                total={data.total}
+                totalPages={totalPages}
+                busy={listQuery.isFetching}
+                onPageChange={setPage}
+              />
             ) : null}
           </>
         )}

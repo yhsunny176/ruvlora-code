@@ -7,8 +7,6 @@ import { toast } from 'sonner';
 import {
   AlertCircle,
   Ban,
-  ChevronLeft,
-  ChevronRight,
   Download,
   Loader2,
   Plus,
@@ -26,6 +24,7 @@ import {
   type AdminCustomerStats,
 } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
+import { TablePagination, useClampPage } from '@/components/ui/table-pagination';
 import { Select } from '@/components/ui/select';
 import { CustomerFormDialog } from '@/components/customers/customer-form-dialog';
 import { CustomersTable } from '@/components/customers/customers-table';
@@ -187,6 +186,9 @@ function CustomersListing(): React.JSX.Element {
   const data = customersQuery.data;
   const items = data?.items ?? [];
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
+  useClampPage(data?.page ?? 1, data ? totalPages : undefined, (p) =>
+    navigate({ ...filters, page: p }),
+  );
   const hasNarrowing = Boolean(filters.q) || segment !== 'all' || Boolean(filters.period);
 
   const togglePage = (selectAll: boolean): void => {
@@ -477,36 +479,15 @@ function CustomersListing(): React.JSX.Element {
                 onTogglePage: togglePage,
               }}
             />
-            {data && totalPages > 1 ? (
-              <div className="border-ledger flex items-center justify-between gap-3 border-t px-4 py-3 text-sm">
-                <span className="text-walnut tabular-nums">
-                  {(data.page - 1) * data.limit + 1}–{Math.min(data.page * data.limit, data.total)}{' '}
-                  of {data.total}
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={data.page <= 1 || customersQuery.isFetching}
-                    onClick={() => navigate({ ...filters, page: data.page - 1 })}
-                    aria-label="Previous page"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <span className="text-walnut tabular-nums">
-                    Page {data.page} of {totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={data.page >= totalPages || customersQuery.isFetching}
-                    onClick={() => navigate({ ...filters, page: data.page + 1 })}
-                    aria-label="Next page"
-                  >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
+            {data ? (
+              <TablePagination
+                page={data.page}
+                limit={data.limit}
+                total={data.total}
+                totalPages={totalPages}
+                busy={customersQuery.isFetching}
+                onPageChange={(p) => navigate({ ...filters, page: p })}
+              />
             ) : null}
           </>
         )}
