@@ -167,6 +167,11 @@ describe('ProductsService (Admin Product Information)', () => {
     });
 
     expect(updated.name).toBe('Updated Fragrance');
+    // Notes are a link table, never a products column; unsent fields stay out of the write.
+    const written = txUpdateChain.set.mock.calls[0][0];
+    expect(written).not.toHaveProperty('notes');
+    expect(written.name).toBe('Updated Fragrance');
+    expect(written.slug).toBeUndefined();
     expect(mockTx.delete).toHaveBeenCalledTimes(1);
     expect(txInsertNotesChain.values).toHaveBeenCalledWith([
       {
@@ -566,6 +571,32 @@ describe('ProductsService: PATCH/POST cannot put an incomplete product live', ()
     await service.updateAdminProductInformation('prod-uuid-1', { isActive: true, name: 'X' });
 
     expect(blockers).not.toHaveBeenCalled();
+  });
+
+  it('keeps stored fields the PATCH leaves undefined when running the publish check', async () => {
+    (db.select as jest.Mock).mockReturnValueOnce(productRow(false));
+    jest
+      .spyOn(service, 'getAdminProductById')
+      .mockResolvedValue({ id: 'prod-uuid-1', name: 'Stored', notes: [] } as never);
+    const blockers = jest.spyOn(readiness, 'getPublishBlockers').mockReturnValue(['x']);
+
+    await expect(
+      service.updateAdminProductInformation('prod-uuid-1', { isActive: true, name: undefined }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(blockers).toHaveBeenCalledWith(expect.objectContaining({ name: 'Stored' }));
+  });
+
+  it('writes an empty occasions list when the PATCH clears it with null (column is NOT NULL)', async () => {
+    (db.select as jest.Mock).mockReturnValueOnce(productRow(true));
+    jest.spyOn(service, 'getAdminProductById').mockResolvedValue({ id: 'prod-uuid-1' } as never);
+    const txUpdate: any = { set: jest.fn().mockReturnThis(), where: jest.fn() };
+    (db.transaction as jest.Mock).mockImplementation(async (cb) =>
+      cb({ update: jest.fn().mockReturnValue(txUpdate) }),
+    );
+
+    await service.updateAdminProductInformation('prod-uuid-1', { occasions: null });
+
+    expect(txUpdate.set).toHaveBeenCalledWith(expect.objectContaining({ occasions: [] }));
   });
 
   it('refuses to create a product live, since it has no variants or images yet', async () => {
