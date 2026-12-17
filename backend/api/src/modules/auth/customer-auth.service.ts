@@ -19,6 +19,7 @@ import {
 } from '@ruvlora/shared';
 import type { z } from 'zod';
 import { and, eq, gt, isNull } from 'drizzle-orm';
+import { isUniqueViolation } from '../../common/pg-errors';
 import { db } from '../../database';
 import { addCustomerPhone, findCustomerIdByPhone } from '../customers/customer-contacts';
 import {
@@ -428,16 +429,6 @@ class DrizzleCustomerAuthRepository implements CustomerAuthRepositoryPort {
       return profile;
     });
   }
-}
-
-function isUniqueViolation(err: unknown): boolean {
-  const candidates = [err, (err as { cause?: unknown } | null)?.cause];
-  return candidates.some(
-    (candidate) =>
-      typeof candidate === 'object' &&
-      candidate !== null &&
-      (candidate as { code?: unknown }).code === '23505',
-  );
 }
 
 function toPublicProfile(profile: CustomerProfile): CustomerPublicProfile {

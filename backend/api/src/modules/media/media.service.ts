@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, ilike, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
+import { isUniqueViolation } from '../../common/pg-errors';
 import { db } from '../../database';
 import { banners, brands, mediaAssets, productImages } from '../../database/schema';
 import { R2StorageClient } from './r2-storage.client';
@@ -65,18 +66,6 @@ export interface UploadMediaMetadata {
 export interface DraftTarget {
   batchId: string;
   clientId: string;
-}
-
-/** Postgres unique violation, raw or wrapped by drizzle (`cause`). */
-function isUniqueViolation(error: unknown): boolean {
-  const code = (value: unknown): unknown =>
-    typeof value === 'object' && value !== null ? (value as { code?: unknown }).code : undefined;
-  return (
-    code(error) === '23505' ||
-    code(
-      typeof error === 'object' && error !== null ? (error as { cause?: unknown }).cause : null,
-    ) === '23505'
-  );
 }
 
 /** Drafts older than this are deleted by the sweep (abandoned converter sessions). */
