@@ -87,7 +87,8 @@ Four `agent-skills:code-reviewer` passes (api, web, admin, shared), every Import
 - **B8** F-30, F-31: `products.service.ts`, `products.controller.ts`, 2 permission specs, shared `catalog.ts`.
 - **S1** Q-08, Q-09, F-37: **done 2026-12-17** (`common/revalidate.ts`, `common/search-filters.ts`, 5 commits). `AntiFraudService` stays registered in both auth and orders: it is stateless, so the two instances are harmless.
 - **S2** Q-03 (pagination part), F-34: **done 2026-12-17**. `components/ui/table-pagination.tsx` (`TablePagination`, `useClampPage`) on 10 table pages; media keeps its grid footer and gets the clamp only. `lib/error-message.ts` and `lib/use-debounced.ts` from Q-03 move to S3.
-- **S3–S11**: as tagged above, ≤ 5 files per commit.
+- **S3** Q-03 (rest): **done 2026-12-17**. `lib/error-message.ts` replaces 29 local copies (`admin-two-factor-settings` keeps its `AdminAuthApiError`-only variant, `conversion-queue` its exported one); `lib/use-debounced.ts` replaces 4 search debounces (inventory, wishlists, products, add-review). Others (`inventory/logs` URL update, media picker 200 ms untrimmed, customer search fields) left as is.
+- **S4–S11**: as tagged above, ≤ 5 files per commit.
 
 ### Shortcut ledger (`/ponytail:ponytail-debt`)
 
