@@ -30,7 +30,8 @@ export interface ProductEditorShellProps {
   productSlug?: string | undefined;
   isActive?: boolean | undefined;
   activeTab: ProductEditorTabId;
-  isDirty?: boolean | undefined;
+  /** Disables every field while a save is in flight, so the response cannot overwrite new typing. */
+  isSaving?: boolean | undefined;
   onTabSelect?: ((tabId: ProductEditorTabId) => void) | undefined;
   /** Extra controls on the right of the page title (e.g. CSV bulk upload on Add Product). */
   headerActions?: React.ReactNode;
@@ -42,7 +43,7 @@ export function ProductEditorShell({
   productName,
   isActive,
   activeTab,
-  isDirty = false,
+  isSaving = false,
   onTabSelect,
   headerActions,
   children,
@@ -53,18 +54,8 @@ export function ProductEditorShell({
     event: React.MouseEvent,
     targetTabId: ProductEditorTabId,
   ): void => {
-    if (targetTabId === activeTab) {
-      event.preventDefault();
-      return;
-    }
-    if (isDirty && typeof window !== 'undefined') {
-      const confirmed = window.confirm(
-        'You have unsaved changes on this page. Discard changes and switch tabs?',
-      );
-      if (!confirmed) {
-        event.preventDefault();
-      }
-    }
+    // Edits live in the workspace provider and survive tab switches, so no confirm here.
+    if (targetTabId === activeTab) event.preventDefault();
   };
 
   return (
@@ -130,7 +121,9 @@ export function ProductEditorShell({
       </nav>
 
       {/* Main Content */}
-      <div>{children}</div>
+      <fieldset disabled={isSaving} className="min-w-0">
+        {children}
+      </fieldset>
     </div>
   );
 }

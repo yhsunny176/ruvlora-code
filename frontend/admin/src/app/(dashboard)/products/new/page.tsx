@@ -27,7 +27,7 @@ function NewProductWorkspaceContent({
   activeTab: ProductEditorTabId;
   onTabChange: (tabId: ProductEditorTabId) => void;
 }): React.JSX.Element {
-  const { productId, state, isActive, isDirty } = useProductWorkspace();
+  const { productId, state, isActive, isSaving } = useProductWorkspace();
   const isReadOnly = !useCan('products.import');
 
   return (
@@ -37,7 +37,7 @@ function NewProductWorkspaceContent({
       productSlug={state.slug}
       isActive={isActive}
       activeTab={activeTab}
-      isDirty={isDirty}
+      isSaving={isSaving}
       onTabSelect={onTabChange}
       headerActions={!isReadOnly ? <ProductCsvImportActions /> : undefined}
     >

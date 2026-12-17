@@ -557,6 +557,43 @@ export interface ProductWorkspaceContextValue {
   goToTab: (tabId: ProductEditorTabId) => void;
 }
 
+/** True when a same-site link would take the user out of this product's editor. */
+export function leavesEditor(href: string, origin: string, productId: string | undefined): boolean {
+  const url = new URL(href, origin);
+  if (url.origin !== origin) return false;
+  return productId
+    ? !url.pathname.startsWith(`/products/${productId}/`)
+    : url.pathname !== '/products/new';
+}
+
+const LEAVE_PROMPT = 'You have unsaved changes to this product. Leave without saving?';
+
+// shortcut: the browser back button is not guarded (App Router has no route-change hook); add one if Next ships it.
+function useLeaveGuard(isDirty: boolean, productId: string | undefined): void {
+  React.useEffect(() => {
+    if (!isDirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent): void => event.preventDefault();
+    const onClick = (event: MouseEvent): void => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element | null)?.closest?.('a[href]');
+      if (!(link instanceof HTMLAnchorElement) || link.target === '_blank' || link.download) return;
+      if (!leavesEditor(link.href, window.location.origin, productId)) return;
+      if (!window.confirm(LEAVE_PROMPT)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    // Capture phase so the confirm runs before next/link starts a client-side navigation.
+    document.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('click', onClick, true);
+    };
+  }, [isDirty, productId]);
+}
+
 const ProductWorkspaceContext = React.createContext<ProductWorkspaceContextValue | null>(null);
 
 export interface ProductWorkspaceProviderProps {
@@ -587,6 +624,7 @@ export function ProductWorkspaceProvider({
     JSON.stringify(createInitialWorkspaceState(initialProduct)),
   );
   const isDirty = React.useMemo(() => JSON.stringify(state) !== baseline, [state, baseline]);
+  useLeaveGuard(isDirty, productId);
   const [savingIntent, setSavingIntent] = React.useState<'draft' | 'publish' | null>(null);
   const [publishErrors, setPublishErrors] = React.useState<PublishTabErrorGroup[]>([]);
 

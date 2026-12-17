@@ -543,7 +543,7 @@ export function TabProductInformation(): React.JSX.Element {
               <TiptapEditor
                 id="product-long-description"
                 value={state.descriptionJson}
-                disabled={isReadOnly}
+                disabled={isReadOnly || isSaving}
                 onChange={(nextJson) =>
                   updateState((prev) => ({ ...prev, descriptionJson: nextJson }))
                 }

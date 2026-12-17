@@ -33,7 +33,7 @@ function EditWorkspaceShellWrapper({
   activeTab: ProductEditorTabId;
   children: React.ReactNode;
 }): React.JSX.Element {
-  const { productId, state, isActive, isDirty } = useProductWorkspace();
+  const { productId, state, isActive, isSaving } = useProductWorkspace();
 
   return (
     <ProductEditorShell
@@ -42,7 +42,7 @@ function EditWorkspaceShellWrapper({
       productSlug={state.slug}
       isActive={isActive}
       activeTab={activeTab}
-      isDirty={isDirty}
+      isSaving={isSaving}
     >
       <div className="space-y-4">
         <ProductWorkspaceFeedback />
@@ -89,7 +89,8 @@ export default function EditProductWorkspaceLayout({
     );
   }
 
-  if (productQuery.isError || !product) {
+  // A failed background refetch keeps the cached product, so the editor (and unsaved edits) stay.
+  if (!product) {
     return (
       <div className="mx-auto w-full max-w-[1320px] flex-1 px-6 py-7 sm:px-8">
         <div className="border-ledger bg-paper flex flex-col items-center gap-3 rounded-xl border p-10 text-center">
