@@ -16,7 +16,7 @@ import {
   products,
   productVariants,
 } from '../../database/schema';
-import { dhakaDayRange } from '../orders/orders-admin.mappers';
+import { dhakaDayRange } from '../../common/search-filters';
 import { buildSalesReport, type SalesGroupStatusRow } from './reports.mappers';
 import {
   buildSalesOrdersReport,

@@ -21,7 +21,7 @@ import {
   productVariants,
   products,
 } from '../../database/schema';
-import { dhakaDayRange } from '../orders/orders-admin.mappers';
+import { dhakaDayRange } from '../../common/search-filters';
 
 const isOutSql = sql`${productVariants.stockQuantity} <= 0`;
 const isLowSql = sql`${productVariants.stockQuantity} > 0 and ${productVariants.stockQuantity} <= ${productVariants.lowStockThreshold}`;

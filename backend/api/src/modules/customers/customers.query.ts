@@ -8,7 +8,7 @@ import {
   type AdminCustomerListQuery,
   type AdminCustomerOrder,
 } from '@ruvlora/shared';
-import { dhakaDayRange, phoneSearchDigits } from '../orders/orders-admin.mappers';
+import { dhakaDayRange, phoneSearchDigits } from '../../common/search-filters';
 
 type Num = number | string;
 type When = Date | string;

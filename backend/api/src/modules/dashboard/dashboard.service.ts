@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { dashboardRangeDates, type DashboardRange, type DashboardSummary } from '@ruvlora/shared';
 import { db } from '../../database';
 import { brands, orderItems, orders, products, productVariants } from '../../database/schema';
-import { dhakaDayRange } from '../orders/orders-admin.mappers';
+import { dhakaDayRange } from '../../common/search-filters';
 import { buildDashboardSummary, type DashboardRawData } from './dashboard.mappers';
 
 const TOP_LIMIT = 5;
