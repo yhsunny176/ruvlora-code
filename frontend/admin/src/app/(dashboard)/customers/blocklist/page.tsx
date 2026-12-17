@@ -31,11 +31,9 @@ import {
   type BlocklistParams,
 } from '@/lib/admin-blocklist-client';
 import { cn } from '@/lib/utils';
+import { errorMessage } from '@/lib/error-message';
 
 const PAGE_SIZE = 20;
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
 
 const COUNT_CARDS: ReadonlyArray<{
   type: BlockedEntityType;

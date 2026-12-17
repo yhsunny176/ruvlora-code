@@ -31,11 +31,9 @@ import {
   setAdminReviewStatus,
 } from '@/lib/admin-reviews-client';
 import { cn } from '@/lib/utils';
+import { errorMessage } from '@/lib/error-message';
 
 const PAGE_SIZE = 20;
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
 
 const barButton =
   'inline-flex h-9 items-center gap-2 rounded-md bg-sidebar-surface px-3 text-sm font-medium text-sidebar-ink transition-colors duration-150 hover:bg-sidebar-border focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 cursor-pointer';

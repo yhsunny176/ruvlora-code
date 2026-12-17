@@ -48,9 +48,7 @@ import {
   type Popup,
 } from '@/lib/admin-popups-client';
 import { cn } from '@/lib/utils';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
+import { errorMessage } from '@/lib/error-message';
 
 const iconButtonClass =
   'text-walnut hover:bg-btn-gray hover:text-espresso focus-visible:ring-focus-ring inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';

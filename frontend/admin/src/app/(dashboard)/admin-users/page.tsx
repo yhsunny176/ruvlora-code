@@ -35,9 +35,7 @@ import {
 } from '@/lib/admin-users-client';
 import { formatListDate } from '@/lib/product-list-format';
 import { useAdminSession } from '@/lib/use-admin-session';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
+import { errorMessage } from '@/lib/error-message';
 
 const CARDS: ReadonlyArray<{
   label: string;
