@@ -90,7 +90,8 @@ Four `agent-skills:code-reviewer` passes (api, web, admin, shared), every Import
 - **S3** Q-03 (rest): **done 2026-12-17**. `lib/error-message.ts` replaces 29 local copies (`admin-two-factor-settings` keeps its `AdminAuthApiError`-only variant, `conversion-queue` its exported one); `lib/use-debounced.ts` replaces 4 search debounces (inventory, wishlists, products, add-review). Others (`inventory/logs` URL update, media picker 200 ms untrimmed, customer search fields) left as is.
 - **S4** Q-10 (manual order form), F-39: **done 2026-12-17**.
 - **S5** Q-05, Q-14, F-36: **done 2026-12-17**. `lib/use-checkout-coupon.ts`; `checkout-form-client.tsx` 1247 → 514 lines via `checkout-shipping-section.tsx`, `checkout-delivery-payment.tsx`, `checkout-order-aside.tsx` (+ mobile summary). Undo passes the `CartItem` to `addItem`; zone-count checks removed (fetch always returns the 3 mapped zones).
-- **S6–S11**: as tagged above, ≤ 5 files per commit.
+- **S6** Q-01: **done 2026-12-17** (2 commits). `orders.repository.ts` 1728 → 49 lines: a thin injectable facade over `orders.sql.ts` (SQL fragments, `Tx`), `order-placement.ts`, `orders-admin.queries.ts`, `order-status.ts`, `order-edits.ts`, `order-trash.ts` (plain functions; logger context stays `OrdersRepository`). Callers and tests unchanged except `assertZoneMatchesDistrict`'s import. `pnpm test` 1260 + `pnpm test:db` 3 green; reads checked on the dev DB.
+- **S7–S11**: as tagged above, ≤ 5 files per commit.
 
 ### Shortcut ledger (`/ponytail:ponytail-debt`)
 
