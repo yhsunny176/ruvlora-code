@@ -24,6 +24,7 @@ import {
   type ProductImportPlan,
 } from '@/lib/product-csv-import';
 import { cn } from '@/lib/utils';
+import { errorMessage } from '@/lib/error-message';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
@@ -38,9 +39,6 @@ type Step =
   | { kind: 'importing'; done: number; total: number }
   | { kind: 'done'; outcome: ImportOutcome };
 
-const errorMessage = (error: unknown): string =>
-  error instanceof Error && error.message ? error.message : 'Request failed';
-
 /** Sends drafts in chunks the API accepts; a failed chunk marks only its own products. */
 export async function importInChunks(
   drafts: ProductWorkspaceDraft[],
@@ -54,7 +52,7 @@ export async function importInChunks(
       outcome.created += result.created.length;
       outcome.failed.push(...result.failed.map(({ name, error }) => ({ name, error })));
     } catch (error) {
-      const reason = errorMessage(error);
+      const reason = errorMessage(error, 'Request failed');
       outcome.failed.push(...chunk.map((d) => ({ name: d.name, error: reason })));
     }
     onProgress(Math.min(start + chunk.length, drafts.length));

@@ -15,9 +15,7 @@ import {
   unblockAdminCustomer,
   validateBlockReason,
 } from '@/lib/admin-customers-client';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
+import { errorMessage } from '@/lib/error-message';
 
 export interface CustomerBlockDialogProps {
   customer: { id: string; name: string; phone: string };

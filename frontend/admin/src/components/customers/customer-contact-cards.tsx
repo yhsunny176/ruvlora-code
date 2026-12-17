@@ -27,9 +27,7 @@ import {
 import { formatListDate } from '@/lib/product-list-format';
 import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
+import { errorMessage } from '@/lib/error-message';
 
 const pill = 'inline-flex items-center rounded-sm px-1.5 py-0.5 text-xs font-medium';
 
