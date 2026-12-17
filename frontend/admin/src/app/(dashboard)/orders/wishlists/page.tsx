@@ -18,6 +18,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { TablePagination, useClampPage } from '@/components/ui/table-pagination';
 import { listWishlistReport, type WishlistReportParams } from '@/lib/admin-wishlist-client';
+import { useDebounced } from '@/lib/use-debounced';
+import { errorMessage } from '@/lib/error-message';
 
 const PAGE_SIZE = 20;
 
@@ -35,23 +37,16 @@ const EMPTY_TITLES: Record<WishlistStockFilter, string> = {
   out: 'No wishlisted products out of stock',
 };
 
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
-
 function WishlistsPageContent(): React.JSX.Element {
   const router = useRouter();
   const searchParams = useSearchParams();
   const parsedStock = WishlistStockFilterEnum.safeParse(searchParams?.get('stock'));
   const stock: WishlistStockFilter = parsedStock.success ? parsedStock.data : 'all';
   const [search, setSearch] = React.useState('');
-  const [debouncedSearch, setDebouncedSearch] = React.useState('');
   const [page, setPage] = React.useState(1);
   const [drillDown, setDrillDown] = React.useState<AdminWishlistItem | null>(null);
 
-  React.useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
-    return () => clearTimeout(timer);
-  }, [search]);
+  const debouncedSearch = useDebounced(search);
 
   React.useEffect(() => setPage(1), [stock, debouncedSearch]);
 

@@ -42,6 +42,8 @@ import {
 } from '@/lib/product-export';
 import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
+import { useDebounced } from '@/lib/use-debounced';
+import { errorMessage } from '@/lib/error-message';
 
 type StatusTab = 'all' | 'draft' | 'active';
 
@@ -53,9 +55,6 @@ const STATUS_TABS: ReadonlyArray<{ id: StatusTab; label: string }> = [
 
 const PAGE_SIZE = 20;
 const FILTER_PANEL_ID = 'product-filters';
-
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
 
 /** Loads every product matching the current filters (100 per request) for export. */
 async function fetchAllMatching(params: AdminProductListParams): Promise<AdminProductListItem[]> {
@@ -78,7 +77,6 @@ function ProductsPageContent(): React.JSX.Element {
   const statusFilter: StatusTab =
     urlStatus === 'active' || urlStatus === 'draft' ? urlStatus : 'all';
   const [search, setSearch] = React.useState('');
-  const [debouncedSearch, setDebouncedSearch] = React.useState('');
   const [stockState, setStockState] = React.useState<AdminStockState | undefined>();
   const [filters, setFilters] = React.useState<ProductListFilters>({});
   const [filtersOpen, setFiltersOpen] = React.useState(false);
@@ -89,10 +87,7 @@ function ProductsPageContent(): React.JSX.Element {
   const [viewing, setViewing] = React.useState<AdminProductListItem | null>(null);
   const [pendingIds, setPendingIds] = React.useState<ReadonlySet<string>>(new Set());
 
-  React.useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
-    return () => clearTimeout(timer);
-  }, [search]);
+  const debouncedSearch = useDebounced(search);
 
   const listParams: AdminProductListParams = {
     status: statusFilter,

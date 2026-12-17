@@ -22,6 +22,8 @@ import { TablePagination, useClampPage } from '@/components/ui/table-pagination'
 import { listInventory, type InventoryListParams } from '@/lib/admin-inventory-client';
 import { useCan } from '@/lib/use-admin-session';
 import { cn } from '@/lib/utils';
+import { useDebounced } from '@/lib/use-debounced';
+import { errorMessage } from '@/lib/error-message';
 
 const PAGE_SIZE = 20;
 
@@ -38,9 +40,6 @@ const SUBTITLES: Record<InventoryStockFilter, string> = {
   all: 'All variants',
 };
 
-const errorMessage = (error: unknown, fallback: string): string =>
-  error instanceof Error && error.message ? error.message : fallback;
-
 function InventoryPageContent(): React.JSX.Element {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -49,14 +48,10 @@ function InventoryPageContent(): React.JSX.Element {
   const parsedStock = InventoryStockFilterEnum.safeParse(searchParams?.get('stock'));
   const stock: InventoryStockFilter = parsedStock.success ? parsedStock.data : 'attention';
   const [search, setSearch] = React.useState('');
-  const [debouncedSearch, setDebouncedSearch] = React.useState('');
   const [page, setPage] = React.useState(1);
   const [adjusting, setAdjusting] = React.useState<AdminInventoryItem | null>(null);
 
-  React.useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
-    return () => clearTimeout(timer);
-  }, [search]);
+  const debouncedSearch = useDebounced(search);
 
   React.useEffect(() => setPage(1), [stock, debouncedSearch]);
 
