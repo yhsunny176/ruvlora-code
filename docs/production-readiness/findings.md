@@ -91,7 +91,8 @@ Four `agent-skills:code-reviewer` passes (api, web, admin, shared), every Import
 - **S4** Q-10 (manual order form), F-39: **done 2026-12-17**.
 - **S5** Q-05, Q-14, F-36: **done 2026-12-17**. `lib/use-checkout-coupon.ts`; `checkout-form-client.tsx` 1247 → 514 lines via `checkout-shipping-section.tsx`, `checkout-delivery-payment.tsx`, `checkout-order-aside.tsx` (+ mobile summary). Undo passes the `CartItem` to `addItem`; zone-count checks removed (fetch always returns the 3 mapped zones).
 - **S6** Q-01: **done 2026-12-17** (2 commits). `orders.repository.ts` 1728 → 49 lines: a thin injectable facade over `orders.sql.ts` (SQL fragments, `Tx`), `order-placement.ts`, `orders-admin.queries.ts`, `order-status.ts`, `order-edits.ts`, `order-trash.ts` (plain functions; logger context stays `OrdersRepository`). Callers and tests unchanged except `assertZoneMatchesDistrict`'s import. `pnpm test` 1260 + `pnpm test:db` 3 green; reads checked on the dev DB.
-- **S7–S11**: as tagged above, ≤ 5 files per commit.
+- **S7** Q-02, Q-04 (auth half): **done 2026-12-17** (2 commits). `auth/auth-sessions.repository.ts` (plain functions keyed by app scope) replaces the two copied session stores; rotation now also checks the scope on the storefront side. `admin-auth.repository.ts` / `customer-auth.repository.ts` hold port + Drizzle repo; services re-export them, so callers are unchanged. `admin-auth.service.ts` 1484 → 1069, `customer-auth.service.ts` 1109 → 736. Checked on the dev DB (create, wrong-scope lookup/rotate refused, rotate once, family revoke; rows deleted) and refresh endpoints on a booted API. `password-recovery.service.ts` keeps its in-transaction revoke.
+- **S8–S11**: as tagged above, ≤ 5 files per commit.
 
 ### Shortcut ledger (`/ponytail:ponytail-debt`)
 
