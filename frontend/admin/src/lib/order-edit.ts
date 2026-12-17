@@ -232,3 +232,30 @@ export function buildOrderEditRequests(
     ...(itemsPayload ? { items: itemsPayload } : {}),
   };
 }
+
+/**
+ * Sends an edit as its two API calls, details first. `saved` remembers details already
+ * stored, so a retry after a products failure sends only what is left. An items error
+ * after stored details gets `detailsSaved: true` so the form can say what was kept.
+ */
+export async function sendOrderEdit(
+  requests: { details?: AdminOrderEditDetailsInput; items?: AdminOrderEditItemsInput },
+  send: {
+    details: (details: AdminOrderEditDetailsInput) => Promise<unknown>;
+    items: (items: AdminOrderEditItemsInput) => Promise<unknown>;
+  },
+  saved: { details: string | null },
+): Promise<void> {
+  const key = requests.details ? JSON.stringify(requests.details) : null;
+  if (requests.details && key !== saved.details) {
+    await send.details(requests.details);
+    saved.details = key;
+  }
+  if (!requests.items) return;
+  try {
+    await send.items(requests.items);
+  } catch (error) {
+    if (key !== null && error instanceof Error) Object.assign(error, { detailsSaved: true });
+    throw error;
+  }
+}

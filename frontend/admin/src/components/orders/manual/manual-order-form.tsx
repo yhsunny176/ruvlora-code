@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -56,6 +57,7 @@ import { ORDER_SOURCE_LABELS } from '@/lib/order-list-format';
 import {
   ITEM_EDITABLE_STATUSES,
   buildOrderEditRequests,
+  sendOrderEdit,
   type OrderEditDraft,
   type OrderEditFieldErrors,
 } from '@/lib/order-edit';
@@ -130,6 +132,14 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
   const [errors, setErrors] = React.useState<OrderEditFieldErrors>({});
   const [dirty, setDirty] = React.useState(false);
   const leavingRef = React.useRef(false);
+  /** Details already stored by an edit whose products then failed (F-39). */
+  const savedDetailsRef = React.useRef<{ details: string | null }>({ details: null });
+
+  /** Shows errors and moves focus to the banner, rendered first so it exists on the first failure. */
+  const showErrors = React.useCallback((next: OrderEditFieldErrors): void => {
+    flushSync(() => setErrors(next));
+    document.getElementById('manual-order-errors')?.focus();
+  }, []);
 
   const update = React.useCallback((patch: Partial<OrderEditDraft>) => {
     setDraft((prev) => ({ ...prev, ...patch }));
@@ -287,10 +297,16 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
   });
 
   const editMutation = useMutation({
-    mutationFn: async (requests: { details?: unknown; items?: unknown }) => {
+    mutationFn: (requests: Parameters<typeof sendOrderEdit>[0]) => {
       const id = editing!.order.id;
-      if (requests.details) await editAdminOrderDetails(id, requests.details as never);
-      if (requests.items) await editAdminOrderItems(id, requests.items as never);
+      return sendOrderEdit(
+        requests,
+        {
+          details: (details) => editAdminOrderDetails(id, details),
+          items: (items) => editAdminOrderItems(id, items),
+        },
+        savedDetailsRef.current,
+      );
     },
     onSuccess: async () => {
       leavingRef.current = true;
@@ -305,18 +321,23 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
   });
 
   async function handleApiError(error: unknown, fallback: string): Promise<void> {
+    // Customer and delivery changes went through; only products, discount or charge failed.
+    const partial =
+      (error as { detailsSaved?: boolean } | null)?.detailsSaved === true
+        ? 'Customer and delivery changes were saved; products were not. '
+        : '';
     const fieldErrors = apiFieldErrors(error);
     if (Object.keys(fieldErrors).length > 0) {
-      setErrors(fieldErrors);
-      toast.error('Please fix the highlighted fields.');
+      showErrors(fieldErrors);
+      toast.error(`${partial}Please fix the highlighted fields.`);
       return;
     }
     if (error instanceof ApiError && (error.status === 409 || error.status === 404)) {
       // Stock, availability or status changed since the form was opened.
-      setErrors({ items: error.message });
+      showErrors({ items: error.message });
       await queryClient.invalidateQueries({ queryKey: ['admin-orders', 'lookup', 'variants'] });
     }
-    toast.error(error instanceof Error ? error.message : fallback);
+    toast.error(partial + (error instanceof Error ? error.message : fallback));
   }
 
   const pending = mutation.isPending || editMutation.isPending;
@@ -327,9 +348,8 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
     if (editing) {
       const requests = buildOrderEditRequests(draft, editing.initial, editing.order, zones);
       if (!requests.ok) {
-        setErrors(requests.errors);
+        showErrors(requests.errors);
         toast.error('Please fix the highlighted fields.');
-        document.getElementById('manual-order-errors')?.focus();
         return;
       }
       if (!requests.details && !requests.items) {
@@ -337,18 +357,17 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
         return;
       }
       setErrors({});
-      editMutation.mutate({ details: requests.details, items: requests.items });
+      editMutation.mutate(requests);
       return;
     }
     const result = buildManualOrderPayload(draft, zones);
     if (!result.ok) {
-      setErrors(result.errors);
+      showErrors(result.errors);
       toast.error('Please fix the highlighted fields.');
-      document.getElementById('manual-order-errors')?.focus();
       return;
     }
     if (blockedReason && role === 'owner' && !draft.blocklistOverrideReason.trim()) {
-      setErrors({ blocklistOverrideReason: 'Give a reason to override the blocklist' });
+      showErrors({ blocklistOverrideReason: 'Give a reason to override the blocklist' });
       return;
     }
     setErrors({});

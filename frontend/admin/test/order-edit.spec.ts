@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { AdminOrderDetail, AdminVariantSearchItem } from '@ruvlora/shared';
-import { buildOrderEditRequests, draftFromOrder } from '@/lib/order-edit';
+import { buildOrderEditRequests, draftFromOrder, sendOrderEdit } from '@/lib/order-edit';
 import { toDateTimeLocal } from '@/lib/order-date';
 
 const id = (n: number) => `123e4567-e89b-12d3-a456-4266141740${String(n).padStart(2, '0')}`;
@@ -330,5 +330,42 @@ describe('buildOrderEditRequests', () => {
       expect(bad.errors.customerPhone).toMatch(/Bangladesh mobile/);
       expect(bad.errors.items).toMatch(/only 7 in stock/);
     }
+  });
+});
+
+describe('sendOrderEdit (F-39)', () => {
+  const details = { customerName: 'Karim' } as never;
+  const items = { items: [], discount: null } as never;
+
+  it('reports a partial save when items fail after details were stored', async () => {
+    const send = {
+      details: vi.fn().mockResolvedValue({}),
+      items: vi.fn().mockRejectedValue(new Error('Out of stock')),
+    };
+    const saved = { details: null as string | null };
+    await expect(sendOrderEdit({ details, items }, send, saved)).rejects.toMatchObject({
+      message: 'Out of stock',
+      detailsSaved: true,
+    });
+    // Retry: details are not sent again, only the items.
+    send.items.mockResolvedValueOnce({});
+    await sendOrderEdit({ details, items }, send, saved);
+    expect(send.details).toHaveBeenCalledTimes(1);
+    expect(send.items).toHaveBeenCalledTimes(2);
+  });
+
+  it('re-sends details that changed after a partial save', async () => {
+    const send = { details: vi.fn().mockResolvedValue({}), items: vi.fn() };
+    const saved = { details: JSON.stringify(details) };
+    await sendOrderEdit({ details: { customerName: 'Other' } as never }, send, saved);
+    expect(send.details).toHaveBeenCalledTimes(1);
+  });
+
+  it('a details failure is not a partial save', async () => {
+    const send = { details: vi.fn().mockRejectedValue(new Error('bad')), items: vi.fn() };
+    await expect(
+      sendOrderEdit({ details, items }, send, { details: null }),
+    ).rejects.not.toHaveProperty('detailsSaved');
+    expect(send.items).not.toHaveBeenCalled();
   });
 });
