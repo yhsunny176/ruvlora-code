@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { eq, and, or, ilike, sql, desc, asc, inArray, type SQL } from 'drizzle-orm';
 import { db } from '../../database';
+import { isUniqueViolation } from '../../common/pg-errors';
 import {
   products,
   productVariants,
@@ -30,7 +31,6 @@ import type {
   AdminProductBulkStatus,
   AdminProductListQuery,
   AdminStockState,
-  Product,
   ProductInformationCreate,
   ProductInformationUpdate,
   ProductWorkspaceSave,
@@ -95,6 +95,16 @@ export function withoutCost<T>(value: T): T {
     ) as T;
   }
   return value;
+}
+
+/** The unique index is the real SKU check: it also covers a SKU taken mid-save (F-30). */
+function skuClashToConflict(error: unknown): never {
+  const pg = (error as { cause?: { constraint?: string; detail?: string } }).cause;
+  if (isUniqueViolation(error) && pg?.constraint === 'product_variants_sku_unique') {
+    const sku = /\(sku\)=\((.*)\) already exists/.exec(pg.detail ?? '')?.[1];
+    throw new ConflictException(sku ? `SKU already exists: ${sku}` : 'SKU already exists');
+  }
+  throw error;
 }
 
 @Injectable()
@@ -766,7 +776,7 @@ export class ProductsService {
       metaDescription: dto.metaDescription ?? null,
     };
 
-    const productId = await db.transaction(async (tx) => {
+    const saving = db.transaction(async (tx) => {
       let targetId = existingId;
       if (targetId) {
         await tx
@@ -945,6 +955,7 @@ export class ProductsService {
 
       return targetId;
     });
+    const productId = await saving.catch(skuClashToConflict);
 
     if (options.revalidate !== false) this.triggerRevalidation('products');
     return this.getAdminProductById(productId);
@@ -1266,76 +1277,6 @@ export class ProductsService {
     await db.delete(products).where(eq(products.id, id));
     this.triggerRevalidation('products');
     return { deleted: true, id };
-  }
-
-  async createProduct(dto: Product) {
-    const existing = await db
-      .select({ id: products.id })
-      .from(products)
-      .where(eq(products.slug, dto.slug))
-      .limit(1);
-
-    if (existing.length > 0) {
-      throw new ConflictException(`Product slug already exists: ${dto.slug}`);
-    }
-
-    // 1. Insert Master Product
-    const [newProduct] = await db
-      .insert(products)
-      .values({
-        brandId: dto.brandId,
-        name: dto.name,
-        slug: dto.slug,
-        descriptionJson: dto.descriptionJson,
-        concentration: dto.concentration,
-        gender: dto.gender,
-        basePrice: dto.basePrice.toString(),
-        sortOrder: dto.sortOrder || 0,
-        isFeatured: dto.isFeatured || false,
-        isActive: dto.isActive !== undefined ? dto.isActive : true,
-        metaTitle: dto.metaTitle,
-        metaDescription: dto.metaDescription,
-        ogImageUrl: dto.ogImageUrl,
-        canonicalUrl: dto.canonicalUrl,
-        noindex: dto.noindex || false,
-      })
-      .returning();
-
-    if (!newProduct) {
-      throw new Error('Failed to insert product record');
-    }
-
-    // 2. Insert Variants
-    if (dto.variants && dto.variants.length > 0) {
-      await db.insert(productVariants).values(
-        dto.variants.map((v) => ({
-          productId: newProduct.id,
-          variantType: v.variantType ?? 'full_presentation',
-          sku: v.sku,
-          volumeMl: v.volumeMl,
-          price: v.price.toString(),
-          compareAtPrice: v.compareAtPrice ? v.compareAtPrice.toString() : null,
-          stockQuantity: v.stockQuantity,
-          lowStockThreshold: v.lowStockThreshold || 5,
-          isActive: v.isActive !== undefined ? v.isActive : true,
-        })),
-      );
-    }
-
-    // 3. Insert Notes Pyramid
-    const legacyNotes = await this.resolveProductNotes(db, dto.notes);
-    if (legacyNotes.length > 0) {
-      await db.insert(productNotes).values(
-        legacyNotes.map((n) => ({
-          productId: newProduct.id,
-          noteId: n.noteId,
-          noteType: n.noteType,
-        })),
-      );
-    }
-
-    this.triggerRevalidation('products');
-    return newProduct;
   }
 
   async triggerRevalidation(tag: string) {

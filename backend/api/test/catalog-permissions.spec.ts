@@ -96,6 +96,14 @@ describe('catalog + inventory permission gates', () => {
     expect(forAdmin).not.toHaveBeenCalled();
   });
 
+  it('the legacy create route is gone (F-31)', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/catalog/products')
+      .set('x-test-role', 'owner')
+      .send({});
+    expect(res.status).toBe(404);
+  });
+
   const ID = '00000000-0000-4000-8000-000000000001';
   const routes: [method: 'get' | 'post' | 'patch' | 'delete', path: string, key: string][] = [
     ['get', '/admin/products', 'products.view'],
@@ -108,7 +116,6 @@ describe('catalog + inventory permission gates', () => {
     ['post', '/admin/products', 'products.edit'],
     ['patch', `/admin/products/${ID}`, 'products.edit'],
     ['delete', `/admin/products/${ID}`, 'products.edit'],
-    ['post', '/catalog/products', 'products.publish'],
     ['post', '/admin/products/bulk-import', 'products.import'],
     ['post', '/catalog/brands', 'brands.edit'],
     ['patch', `/catalog/brands/${ID}`, 'brands.edit'],

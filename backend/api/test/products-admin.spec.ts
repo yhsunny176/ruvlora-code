@@ -234,6 +234,45 @@ describe('ProductsService (Admin Product Information)', () => {
     expect(saved.isActive).toBe(false);
   });
 
+  it('answers 409 naming the SKU when a variant SKU is taken by another product (F-30)', async () => {
+    (db.select as jest.Mock).mockReturnValueOnce({
+      from: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockResolvedValue([]),
+    });
+    // Drizzle wraps the pg error in `cause`.
+    const clash = Object.assign(new Error('Failed query'), {
+      cause: {
+        code: '23505',
+        constraint: 'product_variants_sku_unique',
+        detail: 'Key (sku)=(A-100) already exists.',
+      },
+    });
+    (db.transaction as jest.Mock).mockRejectedValue(clash);
+
+    const save = service.saveAdminProductWorkspace({
+      saveMode: 'draft',
+      name: 'Oud A',
+      variants: [{ sku: 'A-100', volumeMl: 100, price: 4500 }],
+    } as never);
+
+    await expect(save).rejects.toThrow(new ConflictException('SKU already exists: A-100'));
+  });
+
+  it('keeps other database errors as they are', async () => {
+    (db.select as jest.Mock).mockReturnValueOnce({
+      from: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockResolvedValue([]),
+    });
+    const boom = new Error('connection reset');
+    (db.transaction as jest.Mock).mockRejectedValue(boom);
+
+    await expect(
+      service.saveAdminProductWorkspace({ saveMode: 'draft', name: 'Oud A' } as never),
+    ).rejects.toBe(boom);
+  });
+
   it('stores sillage from the workspace and leaves it untouched when omitted', async () => {
     const run = async (extra: { sillage?: 'strong' | null }) => {
       (db.select as jest.Mock).mockReturnValueOnce({

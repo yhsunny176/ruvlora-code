@@ -123,7 +123,6 @@ describe('products.publish gate (staff can never publish or unpublish)', () => {
       { isActive: false },
       true,
     ],
-    ['legacy create', 'post', '/catalog/products', {}, null],
   ];
   const allowed: Case[] = [
     ['save a new draft', 'post', '/admin/products/workspace', draft, null],

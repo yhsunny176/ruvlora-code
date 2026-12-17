@@ -105,49 +105,11 @@ export const VARIANT_TYPE_SHORT_LABELS = {
   decant: 'Decant',
 } as const satisfies Record<z.infer<typeof ProductVariantTypeEnum>, string>;
 
-export const ProductVariantSchema = z.object({
-  id: z.string().uuid().optional(),
-  productId: z.string().uuid().optional(),
-  variantType: ProductVariantTypeEnum.default('full_presentation'),
-  sku: z.string().min(3).max(100),
-  volumeMl: z.number().int().positive('Volume in ml must be positive'),
-  price: z.number().positive('Price in BDT must be positive'),
-  compareAtPrice: z.number().positive().optional().nullable(),
-  stockQuantity: z.number().int().min(0, 'Stock cannot be negative'),
-  lowStockThreshold: z.number().int().min(1).default(5),
-  isActive: z.boolean().default(true),
-});
-
 export const MAX_NOTES_PER_TIER = 15;
 
 export const ProductNoteItemSchema = z.object({
   name: z.string().trim().min(1).max(100),
   noteType: NoteTierEnum,
-});
-
-export const ProductSchema = z.object({
-  id: z.string().uuid().optional(),
-  brandId: z.string().uuid('Valid Brand ID required'),
-  name: z.string().min(2).max(255),
-  slug: z
-    .string()
-    .min(2)
-    .max(255)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be kebab-case'),
-  descriptionJson: z.record(z.string(), z.any()),
-  concentration: FragranceConcentrationEnum,
-  gender: GenderEnum.default('unisex'),
-  isActive: z.boolean().default(true),
-  isFeatured: z.boolean().default(false),
-  basePrice: z.number().positive('Base price in BDT must be positive'),
-  sortOrder: z.number().int().default(0),
-  metaTitle: z.string().max(255).optional().nullable(),
-  metaDescription: z.string().optional().nullable(),
-  ogImageUrl: z.string().url().optional().nullable(),
-  canonicalUrl: z.string().url().optional().nullable(),
-  noindex: z.boolean().default(false),
-  notes: z.array(ProductNoteItemSchema).default([]),
-  variants: z.array(ProductVariantSchema).min(1, 'Product must have at least one variant'),
 });
 
 /** No defaults, so an update never resets fields it did not send. */
