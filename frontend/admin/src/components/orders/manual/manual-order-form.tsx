@@ -8,26 +8,17 @@ import { toast } from 'sonner';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import {
   BangladeshPhoneRegex,
-  ManualOrderSourceEnum,
   toLocalBdPhone,
   type AdminCustomerSuggestion,
   type AdminOrderDetail,
-  type AdminVariantSearchItem,
-  type ManualOrderSource,
 } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { CustomerCard } from '@/components/orders/manual/customer-card';
 import { DeliveryCard } from '@/components/orders/manual/delivery-card';
-import { FieldError } from '@/components/orders/manual/field-error';
+import { OrderDetailsCard } from '@/components/orders/manual/order-details-card';
+import { ProductsCard } from '@/components/orders/manual/products-card';
 import { useOrderDraft } from '@/components/orders/manual/use-order-draft';
-import { OrderDateField } from '@/components/orders/manual/order-date-field';
-import { GiftLines } from '@/components/orders/manual/gift-lines';
-import { OrderLineRow } from '@/components/orders/manual/order-line-row';
 import { OrderSummaryPanel } from '@/components/orders/manual/order-summary-panel';
-import { VariantPicker } from '@/components/orders/manual/variant-picker';
 import {
   adminOrderKeys,
   createManualOrder,
@@ -43,12 +34,9 @@ import {
   customerSuggestionPatch,
   savedAddressPatch,
   emptyManualOrderDraft,
-  lineMaxQuantity,
   zoneForDistrict,
   type ManualOrderFieldErrors,
-  type ManualOrderLine,
 } from '@/lib/manual-order';
-import { ORDER_SOURCE_LABELS } from '@/lib/order-list-format';
 import {
   ITEM_EDITABLE_STATUSES,
   buildOrderEditRequests,
@@ -58,7 +46,7 @@ import {
 import { toDateTimeLocal } from '@/lib/order-date';
 import { ApiError } from '@/lib/query-client';
 import { useAdminSession } from '@/lib/use-admin-session';
-import { cn, formatBdt } from '@/lib/utils';
+import { formatBdt } from '@/lib/utils';
 
 const FORM_ID = 'manual-order-form';
 
@@ -123,62 +111,6 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
   });
   const lookup = phoneValid && !isEdit ? lookupQuery.data : undefined;
   const blockedReason = lookup?.blockedReason ?? null;
-
-  const paidLines = draft.items.filter((line) => !line.isGift);
-  const addedIds = React.useMemo(
-    () => new Set(draft.items.filter((l) => !l.isGift).map((l) => l.variant.variantId)),
-    [draft.items],
-  );
-  /** Units the saved order already holds (edit): catalog stock no longer counts them. */
-  const held = React.useMemo(() => {
-    const map = new Map<string, number>();
-    for (const item of editing?.order.items ?? []) {
-      map.set(item.variantId, (map.get(item.variantId) ?? 0) + item.quantity);
-    }
-    return map;
-  }, [editing]);
-  /** Units each variant's gift line takes, so the product picker shows what is left. */
-  const giftReserved = React.useMemo(() => {
-    const map = new Map<string, number>();
-    for (const l of draft.items) {
-      if (l.isGift) map.set(l.variant.variantId, l.quantity);
-    }
-    for (const [variantId, units] of held) {
-      map.set(variantId, (map.get(variantId) ?? 0) - units);
-    }
-    return map;
-  }, [draft.items, held]);
-
-  const addVariant = (variant: AdminVariantSearchItem, isGift = false): void =>
-    update({
-      items: [
-        ...draft.items,
-        {
-          variant: { ...variant, stock: variant.stock + (held.get(variant.variantId) ?? 0) },
-          quantity: 1,
-          isGift,
-        },
-      ],
-    });
-  const setQuantity = (target: ManualOrderLine, quantity: number): void =>
-    update({
-      items: draft.items.map((line) =>
-        line === target
-          ? {
-              ...line,
-              quantity: Math.max(1, Math.min(quantity, lineMaxQuantity(draft.items, line))),
-            }
-          : line,
-      ),
-    });
-  const setGiftPrice = (target: ManualOrderLine, giftPrice: string | undefined): void =>
-    update({
-      items: draft.items.map((line) => (line === target ? { ...line, giftPrice } : line)),
-    });
-  const removeLine = (target: ManualOrderLine): void =>
-    update({ items: draft.items.filter((line) => line !== target) });
-  const sharesVariant = (line: ManualOrderLine): boolean =>
-    draft.items.some((l) => l !== line && l.variant.variantId === line.variant.variantId);
 
   /** The picked customer's saved addresses and which one fills the delivery fields. */
   const [savedAddresses, setSavedAddresses] = React.useState<AdminCustomerSuggestion['addresses']>(
@@ -364,161 +296,20 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
             onPickSavedAddress={pickSavedAddress}
           />
 
-          {/* Products */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Products</CardTitle>
-            </CardHeader>
-            <CardBody className="space-y-3">
-              {itemsLocked ? (
-                <p className="bg-linen text-walnut rounded-md p-3 text-sm">
-                  {shippedLocked
-                    ? 'Products and prices can only change while the order is Pending, Confirmed or Processing.'
-                    : null}
-                </p>
-              ) : (
-                <VariantPicker
-                  addedIds={addedIds}
-                  reserved={giftReserved}
-                  onAdd={(variant) => addVariant(variant)}
-                  invalid={Boolean(errors.items)}
-                  describedBy="manual-items-error"
-                />
-              )}
-              <FieldError id="manual-items-error" message={errors.items} />
-              {draft.items.length === 0 ? (
-                <p className="text-walnut border-ledger rounded-md border border-dashed p-6 text-center text-sm">
-                  Search above to add a product, or add a free gift below. Prices and stock come
-                  from the catalog.
-                </p>
-              ) : paidLines.length > 0 ? (
-                <ul className="divide-ledger divide-y">
-                  {paidLines.map((line) => (
-                    <OrderLineRow
-                      key={line.variant.variantId}
-                      line={line}
-                      max={lineMaxQuantity(draft.items, line)}
-                      shared={sharesVariant(line)}
-                      locked={itemsLocked}
-                      onQuantity={(quantity) => setQuantity(line, quantity)}
-                      onRemove={() => removeLine(line)}
-                    />
-                  ))}
-                </ul>
-              ) : null}
-              <GiftLines
-                items={draft.items}
-                locked={itemsLocked}
-                canAdd={!itemsLocked}
-                held={held}
-                onAdd={(variant) => addVariant(variant, true)}
-                onQuantity={setQuantity}
-                onRemove={removeLine}
-                onGiftPrice={setGiftPrice}
-              />
-            </CardBody>
-          </Card>
-
-          {/* Order details */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Order details</CardTitle>
-            </CardHeader>
-            <CardBody className="space-y-4">
-              {isEdit ? null : (
-                <>
-                  <fieldset>
-                    <legend className="text-espresso mb-2 text-sm font-medium">
-                      Order came from
-                    </legend>
-                    <div className="flex flex-wrap gap-2">
-                      {ManualOrderSourceEnum.options.map((source: ManualOrderSource) => (
-                        <label
-                          key={source}
-                          className={cn(
-                            'focus-within:ring-focus-ring flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm focus-within:ring-2',
-                            draft.source === source
-                              ? 'border-espresso bg-linen text-espresso font-medium'
-                              : 'border-strong text-walnut hover:border-walnut',
-                          )}
-                        >
-                          <input
-                            type="radio"
-                            name="source"
-                            value={source}
-                            checked={draft.source === source}
-                            onChange={() => update({ source })}
-                            className="accent-btn-blue"
-                          />
-                          {ORDER_SOURCE_LABELS[source]}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <fieldset>
-                    <legend className="text-espresso mb-2 text-sm font-medium">Start as</legend>
-                    <div className="flex flex-wrap gap-2">
-                      {(
-                        [
-                          ['confirmed', 'Confirmed (already agreed with the customer)'],
-                          ['pending', 'Pending (call to confirm later)'],
-                        ] as const
-                      ).map(([status, label]) => (
-                        <label
-                          key={status}
-                          className={cn(
-                            'focus-within:ring-focus-ring flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm focus-within:ring-2',
-                            draft.initialStatus === status
-                              ? 'border-espresso bg-linen text-espresso font-medium'
-                              : 'border-strong text-walnut hover:border-walnut',
-                          )}
-                        >
-                          <input
-                            type="radio"
-                            name="initialStatus"
-                            value={status}
-                            checked={draft.initialStatus === status}
-                            onChange={() => update({ initialStatus: status })}
-                            className="accent-btn-blue"
-                          />
-                          {label}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                </>
-              )}
-              <OrderDateField
-                value={draft.orderDate}
-                onChange={(orderDate) => update({ orderDate })}
-                error={errors.orderDate}
-                initialValue={editing?.initial.orderDate}
-              />
-              <div className="space-y-1.5">
-                <Label htmlFor="manual-note">Order note (printed on the invoice)</Label>
-                <Textarea
-                  id="manual-note"
-                  rows={2}
-                  maxLength={500}
-                  placeholder="e.g. Call before delivery"
-                  value={draft.note}
-                  onChange={(e) => update({ note: e.target.value })}
-                />
-              </div>
-              {isEdit ? (
-                <div className="space-y-1.5">
-                  <Label htmlFor="manual-courier-note">Courier note (internal, not printed)</Label>
-                  <Textarea
-                    id="manual-courier-note"
-                    rows={2}
-                    maxLength={500}
-                    value={draft.courierNote}
-                    onChange={(e) => update({ courierNote: e.target.value })}
-                  />
-                </div>
-              ) : null}
-            </CardBody>
-          </Card>
+          <ProductsCard
+            items={draft.items}
+            update={update}
+            error={errors.items}
+            locked={itemsLocked}
+            heldItems={editing?.order.items}
+          />
+          <OrderDetailsCard
+            draft={draft}
+            update={update}
+            error={errors.orderDate}
+            isEdit={isEdit}
+            initialOrderDate={editing?.initial.orderDate}
+          />
         </div>
 
         <aside className="min-w-0 lg:sticky lg:top-6">
