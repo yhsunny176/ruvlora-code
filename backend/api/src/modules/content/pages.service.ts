@@ -7,6 +7,7 @@ import type {
   AdminCmsPageUpdate,
   PublicCmsPage,
 } from '@ruvlora/shared';
+import { revalidateStorefront } from '../../common/revalidate';
 import { db } from '../../database';
 import { cmsPages } from '../../database/schema';
 import { isUniqueViolation } from '../../common/pg-errors';
@@ -108,13 +109,6 @@ export class PagesService {
 
   /** Fire-and-forget, like banners: the storefront refetches the page on its next request. */
   private revalidate(slug: string): void {
-    const storefrontUrl = process.env.STOREFRONT_URL || 'http://localhost:3000';
-    const secret = process.env.REVALIDATE_SECRET || '';
-    if (!secret) return;
-    const tag = `page:${slug}`;
-    void fetch(`${storefrontUrl}/api/revalidate?tag=${encodeURIComponent(tag)}`, {
-      method: 'POST',
-      headers: { 'x-revalidate-secret': secret },
-    }).catch(() => this.logger.warn(`Failed to dispatch storefront revalidation for tag: ${tag}`));
+    void revalidateStorefront(`page:${slug}`, this.logger);
   }
 }
