@@ -1,17 +1,14 @@
 'use client';
 
 import * as React from 'react';
-import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { AlertTriangle, ArrowLeft, Loader2, ShieldAlert, UserCheck } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import {
-  BANGLADESH_DISTRICTS,
   BangladeshPhoneRegex,
   ManualOrderSourceEnum,
-  getUpazilasForDistrict,
   toLocalBdPhone,
   type AdminCustomerSuggestion,
   type AdminOrderDetail,
@@ -20,14 +17,12 @@ import {
 } from '@ruvlora/shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { AreaComboboxField } from '@/components/orders/manual/area-combobox-field';
-import { CustomerSearchField } from '@/components/orders/manual/customer-search-field';
-import { ExistingCustomerPicker } from '@/components/orders/manual/existing-customer-picker';
-import { SavedAddressChooser } from '@/components/orders/manual/saved-address-chooser';
+import { CustomerCard } from '@/components/orders/manual/customer-card';
+import { DeliveryCard } from '@/components/orders/manual/delivery-card';
+import { FieldError } from '@/components/orders/manual/field-error';
+import { useOrderDraft } from '@/components/orders/manual/use-order-draft';
 import { OrderDateField } from '@/components/orders/manual/order-date-field';
 import { GiftLines } from '@/components/orders/manual/gift-lines';
 import { OrderLineRow } from '@/components/orders/manual/order-line-row';
@@ -59,7 +54,6 @@ import {
   buildOrderEditRequests,
   sendOrderEdit,
   type OrderEditDraft,
-  type OrderEditFieldErrors,
 } from '@/lib/order-edit';
 import { toDateTimeLocal } from '@/lib/order-date';
 import { ApiError } from '@/lib/query-client';
@@ -67,34 +61,6 @@ import { useAdminSession } from '@/lib/use-admin-session';
 import { cn, formatBdt } from '@/lib/utils';
 
 const FORM_ID = 'manual-order-form';
-
-/** Which error(s) each draft field owns. */
-const FIELD_ERROR_KEYS: Record<keyof OrderEditDraft, ReadonlyArray<keyof OrderEditFieldErrors>> = {
-  courierNote: ['courierNote'],
-  customerName: ['customerName'],
-  customerPhone: ['customerPhone', 'blocklistOverrideReason'],
-  customerEmail: ['customerEmail'],
-  deliveryAddress: ['deliveryAddress'],
-  deliveryDistrict: ['deliveryDistrict', 'deliveryZoneId'],
-  deliveryCity: ['deliveryCity'],
-  items: ['items'],
-  source: ['source'],
-  initialStatus: ['initialStatus'],
-  discountType: ['discount'],
-  discountValue: ['discount'],
-  deliveryOverride: ['deliveryChargeOverride'],
-  note: ['note'],
-  blocklistOverrideReason: ['blocklistOverrideReason'],
-  orderDate: ['orderDate'],
-};
-
-function FieldError({ id, message }: { id: string; message: string | undefined }) {
-  return message ? (
-    <p id={id} className="text-status-danger-ink text-xs">
-      {message}
-    </p>
-  ) : null;
-}
 
 /** Maps the API's `{ errors: [{ field, message }] }` (Zod pipe) to form fields. */
 function apiFieldErrors(error: unknown): ManualOrderFieldErrors {
@@ -121,7 +87,7 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
   /** Shipped or later: products, discount and delivery charge are read-only. */
   const shippedLocked = Boolean(editing && !ITEM_EDITABLE_STATUSES.has(editing.order.status));
   const itemsLocked = shippedLocked;
-  const [draft, setDraft] = React.useState<OrderEditDraft>(
+  const { draft, update, errors, setErrors, showErrors, leavingRef } = useOrderDraft(
     () =>
       editing?.initial ?? {
         ...emptyManualOrderDraft(),
@@ -129,43 +95,8 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
         courierNote: '',
       },
   );
-  const [errors, setErrors] = React.useState<OrderEditFieldErrors>({});
-  const [dirty, setDirty] = React.useState(false);
-  const leavingRef = React.useRef(false);
   /** Details already stored by an edit whose products then failed (F-39). */
   const savedDetailsRef = React.useRef<{ details: string | null }>({ details: null });
-
-  /** Shows errors and moves focus to the banner, rendered first so it exists on the first failure. */
-  const showErrors = React.useCallback((next: OrderEditFieldErrors): void => {
-    flushSync(() => setErrors(next));
-    document.getElementById('manual-order-errors')?.focus();
-  }, []);
-
-  const update = React.useCallback((patch: Partial<OrderEditDraft>) => {
-    setDraft((prev) => ({ ...prev, ...patch }));
-    setDirty(true);
-    // Editing a field clears its error; the rest stay until the next submit.
-    const cleared = Object.keys(patch).flatMap(
-      (key) => FIELD_ERROR_KEYS[key as keyof OrderEditDraft],
-    );
-    setErrors((prev) => {
-      if (!cleared.some((key) => prev[key])) return prev;
-      const next = { ...prev };
-      for (const key of cleared) delete next[key];
-      return next;
-    });
-  }, []);
-
-  // Warn before closing the tab with an unfinished order.
-  React.useEffect(() => {
-    if (!dirty) return;
-    const onBeforeUnload = (event: BeforeUnloadEvent): void => {
-      if (leavingRef.current) return;
-      event.preventDefault();
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [dirty]);
 
   const zonesQuery = useQuery({
     queryKey: ['admin', 'delivery-zones'],
@@ -193,7 +124,6 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
   const lookup = phoneValid && !isEdit ? lookupQuery.data : undefined;
   const blockedReason = lookup?.blockedReason ?? null;
 
-  const upazilas = getUpazilasForDistrict(draft.deliveryDistrict);
   const paidLines = draft.items.filter((line) => !line.isGift);
   const addedIds = React.useMemo(
     () => new Set(draft.items.filter((l) => !l.isGift).map((l) => l.variant.variantId)),
@@ -249,17 +179,6 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
     update({ items: draft.items.filter((line) => line !== target) });
   const sharesVariant = (line: ManualOrderLine): boolean =>
     draft.items.some((l) => l !== line && l.variant.variantId === line.variant.variantId);
-
-  const applySavedDetails = (): void => {
-    const saved = lookup?.customer;
-    if (!saved) return;
-    update({
-      customerName: saved.name,
-      customerEmail: saved.email ?? draft.customerEmail,
-      deliveryAddress: saved.defaultAddress ?? draft.deliveryAddress,
-      deliveryCity: saved.defaultCity ?? draft.deliveryCity,
-    });
-  };
 
   /** The picked customer's saved addresses and which one fills the delivery fields. */
   const [savedAddresses, setSavedAddresses] = React.useState<AdminCustomerSuggestion['addresses']>(
@@ -417,260 +336,33 @@ export function ManualOrderForm({ editing }: ManualOrderFormProps = {}): React.J
         className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]"
       >
         <div className="min-w-0 space-y-5">
-          {/* Customer */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Customer</CardTitle>
-            </CardHeader>
-            <CardBody className="space-y-4">
-              {!isEdit ? (
-                <div className="border-ledger space-y-1.5 border-b pb-4">
-                  <Label htmlFor="manual-existing-customer">Find existing customer</Label>
-                  <ExistingCustomerPicker id="manual-existing-customer" onPick={pickCustomer} />
-                  <p className="text-walnut text-xs">
-                    Picking one fills the details below. For a new customer, just fill them in.
-                  </p>
-                </div>
-              ) : null}
-              <div className="space-y-1.5">
-                <Label htmlFor="manual-phone">Phone number</Label>
-                <div className="max-w-xs">
-                  <CustomerSearchField
-                    field="phone"
-                    searchEnabled={!isEdit}
-                    id="manual-phone"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="off"
-                    placeholder="01XXXXXXXXX"
-                    value={draft.customerPhone}
-                    onValueChange={(customerPhone) => {
-                      update({ customerPhone });
-                      // A retyped number may be someone else: drop the picked customer's addresses.
-                      setSavedAddresses([]);
-                      setSavedAddressId(null);
-                    }}
-                    onPick={pickCustomer}
-                    aria-invalid={errors.customerPhone ? true : undefined}
-                    aria-describedby="manual-phone-hint manual-phone-error"
-                    className="tabular-nums"
-                  />
-                </div>
-                {isEdit ? null : (
-                  <p id="manual-phone-hint" className="text-walnut text-xs">
-                    Type any 4+ digits (e.g. the last 4) or a name below to find a past customer.
-                  </p>
-                )}
-                <FieldError id="manual-phone-error" message={errors.customerPhone} />
-              </div>
-
-              {phoneValid && lookupQuery.isFetching && !lookup ? (
-                <p className="text-walnut flex items-center gap-2 text-sm">
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Checking this number…
-                </p>
-              ) : null}
-
-              {blockedReason ? (
-                <div className="bg-status-danger-bg text-status-danger-ink space-y-2 rounded-md p-3 text-sm">
-                  <p className="flex items-center gap-2 font-medium">
-                    <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    This number is blocklisted: {blockedReason}
-                  </p>
-                  {role === 'owner' ? (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="manual-override" className="text-status-danger-ink">
-                        Override reason (owner only, saved in the order history)
-                      </Label>
-                      <Textarea
-                        id="manual-override"
-                        rows={2}
-                        maxLength={300}
-                        value={draft.blocklistOverrideReason}
-                        onChange={(e) => update({ blocklistOverrideReason: e.target.value })}
-                        aria-invalid={errors.blocklistOverrideReason ? true : undefined}
-                        aria-describedby="manual-override-error"
-                      />
-                      <FieldError
-                        id="manual-override-error"
-                        message={errors.blocklistOverrideReason}
-                      />
-                    </div>
-                  ) : (
-                    <p>Only the owner can place an order for this number.</p>
-                  )}
-                </div>
-              ) : null}
-
-              {lookup && !blockedReason ? (
-                <div className="bg-linen flex flex-wrap items-center justify-between gap-2 rounded-md p-3 text-sm">
-                  {lookup.found ? (
-                    <>
-                      <span className="text-espresso flex items-center gap-2">
-                        <UserCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        Returning customer: {lookup.customer?.name} · {lookup.orders.total}{' '}
-                        {lookup.orders.total === 1 ? 'order' : 'orders'} (delivered{' '}
-                        {lookup.orders.delivered}, returned {lookup.orders.returned}, cancelled{' '}
-                        {lookup.orders.cancelled})
-                      </span>
-                      <Button type="button" variant="outline" size="sm" onClick={applySavedDetails}>
-                        Use saved details
-                      </Button>
-                    </>
-                  ) : (
-                    <span className="text-walnut">
-                      New customer: no earlier orders on this number.
-                    </span>
-                  )}
-                  {lookup.orders.returned + lookup.orders.cancelled >= 2 ? (
-                    <span className="text-status-danger-ink flex w-full items-center gap-1.5 text-xs font-medium">
-                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                      Several returned or cancelled orders: confirm carefully.
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="manual-name">Name</Label>
-                  <CustomerSearchField
-                    field="name"
-                    searchEnabled={!isEdit}
-                    id="manual-name"
-                    autoComplete="off"
-                    value={draft.customerName}
-                    onValueChange={(customerName) => update({ customerName })}
-                    onPick={pickCustomer}
-                    aria-invalid={errors.customerName ? true : undefined}
-                    aria-describedby="manual-name-error"
-                  />
-                  <FieldError id="manual-name-error" message={errors.customerName} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="manual-email">Email (optional)</Label>
-                  <Input
-                    id="manual-email"
-                    type="email"
-                    autoComplete="off"
-                    value={draft.customerEmail}
-                    onChange={(e) => update({ customerEmail: e.target.value })}
-                    aria-invalid={errors.customerEmail ? true : undefined}
-                    aria-describedby="manual-email-error"
-                  />
-                  <FieldError id="manual-email-error" message={errors.customerEmail} />
-                </div>
-              </div>
-            </CardBody>
-          </Card>
-
-          {/* Delivery */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Delivery</CardTitle>
-              {headerZone ? (
-                <span className="text-walnut text-sm">
-                  {headerZone.name} · {formatBdt(Number(headerZone.charge))}
-                </span>
-              ) : null}
-            </CardHeader>
-            <CardBody className="space-y-4">
-              {!isEdit && savedAddresses.length > 0 ? (
-                <SavedAddressChooser
-                  addresses={savedAddresses}
-                  selectedId={savedAddressId}
-                  onSelect={pickSavedAddress}
-                />
-              ) : null}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="manual-district">District</Label>
-                  <Select
-                    id="manual-district"
-                    value={draft.deliveryDistrict}
-                    onChange={(e) =>
-                      update(
-                        editing
-                          ? {
-                              deliveryDistrict: e.target.value,
-                              // A new zone brings its own charge (the API re-prices it).
-                              ...(itemsLocked
-                                ? {}
-                                : {
-                                    deliveryOverride: e.target.value
-                                      ? ''
-                                      : editing.initial.deliveryOverride,
-                                  }),
-                            }
-                          : { deliveryDistrict: e.target.value, deliveryCity: '' },
-                      )
-                    }
-                    aria-invalid={
-                      errors.deliveryDistrict || errors.deliveryZoneId ? true : undefined
-                    }
-                    aria-describedby="manual-district-error"
-                  >
-                    <option value="">
-                      {editing
-                        ? `Keep current zone${editing.order.zone ? ` (${editing.order.zone.name})` : ''}`
-                        : 'Select a district'}
-                    </option>
-                    {BANGLADESH_DISTRICTS.map((district) => (
-                      <option key={district} value={district}>
-                        {district}
-                      </option>
-                    ))}
-                  </Select>
-                  <FieldError
-                    id="manual-district-error"
-                    message={errors.deliveryDistrict ?? errors.deliveryZoneId}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="manual-city">Area / thana</Label>
-                  <AreaComboboxField
-                    id="manual-city"
-                    areas={upazilas}
-                    disabled={!draft.deliveryDistrict && !isEdit}
-                    placeholder={
-                      draft.deliveryDistrict || isEdit
-                        ? 'Type or pick an area'
-                        : 'Pick a district first'
-                    }
-                    value={draft.deliveryCity}
-                    onValueChange={(deliveryCity) => {
-                      // In an edit, an area that moves the order to another zone (e.g. Savar is
-                      // Sub Dhaka) brings that zone's charge, like a district change does.
-                      const zoneMoved =
-                        editing &&
-                        !itemsLocked &&
-                        draft.deliveryDistrict &&
-                        zoneForDistrict(draft.deliveryDistrict, deliveryCity, zones)?.id !==
-                          zone?.id;
-                      update(zoneMoved ? { deliveryCity, deliveryOverride: '' } : { deliveryCity });
-                    }}
-                    aria-invalid={errors.deliveryCity ? true : undefined}
-                    aria-describedby="manual-city-error"
-                  />
-                  <FieldError id="manual-city-error" message={errors.deliveryCity} />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="manual-address">Address</Label>
-                <Textarea
-                  id="manual-address"
-                  rows={2}
-                  maxLength={500}
-                  placeholder="House, road, area, landmark"
-                  value={draft.deliveryAddress}
-                  onChange={(e) => update({ deliveryAddress: e.target.value })}
-                  aria-invalid={errors.deliveryAddress ? true : undefined}
-                  aria-describedby="manual-address-error"
-                />
-                <FieldError id="manual-address-error" message={errors.deliveryAddress} />
-              </div>
-            </CardBody>
-          </Card>
+          <CustomerCard
+            draft={draft}
+            update={update}
+            errors={errors}
+            isEdit={isEdit}
+            role={role}
+            lookup={lookup}
+            checking={phoneValid && lookupQuery.isFetching && !lookup}
+            onPickCustomer={pickCustomer}
+            onPhoneChange={() => {
+              setSavedAddresses([]);
+              setSavedAddressId(null);
+            }}
+          />
+          <DeliveryCard
+            draft={draft}
+            update={update}
+            errors={errors}
+            editing={editing}
+            itemsLocked={itemsLocked}
+            zones={zones}
+            zone={zone}
+            headerZone={headerZone}
+            savedAddresses={savedAddresses}
+            savedAddressId={savedAddressId}
+            onPickSavedAddress={pickSavedAddress}
+          />
 
           {/* Products */}
           <Card>
