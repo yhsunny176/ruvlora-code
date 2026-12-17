@@ -82,8 +82,6 @@ import type {
 import {
   buildReturnsSummary,
   buildStatusCounts,
-  dhakaDayRange,
-  phoneSearchDigits,
   toAdminOrderDetail,
   toAdminOrderListItem,
   type AdminOrderListRow,
@@ -91,6 +89,7 @@ import {
 } from './orders-admin.mappers';
 import { buildOrderNumber, formatDhakaDateTime } from './dhaka-time';
 import { isUniqueViolation } from '../../common/pg-errors';
+import { dhakaDayRange, phoneSearchDigits } from '../../common/search-filters';
 
 /**
  * SQL twin of the shared `riskLevel` (same order of rules), plus `unchecked` when there is no
