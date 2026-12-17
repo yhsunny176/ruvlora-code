@@ -39,6 +39,7 @@ import {
   computeSessionExpiresAt,
 } from './auth-cookies.util';
 import { AuthSecurityService, MFA_CHALLENGE_TTL_MS } from './auth-security.service';
+import * as sessions from './auth-sessions.repository';
 import { AuthService } from './auth.service';
 import type { RequestMetadata } from './customer-auth.service';
 import type { AuthenticatedUser } from './roles.decorator';
@@ -241,152 +242,32 @@ export class DrizzleAdminAuthRepository implements AdminAuthRepositoryPort {
     return rows[0] ?? null;
   }
 
-  async createSession(input: {
-    userId: string;
-    appScope: AuthAppScope;
-    familyId: string;
-    parentSessionId?: string | null | undefined;
-    tokenHash: string;
-    parentTokenHash?: string | null | undefined;
-    rememberMe: boolean;
-    mfaVerified: boolean;
-    ipAddress?: string | null | undefined;
-    userAgent?: string | null | undefined;
-    expiresAt: Date;
-  }): Promise<AuthSession> {
-    const rows = await db
-      .insert(authSessions)
-      .values({
-        userId: input.userId,
-        appScope: input.appScope,
-        familyId: input.familyId,
-        parentSessionId: input.parentSessionId ?? null,
-        tokenHash: input.tokenHash,
-        parentTokenHash: input.parentTokenHash ?? null,
-        rememberMe: input.rememberMe,
-        mfaVerified: input.mfaVerified,
-        ipAddress: input.ipAddress ?? null,
-        userAgent: input.userAgent ?? null,
-        expiresAt: input.expiresAt,
-      })
-      .returning();
-
-    if (!rows[0]) {
-      throw new Error('Failed to insert admin auth session');
-    }
-    return rows[0];
-  }
-
-  async findSessionByTokenHash(tokenHash: string): Promise<AuthSession | null> {
-    const rows = await db
-      .select()
-      .from(authSessions)
-      .where(and(eq(authSessions.tokenHash, tokenHash), eq(authSessions.appScope, 'admin')))
-      .limit(1);
-    return rows[0] ?? null;
-  }
-
-  async findSessionById(id: string): Promise<AuthSession | null> {
-    const rows = await db
-      .select()
-      .from(authSessions)
-      .where(and(eq(authSessions.id, id), eq(authSessions.appScope, 'admin')))
-      .limit(1);
-    return rows[0] ?? null;
-  }
-
-  async rotateSessionAtomic(params: {
+  readonly createSession = sessions.createSession;
+  readonly rotateSessionAtomic = (params: {
     currentSessionId: string;
     now: Date;
-    nextSession: {
-      userId: string;
-      familyId: string;
-      tokenHash: string;
-      parentTokenHash: string;
-      rememberMe: boolean;
-      mfaVerified: boolean;
-      ipAddress?: string | null | undefined;
-      userAgent?: string | null | undefined;
-      expiresAt: Date;
-    };
-  }): Promise<AuthSession | null> {
-    return db.transaction(async (tx) => {
-      const marked = await tx
-        .update(authSessions)
-        .set({ rotatedAt: params.now })
-        .where(
-          and(
-            eq(authSessions.id, params.currentSessionId),
-            eq(authSessions.appScope, 'admin'),
-            isNull(authSessions.rotatedAt),
-            isNull(authSessions.revokedAt),
-            gt(authSessions.expiresAt, params.now),
-          ),
-        )
-        .returning();
-
-      if (!marked[0]) {
-        return null;
-      }
-
-      const inserted = await tx
-        .insert(authSessions)
-        .values({
-          userId: params.nextSession.userId,
-          appScope: 'admin',
-          familyId: params.nextSession.familyId,
-          parentSessionId: marked[0].id,
-          tokenHash: params.nextSession.tokenHash,
-          parentTokenHash: params.nextSession.parentTokenHash,
-          rememberMe: params.nextSession.rememberMe,
-          mfaVerified: params.nextSession.mfaVerified,
-          ipAddress: params.nextSession.ipAddress ?? null,
-          userAgent: params.nextSession.userAgent ?? null,
-          expiresAt: params.nextSession.expiresAt,
-        })
-        .returning();
-
-      return inserted[0] ?? null;
+    nextSession: Omit<sessions.RotatedAuthSession, 'appScope'>;
+  }) =>
+    sessions.rotateSessionAtomic({
+      ...params,
+      nextSession: { ...params.nextSession, appScope: 'admin' },
     });
+  readonly revokeSessionFamily = sessions.revokeSessionFamily;
+
+  findSessionByTokenHash(tokenHash: string): Promise<AuthSession | null> {
+    return sessions.findSessionByTokenHash(tokenHash, 'admin');
   }
 
-  async revokeSessionByTokenHash(tokenHash: string, now: Date): Promise<AuthSession | null> {
-    const rows = await db
-      .update(authSessions)
-      .set({ revokedAt: now })
-      .where(
-        and(
-          eq(authSessions.tokenHash, tokenHash),
-          eq(authSessions.appScope, 'admin'),
-          isNull(authSessions.revokedAt),
-        ),
-      )
-      .returning();
-    return rows[0] ?? null;
+  findSessionById(id: string): Promise<AuthSession | null> {
+    return sessions.findSessionById(id, 'admin');
   }
 
-  async revokeSessionFamily(familyId: string, now: Date): Promise<number> {
-    const rows = await db
-      .update(authSessions)
-      .set({ revokedAt: now })
-      .where(and(eq(authSessions.familyId, familyId), isNull(authSessions.revokedAt)))
-      .returning({ id: authSessions.id });
-    return rows.length;
+  revokeSessionByTokenHash(tokenHash: string, now: Date): Promise<AuthSession | null> {
+    return sessions.revokeSessionByTokenHash(tokenHash, 'admin', now);
   }
 
-  async revokeAllAdminSessions(adminId: string, now: Date): Promise<number> {
-    const rows = await db
-      .update(authSessions)
-      .set({ revokedAt: now })
-      .where(
-        and(
-          eq(authSessions.userId, adminId),
-          eq(authSessions.appScope, 'admin'),
-          isNull(authSessions.revokedAt),
-        ),
-      )
-      .returning({ id: authSessions.id });
-    return rows.length;
+  revokeAllAdminSessions(adminId: string, now: Date): Promise<number> {
+    return sessions.revokeAllUserSessions(adminId, 'admin', now);
   }
 
   async disableMfa(adminId: string, now: Date): Promise<AdminUser | null> {

@@ -545,7 +545,7 @@ describe('DrizzleCustomerAuthRepository (no repo injected)', () => {
       ipAddress: null,
       userAgent: null,
     });
-    await expect(repo.createSession(input)).rejects.toThrow('Failed to create auth session');
+    await expect(repo.createSession(input)).rejects.toThrow('Failed to insert web auth session');
   });
 
   it('rotateSessionAtomic: only a live, unrotated parent is marked; lost race → null, no insert', async () => {
